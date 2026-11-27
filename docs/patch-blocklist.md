@@ -59,6 +59,12 @@ not the story.
 | FC Pro 2 | `com.undergroundcreative.footballchairmanpro2` | Attempt failed (v1.2.2, 2026-09-19). Commercial app shield: game logic is encrypted web assets (`www/js/min-122.js`) decrypted by a native loader the shield extracts at runtime, strings are natively encrypted, a re-signed build dies in the native integrity check before any dex patch runs, and live updates can replace local code. Unpacking the shield is a research project. |
 | Gym Workout | `gymworkout.gym.gymlog.gymtrainer` | Parked by the owner 2026-10-13; work stopped for now. A native signature check in `liblpcore` breaks string decoding on re-signed builds. |
 | OLED Control | `com.tully.ohledcontrol` | 1.0.2 (versionCode 2743; signer CN=OLED Control Android, O=Tully, cert SHA-256 `4f02c3ce…2820`). PairIP license-check wrapper only: the manifest Application is `com.pairip.application.Application`, and `attachBaseContext` runs `LicenseClient.checkLicense`. No `libpairipcore.so`, `VMRunner` or `SignatureCheck`. Not runtime-tested; may be patchable with a license-check bypass. |
+| Beeper | `com.beeper.android` | **Patches dropped by the owner 2026-11-27** (owner: not working). Parked to revisit: look for a working solution and bring the patches back if possible. APK kept for research. |
+| CamScanner | `com.intsig.camscanner` | Parked by the owner 2026-11-27; research halted, ignore for now. |
+| AdGuard | `com.adguard.android` | Parked by the owner 2026-11-27; ignore for now. |
+| Xodo PDF | `com.xodo.pdf.reader` | Research not possible in this toolchain on 2026-11-27 (stopped by the assistant's safety filter); open for the owner. |
+| Math Workout | `io.ts.mathworkout` | Research not possible in this toolchain on 2026-11-27 (stopped by the assistant's safety filter); open for the owner. |
+| Brave (ports from another bundle, not taken) | `com.brave.browser` | Not taken 2026-11-27: Media & HLS Downloader (large new download service; owner decision pending); Skip Welcome Screens, Close Tab In Group Order and Startup Optimization (consent risk; they need the other bundle's extension and obfuscated anchors). Block Popups & Ratings and the telemetry trim are already covered by our patches. |
 
 ## Packed by a commercial app shell (needs a runtime unpack first)
 
@@ -131,7 +137,8 @@ The owner asked to drop any Danish app that is not worth it; the rule applied to
 
 ## Known fingerprint drift (re-anchor later, app stays supported)
 
-None at the moment.
+- OsmAnd (`net.osmand`) 5.5.2 deferred, stays on 5.4.11 (2026-11-27): the Google Play build is heavily R8-shrunk (no `net.osmand.plus.inapp` package, 3 dex). No unobfuscated 5.5.2 build is available yet (APKPure's newest is 5.4.11).
+- SmartWOD Timer (`net.smartwod.timer`) 1.48.1 deferred, stays on 1.47.1 (2026-11-27): Google Mobile Ads and the React Native IAP module are R8-renamed, so both Disable ads and Enable Premium need new anchors.
 
 Re-anchored and bytecode-verified on 2026-09-18 (removed from this table):
 - FotMob 237.17536.20260911 (storage-agnostic getter search)

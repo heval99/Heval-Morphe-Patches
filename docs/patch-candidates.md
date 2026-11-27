@@ -87,13 +87,19 @@ Triaged 2026-10-12; status per row.
 | Spark Mail | `com.readdle.spark` | **Blocked 2026-10-12** - Premium/Plus/Pro are server-side (Readdle backend returns BillingInfo); see blocklist |
 | BlueMail | `me.bluemail.mail` | **Shipped 2026-10-12** - "Disable ads" (2.2.408; ads via react-native-google-mobile-ads). Premium/ad-free entitlement is server-side and not patched. Not runtime-tested (ARM-only libs, extractNativeLibs=false; stock also fails on the x86_64 emulator) |
 | PDF Reader | `pdf.pdfreader.viewer.editor.free` | **Pending 2026-10-12** - only APK found is an unverified Aptoide 2.1.6 (Play shows 2.1.5), signed by a self-signed "Jx Clarynx" cert that does not match the Play developer ("QR Code Scanner."). APKMirror and APKPure do not carry it. **2026-10-14: confirmed adware repack** (same signer and injected launcher-activity payload as the fake Futbin "27.5"); quarantined, never use it. Waiting for the genuine Play build from the owner's phone |
-| SmartWOD Timer | `net.smartwod.timer` | **Shipped 2026-10-12** - "Enable Premium" (RNIapModule.getAvailableItemsByType @ReactMethod hooked via `extensions/smartwod` to report lifetime (Premium+) and ad-free as owned; premium is decided in JS from react-native-iap results checking only productId) and "Disable ads" (1.46.9). Runtime-verified on a Play-certified emulator (Premium+ / Lifetime, no ads) |
+| SmartWOD Timer | `net.smartwod.timer` | **Shipped 2026-10-12** - "Enable Premium" (RNIapModule.getAvailableItemsByType @ReactMethod hooked via `extensions/smartwod` to report lifetime (Premium+) and ad-free as owned; premium is decided in JS from react-native-iap results checking only productId) and "Disable ads" (1.46.9). Runtime-verified on a Play-certified emulator (Premium+ / Lifetime, no ads). **2026-11-27: 1.48.1 deferred, stays on 1.47.1; see blocklist.** |
 
 ## Queued by owner (2026-11-26)
 
 | App | Package | Notes |
 |---|---|---|
 | Microsoft Teams | `com.microsoft.teams` | **Sign-in PASS 2026-11-26.** Re-signed stock 1416/1.0.0.2026203802 (versionCode 2026203825, test key `CN=Teams Test`) on `morphe-test` (API 35, ARM translation) with the four prior-art edits (`CodeValidationTask.isApplicable` false, `RxJavaPlugins.shouldUseOneAuth`/`shouldUseOneAuthSDM` false, `PublicClientApplicationConfiguration.verifyRedirectUriWithAppSignature` return-void) logged in with the owner's university account, no crash. Without the edits the re-signed build died at OneAuth startup (`ErrorCode=2200`). No ad SDK and no client-side premium (Teams Premium is server-side); telemetry is native 1DS/Aria in `libSkyLib`/`libOneAuth`, with App Center/Firebase bundled but not started. Next: port the required bypass plus the prior-art privacy switches (read receipts, quiet-hours presence) and decide on a telemetry patch. |
+
+## Queued by owner (2026-11-27)
+
+| App | Package | Notes |
+|---|---|---|
+| Car head-unit Bluetooth music | `com.nwd.bt.music` | **Pending owner decision 2026-11-27** - requested OLED theme. System app signed with the public AOSP test key; theming only; untestable without the head unit |
 
 ## Recommended first batch
 
