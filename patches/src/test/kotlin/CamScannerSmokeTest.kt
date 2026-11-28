@@ -3,6 +3,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -21,7 +22,13 @@ private val PATCHES = setOf(
     "Remove PDF watermark",
     "Hide piracy warning",
     "Disable telemetry",
+    "GmsCore support",
 )
+
+private const val MAIN_ACTIVITY = "Lcom/intsig/camscanner/mainmenu/mainactivity/MainActivity;"
+private const val GMS_EXTENSION_CLASS = "Lapp/template/extension/gmscore/GmsCoreSupport;"
+private const val SIGN_IN_START = "com.google.android.gms.auth.api.signin.service.START"
+private const val GOOGLE_SIGN_IN = "com.google.android.gms.auth.GOOGLE_SIGN_IN"
 
 private const val CONTEXT = "Landroid/content/Context;"
 private const val OBJECT = "Ljava/lang/Object;"
@@ -66,7 +73,7 @@ class CamScannerSmokeTest {
             assertForcedBoolean(bridge, expected = true, label = type, diagnostics = diagnostics)
         }
 
-        // Premium: local vip boolean/status/expiry, VipUtil, the Flutter query and KEY_SYNC.
+        // Premium: local vip boolean/status/expiry and VipUtil.
         val account = klass("Lcom/intsig/comm/account_data/AccountPreference;")
         assertForcedBoolean(
             methodWithString(account, "qp3sdjd30renew02sd", "Z", emptyList()),
@@ -86,18 +93,16 @@ class CamScannerSmokeTest {
             "AccountPreference.expiry",
             diagnostics,
         )
-        assertForcedBoolean(
-            methodWithString(account, "account_state", "Z", listOf(CONTEXT)),
-            true,
-            "AccountPreference.accountState",
-            diagnostics,
-        )
-        assertForcedBoolean(
-            methodWithString(account, "KEY_SYNC", "Z", emptyList()),
-            true,
-            "AccountPreference.keySync",
-            diagnostics,
-        )
+        // The logged-in check (account_state) and KEY_SYNC stay stock: forcing them made a
+        // signed-out app think it had a session and pop "login information has expired".
+        for ((value, params) in listOf("account_state" to listOf(CONTEXT), "KEY_SYNC" to emptyList())) {
+            val stock = methodWithString(account, value, "Z", params)
+            val firstOpcode = stock.instructions().firstOrNull()?.opcode
+            assertTrue(
+                firstOpcode != Opcode.CONST_4 || stock.instructions().getOrNull(1)?.opcode != Opcode.RETURN,
+                "AccountPreference \"$value\" getter must not be forced\n$diagnostics",
+            )
+        }
         assertForcedBoolean(
             methodWithString(
                 klass("Lcom/intsig/camscanner/util/VipUtil;"),
@@ -144,6 +149,24 @@ class CamScannerSmokeTest {
         assertEquals(3, initMethods.size, "expected three LogAgent.Init overloads\n$diagnostics")
         initMethods.forEachIndexed { index, method ->
             assertReturnsInt(method, 0, "LogAgent.Init#$index", diagnostics)
+        }
+
+        // GmsCore support (default, whole-app mode): the extension check starts the launcher's onCreate.
+        assertTrue(GMS_EXTENSION_CLASS in byType, "gmscore extension not merged\n$diagnostics")
+        val first = method(MAIN_ACTIVITY, "onCreate", listOf("Landroid/os/Bundle;")).instructions().first()
+        val call = (first as? ReferenceInstruction)?.reference as? MethodReference
+        assertTrue(
+            first.opcode == Opcode.INVOKE_STATIC_RANGE && call?.definingClass == GMS_EXTENSION_CLASS &&
+                call.name == "checkGmsCore",
+            "MainActivity.onCreate does not start with checkGmsCore(p0); got ${first.opcode} $call\n$diagnostics",
+        )
+        // The sign-in client's start-service action and the sign-in screen's action name MicroG RE.
+        val microG = { value: String -> value.replace("com.google", "app.revanced") }
+        for (action in listOf(SIGN_IN_START, GOOGLE_SIGN_IN)) {
+            val holders = classes.flatMap { c -> c.methods.filter { m -> m.instructions().any { it.stringOrNull() == microG(action) } } }
+            assertTrue(holders.isNotEmpty(), "no method reads ${microG(action)}\n$diagnostics")
+            val stale = classes.flatMap { c -> c.methods.filter { m -> m.instructions().any { it.stringOrNull() == action } } }
+            assertTrue(stale.isEmpty(), "$action still names Google Play services in ${stale.map { it.name }}\n$diagnostics")
         }
     }
 }

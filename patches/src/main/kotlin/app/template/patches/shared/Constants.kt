@@ -6080,16 +6080,35 @@ object Constants {
     //                      ad request checks.
     //   Enable Premium:    AccountPreference reads the local vip status "qp3sdjd79xhdas02sd",
     //                      the vip boolean "qp3sdjd30renew02sd", the expiry
-    //                      "tkreds3sdvv22ccsx3xd3", the account_state pigeon and KEY_SYNC; VipUtil
-    //                      reads "5c65f9ecd002f4af". The local subscription gates are forced;
-    //                      cloud credits and server-side conversions stay remote.
+    //                      "tkreds3sdvv22ccsx3xd3"; VipUtil reads "5c65f9ecd002f4af". The local
+    //                      subscription gates are forced; cloud credits and server-side
+    //                      conversions stay remote. (2026-11-28) The account_state getter (the
+    //                      "is an account logged in" check) and KEY_SYNC are no longer forced:
+    //                      with them true a signed-out app showed "The login information has
+    //                      expired" ~7 s after launch (emulator; the stock re-signed build did not).
     //   Remove PDF watermark: ShareRightsUtil.checkWatermarkHidden (the
     //                      "checkWatermarkHidden -> watermarkFreeSwitch = " log anchor).
     //   Hide piracy warning: PirateAppControl.O8(Context, DialogDismissListener)Z and
     //                      Oo08(Context)V; the internal pirate state is left alone so editing keeps
     //                      its local fallback.
     //   Disable telemetry:  LogAgent.Init overloads, CamScanner's own log agent.
-    // Smoke-tested, CLI without -f and decompiled; runtime NOT_RUN.
+    //   GmsCore support (2026-11-28, off by default): the app signs in with the legacy Google
+    //                      sign-in (id token to CamScanner's server), which Play services ties to
+    //                      the original certificate. Anchors: MainActivity.onCreate (manifest
+    //                      launcher), the sign-in start action
+    //                      com.google.android.gms.auth.api.signin.service.START
+    //                      (getStartServiceAction) and com.google.android.gms.auth.GOOGLE_SIGN_IN
+    //                      (SignInHubActivity and its intent builder). signInOnly scope names both,
+    //                      so "Push via Google Play services" keeps FCM on real Play services.
+    //                      allowClone false: the provider authorities com.intsig.provider.* are
+    //                      outside the package, the dex hard-codes content://com.intsig.provider.*
+    //                      URIs and the Firebase config is registered for com.intsig.camscanner
+    //                      (no clone was built). No "Spoof signature" dependency; push through
+    //                      MicroG RE (whole-app mode) was not runtime-tested.
+    // Smoke-tested, CLI without -f and decompiled. Runtime (2026-11-28, local emulator): no relogin
+    // dialog after launch, Prestige shown in Me, email login screen opens; with GmsCore support
+    // (whole-app mode) Sign in with Google opens MicroG RE's account picker (MicroG RE was installed, so the
+    // install prompt was not exercised; the account was not chosen).
     val COMPATIBILITY_CAMSCANNER = Compatibility(
         name = "CamScanner",
         packageName = "com.intsig.camscanner",

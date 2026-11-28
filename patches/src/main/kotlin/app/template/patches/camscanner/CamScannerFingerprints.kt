@@ -80,24 +80,6 @@ internal object VipExpiryFingerprint : Fingerprint(
     strings = listOf("tkreds3sdvv22ccsx3xd3"),
 )
 
-/** AccountPreference: Flutter pigeon isVip, queries account_state. */
-internal object FlutterVipFingerprint : Fingerprint(
-    definingClass = "Lcom/intsig/comm/account_data/AccountPreference;",
-    returnType = "Z",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    parameters = listOf("Landroid/content/Context;"),
-    strings = listOf("account_state"),
-)
-
-/** AccountPreference: KEY_SYNC boolean getter. */
-internal object KeySyncFingerprint : Fingerprint(
-    definingClass = "Lcom/intsig/comm/account_data/AccountPreference;",
-    returnType = "Z",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    parameters = emptyList(),
-    strings = listOf("KEY_SYNC"),
-)
-
 /** VipUtil: shared-preference vip lookup keyed by "5c65f9ecd002f4af". */
 internal object VipUtilFingerprint : Fingerprint(
     definingClass = "Lcom/intsig/camscanner/util/VipUtil;",
