@@ -3255,6 +3255,17 @@ object Constants {
     //   patched APK: exactly those three methods still hold "com.google". INFERRED, not proven: the
     //   Android 16 failure path (list falling back to Phone only while a cloud default account exists).
     //   Runtime NOT_RUN.
+    // 2026-11-28 (#171, 26.45.5): new "Hide subscription offers" (a Patch settings switch, default on, no restart).
+    //   Anchor: toString() of the Settings > Premium screen's state data class (string prefix
+    //   "PremiumSettingsState(", p2y). R8 outlines the toString, so the toStringFields helper maps the labels
+    //   "shouldHideUpgradeCategory=" and "isUpgradeButtonEnabled=" to their boolean fields. Every constructor
+    //   store of the first goes through a helper that answers true and of the second one that answers false
+    //   while the switch is on, so the fragment hides the Upgrade category (plan purchase buttons) and the
+    //   status card's Upgrade button. Manage subscription in Google Play, Cancel web subscription, Refund
+    //   policy, support, Redeem promo and plan details stay. The Premium tab paywall and
+    //   "featureHidePlanCardsInPaywall" are untouched. Verified: real matcher probe (OK-unique), smoke test,
+    //   CLI without -f and decompile (only the state's constructor and the Patch settings registry change).
+    //   Runtime NOT_RUN (Settings > Premium needs a phone-verified account).
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",

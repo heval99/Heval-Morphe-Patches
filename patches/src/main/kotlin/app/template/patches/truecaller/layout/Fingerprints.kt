@@ -159,6 +159,16 @@ internal object CategoriesSettingsStateToStringFingerprint : Fingerprint(
     filters = listOf(string("CategoriesSettingsState(", StringComparisonType.STARTS_WITH)),
 )
 
+// toString() of the Settings > Premium screen's state (p2y in 26.45.5), a Kotlin data class whose
+// shouldHideUpgradeCategory and isUpgradeButtonEnabled flags PremiumSettingsFragment applies to the
+// Upgrade category and to the Upgrade button of the status card. Only the stable prefix is matched.
+internal object PremiumSettingsStateToStringFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(),
+    filters = listOf(string("PremiumSettingsState(", StringComparisonType.STARTS_WITH)),
+)
+
 // The builder class's selectTab(type, fromUser) (cp6.e in 26.40.5): every programmatic tab switch
 // (launch tab, notification and deep-link intents, back button) goes through it. It calls the
 // fragment switch directly for CALLS on a fresh bar, otherwise NavigationBarView.setSelectedItemId,

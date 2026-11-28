@@ -93,6 +93,7 @@ private const val SHOW_CALLER_NUMBER = "truecaller.show_caller_number"
 private const val FIX_T9_SEARCH = "truecaller.fix_t9_search"
 private const val HIDE_MESSAGES_TAB = "truecaller.hide_messages_tab"
 private const val HIDE_PREMIUM_TAB = "truecaller.hide_premium_tab"
+private const val HIDE_SUBSCRIPTION_OFFERS = "truecaller.hide_subscription_offers"
 private const val RESTORE_CLASSIC_CALL_LOG = "truecaller.restore_classic_call_log"
 private const val HIDE_CALL_LOG_FILTERS = "truecaller.hide_call_log_filters"
 private const val HIDE_FREQUENT_CONTACTS = "truecaller.hide_frequent_contacts"
@@ -131,6 +132,7 @@ private val HEVAL_FEATURES = listOf(
     Triple("Hide business media", HIDE_BUSINESS_MEDIA, "Contacts & business" to false),
     Triple("Hide Messages tab", HIDE_MESSAGES_TAB, "Tabs & buttons" to true),
     Triple("Hide Premium tab", HIDE_PREMIUM_TAB, "Tabs & buttons" to true),
+    Triple("Hide subscription offers", HIDE_SUBSCRIPTION_OFFERS, "Promotions & nags" to false),
     Triple("Restore classic call log", RESTORE_CLASSIC_CALL_LOG, "Call log & search" to true),
     Triple("Hide call log filters", HIDE_CALL_LOG_FILTERS, "Call log & search" to true),
     Triple("Hide frequently called contacts", HIDE_FREQUENT_CONTACTS, "Call log & search" to false),
@@ -385,6 +387,7 @@ class TruecallerSmokeTest {
                 "Hide Assistant tab",
                 "Hide Scam feed",
                 "Hide Premium tab",
+                "Hide subscription offers",
                 "Hide Blocking tab",
                 "Hide Messages tab",
                 "Hide family button",
@@ -433,6 +436,7 @@ class TruecallerSmokeTest {
         assertHiddenTabs(classes)
         assertHideMessagesTab(classes)
         assertHiddenSettingsRows(classes)
+        assertHideSubscriptionOffers(classes, byType)
         assertToggleOverrides(classes)
         assertHideAfterCallConfigGetters(classes)
         assertHideAfterCallSavedContacts(classes, byType)
@@ -1429,6 +1433,44 @@ class TruecallerSmokeTest {
                 check(path.isReturnZero()) { "$label: the $premium helper does not answer false while Hide Premium tab is on" }
             }
         }
+    }
+
+    private fun assertHideSubscriptionOffers(classes: List<ClassDef>, byType: Map<String, ClassDef>) {
+        // Hide subscription offers (#171): PremiumSettingsState's primary constructor passes
+        // shouldHideUpgradeCategory through a helper that answers true while the feature is on, and
+        // isUpgradeButtonEnabled through one that answers false. Fields are mapped from the toString labels.
+        val (stateClass, toString) = classes.singleMethod("PremiumSettingsState.toString") { _, m ->
+            m.name == "toString" && m.parameterTypes.isEmpty() && m.strings().any { it.startsWith("PremiumSettingsState(") }
+        }
+        fun stateField(label: String): FieldReference =
+            toStringFields(toString, stateClass.type) { byType[it] }.filter { (name, field) -> name == label && field.type == "Z" }
+                .map { it.second }.distinctBy { it.name }.singleOrNull() ?: error("${stateClass.type}.toString does not print one boolean $label")
+        val category = stateField("shouldHideUpgradeCategory")
+        val button = stateField("isUpgradeButtonEnabled")
+        check(category.name != button.name) { "both flags map to ${category.name}" }
+
+        val constructors = stateClass.methods.filter { it.name == "<init>" && it.implementation != null }
+        check(constructors.isNotEmpty()) { "${stateClass.type} has no constructor" }
+        var gatedConstructors = 0
+        for (constructor in constructors) {
+            val label = "${stateClass.type}.<init>(${constructor.params().joinToString()})"
+            val insns = constructor.instructions()
+            for ((field, value) in listOf(category to 1, button to 0)) {
+                val stores = insns.indices.filter { insns[it].opcode == Opcode.IPUT_BOOLEAN && insns[it].field()?.name == field.name }
+                for (index in stores) {
+                    val register = (insns[index] as TwoRegisterInstruction).registerA
+                    val path = assertThroughValueHelper(insns, index - 2, register, byType, HIDE_SUBSCRIPTION_OFFERS, "Z", "$label (${field.name})")
+                    check(path.size == 2 && path[0].opcode == Opcode.CONST_4 && (path[0] as NarrowLiteralInstruction).narrowLiteral == value &&
+                        path[1].opcode == Opcode.RETURN
+                    ) { "$label: the ${field.name} helper does not answer $value while Hide subscription offers is on" }
+                }
+                if (stores.isNotEmpty()) gatedConstructors++
+            }
+        }
+        // The primary constructor stores both flags.
+        check(gatedConstructors >= 2) { "${stateClass.type}: the flags are gated in $gatedConstructors constructor stores" }
+        val primary = constructors.filter { c -> c.instructions().count { it.opcode == Opcode.IPUT_BOOLEAN && it.field()?.name in setOf(category.name, button.name) } == 2 }
+        check(primary.isNotEmpty()) { "no constructor of ${stateClass.type} stores both flags" }
     }
 
     private fun assertHideAfterCallConfigGetters(classes: List<ClassDef>) {
