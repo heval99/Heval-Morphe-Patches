@@ -1105,6 +1105,7 @@ object Constants {
     // 2026-11-25: updated to version 11.0.153 (versionCode 110153; Google Play via gplaydl, arm64-v8a,
     // same signer). User.hasPremium() bytecode is identical to 11.0.137 (roles HashMap "premium" read).
     // The app ships as a split bundle (APKM), not a universal APK.
+    // 2026-11-28: updated to 11.0.156 (110156), Play, same signer; anchors unchanged (FingerprintProbe OK-unique), smoke-tested and CLI without -f; runtime NOT_RUN.
     val COMPATIBILITY_FISHBUDDY = Compatibility(
         name = "FishBuddy",
         packageName = "no.fishbuddy_playground.app",
@@ -1112,7 +1113,7 @@ object Constants {
         appIconColor = 0x0288D1,
         signatures = setOf("dad0c2bd5066aeaf984967fd562e98ec7b4cced799ec9aab2a256d930eff389a"), // Google Play app signing key
         targets = listOf(
-            AppTarget(version = "11.0.153", versionCode = 110153)
+            AppTarget(version = "11.0.156", versionCode = 110156)
         )
     )
 
