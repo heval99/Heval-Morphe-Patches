@@ -134,8 +134,8 @@ The owner asked to drop any Danish app that is not worth it; the rule applied to
 
 ## Known fingerprint drift (re-anchor later, app stays supported)
 
-- OsmAnd (`net.osmand`) 5.5.2 deferred, stays on 5.4.11 (2026-11-27): the Google Play build is heavily R8-shrunk (no `net.osmand.plus.inapp` package, 3 dex). No unobfuscated 5.5.2 build is available yet (APKPure's newest is 5.4.11).
-- SmartWOD Timer (`net.smartwod.timer`) 1.48.1 deferred, stays on 1.47.1 (2026-11-27): Google Mobile Ads and the React Native IAP module are R8-renamed, so both Disable ads and Enable Premium need new anchors.
+- OsmAnd (`net.osmand`) 5.5.2 deferred, stays on 5.4.11 (2026-11-27): the Google Play build is heavily R8-shrunk (no `net.osmand.plus.inapp` package, 3 dex). No unobfuscated 5.5.2 build is available yet (APKPure's newest is 5.4.11). Re-checked 2026-11-29: unchanged, still deferred on 5.4.11.
+- SmartWOD Timer (`net.smartwod.timer`) 1.48.1 deferred, stays on 1.47.1 (2026-11-27): Google Mobile Ads and the React Native IAP module are R8-renamed, so both Disable ads and Enable Premium need new anchors. Re-checked 2026-11-29: Play listing now 1.48.2; still deferred, stays on 1.47.1.
 
 Re-anchored and bytecode-verified on 2026-09-18 (removed from this table):
 - FotMob 237.17536.20260911 (storage-agnostic getter search)
@@ -147,6 +147,13 @@ Re-anchored and bytecode-verified on 2026-10-07:
 - Brave Origin 1.96.61 (two reworded log anchors now matched by prefix)
 - Bluecoins 13.1.149 (fully R8-obfuscated, BillingDomainManager and kotlinx flow names gone; premium flow now forced at the "Startup: Encryption: Premium is" emit and the Google Play version-override combine)
 - BoxBox 5.4.16 (dead launchBillingFlow step removed; Firebase Analytics kill re-anchored on the measurement logEvent(String,String,Bundle,Z,Z,J) shape — both steps had silently matched nothing since 5.4.9)
+
+Version bumps, anchors unchanged (bump-only, 2026-11-29; smoke + CLI without -f + decompile; runtime NOT_RUN):
+- TV 2 Play 2026.12
+- Allente 6.3.0.0
+- FishBuddy 11.0.156
+- Mango Launcher 1.72
+- Taskito 26.11.2 (Play listing developer now "Studio Zeli"; same CN=Jay Rambhia signer; date-style version scheme)
 
 ## Package-name traps (avoid downloading the wrong app)
 
@@ -198,3 +205,5 @@ Re-anchored and bytecode-verified on 2026-10-07:
 - **Ekstra Bladet** (2026.09.20): there is no client-side ad SDK in the app; "Disable telemetry" covers Crashlytics, Sessions and the JPPol Snowplow tracker (button/screen/WebView/media events to c.ekstrabladet.dk).
 - **Herning Folkeblad** (15.0.0, Textalk/Prenly): "Disable telemetry" no-ops `Analytics.invokeReporterWithCrashlyticsWrapper`, the single dispatcher behind the app's log/send helpers, the consent-replay queue and the queued-before-ready path (Firebase Analytics, Prenlytics/Pulse and any configured Kantar Sifo reporter), and sets the Firebase Analytics/Crashlytics/Sessions manifest switches. There is no ad SDK, and issue access is decided by the Prenly backend (purchase sheet + login), so no ads or paywall patch exists.
 - **TV 2 Play** (2026.10-1): "Disable telemetry" stops Google Analytics for Firebase but leaves Bugsnag running. Unlike TV 2 Nyheder, this app does not start Bugsnag from `BugsnagContentProvider` (that provider only registers a foreground detector); it constructs the `Client` inline in `PlayApplication.onCreate` and stores it in `Bugsnag.client`, so there is no start call to drop and neutering the constructor would leave the app's own `BugsnagLogger` calling methods on an uninitialised object. Crash reports are diagnostic, not usage analytics.
+- **FotMob "Hide cookie banners"** (2026-11-29, opt-in, #197): cosmetic only. Hides the consent-platform containers on publisher articles in the in-app article view (HtmlWrapperActivity) and undoes their scroll lock only under the platform lock classes. Emulator: SI (OneTrust) and Guardian (Sourcepoint) banners gone; the final script was seen on SI only.
+- **Samsung Keyboard translation** (2026-11-29, #199, note only): translation in the renamed keyboard depends on Samsung's on-device AI service (`com.samsung.android.intellivoiceservice`). That service likely refuses a renamed/re-signed copy and is absent on non-One UI ROMs. Unverified; recorded as a limitation pending the reporter's device info.
