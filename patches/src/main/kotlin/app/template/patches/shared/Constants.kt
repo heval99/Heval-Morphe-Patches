@@ -721,6 +721,27 @@ object Constants {
     // from Google Play services, and Sign in with Google opens MicroG RE's sheet via signin.START (the
     // sign-in itself was not completed). Stock control: re-signed FotMob without GmsCore support passes
     // the same push check.
+    // 2026-11-28 (242.18410, #197): "Hide cookie banners" (opt-in; Patch settings switch
+    // fotmob.hide_cookie_banners, on once patched). Anchor: HtmlWrapperActivity.onCreate(Bundle)
+    // (manifest-declared, name kept), the publisher article WebView; its only
+    // WebView.setWebViewClient call is followed by CookieBannerHider.install(webView) (extensions/
+    // fotmob). That wraps FotMob's own client (getWebViewClient, every callback forwarded; the
+    // R8-merged client class is shared with other WebViews and stays untouched) and, after
+    // onPageCommitVisible and onPageFinished, runs a script that hides the OneTrust, Didomi,
+    // Quantcast, Sourcepoint, Usercentrics, Funding Choices, Cookiebot and TrustArc containers (a
+    // style sheet plus inline !important, re-applied by a MutationObserver) and resets html/body
+    // overflow only while they carry a platform lock class (didomi-popup-open, sp-message-open,
+    // qc-cmp-ui-showing, CybotCookiebotDialogActive), so a site's own modal locks stay. The Sourcepoint
+    // container also holds its non-consent prompts (adblock or subscribe messages), which are hidden
+    // too. Cosmetic only: no consent answer, no host blocked,
+    // so consent-gated embeds may stay empty. Verified by FotMobSmokeTest, CookieBannersTest,
+    // FingerprintProbe, CLI without -f and decompile (only HtmlWrapperActivity.onCreate and the Patch
+    // settings registry change). Runtime (local emulator, US feed): with the final script (2026-11-29)
+    // the SI (OneTrust) panel is gone, the page scrolls and renders, and the switch turns off and back
+    // on. The Guardian (Sourcepoint) overlay was hidden and the page scrolled with the first version of
+    // the script (2026-11-28, which also forced the unlock); the final script was not seen on a
+    // Sourcepoint page. Switching it off brings the SI banner back without a restart. Not seen: EU-only
+    // platforms, more publishers.
     val COMPATIBILITY_FOTMOB = Compatibility(
         name = "FotMob",
         packageName = "com.mobilefootie.wc2010",

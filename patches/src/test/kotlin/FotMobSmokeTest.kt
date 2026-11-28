@@ -1,5 +1,8 @@
 import app.template.patches.fotmob.betting.HIDE_BETTING_CONTENT
 import app.template.patches.fotmob.misc.animations.DISABLE_ANIMATIONS
+import app.template.patches.fotmob.misc.cookies.COOKIE_BANNER_HIDER
+import app.template.patches.fotmob.misc.cookies.HIDE_COOKIE_BANNERS
+import app.template.patches.fotmob.misc.cookies.HTML_WRAPPER_ACTIVITY
 import app.template.patches.fotmob.misc.animations.FASTER_ANIMATIONS
 import app.template.patches.fotmob.misc.font.USE_SYSTEM_FONT
 import app.template.patches.fotmob.misc.theme.AMOLED_BLACK
@@ -129,6 +132,7 @@ class FotMobSmokeTest {
                 "Hide betting content", "Disable rating prompts", "Disable FotMob+ promo popup",
                 "Use system font", "Patch settings", "Turn off animations", "Faster animations", "Slower live refresh",
                 "Hide countries", "Hide competitions", "Show FotMob+ logo", "Spoiler-free mode", "AMOLED black",
+                "Hide cookie banners",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -243,6 +247,9 @@ class FotMobSmokeTest {
 
         // AMOLED black (2026-11-09): the night theme's cards, surfaces, bottom bar and sheets are AMOLED values.
         assertAmoledBlack(classes)
+
+        // Hide cookie banners (2026-11-28, #197): the article WebView goes to CookieBannerHider.install.
+        assertHideCookieBanners(classes, stock)
 
         // Show FotMob+ logo: the toolbar refresher's shouldUseFotMobPlusLogo read is replaced
         // with const/4 1, so it always picks the Plus wordmark.
@@ -563,7 +570,7 @@ class FotMobSmokeTest {
                 DISABLE_ANIMATIONS, FASTER_ANIMATIONS, SLOWER_LIVE_REFRESH, HIDDEN_COUNTRIES, HIDDEN_COMPETITIONS,
                 SPOILER_FREE_MODE, SPOILER_FREE_MATCHES, SPOILER_FREE_COMPETITIONS,
                 SPOILER_FREE_NOTIFICATIONS, SPOILER_FREE_LISTS, SPOILER_FREE_MATCH_PAGE, SPOILER_FREE_WIDGET,
-                SPOILER_FREE_KEEP_FINAL,
+                SPOILER_FREE_KEEP_FINAL, HIDE_COOKIE_BANNERS,
             ),
         ).split('\n')
         assertTrue(
@@ -605,6 +612,79 @@ class FotMobSmokeTest {
     // on the stock first instruction. 2/3: the (Menu, MenuInflater) builders that inflate
     // menu/activity_match_facts_v2 and menu/league_info (241 ids, aapt2 dump resources) start with the
     // gate, then pass the menu and the builder's activity field to the extension.
+    /**
+     * Hide cookie banners: in HtmlWrapperActivity.onCreate the only WebView.setWebViewClient call is
+     * followed by invoke-static/range CookieBannerHider.install on the same WebView register; the
+     * null-WebView branch still jumps past both, the rest of onCreate is stock, and the extension
+     * (with its wrapping client and the page script) is merged.
+     */
+    private fun assertHideCookieBanners(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val byType = classes.associateBy { it.type }
+        for (type in listOf(COOKIE_BANNER_HIDER, "${COOKIE_BANNER_HIDER.removeSuffix(";")}\$Client;", "Lapp/template/extension/fotmob/CookieBanners;")) {
+            assertTrue(type in byType, "$type is not in the patched dex")
+        }
+        val hider = byType.getValue(COOKIE_BANNER_HIDER)
+        val install = hider.method("install", listOf("Landroid/webkit/WebView;"))
+        assertTrue(AccessFlags.STATIC.isSet(install.accessFlags), "CookieBannerHider.install is not static")
+        assertTrue(install.instructions().any { it.methodRef()?.let { r -> r.definingClass == COOKIE_BANNER_HIDER && r.name == "isEnabled" } == true },
+            "CookieBannerHider.install does not check the Patch settings switch")
+        assertTrue(hider.method("isEnabled", listOf()).instructions().any {
+            it.methodRef()?.let { r -> r.definingClass == HEVAL_SETTINGS_CLASS && r.name == "isEnabled" } == true
+        }, "CookieBannerHider.isEnabled does not ask HevalSettings")
+        // D8 may outline the API 26 getWebViewClient call into an ExternalSyntheticApiModelOutline
+        // static (WebView)WebViewClient, so follow one static call.
+        fun MethodReference.isGetClient() = definingClass == "Landroid/webkit/WebView;" && name == "getWebViewClient"
+        val installCalls = install.instructions().mapNotNull { it.methodRef() }
+        val readsClient = installCalls.any { ref ->
+            ref.isGetClient() || (ref.returnType == "Landroid/webkit/WebViewClient;" &&
+                ref.parameterTypes.map(CharSequence::toString) == listOf("Landroid/webkit/WebView;") &&
+                byType[ref.definingClass]?.methods?.singleOrNull {
+                    it.name == ref.name && it.returnType == ref.returnType &&
+                        it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/webkit/WebView;")
+                }
+                    ?.instructions()?.any { it.methodRef()?.isGetClient() == true } == true)
+        }
+        assertTrue(readsClient, "CookieBannerHider.install does not keep FotMob's client")
+        assertTrue(installCalls.any { it.definingClass == "Landroid/webkit/WebView;" && it.name == "setWebViewClient" } &&
+            install.instructions().any { it.opcode == Opcode.INSTANCE_OF && it.typeRef() == "${COOKIE_BANNER_HIDER.removeSuffix(";")}\$Client;" },
+            "CookieBannerHider.install does not set its wrapping client once")
+        val client = byType.getValue("${COOKIE_BANNER_HIDER.removeSuffix(";")}\$Client;")
+        for (callback in listOf("onPageCommitVisible", "onPageFinished")) {
+            val body = client.method(callback, listOf("Landroid/webkit/WebView;", "Ljava/lang/String;")).instructions().mapNotNull { it.methodRef() }
+            assertTrue(body.any { it.definingClass == "Landroid/webkit/WebViewClient;" && it.name == callback }, "Client.$callback does not forward to FotMob's client")
+            assertTrue(body.any { it.definingClass == COOKIE_BANNER_HIDER && it.name == "inject" }, "Client.$callback does not run the page script")
+        }
+        val scriptStrings = byType.getValue("Lapp/template/extension/fotmob/CookieBanners;").methods
+            .flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        assertTrue("#onetrust-consent-sdk" in scriptStrings && "didomi-popup-open" in scriptStrings, "CookieBanners lost its selector lists")
+
+        val params = listOf("Landroid/os/Bundle;")
+        val onCreate = byType.getValue(HTML_WRAPPER_ACTIVITY).method("onCreate", params)
+        val stockOnCreate = stock.single { it.type == HTML_WRAPPER_ACTIVITY }.method("onCreate", params)
+        val label = "HtmlWrapperActivity.onCreate"
+        val insns = onCreate.instructions()
+        fun Instruction.isSetClient() = methodRef()?.let { it.definingClass == "Landroid/webkit/WebView;" && it.name == "setWebViewClient" } == true
+        assertEquals(1, insns.count { it.isSetClient() }, "$label: setWebViewClient calls")
+        val set = insns.indexOfFirst { it.isSetClient() }
+        val webView = (insns[set] as FiveRegisterInstruction).registerC
+        val hook = insns[set + 1]
+        assertTrue(
+            hook.opcode == Opcode.INVOKE_STATIC_RANGE && hook.methodRef()?.definingClass == COOKIE_BANNER_HIDER &&
+                hook.methodRef()?.name == "install" && (hook as RegisterRangeInstruction).startRegister == webView &&
+                hook.registerCount == 1,
+            "$label: no CookieBannerHider.install(v$webView) right after setWebViewClient; got ${hook.opcode} ${hook.methodRef()}"
+        )
+        assertEquals(1, insns.count { it.methodRef()?.definingClass == COOKIE_BANNER_HIDER }, "$label: CookieBannerHider calls")
+        // The null check before the client setup jumps past setWebViewClient and the hook.
+        val guard = (set downTo 0).first { insns[it].opcode == Opcode.IF_EQZ && (insns[it] as OneRegisterInstruction).registerA == webView }
+        assertEquals(set + 2, insns.branchTarget(guard), "$label: the null-WebView branch does not land after the hook")
+        assertEquals(
+            stockOnCreate.instructions().map { it.opcode }.filter { it != Opcode.NOP },
+            insns.filterIndexed { index, _ -> index != set + 1 }.map { it.opcode }.filter { it != Opcode.NOP },
+            "$label: stock code changed",
+        )
+    }
+
     /**
      * AMOLED black (a Patch settings switch): the night Base.Theme.FotMob.DayNight is untouched, a new
      * HevalAmoledOverlay style holds the twenty attributes at near-black values, and the activity hook
