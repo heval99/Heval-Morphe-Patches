@@ -6098,4 +6098,23 @@ object Constants {
         signatures = setOf("7fb4c4f789b7258fc63d300a8e94f393a6a8ec2f29d86dd0cafd1f36347ea23f"),
         targets = listOf(AppTarget(version = "7.29.6.2611250000", versionCode = 72961))
     )
+
+    // Verified 2026-11-28 against com.meitu.wink 3.21.5 (versionCode 32105, merged Play split
+    // set, base + arm64 + xxhdpi; signer CN=meitu, O=meitu Inc, cert SHA-256
+    // 5fff7312661f889266713284367684b0356f63ef52a7ed00200dbad5c6244652). No PairIP, DexGuard or
+    // other shield. Ads run through Google Mobile Ads and AppLovin MAX mediation; the app's own
+    // com.meitu.business.ads wraps them. Disable ads neuters the public GMA/MAX load and show
+    // hooks and keeps MaxAdView GONE. Premium (AccountSdkLoginSsoCheckBean/AccountVipBean) is
+    // server-populated and is not patched. No third-party telemetry SDK classes were found (no
+    // Firebase, AppsFlyer, Adjust, Facebook, Sentry, Braze, Segment, Umeng, Bugly or Crashlytics);
+    // the com.meitu.*Analytics/TechReporter classes are local diagnostics. Smoke-tested, CLI
+    // without -f and decompiled; runtime NOT_RUN.
+    val COMPATIBILITY_WINK = Compatibility(
+        name = "Wink",
+        packageName = "com.meitu.wink",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xF48FB1, // Meitu pink
+        signatures = setOf("5fff7312661f889266713284367684b0356f63ef52a7ed00200dbad5c6244652"),
+        targets = listOf(AppTarget(version = "3.21.5", versionCode = 32105))
+    )
 }
