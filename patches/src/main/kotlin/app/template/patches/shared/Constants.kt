@@ -5251,7 +5251,11 @@ object Constants {
         appIconColor = 0x2E7D32, // The green of the icon's background.
         signatures = setOf("5ab419834c1f5279b1ccaf262d75a6db2c2dcd9e8c1dab9bead92a640cf26727"), // CN=Jay Rambhia
         // 2026-11-18: updated to build 1341 of 1.3.4 (versionCode 1341, same signer).
-        targets = listOf(AppTarget(version = "1.3.4", versionCode = 1341))
+        // 2026-11-28: updated to 26.11.2 (versionCode 261102, Play build via gplaydl, single base APK,
+        // same CN=Jay Rambhia signer; the Play listing now shows developer "Studio Zeli" and the
+        // version scheme changed to date-style). Real matcher: both fingerprints OK-unique, nothing
+        // re-anchored; smoke test and CLI without -f. Runtime not run.
+        targets = listOf(AppTarget(version = "26.11.2", versionCode = 261102))
     )
 
     // Verified 2026-10-28 against com.gmail.jmartindev.timetune 5.6.3 (versionCode 584, APKPure
