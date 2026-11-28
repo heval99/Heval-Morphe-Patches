@@ -2286,6 +2286,9 @@ object Constants {
     // the extension getters and the <queries> entries so blank values agree. Verified statically
     // (smoke test with non-default and blank options, CLI no -f); the Spotify provider strings come
     // from the server config, which was not seen at runtime, so the Spotify remap is unproven there.
+    // 2026-11-28 (#48 follow-up): Manager handed one option the package twice on two lines; a value
+    // that repeats one package across spaces or line breaks (no-break spaces included) now counts as
+    // that package, and different values are rejected naming both (ShazamPackageOptionTest).
     val COMPATIBILITY_SHAZAM = Compatibility(
         name = "Shazam",
         packageName = "com.shazam.android",

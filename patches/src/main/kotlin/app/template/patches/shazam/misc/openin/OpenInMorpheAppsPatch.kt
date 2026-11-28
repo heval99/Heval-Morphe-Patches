@@ -46,10 +46,23 @@ private val spotifyPackageOption = stringOption(
 
 private const val STOCK_SPOTIFY_PACKAGE = "com.spotify.music"
 
-/** The option value trimmed, [default] when empty, or a PatchException that names the option. */
-private fun resolvePackage(title: String, value: String?, default: String?): String? {
-    val trimmed = value?.trim().orEmpty()
-    if (trimmed.isEmpty()) return default
+/**
+ * The option value trimmed, [default] when empty, or a PatchException that names the option.
+ * Manager's text field can keep an earlier value on a line of its own (GitHub #48), so a value that
+ * repeats one package on several lines (or separated by spaces) is that package; different packages
+ * on several lines are rejected with a message that says so.
+ */
+internal fun resolvePackage(title: String, value: String?, default: String?): String? {
+    // \s plus Unicode separators (no-break spaces), which the earlier trim() also removed.
+    val parts = value.orEmpty().split(Regex("[\\s\\p{Z}]+")).filter { it.isNotEmpty() }.distinct()
+    if (parts.isEmpty()) return default
+    if (parts.size > 1) {
+        throw PatchException(
+            "\"$title\" holds more than one value (${parts.joinToString(", ")}), separated by spaces or " +
+                "line breaks. Clear the field and enter one package name."
+        )
+    }
+    val trimmed = parts.single()
     if (!PACKAGE_NAME_REGEX.matches(trimmed)) {
         throw PatchException(
             "\"$title\" is not a valid package name: \"$trimmed\". Use letters, digits and underscores in " +
