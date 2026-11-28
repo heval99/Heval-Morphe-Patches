@@ -5746,7 +5746,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0096D6, // Allente blue.
         signatures = setOf("2497860f6d690d0178f76d9ee637c9ae7a38e03c7dd790fd8645850c74d0d39d"), // O=Canal Digital AS
-        targets = listOf(AppTarget(version = "6.2.1.0", versionCode = 1000006031))
+        // 2026-11-28: updated to 6.3.0.0 (1000006076), Play arm64-v8a split set as before, same signer; anchors unchanged (FingerprintProbe OK-unique), smoke-tested and CLI without -f; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "6.3.0.0", versionCode = 1000006076))
     )
 
     // Verified 2026-11-03 against com.gkfriend.gpsmapcameraeditor 1.0.31 (versionCode 89, Google
