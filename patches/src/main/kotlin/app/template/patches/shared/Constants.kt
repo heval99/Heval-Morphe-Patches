@@ -6045,4 +6045,29 @@ object Constants {
         signatures = setOf("45307b7ee00c3bd28f9c30b01a5bb446ba569bd3993831db8c053edb2227e7ce"), // O=Outfit7 Limited
         targets = listOf(AppTarget(version = "26.5.2.29411", versionCode = 202605020))
     )
+
+    // Verified 2026-11-28 against com.adguard.android 4.16.1 (versionCode 42421001), the official
+    // CDN APK supplied by the owner: 81 MB, all four ABIs, signer CN=Adguard, O=Adguard, cert
+    // SHA-256 bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7. AdGuard is not
+    // distributed on Google Play. R8 rotates the class names every release; the patch anchors on
+    // stable strings and shapes instead:
+    //   PlusManager        LK0/b    ("Failed to get state from backend. Remaining retry count: ")
+    //   PaidLicense        LN0/i$n  ("PaidLicense(licenseKey=")
+    //   LicenseDuration    LN0/i$l$a ("Lifetime")
+    //   Backend supporter  LN0/f    ("The Backend response is null, let's provide the Unknown Plus state")
+    // Enable Premium injects a lifetime Family PaidLicense and forces the cached/set/fetch/promo
+    // paths to it; activateLicenseKey, when present, returns early. Verified by AdGuardSmokeTest
+    // (helper, three returning callers, setPlusState overwrite), a CLI run without -f and a
+    // decompile of LK0/b. Runtime NOT_RUN.
+    // No ad SDK (it is an ad blocker) and no third-party telemetry SDK classes (the package scan
+    // found no Firebase, AppsFlyer, Crashlytics, Braze, Segment, Adjust, Amplitude or Mixpanel
+    // classes), so this app ships the premium patch only.
+    val COMPATIBILITY_ADGUARD = Compatibility(
+        name = "AdGuard",
+        packageName = "com.adguard.android",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x68BC71, // AdGuard green
+        signatures = setOf("bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7"),
+        targets = listOf(AppTarget(version = "4.16.1", versionCode = 42421001))
+    )
 }
