@@ -6070,4 +6070,32 @@ object Constants {
         signatures = setOf("bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7"),
         targets = listOf(AppTarget(version = "4.16.1", versionCode = 42421001))
     )
+
+    // Verified 2026-11-28 against com.intsig.camscanner 7.29.6.2611250000 (versionCode 72961),
+    // merged Play split set (base + arm64 + en, 174 MB). Signer CN=IntSig, OU=IntSig Information
+    // Co.,Ltd, cert SHA-256 7fb4c4f789b7258fc63d300a8e94f393a6a8ec2f29d86dd0cafd1f36347ea23f.
+    // CamScanner is a split-only APKM; the merged base is used for the smoke test.
+    //   Disable ads:       AppInterceptor / PositionInterceptor / ItemHolderInterceptor /
+    //                      SourceInterceptor, the (Context, Object, Object)Z bridge that every
+    //                      ad request checks.
+    //   Enable Premium:    AccountPreference reads the local vip status "qp3sdjd79xhdas02sd",
+    //                      the vip boolean "qp3sdjd30renew02sd", the expiry
+    //                      "tkreds3sdvv22ccsx3xd3", the account_state pigeon and KEY_SYNC; VipUtil
+    //                      reads "5c65f9ecd002f4af". The local subscription gates are forced;
+    //                      cloud credits and server-side conversions stay remote.
+    //   Remove PDF watermark: ShareRightsUtil.checkWatermarkHidden (the
+    //                      "checkWatermarkHidden -> watermarkFreeSwitch = " log anchor).
+    //   Hide piracy warning: PirateAppControl.O8(Context, DialogDismissListener)Z and
+    //                      Oo08(Context)V; the internal pirate state is left alone so editing keeps
+    //                      its local fallback.
+    //   Disable telemetry:  LogAgent.Init overloads, CamScanner's own log agent.
+    // Smoke-tested, CLI without -f and decompiled; runtime NOT_RUN.
+    val COMPATIBILITY_CAMSCANNER = Compatibility(
+        name = "CamScanner",
+        packageName = "com.intsig.camscanner",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x19BCAA, // CamScanner teal
+        signatures = setOf("7fb4c4f789b7258fc63d300a8e94f393a6a8ec2f29d86dd0cafd1f36347ea23f"),
+        targets = listOf(AppTarget(version = "7.29.6.2611250000", versionCode = 72961))
+    )
 }
