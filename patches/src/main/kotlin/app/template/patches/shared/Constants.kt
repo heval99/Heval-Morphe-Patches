@@ -5686,7 +5686,8 @@ object Constants {
         appIconColor = 0xE30613, // TV 2 red.
         signatures = setOf("ed472cfc59a2e354adafd9198e72ab1ada44ce088d77c5d0b58fbe8c233ee819"), // O=TV 2
         // 2026-11-22: updated to 2026.11 (versionCode 90852, Play arm64, same signer). Smoke test passes, no anchor changes. Smoke test, CLI 2.1.1 without -f and a 1-method whole-APK diff done; not run on a device.
-        targets = listOf(AppTarget(version = "2026.11", versionCode = 90852))
+        // 2026-11-28: updated to 2026.12 (90853), Play, same signer; anchors unchanged (FingerprintProbe OK-unique), smoke-tested and CLI without -f; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "2026.12", versionCode = 90853))
     )
 
     // Verified 2026-11-08 against dk.tdc.blockbuster.nordic 7.1.27 (versionCode 610000900, Google
