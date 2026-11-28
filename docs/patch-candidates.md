@@ -94,6 +94,7 @@ Triaged 2026-10-12; status per row.
 | App | Package | Notes |
 |---|---|---|
 | Microsoft Teams | `com.microsoft.teams` | **Sign-in PASS 2026-11-26.** Re-signed stock 1416/1.0.0.2026203802 (versionCode 2026203825, test key `CN=Teams Test`) on `morphe-test` (API 35, ARM translation) with the four prior-art edits (`CodeValidationTask.isApplicable` false, `RxJavaPlugins.shouldUseOneAuth`/`shouldUseOneAuthSDM` false, `PublicClientApplicationConfiguration.verifyRedirectUriWithAppSignature` return-void) logged in with the owner's university account, no crash. Without the edits the re-signed build died at OneAuth startup (`ErrorCode=2200`). No ad SDK and no client-side premium (Teams Premium is server-side); telemetry is native 1DS/Aria in `libSkyLib`/`libOneAuth`, with App Center/Firebase bundled but not started. Next: port the required bypass plus the prior-art privacy switches (read receipts, quiet-hours presence) and decide on a telemetry patch. |
+| AdGuard | `com.adguard.android` | **Shipped 2026-11-28** - "Enable Premium" on 4.16.1 (versionCode 42421001, official CDN APK; signer `bdcc3c69...2db7`; not on Google Play). PlusManager is the only license source: `getPaidLicense()` returns a lifetime Family PaidLicense and the cached/set/fetch/promo paths are forced to it; `activateLicenseKey` is skipped when present. No ad SDK and no third-party telemetry SDK classes found. Smoke-tested, CLI without -f, decompiled; runtime NOT_RUN. |
 
 ## Queued by owner (2026-11-27)
 
