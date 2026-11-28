@@ -40,7 +40,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 [open an issue](https://github.com/heval99/Heval-Morphe-Patches/issues/new/choose).
 
 <!-- PATCHES_START EXPANDED -->
-> **[v3.3.0-dev.4](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0-dev.4)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**108** apps&nbsp;&nbsp;•&nbsp;&nbsp;**374** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-11-27
+> **[v3.3.0-dev.5](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0-dev.5)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**111** apps&nbsp;&nbsp;•&nbsp;&nbsp;**381** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-11-28
 
 🚫 ads&nbsp;&nbsp;🛡️ telemetry / tracking&nbsp;&nbsp;💎 premium / pro&nbsp;&nbsp;🔑 license check&nbsp;&nbsp;🔕 prompts / notifications&nbsp;&nbsp;🧪 experimental
 
@@ -118,7 +118,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/com.streema.simpleradio.png" width="20" height="20" alt=""> | **Simple Radio** | 🚫 💎 2 | `6.3.1` | APKM | [Play](https://play.google.com/store/apps/details?id=com.streema.simpleradio) |
 | <img src="assets/icons/com.melodis.midomiMusicIdentifier.freemium.png" width="20" height="20" alt=""> | **SoundHound** | 🚫 1 | `10.5.8` | APK | [Play](https://play.google.com/store/apps/details?id=com.melodis.midomiMusicIdentifier.freemium) |
 
-#### 📺 Video & TV <sub>6 apps</sub>
+#### 📺 Video & TV <sub>7 apps</sub>
 
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
@@ -126,6 +126,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/dk.dr.webplayer.png" width="20" height="20" alt=""> | **DRTV** | 🛡️ 🧩 3 | `4.40.4` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.dr.webplayer) |
 | <img src="assets/icons/app.expert.player.png" width="20" height="20" alt=""> | **TV Smarters Player Expert** | 🚫 💎 2 | `11.6.3` | APKM | [Play](https://play.google.com/store/apps/details?id=app.expert.player) |
 | <img src="assets/icons/com.viaplay.android.png" width="20" height="20" alt=""> | **Viaplay** | 🚫 🛡️ 🧪 2 | `26.47.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.viaplay.android) |
+| <img src="https://img.shields.io/badge/-%20-F48FB1?style=flat-square" height="14" alt=""> | **Wink** | 🚫 1 | `3.21.5` | APKM | [Play](https://play.google.com/store/apps/details?id=com.meitu.wink) |
 | <img src="https://img.shields.io/badge/-%20-E91E63?style=flat-square" height="14" alt=""> | **YouCut** | 🚫 🛡️ 💎 🧩 4 | `1.730.1226` | APKM | [Play](https://play.google.com/store/apps/details?id=com.camerasideas.trimmer) |
 | <img src="https://img.shields.io/badge/-%20-00DC00?style=flat-square" height="14" alt=""> | **YouSee Play** | 🛡️ 1 | `13.12.0 (build 22025)` | APKS | [Play](https://play.google.com/store/apps/details?id=yiuo.mobile.tv) |
 
@@ -156,13 +157,14 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/com.astrapaging.vff.png" width="20" height="20" alt=""> | **VesselFinder** | 🚫 🔑 2 | `6.8.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.astrapaging.vff) |
 | <img src="assets/icons/com.wunderground.android.weather.png" width="20" height="20" alt=""> | **Weather Underground** | 🚫 1 | `6.20.1` | APK | [Play](https://play.google.com/store/apps/details?id=com.wunderground.android.weather) |
 
-#### 📝 Productivity & notes <sub>10 apps</sub>
+#### 📝 Productivity & notes <sub>11 apps</sub>
 
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
 | <img src="assets/icons/com.alarmclock.xtreme.free.png" width="20" height="20" alt=""> | **Alarm Clock Xtreme** | 🚫 1 | `26.06.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.alarmclock.xtreme.free) |
 | <img src="assets/icons/com.twodoor.bookly.png" width="20" height="20" alt=""> | **Bookly** | 💎 1 | `2.4.5` | APKM | [Play](https://play.google.com/store/apps/details?id=com.twodoor.bookly) |
 | <img src="assets/icons/com.appgenix.bizcal.png" width="20" height="20" alt=""> | **Business Calendar 2** | 🚫 🛡️ 💎 3 | `2.56.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.appgenix.bizcal) |
+| <img src="https://img.shields.io/badge/-%20-19BCAA?style=flat-square" height="14" alt=""> | **CamScanner** | 🚫 🛡️ 💎 🧩 5 | `7.29.6.2611250000` | APKM | [Play](https://play.google.com/store/apps/details?id=com.intsig.camscanner) |
 | <img src="assets/icons/easynotes.notes.notepad.notebook.privatenotes.note.png" width="20" height="20" alt=""> | **EasyNotes** | 🚫 💎 2 | `1.3.66.1117` | APKM | [Play](https://play.google.com/store/apps/details?id=easynotes.notes.notepad.notebook.privatenotes.note) |
 | <img src="https://img.shields.io/badge/-%20-E8472C?style=flat-square" height="14" alt=""> | **Listonic** | 🚫 🛡️ 2 | `9.25.2` | APKM | [Play](https://play.google.com/store/apps/details?id=com.l) |
 | <img src="assets/icons/com.ztnstudio.notepad.png" width="20" height="20" alt=""> | **#Notepad** | 🚫 💎 2 | `5.4.4.19080` | APKM | [Play](https://play.google.com/store/apps/details?id=com.ztnstudio.notepad) |
@@ -193,10 +195,11 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/app.prolauncher.png" width="20" height="20" alt=""> | **Pro Launcher** | 💎 1 | `v2.4.5` | APKM | [Play](https://play.google.com/store/apps/details?id=app.prolauncher) |
 | <img src="https://img.shields.io/badge/-%20-2196F3?style=flat-square" height="14" alt=""> | **Smart Launcher** | 🛡️ 💎 🧩 5 | `6.6 build 026` | APKM | [Play](https://play.google.com/store/apps/details?id=ginlemon.flowerfree) |
 
-#### 🛠️ Tools & utilities <sub>14 apps</sub>
+#### 🛠️ Tools & utilities <sub>15 apps</sub>
 
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
+| <img src="https://img.shields.io/badge/-%20-68BC71?style=flat-square" height="14" alt=""> | **AdGuard** | 💎 1 | `4.16.1` | APK | — |
 | <img src="assets/icons/com.macdom.ble.blescanner.png" width="20" height="20" alt=""> | **BLE Scanner** | 🚫 1 | `4.8` | APK | [Play](https://play.google.com/store/apps/details?id=com.macdom.ble.blescanner) |
 | <img src="assets/icons/com.pzolee.bluetoothscanner.png" width="20" height="20" alt=""> | **Bluetooth Scanner** | 🚫 1 | `1.9.4` | APK | [Play](https://play.google.com/store/apps/details?id=com.pzolee.bluetoothscanner) |
 | <img src="assets/icons/me.piebridge.brevent.png" width="20" height="20" alt=""> | **Brevent** | 💎 1 | `4.2.31.1` | APK | [Play](https://play.google.com/store/apps/details?id=me.piebridge.brevent) |
@@ -962,6 +965,16 @@ Verified on: `26.47.0`
 
 </details>
 <details>
+<summary><b>Wink</b> &nbsp;·&nbsp; 1 patch &nbsp;·&nbsp; <code>com.meitu.wink</code></summary>
+
+Verified on: `3.21.5`
+
+| Patch | What it does | Default |
+|---|---|:-:|
+| 🚫 **Disable ads** | Stops Google Mobile Ads and AppLovin MAX from loading or showing ads. | ✅ |
+
+</details>
+<details>
 <summary><b>YouCut</b> &nbsp;·&nbsp; 4 patches &nbsp;·&nbsp; <code>com.camerasideas.trimmer</code></summary>
 
 Verified on: `1.730.1226`
@@ -1151,6 +1164,20 @@ Verified on: `2.56.0`
 | 🚫 **Disable ads** | Removes all ads and the "ads or Pro" dialog. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics, crash reporting and sale promo notifications. | ✅ |
 | 💎 **Unlock Pro** | Unlocks Pro features. | ✅ |
+
+</details>
+<details>
+<summary><b>CamScanner</b> &nbsp;·&nbsp; 5 patches &nbsp;·&nbsp; <code>com.intsig.camscanner</code></summary>
+
+Verified on: `7.29.6.2611250000`
+
+| Patch | What it does | Default |
+|---|---|:-:|
+| 🚫 **Disable ads** | Stops every CamScanner ad position from requesting an ad. | ✅ |
+| 🛡️ **Disable telemetry** | Stops CamScanner's LogAgent telemetry from starting. | ✅ |
+| 💎 **Enable Premium** | Reports a local VIP account and lifetime expiry for the on-device premium gates. | ✅ |
+| 🧩 **Hide piracy warning** | Removes the not-genuine dialog and toast. | ✅ |
+| 🧩 **Remove PDF watermark** | Stops the Scanned with CamScanner watermark from being drawn into PDFs. | ✅ |
 
 </details>
 <details>
@@ -1400,6 +1427,16 @@ Verified on: `6.6 build 026`
 
 #### 🛠️ Tools & utilities
 
+<details>
+<summary><b>AdGuard</b> &nbsp;·&nbsp; 1 patch &nbsp;·&nbsp; <code>com.adguard.android</code></summary>
+
+Verified on: `4.16.1`
+
+| Patch | What it does | Default |
+|---|---|:-:|
+| 💎 **Enable Premium** | Opens the paid features and removes the license prompts. | ✅ |
+
+</details>
 <details>
 <summary><img src="assets/icons/com.macdom.ble.blescanner.png" width="16" height="16" alt=""> <b>BLE Scanner</b> &nbsp;·&nbsp; 1 patch &nbsp;·&nbsp; <code>com.macdom.ble.blescanner</code></summary>
 

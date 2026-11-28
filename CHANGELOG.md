@@ -1,3 +1,18 @@
+## 3.3.0-dev.5 (2026-11-28)
+
+> Pre-release on the dev channel. Changes since v3.3.0-dev.4. Stable users get these changes with the next stable release.
+
+### New apps
+- **AdGuard:** `4.16.1` · Enable Premium
+- **CamScanner:** `7.29.6.2611250000` · Disable ads, Disable telemetry, Enable Premium, Hide piracy warning, Remove PDF watermark
+- **Wink:** `3.21.5` · Disable ads
+
+### Download and verify
+
+[patches-3.3.0-dev.5.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.5/patches-3.3.0-dev.5.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.5/SHA256SUMS.txt) · [All changes since v3.3.0-dev.4](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.3.0-dev.4...v3.3.0-dev.5)
+
+Build provenance: `gh attestation verify patches-3.3.0-dev.5.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.3.0-dev.4 (2026-11-27)
 
 > Pre-release on the dev channel. Changes since v3.3.0-dev.3. Stable users get these changes with the next stable release.
