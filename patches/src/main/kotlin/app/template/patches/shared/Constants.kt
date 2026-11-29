@@ -227,6 +227,17 @@ object Constants {
     // gone (allowClone = false): Spoof signature covers only com.sofascore.results, so a clone
     // package breaks Firebase. Still NOT_RUN: the owner-reported "works with Spoof signature alone on
     // real Play services" versus "needs GmsCore + MicroG RE" conflict.
+    // 2026-11-29 (owner): "Glass navigation bar" (opt-in, Patch settings sofascore.glass_navigation_bar).
+    // In a dark theme (dark or AMOLED black) the floating bottom pill and its round first-tab button get
+    // their stock colour at 90% opacity, so the list shows faintly through. Only a dark, near-grey sRGB
+    // colour changes: the light theme's white bar, saturated (world-cup team) colours and the shadow stay
+    // stock (a near-black team colour would be tinted too). Anchors: the pill composable by its
+    // "tab_bar_favorites" tag, the button by "specialHighlight" (FingerprintProbe OK-unique); inside them
+    // the colorResource (I,L)J result and the first background (L,J,L)L call are found by shape. Smoke
+    // test, CLI without -f and a stock/patched decompile pass. Emulator (owner-approved, final 90% build
+    // with AMOLED black): light bar unchanged, AMOLED dark bar faintly see-through with legible icons,
+    // the switch row and switch-off (opaque again), stock dark control, no app crash. Not seen: the plain
+    // dark theme at 90% (an 80% build was), the collapsed bar in dark mode.
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",

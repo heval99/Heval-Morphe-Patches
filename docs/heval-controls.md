@@ -427,6 +427,7 @@ switches: each switch is registered only when its anchor exists in the app. Swit
 | `sofascore.clean_share_links` | Clean shared links | on | no | the image share helper's text argument (`ShareLinks.cleanShareText`), the four `appendQueryParameter` calls of the highlight link builder (`ShareLinks.appendQueryParameter`) |
 | `sofascore.disable_screenshot_prompt` | Disable screenshot prompt | on | no | every `SharedPreferences.getBoolean` read of `PREF_SCREENSHOT_DO_NOT_SHOW_AGAIN` (`ScreenCalm.screenshotPromptHidden`) |
 | `sofascore.compact_match_lists` | Compact match lists | off | build-time only | `res/layout/list_event_row.xml` (read-only "Applied at patch time" row) |
+| `sofascore.glass_navigation_bar` | Glass navigation bar | on (Manager patch, default off) | no | the bottom pill's and round first-tab button's background colour (`tint`): a dark grey surface (dark theme or AMOLED black) gets 90% opacity, light and saturated colours stay stock (2026-11-29) |
 
 Comfort batch (2026-11-12, Sofascore 26.11.03, smoke test and CLI run only, not run on a device).
 Keep screen on adds `FLAG_KEEP_SCREEN_ON` to the match page's window in `onResume` while the switch is
