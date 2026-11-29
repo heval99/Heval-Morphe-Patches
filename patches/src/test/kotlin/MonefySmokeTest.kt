@@ -39,7 +39,7 @@ class MonefySmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.23.0",
+            version = "1.23.2",
             patchNames = setOf("Enable Premium"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

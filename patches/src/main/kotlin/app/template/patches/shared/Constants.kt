@@ -1541,7 +1541,9 @@ object Constants {
         signatures = setOf("1648cbbe1517389ffbf1d6e0dd911dab52656d53ed01be670f9caf112dbeb85e"), // CN=Monefy App, O=www.monefy.me
         // 2026-11-16: updated to version 1.23.0 (versionCode 2230, same signer); smoke test + CLI verified.
         // Source changed from APKPure (armeabi-v7a only) to the Google Play arm64 build.
-        targets = listOf(AppTarget(version = "1.23.0", versionCode = 2230))
+        // 2026-11-29: updated to 1.23.2 (2232), Play arm64-v8a, same signer; anchors unchanged (dexindex diff: the master
+        // check and subscription getter were renamed by R8, all still 1 match), smoke-tested and CLI without -f; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "1.23.2", versionCode = 2232))
     )
 
     // Verified 2026-09-18 against Flashscore 26.9.2 (versionCode 517) supplied from
@@ -5278,7 +5280,9 @@ object Constants {
         // (LicenseClient.checkLicense(Context), AppPreference.isPremiumUser()) were looked up in 1.3.31 and 1.3.35
         // with dexindex; smoke test passed; CLI patched without -f.
         // 2026-11-27: updated to version 1.3.37 (versionCode 350103244). Smoke test passed; CLI without -f applied every patch. Runtime not run. 1.3.35 dropped.
-        targets = listOf(AppTarget(version = "1.3.37", versionCode = 350103244))
+        // 2026-11-29: updated to 1.3.40 (350103247), Play arm64-v8a, same signer; anchors unchanged (dexindex diff), smoke-tested
+        // and CLI without -f; runtime NOT_RUN. 1.3.37 dropped.
+        targets = listOf(AppTarget(version = "1.3.40", versionCode = 350103247))
     )
 
     // 2026-11-07 (#133): EX File Manager 1.6.2 (versionCode 51), Play arm64 via gplaydl. The Play
