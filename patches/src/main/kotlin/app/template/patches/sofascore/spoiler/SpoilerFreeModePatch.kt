@@ -13,6 +13,7 @@ import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.template.patches.sofascore.controls.eventTabEnum
+import app.template.patches.sofascore.details.detailModulesHookPatch
 import app.template.patches.sofascore.controls.navigateToTabSite
 import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.HevalListFeature
@@ -820,6 +821,8 @@ val spoilerFreeModePatch = sofascoreControls.featurePatch(
     // The Manager patch keeps its name and description; only the Patch settings row was reworded (2026-11-11).
     description = "Lets you hide scores for matches and competitions you mark, and goal alerts for matches you mark.",
     default = true,
+    // Phase 4 (2026-11-29): the Details module filter drops the modules that show how a match goes.
+    dependencies = setOf(detailModulesHookPatch),
 ) {
     // The Sofascore extension comes with the Patch settings host (its Settings row lives there).
     classDefBy(SPOILER_FREE)

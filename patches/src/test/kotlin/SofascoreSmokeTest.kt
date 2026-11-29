@@ -19,6 +19,15 @@ import app.template.patches.sofascore.sports.SPORT_FEATURES
 import app.template.patches.sofascore.misc.popups.PROMO_POPUP_FEATURES
 import app.template.patches.sofascore.misc.rating.DISABLE_RATING_PROMPTS
 import app.template.patches.sofascore.misc.notifications.BLOCK_MARKETING_NOTIFICATIONS
+import app.template.patches.sofascore.misc.notifications.BLOCK_PROMO_ALERTS
+import app.template.patches.sofascore.misc.promo.PROMO_TEXT_FEATURES
+import app.template.patches.sofascore.misc.tips.SKIP_TIPS
+import app.template.patches.sofascore.details.DETAIL_MODULES
+import app.template.patches.sofascore.details.DETAIL_MODULE_HIDDEN_NAMES
+import app.template.patches.sofascore.details.DETAIL_MODULE_SPOILER_NAMES
+import app.template.patches.sofascore.details.HIDE_PREDICTIONS
+import app.template.patches.sofascore.details.HIDE_TV_CHANNELS
+import app.template.patches.sofascore.details.QUICK_LINK_NAMES
 import app.template.patches.sofascore.betting.HIDE_BETTING_CONTENT
 import app.template.patches.sofascore.betting.HIDE_GAMBLING_WARNING
 import app.template.patches.sofascore.misc.promo.PROMO_SECTION_FEATURES
@@ -90,6 +99,7 @@ private val PROMO_BANNERS = listOf(
     "Lcom/sofascore/results/featuredtournament/view/PromotionalOffersBannerView;",
 )
 
+private const val PROMO_ALERTS = "Lapp/template/extension/sofascore/PromoAlerts;"
 private const val CONTEXT = "Landroid/content/Context;"
 private const val SHARED_PREFERENCES = "Landroid/content/SharedPreferences;"
 private const val EVENT_HEAD_FLAGS = "Lcom/sofascore/model/mvvm/model/EventHeadFlags;"
@@ -129,6 +139,9 @@ private val SOFASCORE_PATCHES = setOf(
     "Hide match tabs",
     "Hide promo pop-ups",
     "Hide promo sections",
+    "Hide TV channels",
+    "Hide predictions and challenges",
+    "Skip tips",
     "Hide sports",
     "Slower widget refresh",
     "Spoiler-free mode",
@@ -162,6 +175,11 @@ private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     SPORT_FEATURES.map { it.second } +
     DISABLE_RATING_PROMPTS +
     BLOCK_MARKETING_NOTIFICATIONS +
+    BLOCK_PROMO_ALERTS +
+    HIDE_TV_CHANNELS +
+    HIDE_PREDICTIONS +
+    SKIP_TIPS +
+    PROMO_TEXT_FEATURES.map { it.second } +
     HIDE_BETTING_CONTENT +
     HIDE_GAMBLING_WARNING +
     PROMO_POPUP_FEATURES.map { it.second } +
@@ -918,6 +936,9 @@ class SofascoreSmokeTest {
         val stockClasses = originalClasses(apk)
         assertSpoilerFree(byType, stockClasses)
 
+        // Idea batch (2026-11-29): promo alerts, TV and prediction hiding, tips, more Remote Config keys.
+        assertIdeaBatch(classes, byType)
+
         // Hide from pages (2026-11-23): the Leagues tab's country row hook (the page gates are in assertSpoilerFree).
         assertQuickHideRow(classes, stockClasses)
 
@@ -954,6 +975,123 @@ class SofascoreSmokeTest {
 
         // Heval Controls: extension, registry, manifest components and the Settings row.
         assertHevalControls(byType)
+    }
+
+    /** The Sofascore idea batch (2026-11-29), found the way the patches find their sites. */
+    private fun assertIdeaBatch(classes: List<ClassDef>, byType: Map<String, ClassDef>) {
+        fun cls(type: String): ClassDef = byType[type] ?: error("$type not found in emitted dexes")
+
+        // Block promo alerts: the local Pro offer reminder returns at once (the push gate is in assertSpoilerFree).
+        assertGatedPath(
+            cls("Lcom/sofascore/results/event/aiInsights/EventAiInsightsAlarmReceiver;").methodsNamed("onReceive").single(),
+            BLOCK_PROMO_ALERTS.id, "EventAiInsightsAlarmReceiver.onReceive", listOf(Opcode.RETURN_VOID),
+        )
+
+        // Hide predictions and challenges: the weekly reminder returns, the worker's check answers false.
+        assertGatedPath(
+            cls("Lcom/sofascore/results/weeklyChallenge/WeeklyAlarmReceiver;").methodsNamed("onReceive").single(),
+            HIDE_PREDICTIONS.id, "WeeklyAlarmReceiver.onReceive", listOf(Opcode.RETURN_VOID),
+        )
+        val worker = cls("Lcom/sofascore/results/service/WeeklyChallengeWorker;").methods.single {
+            it.returnType == "Z" && it.parameterTypes.isEmpty() && "weekly_challenge" in it.strings()
+        }
+        assertGatedPath(worker, HIDE_PREDICTIONS.id, "WeeklyChallengeWorker check", listOf(Opcode.CONST_4, Opcode.RETURN), literal = 0)
+
+        // The module enums hold every name the extension drops, and the extension carries the same names.
+        fun enumOf(anchor: String): ClassDef = classes.filter { c ->
+            c.superclass == "Ljava/lang/Enum;" && c.methods.any { it.name == "<clinit>" && anchor in it.strings() }
+        }.single()
+        val moduleEnum = enumOf("TV_CHANNELS")
+        val moduleStrings = moduleEnum.methods.single { it.name == "<clinit>" }.strings().toSet()
+        val moduleNames = DETAIL_MODULE_HIDDEN_NAMES + DETAIL_MODULE_SPOILER_NAMES
+        check(moduleStrings.containsAll(moduleNames)) { "the Details module enum lacks ${moduleNames - moduleStrings}" }
+        val extensionStrings = cls(DETAIL_MODULES).methods.flatMap { it.strings() }.toSet()
+        check(extensionStrings.containsAll(moduleNames)) { "DetailModules lacks ${moduleNames - extensionStrings}" }
+        val quickEnum = enumOf("PICKEM")
+        check(quickEnum.methods.single { it.name == "<clinit>" }.strings().containsAll(QUICK_LINK_NAMES)) { "the quick link enum lacks $QUICK_LINK_NAMES" }
+        check(extensionStrings.containsAll(listOf("TV_SCHEDULE", "PICKEM"))) { "DetailModules lacks the quick link names" }
+
+        // The module adder (the fragment's (List, Z)V): the module list goes through filterModules first.
+        val adder = cls("Lcom/sofascore/results/event/details/EventDetailsFragment;").methods.single {
+            it.name != "<init>" && !it.isStatic() && it.returnType == "V" && it.params() == listOf("Ljava/util/List;", "Z")
+        }
+        val adderInsns = adder.instructions()
+        val adderP0 = adder.implementation!!.registerCount - 3
+        check(
+            adderInsns[0].opcode == Opcode.INVOKE_STATIC_RANGE && adderInsns[0].call()?.definingClass == DETAIL_MODULES &&
+                adderInsns[0].call()?.name == "filterModules" && (adderInsns[0] as RegisterRangeInstruction).let { it.startRegister == adderP0 && it.registerCount == 2 } &&
+                adderInsns[1].opcode == Opcode.MOVE_RESULT_OBJECT && (adderInsns[1] as OneRegisterInstruction).registerA == adderP0 + 1 &&
+                adderInsns[2].opcode == Opcode.CHECK_CAST
+        ) { "the Details module adder does not start with filterModules(this, list): ${adderInsns.take(3).map { it.opcode }}" }
+        check(adderInsns.any { it.opcode == Opcode.CHECK_CAST && ((it as ReferenceInstruction).reference as TypeReference).type == moduleEnum.type }) {
+            "the Details module adder never casts to the module enum"
+        }
+
+        // The quick link builder: filterQuickLinks right after the entries list is read.
+        val builders = classes.flatMap { c -> c.methods.map { c to it } }.filter { (_, m) ->
+            val insns = m.instructions()
+            m.returnType == "Ljava/util/ArrayList;" && !m.isStatic() && m.params() == listOf("Z") && insns.size > 4 &&
+                insns[0].opcode == Opcode.INVOKE_STATIC && insns[0].call()?.definingClass == quickEnum.type &&
+                insns[1].opcode == Opcode.MOVE_RESULT_OBJECT
+        }
+        check(builders.size == 1) { "expected one quick link builder, found ${builders.size}" }
+        val builder = builders.single().second.instructions()
+        val entries = (builder[1] as OneRegisterInstruction).registerA
+        check(
+            builder[2].opcode == Opcode.INVOKE_STATIC_RANGE && builder[2].call()?.definingClass == DETAIL_MODULES &&
+                builder[2].call()?.name == "filterQuickLinks" && (builder[2] as RegisterRangeInstruction).startRegister == entries &&
+                builder[3].opcode == Opcode.MOVE_RESULT_OBJECT && (builder[3] as OneRegisterInstruction).registerA == entries
+        ) { "the quick link builder does not filter its entries: ${builder.take(4).map { it.opcode }}" }
+
+        // Skip tips: every read of each tip preference is followed by its helper.
+        val tipReads = mapOf(
+            "PREF_SHOW_LEAGUES_TOOLTIP" to "tipWanted",
+            "PREF_SHOW_WEEKLY_STREAK_TOOLTIP" to "tipWanted",
+            "TENNIS_SWITCHER_TOOLTIP_SHOWN" to "tipWanted",
+        )
+        for ((key, helper) in tipReads) {
+            val reads = classes.filterNot { it.type.startsWith("Lapp/template/extension/") }.flatMap { c -> c.methods.toList() }.flatMap { m ->
+                val insns = m.instructions()
+                insns.indices.filter { insns[it].stringOrNull() == key }.mapNotNull { i ->
+                    val get = (i + 1..minOf(i + 3, insns.lastIndex)).firstOrNull { insns[it].call()?.name == "getBoolean" } ?: return@mapNotNull null
+                    insns to get
+                }
+            }
+            check(reads.size == 1) { "$key is read ${reads.size} times, expected once" }
+            val (insns, get) = reads.single()
+            val register = (insns[get + 1] as OneRegisterInstruction).registerA
+            check(
+                insns[get + 1].opcode == Opcode.MOVE_RESULT &&
+                    insns[get + 2].opcode == Opcode.INVOKE_STATIC_RANGE && insns[get + 2].call()?.definingClass == SOFASCORE_CONTROLS &&
+                    insns[get + 2].call()?.name == helper && (insns[get + 2] as RegisterRangeInstruction).startRegister == register &&
+                    insns[get + 3].opcode == Opcode.MOVE_RESULT && (insns[get + 3] as OneRegisterInstruction).registerA == register
+            ) { "the $key read is not passed through $helper: ${insns.subList(get, get + 4).map { it.opcode }}" }
+        }
+
+        // Hide promo sections: the new keys are read by the app, and Remote Config getString answers ""
+        // for a hidden text key (first, before the stock code), like getBoolean answers false.
+        val newKeys = listOf(
+            "featured_tournament_afcon_tab_enabled", "featured_tournament_popular_players_enabled", "show_world_cup_calendar",
+            "chat_translate_showDialog", "air_cash_promotion", "social_sign_in_prompt_countries",
+        )
+        for (key in newKeys) {
+            check(classes.any { c -> !c.type.startsWith("Lapp/template/extension/") && c.referencesString(key) }) { "the app no longer reads $key" }
+        }
+        val configHandler = classes.single { c -> c.methods.any { it.name == "<clinit>" && "^(1|true|t|yes|y|on)$" in it.strings() } }
+        val configOwner = classes.flatMap { c -> c.methods.map { c to it } }.single { (_, m) ->
+            !m.isStatic() && m.returnType == "Z" && m.params() == listOf("Ljava/lang/String;") &&
+                m.instructions().any { (it as? ReferenceInstruction)?.reference.let { r -> r is FieldReference && r.definingClass == configHandler.type } }
+        }.first
+        val getStrings = configOwner.methods.filter { !it.isStatic() && it.returnType == "Ljava/lang/String;" && it.params() == listOf("Ljava/lang/String;") }
+        check(getStrings.size == 1) { "expected one Remote Config getString, found ${getStrings.size}" }
+        val text = getStrings.single().instructions()
+        val p1 = getStrings.single().implementation!!.registerCount - 1
+        check(
+            text[0].opcode == Opcode.INVOKE_STATIC_RANGE && text[0].call()?.name == "hidePromoText" &&
+                text[0].call()?.definingClass == SOFASCORE_CONTROLS && (text[0] as RegisterRangeInstruction).startRegister == p1 &&
+                text.subList(1, 5).map { it.opcode } == listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_STRING, Opcode.RETURN_OBJECT) &&
+                text[3].stringOrNull() == "" && text.branchTarget(2) == 5
+        ) { "Remote Config getString is not gated: ${text.take(6).map { it.opcode }}" }
     }
 
     /** The unpatched classes, read straight from the APK's dex files. */
@@ -1141,18 +1279,29 @@ class SofascoreSmokeTest {
             return patched.single() to original.single()
         }
 
-        // 1. Notifications: the message Bundle goes to blocksPush; a blocked push returns.
+        // 1. Notifications: the message Bundle goes to blocksPush; a blocked push returns. Two gates sit
+        // at the start in either order (Spoiler-free's and Block promo alerts', 2026-11-29), each falling
+        // through into the next, then the stock code.
         val (push, stockPush) = pair("Lcom/sofascore/results/firebase/push/FCMListenerService;") { it.name == "onMessageReceived" }
-        val pushTarget = assertHook(
-            push, stockPush, SPOILER_NOTIFICATIONS.id,
-            listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID),
-            "blocksPush",
-        )
+        val pushBody = listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID)
+        val pushHelpers = mapOf(SPOILER_NOTIFICATIONS.id to SPOILER_FREE, BLOCK_PROMO_ALERTS.id to PROMO_ALERTS)
         val pushInsns = push.instructions()
-        check(pushInsns[5].field()?.let { it.definingClass == "Lcom/google/firebase/messaging/RemoteMessage;" && it.type == "Landroid/os/Bundle;" } == true) {
-            "onMessageReceived does not read the RemoteMessage Bundle"
+        val pushIds = listOf(0, 10).map { pushInsns.getOrNull(it)?.stringOrNull() }
+        check(pushIds.toSet() == pushHelpers.keys) { "onMessageReceived gates are $pushIds, expected both ${pushHelpers.keys}" }
+        for ((n, at) in listOf(0, 10).withIndex()) {
+            val id = pushIds[n]!!
+            val target = assertGate(push, id, "onMessageReceived", at)
+            check(target == at + 10) { "the push gate $id does not fall through into the next code" }
+            check(pushInsns.subList(at + 4, at + 10).map { it.opcode } == pushBody) { "the push gate $id has the wrong shape" }
+            val call = pushInsns[at + 6].call()
+            check(call?.definingClass == pushHelpers.getValue(id) && call.name == "blocksPush") { "the push gate $id does not call blocksPush" }
+            check(pushInsns[at + 5].field()?.let { it.definingClass == "Lcom/google/firebase/messaging/RemoteMessage;" && it.type == "Landroid/os/Bundle;" } == true) {
+                "the push gate $id does not read the RemoteMessage Bundle"
+            }
         }
-        check(pushInsns.branchTarget(8) == pushTarget) { "a push that is not blocked does not reach the stock code" }
+        // Each gate's inner if-eqz (at + 8) lands on the next gate (the one at 10) or on the original first instruction (20).
+        check(pushInsns.branchTarget(8) == 10 && pushInsns.branchTarget(18) == 20) { "a push that is not blocked does not reach the next gate or the stock code" }
+        check(pushInsns.drop(20).opcodesWithoutNops() == stockPush.instructions().opcodesWithoutNops()) { "the stock code after the push gates changed" }
 
         // 2. and 3. The menu items and the page subjects (master switch). LeagueActivity's two methods
         // also carry the "Hide from pages" gates (2026-11-23), chained with Spoiler-free's in either order.

@@ -238,6 +238,38 @@ object Constants {
     // with AMOLED black): light bar unchanged, AMOLED dark bar faintly see-through with legible icons,
     // the switch row and switch-off (opaque again), stock dark control, no app crash. Not seen: the plain
     // dark theme at 90% (an 80% build was), the collapsed bar in dark mode.
+    // 2026-11-29 (owner: "do all of them"; static only on 26.11.16, runtime NOT_RUN): idea batch. (1) "Block marketing
+    // notifications" also blocks promo push alerts (Patch settings "Block promo alerts", on): the push receiver's
+    // "notification" JSON is read in PromoAlerts and a push whose open.target is a promotion (subscriptions, survey,
+    // ticket-selection, weekly-challenge-leaderboard, fantasy-competition(-create), sofascore-season, featured-tournament,
+    // historical-season, pots-*) returns before it posts; data-only messages and url/login targets pass; the local Pro
+    // offer reminder (EventAiInsightsAlarmReceiver, kept name) returns. (2) "Hide promo sections" gains the Remote
+    // Config keys featured_tournament_afcon_tab_enabled, featured_tournament_popular_players_enabled and
+    // show_world_cup_calendar (each reader reads the key through the same getBoolean and a false answer skips the
+    // section), the text key air_cash_promotion (getString answers "", the model reads it empty) and two pop-up keys,
+    // chat_translate_showDialog (false leaves the prompt to chat admins) and social_sign_in_prompt_countries (empty list).
+    // Not forced: social_enabled, maintenance and update keys, functional and ad keys. (3) "Hide TV channels" (off): the
+    // Details module adder (EventDetailsFragment's one (List, Z)V method) takes its list through DetailModules, which
+    // drops TV_CHANNELS by enum name; the quick link builder (the (Z)ArrayList method whose first call is the quick link
+    // enum's entries) drops TV_SCHEDULE. (4) "Hide predictions and challenges" (off): PREDICTIONS and PICKEM the same
+    // way, WeeklyAlarmReceiver.onReceive returns and WeeklyChallengeWorker's ()Z "notification is on" check answers
+    // false (MMA_POSTMATCH_VOTING kept: not confirmed as the same feature). (5) "Skip tips" (on): the reads of
+    // PREF_SHOW_LEAGUES_TOOLTIP,
+    // PREF_SHOW_WEEKLY_STREAK_TOOLTIP and TENNIS_SWITCHER_TOOLTIP_SHOWN answer false (the tennis key is misnamed: it
+    // means "tooltip pending", default true, and the app writes false after showing it)
+    // (direction read from the code after each read; each key has one reader). (6) Spoiler-free mode drops the
+    // momentum, team form, first-leg aggregate, penalty shootout, statistics summary, best-player, ice hockey incident and
+    // graph modules of a hidden match page through the same module hook (read at page open, so un-marking shows them
+    // after the page is reopened). Skipped: the in-app survey (already a "Hide promo pop-ups" switch), the Pro upgrade
+    // sheet (a paywall on tap), competition-level score push blocking (payload unknown), betting tips and motorsport odds
+    // (no gap found in Hide betting content), MMA_POSTMATCH_VOTING, LIVE_ACTION_WIDGET and the TV hide on the push side.
+    // Anchors: kept class names (FCMListenerService, EventDetailsFragment, the two alarm receivers, WeeklyChallengeWorker),
+    // the module and quick link enums by their <clinit> names, the preference keys and Remote Config keys; the
+    // FingerprintProbe found each fingerprint OK-unique. Smoke test and extension unit tests pass; a stock-versus-patched
+    // bytecode diff showed 45 changed methods, all attributed to these hooks (no jadx decompile). The Block promo alerts
+    // switch also blocks fantasy, weekly challenge and ticket alerts, which some users may want. Spoiler-free's module
+    // filter drops its modules for any marked match or competition regardless of status, read at page open (un-marking
+    // needs the page reopened).
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",

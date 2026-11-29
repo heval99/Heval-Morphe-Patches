@@ -738,6 +738,32 @@ public final class SpoilerFree {
     }
 
     /**
+     * Whether the Details modules that show how a match goes are dropped for {@code event} (the Details
+     * fragment's own match; null when unknown): the master switch and {@value #MATCH_PAGE} are on and the
+     * match or its competition is marked, whatever its status (a marked match opened before kick-off
+     * must not show its momentum graph once it is live, and a restored page needs no head data). When
+     * {@code event} is null the match page subject of {@code host} (an Activity or its Context) is used.
+     * Read when the page builds its modules: un-marking shows them again only after the page is reopened.
+     * False (stock) on any failure, reported under {@value #MATCH_PAGE}.
+     */
+    public static boolean marksPage(Object event, Object host) {
+        try {
+            if (!HevalSettings.isEnabled(FEATURE_ID) || !HevalSettings.isEnabled(MATCH_PAGE)) return false;
+            Object subject = event;
+            if (subject == null) {
+                Activity activity = activityOf(host);
+                Page page = activity == null ? null : pages.get(activity);
+                subject = page != null && isEvent(page.subject) ? page.subject : null;
+            }
+            if (subject == null) return false;
+            return isMatchMarked(eventKey(subject)) || isCompetitionMarked(competitionKey(subject));
+        } catch (Throwable failure) {
+            SpoilerFailures.report("marksPage", MATCH_PAGE, failure);
+            return false;
+        }
+    }
+
+    /**
      * Patched into the match page's tab builder right after it takes the Event out of the head data
      * (it may run before the observer that calls {@link #onMatch}), behind the master switch read here:
      * notes the Event as the page's match, so the tab filter and the incidents see it.
