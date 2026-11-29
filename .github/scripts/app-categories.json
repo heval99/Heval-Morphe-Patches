@@ -76,7 +76,8 @@
         "com.podcast.podcasts",
         "com.shazam.android",
         "com.streema.simpleradio",
-        "com.melodis.midomiMusicIdentifier.freemium"
+        "com.melodis.midomiMusicIdentifier.freemium",
+        "com.fillobotto.mp3tagger"
       ]
     },
     {
