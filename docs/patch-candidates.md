@@ -104,6 +104,20 @@ Triaged 2026-10-12; status per row.
 |---|---|---|
 | Car head-unit Bluetooth music | `com.nwd.bt.music` | **Pending owner decision 2026-11-27** - requested OLED theme. System app signed with the public AOSP test key; theming only; untestable without the head unit |
 
+## Triaged 2026-11-29
+
+Status per row. Shipped rows are committed locally and not yet released.
+
+| App | Package | Latest seen | Notes |
+|---|---|---|---|
+| Automatic Tag Editor | `com.fillobotto.mp3tagger` | 2.4.7 (809) | **Shipped 2026-11-29** - "Enable Premium", "Disable ads", "Disable telemetry", "Disable nags". Limitation: AcoustID fingerprint matching is server-gated on a real Play purchase token (the developer's Cloudflare worker), so Enable Premium does not unlock it; real fingerprint/pro/adsfree buyers keep it |
+| Flat Equalizer - Bass Booster | `com.jazibkhan.equalizer` | 6.3.5.8 (355) | **Shipped 2026-11-29** - "Enable Premium", "Disable ads", "Disable telemetry". No separate "Disable nags": the upgrade prompts only go with Premium |
+| Sofascore | `com.sofascore.results` | 26.11.16 (261116002) | **Shipped 2026-11-29** - "Glass navigation bar" (dark mode only, 90%). **Shipped 2026-11-29** - idea batch: "Block promo alerts", more "Hide promo sections" keys, "Hide TV channels", "Hide predictions and challenges", "Skip tips", "Spoiler-free module filter" |
+| FotMob | `com.mobilefootie.wc2010` | 242.18410.20261117 (18410) | **Shipped 2026-11-29** - idea batch: "Disable update prompts", "Hide promo cards", "Hide social and advertising rows", "Disable live match notification", "Open articles in browser"; additional patches "Hide betting content", "Disable telemetry", "Disable ads", "Hide cookie banners". Not built: Team of the Week hiding (the remote-config key only selects a tab version), Pass map (client constant is false; needs a live payload check), Predictor weekly reminder (user opt-in), app-start prompts (not found), match insights (a server config can still show them) |
+| Oto Music | `com.piyush.music` | 5.1.8 (280050108) | **Parked 2026-11-29** - APK kept. No ads or analytics SDK and no protection; the only surface is Play Billing premium (`otoMusicPremium`). Next: check whether the entitlement is client-side (where `otoMusicPremium` is read, and whether a server check feeds it); a client-side gate qualifies under the premium rule |
+| Glassify | `com.mahmoudzadah.glassifywidgets` | 1.6.1 (316) | **Parked 2026-11-29** - APK kept. Google Mobile Ads and Firebase; the names `isPro`, `isPremium`, `pro_is_subscriber` and `ad_free_pass`. PairIP licence wrapper classes are present, but no `libpairipcore.so` or `VMRunner`. Next: check whether the wrapper gates the app, starting from the readers of those four names |
+| Brave speed dial with bookmark folders (GitHub issue #201) | `com.brave.browser` | 1.100.59 | **Parked 2026-11-29**, waiting for the owner's go-ahead. Static evidence says feasible: hook `BraveNewTabPageLayout.onFinishInflate` and wrap the site-section view, which is re-parented into the NTP RecyclerView. Bookmark and favicon bridges need shape-resolved trampolines. The standard folder getters are not shape-unique, so the user picks the start folder. Framework views only. MVP estimated at 2-3 agent days |
+
 ## Recommended first batch
 
 Shazam + Simple Radio + Device Info HW + Pi Music Player: two trivial ad kills and two
