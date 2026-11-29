@@ -8,6 +8,16 @@ import app.template.patches.fotmob.misc.font.USE_SYSTEM_FONT
 import app.template.patches.fotmob.misc.theme.AMOLED_BLACK
 import app.template.patches.fotmob.misc.promotions.DISABLE_PLUS_PROMO_POPUP
 import app.template.patches.fotmob.misc.rating.DISABLE_RATING_PROMPTS
+import app.template.patches.fotmob.misc.articles.EXTERNAL_ARTICLES
+import app.template.patches.fotmob.misc.articles.OPEN_ARTICLES_IN_BROWSER
+import app.template.patches.fotmob.misc.live.DISABLE_LIVE_MATCH_NOTIFICATION
+import app.template.patches.fotmob.misc.promotions.CARD_OFFER_APP_MESSAGE
+import app.template.patches.fotmob.misc.promotions.HIDE_PROMO_CARDS
+import app.template.patches.fotmob.misc.settings.HIDE_SETTINGS_ROWS
+import app.template.patches.fotmob.misc.settings.SETTINGS_ROWS
+import app.template.patches.fotmob.misc.cookies.SIMPLE_HTML_WRAPPER_ACTIVITY
+import app.template.patches.fotmob.misc.updates.DISABLE_UPDATE_PROMPTS
+import app.template.patches.fotmob.remoteconfig.FOTMOB_REMOTE_CONFIG_OVERRIDES
 import app.template.patches.fotmob.misc.refresh.SLOWER_LIVE_REFRESH
 import app.template.patches.fotmob.competitions.HIDDEN_COMPETITIONS
 import app.template.patches.fotmob.countries.COMPETITION_FILTER
@@ -132,7 +142,8 @@ class FotMobSmokeTest {
                 "Hide betting content", "Disable rating prompts", "Disable FotMob+ promo popup",
                 "Use system font", "Patch settings", "Turn off animations", "Faster animations", "Slower live refresh",
                 "Hide countries", "Hide competitions", "Show FotMob+ logo", "Spoiler-free mode", "AMOLED black",
-                "Hide cookie banners",
+                "Hide cookie banners", "Disable update prompts", "Hide promo cards", "Hide social and advertising rows",
+                "Disable live match notification", "Open articles in browser",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -250,6 +261,10 @@ class FotMobSmokeTest {
 
         // Hide cookie banners (2026-11-28, #197): the article WebView goes to CookieBannerHider.install.
         assertHideCookieBanners(classes, stock)
+
+        // 2026-11-29 idea batch: Remote Config hook, update prompts, promo cards, settings rows, live
+        // notification, articles in the browser, remote debug logging, house ads, SimpleHtmlWrapper cookies.
+        assertFotMobIdeas(classes, stock)
 
         // Show FotMob+ logo: the toolbar refresher's shouldUseFotMobPlusLogo read is replaced
         // with const/4 1, so it always picks the Plus wordmark.
@@ -570,7 +585,8 @@ class FotMobSmokeTest {
                 DISABLE_ANIMATIONS, FASTER_ANIMATIONS, SLOWER_LIVE_REFRESH, HIDDEN_COUNTRIES, HIDDEN_COMPETITIONS,
                 SPOILER_FREE_MODE, SPOILER_FREE_MATCHES, SPOILER_FREE_COMPETITIONS,
                 SPOILER_FREE_NOTIFICATIONS, SPOILER_FREE_LISTS, SPOILER_FREE_MATCH_PAGE, SPOILER_FREE_WIDGET,
-                SPOILER_FREE_KEEP_FINAL, HIDE_COOKIE_BANNERS,
+                SPOILER_FREE_KEEP_FINAL, HIDE_COOKIE_BANNERS, DISABLE_UPDATE_PROMPTS, HIDE_PROMO_CARDS,
+                HIDE_SETTINGS_ROWS, DISABLE_LIVE_MATCH_NOTIFICATION, OPEN_ARTICLES_IN_BROWSER,
             ),
         ).split('\n')
         assertTrue(
@@ -1253,6 +1269,164 @@ class FotMobSmokeTest {
             (path[0] as NarrowLiteralInstruction).narrowLiteral == 0 &&
                 (path[0] as OneRegisterInstruction).registerA == (path[1] as OneRegisterInstruction).registerA,
             "${method.definingClass}.${method.name} ($what): the gated path does not return null"
+        )
+    }
+
+    /**
+     * The 2026-11-29 idea batch, every target found by string or shape like its patch:
+     * the shared Remote Config getter (the RemoteConfigOverrides hook and Disable ads' show_house_ads
+     * check, in either order, then the stock code), update prompts, promo cards, the settings rows hook,
+     * the rule table, "Open articles in browser", the remote debug log methods and the second cookie hook.
+     */
+    private fun assertFotMobIdeas(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val byType = classes.associateBy { it.type }
+        val rulesType = "Lapp/template/extension/fotmob/RemoteConfigRules;"
+        for (type in listOf(FOTMOB_REMOTE_CONFIG_OVERRIDES, rulesType, EXTERNAL_ARTICLES, SETTINGS_ROWS, "Lapp/template/extension/fotmob/ArticleLinks;")) {
+            assertTrue(type in byType, "$type is not in the patched dex")
+        }
+        val methods = classes.filter { !it.type.startsWith("Lapp/template/extension/") }.flatMap { it.methods }.filter { it.implementation != null }
+        val stockMethods = stock.flatMap { it.methods }.filter { it.implementation != null }
+        fun Method.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
+        fun Method.holds(text: String) = instructions().any { it.referencesString(text) }
+        fun Method.paramTypes() = parameterTypes.map(CharSequence::toString)
+
+        // Every key a switch or patch forces exists in the stock dex (a misspelt key would silently do nothing).
+        val stockStrings = stockMethods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }.toSet()
+        for (key in listOf("betting_insight_enabled", "android_enable_live_update_notifications", "show_house_ads", "app_update_android")) {
+            assertTrue(key in stockStrings, "stock FotMob has no string \"$key\"")
+        }
+        val ruleStrings = byType.getValue(rulesType).methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        for (text in listOf("betting_insight_enabled", HIDE_BETTING_CONTENT.id, "android_enable_live_update_notifications", DISABLE_LIVE_MATCH_NOTIFICATION.id)) {
+            assertTrue(text in ruleStrings, "RemoteConfigRules lost \"$text\"")
+        }
+        assertTrue("match_insights_enabled" !in ruleStrings && "enable_totw_v4" !in ruleStrings, "RemoteConfigRules forces a key that was meant to stay stock")
+
+        // 1. Remote Config boolean getter: two hook blocks (4 and 6 instructions) in front of the stock code.
+        fun Method.isConfigGetter() = isStatic() && returnType == "Z" && paramTypes() == listOf("Ljava/lang/String;", "Z") &&
+            holds("Got exception while trying to get value for key [") && holds("]. Returning default value [")
+        val getter = methods.filter { it.isConfigGetter() }.single()
+        val stockGetter = stockMethods.filter { it.isConfigGetter() }.single()
+        val getterLabel = "${getter.definingClass}.${getter.name} (Remote Config getter)"
+        val insns = getter.instructions()
+        assertEquals(stockGetter.instructions().map { it.opcode }, insns.drop(10).map { it.opcode }, "$getterLabel: stock code changed")
+        val keyRegister = getter.implementation!!.registerCount - 2
+        val get = insns.indexOfFirst { it.methodRef()?.let { r -> r.definingClass == FOTMOB_REMOTE_CONFIG_OVERRIDES && r.name == "get" } == true }
+        assertTrue(get == 0 || get == 6, "$getterLabel: the override block is at $get")
+        assertTrue(
+            insns[get].opcode == Opcode.INVOKE_STATIC && (insns[get] as FiveRegisterInstruction).registerC == keyRegister &&
+                insns[get].methodRef()?.returnType == "I",
+            "$getterLabel: no RemoteConfigOverrides.get(p0)I at $get"
+        )
+        val answer = (insns[get + 1] as OneRegisterInstruction).registerA
+        assertTrue(
+            insns[get + 1].opcode == Opcode.MOVE_RESULT && insns[get + 2].opcode == Opcode.IF_LTZ &&
+                (insns[get + 2] as OneRegisterInstruction).registerA == answer &&
+                insns[get + 3].opcode == Opcode.RETURN && (insns[get + 3] as OneRegisterInstruction).registerA == answer,
+            "$getterLabel: the override block does not return the forced value"
+        )
+        assertEquals(get + 4, insns.branchTarget(get + 2), "$getterLabel: a -1 answer does not continue after the override block")
+        val house = if (get == 0) 4 else 0
+        assertTrue(insns[house].referencesString("show_house_ads"), "$getterLabel: no show_house_ads check at $house")
+        val houseRegister = (insns[house] as OneRegisterInstruction).registerA
+        val equals = insns[house + 1]
+        assertTrue(
+            equals.opcode == Opcode.INVOKE_VIRTUAL && equals.methodRef()?.let { it.definingClass == "Ljava/lang/String;" && it.name == "equals" } == true &&
+                (equals as FiveRegisterInstruction).registerC == houseRegister && equals.registerD == keyRegister,
+            "$getterLabel: the house ads check does not compare the key with String.equals"
+        )
+        assertTrue(
+            insns[house + 2].opcode == Opcode.MOVE_RESULT && insns[house + 3].opcode == Opcode.IF_EQZ &&
+                insns[house + 4].opcode == Opcode.CONST_4 && (insns[house + 4] as NarrowLiteralInstruction).narrowLiteral == 0 &&
+                insns[house + 5].opcode == Opcode.RETURN,
+            "$getterLabel: the house ads check does not answer false"
+        )
+        assertEquals(house + 6, insns.branchTarget(house + 3), "$getterLabel: other keys do not continue after the house ads check")
+
+        // 2. Disable update prompts: the app_update_android reader answers null while the switch is on.
+        val update = methods.filter { it.isStatic() && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Object;" && it.holds("app_update_android") }.single()
+        val updatePath = assertGatedPath(update, DISABLE_UPDATE_PROMPTS.id, "${update.definingClass}.${update.name} (app update config)", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT))
+        assertEquals(0, (updatePath[0] as NarrowLiteralInstruction).narrowLiteral, "app update config: the gated path does not return null")
+
+        // 3. Hide promo cards: the CardOffer result is nulled right before its null check.
+        val producers = methods.filter { m -> m.instructions().any { it.opcode == Opcode.NEW_INSTANCE && it.typeRef() == CARD_OFFER_APP_MESSAGE } }
+        assertEquals(1, producers.size, "CardOffer producers: ${producers.map { "${it.definingClass}.${it.name}" }}")
+        val producer = producers.single()
+        val pLabel = "${producer.definingClass}.${producer.name} (CardOffer producer)"
+        val p = producer.instructions()
+        val gate = p.indexOfFirst { it.referencesString(HIDE_PROMO_CARDS.id) }
+        assertTrue(gate > 0, "$pLabel: no ${HIDE_PROMO_CARDS.id} gate")
+        assertEquals(gate + 5, assertGate(producer, HIDE_PROMO_CARDS.id, pLabel, gate), "$pLabel: the gate does not jump to the stock null check")
+        val offerRegister = (p[gate - 1] as OneRegisterInstruction).registerA
+        assertTrue(p[gate - 1].opcode == Opcode.MOVE_RESULT_OBJECT, "$pLabel: the gate does not follow NetworkResult.b()'s result")
+        assertTrue(
+            (p[gate + 4].opcode == Opcode.CONST_4 || p[gate + 4].opcode == Opcode.CONST_16) &&
+                (p[gate + 4] as NarrowLiteralInstruction).narrowLiteral == 0 && (p[gate + 4] as OneRegisterInstruction).registerA == offerRegister &&
+                p[gate + 5].opcode == Opcode.IF_EQZ && (p[gate + 5] as OneRegisterInstruction).registerA == offerRegister &&
+                p[gate + 6].opcode == Opcode.NEW_INSTANCE && p[gate + 6].typeRef() == CARD_OFFER_APP_MESSAGE,
+            "$pLabel: the gated path does not null the CardOffer before the stock null check"
+        )
+        assertTrue((p[gate] as OneRegisterInstruction).registerA != offerRegister, "$pLabel: the gate scratch register is the CardOffer register")
+
+        // 4. Open articles in browser: the launcher's only startActivity became ExternalArticles.start.
+        fun Method.isLauncher() = isStatic() && returnType == "V" && holds("registerWebviewWithGoogleAds") &&
+            paramTypes() == listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "Z", "Z", "I")
+        val launcher = methods.filter { it.isLauncher() }.single()
+        val stockLauncher = stockMethods.filter { it.isLauncher() }.single()
+        val lLabel = "${launcher.definingClass}.${launcher.name} (article launcher)"
+        fun Instruction.isContextStart() = methodRef()?.let { it.definingClass == "Landroid/content/Context;" && it.name == "startActivity" } == true
+        val stockStart = stockLauncher.instructions().indexOfFirst { it.isContextStart() }
+        val l = launcher.instructions()
+        assertEquals(0, l.count { it.isContextStart() }, "$lLabel: Context.startActivity is still called")
+        val redirect = l[stockStart]
+        assertTrue(
+            redirect.opcode == Opcode.INVOKE_STATIC && redirect.methodRef()?.let { it.definingClass == EXTERNAL_ARTICLES && it.name == "start" } == true &&
+                (redirect as FiveRegisterInstruction).registerC == (stockLauncher.instructions()[stockStart] as FiveRegisterInstruction).registerC &&
+                redirect.registerD == (stockLauncher.instructions()[stockStart] as FiveRegisterInstruction).registerD,
+            "$lLabel: startActivity is not ExternalArticles.start on the same registers; got ${redirect.opcode} ${redirect.methodRef()}"
+        )
+        assertEquals(
+            stockLauncher.instructions().mapIndexed { i, insn -> if (i == stockStart) Opcode.INVOKE_STATIC else insn.opcode },
+            l.map { it.opcode }, "$lLabel: other code changed"
+        )
+        assertTrue(l.any { it.opcode == Opcode.CONST_CLASS && it.typeRef() == HTML_WRAPPER_ACTIVITY }, "$lLabel: no HtmlWrapperActivity intent")
+        val articleStrings = byType.getValue(EXTERNAL_ARTICLES).methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        assertTrue(OPEN_ARTICLES_IN_BROWSER.id in articleStrings && "url" in articleStrings, "ExternalArticles lost its switch id or the url extra")
+
+        // 5. Hide social and advertising rows: the activity hooks resume callback reaches SettingsRows.
+        val resumed = byType.getValue(ACTIVITY_HOOKS).method("onActivityResumed", listOf("Landroid/app/Activity;")).instructions()
+        assertTrue(resumed.any { it.methodRef()?.let { r -> r.definingClass == SETTINGS_ROWS && r.name == "onResumed" } == true },
+            "ActivityHooks.onActivityResumed does not call SettingsRows.onResumed")
+        val rowStrings = byType.getValue(SETTINGS_ROWS).methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        for (text in listOf("layout_social", "layout_advertise_with_us", HIDE_SETTINGS_ROWS.id)) {
+            assertTrue(text in rowStrings, "SettingsRows lost \"$text\"")
+        }
+
+        // 6. Disable telemetry: both remote debug log methods return at once.
+        val evaluation = methods.filter { it.returnType == "V" && it.holds("Remote debug log evaluation: match=%s, allowedCount=%d, installationId=%s") }.single()
+        val flush = methods.filter { it.returnType == "V" && it.parameterTypes.isEmpty() && it.holds("remote_debug_log_flush") }.single()
+        for (method in listOf(evaluation, flush)) {
+            assertEquals(Opcode.RETURN_VOID, method.instructions().first().opcode, "${method.definingClass}.${method.name} (remote debug log) does not return at once")
+        }
+
+        // 7. Hide cookie banners also hooks SimpleHtmlWrapperActivity.onCreate, like HtmlWrapperActivity's.
+        val params = listOf("Landroid/os/Bundle;")
+        val simple = byType.getValue(SIMPLE_HTML_WRAPPER_ACTIVITY).method("onCreate", params).instructions()
+        val stockSimple = stock.single { it.type == SIMPLE_HTML_WRAPPER_ACTIVITY }.method("onCreate", params).instructions()
+        fun Instruction.isSetClient() = methodRef()?.let { it.definingClass == "Landroid/webkit/WebView;" && it.name == "setWebViewClient" } == true
+        assertEquals(1, simple.count { it.isSetClient() }, "SimpleHtmlWrapperActivity.onCreate: setWebViewClient calls")
+        val set = simple.indexOfFirst { it.isSetClient() }
+        val webView = (simple[set] as FiveRegisterInstruction).registerC
+        val hook = simple[set + 1]
+        assertTrue(
+            hook.opcode == Opcode.INVOKE_STATIC_RANGE && hook.methodRef()?.definingClass == COOKIE_BANNER_HIDER &&
+                hook.methodRef()?.name == "install" && (hook as RegisterRangeInstruction).startRegister == webView && hook.registerCount == 1,
+            "SimpleHtmlWrapperActivity.onCreate: no CookieBannerHider.install(v$webView) right after setWebViewClient; got ${hook.opcode} ${hook.methodRef()}"
+        )
+        assertEquals(1, simple.count { it.methodRef()?.definingClass == COOKIE_BANNER_HIDER }, "SimpleHtmlWrapperActivity.onCreate: CookieBannerHider calls")
+        assertEquals(
+            stockSimple.map { it.opcode }.filter { it != Opcode.NOP },
+            simple.filterIndexed { index, _ -> index != set + 1 }.map { it.opcode }.filter { it != Opcode.NOP },
+            "SimpleHtmlWrapperActivity.onCreate: stock code changed",
         )
     }
 

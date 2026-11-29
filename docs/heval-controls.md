@@ -602,9 +602,15 @@ did not change for the converted patches.
 
 | Feature id | Patch | Manager default | Restart | Gated sites |
 |---|---|---|---|---|
-| `fotmob.hide_betting_content` | Hide betting content | off | no | odds gate (index 0) |
+| `fotmob.hide_betting_content` | Hide betting content | off | no | odds gate (index 0); since 2026-11-29 also the Remote Config key `betting_insight_enabled` (false, through `RemoteConfigRules`) |
 | `fotmob.disable_rating_prompts` | Disable rating prompts | on | no | RatingAppMessage producer (index 0) |
 | `fotmob.disable_plus_promo_popup` | Disable FotMob+ promo popup | on | no | PlusPromoConfig reader (index 0) |
+| `fotmob.disable_update_prompts` | Disable update prompts | on | no | the `app_update_android` Remote Config reader answers null (index 0), 2026-11-29 |
+| `fotmob.hide_promo_cards` | Hide promo cards | on (Calm mode) | no | CardOffer producer: the CardOffer result is nulled before its null check, so the stock fallback runs (2026-11-29) |
+| `fotmob.hide_settings_rows` | Hide social and advertising rows | on | no | `SettingsRows.onResumed` from `ActivityHooks`: rows `layout_social` and `layout_advertise_with_us` GONE (2026-11-29) |
+| `fotmob.disable_live_match_notification` | Disable live match notification | off | no | Remote Config key `android_enable_live_update_notifications` forced false (`RemoteConfigRules`, 2026-11-29) |
+| `fotmob.open_articles_in_browser` | Open articles in browser | off | no | the `Context.startActivity` of the HtmlWrapperActivity launcher goes to `ExternalArticles.start`: external http(s) `url` extras open in the browser, anything else (and no browser) stays in the app (2026-11-29) |
+| `fotmob.hide_cookie_banners` | Hide cookie banners | off | no | the article WebViews' `setWebViewClient` (HtmlWrapperActivity and, since 2026-11-29, SimpleHtmlWrapperActivity) |
 | `fotmob.use_system_font` | Use system font | off | yes | font flag store (value helper), Typeface loader (index 0), `SystemFontPatch` (create, composeFamily, theme overlay) |
 | `fotmob.disable_animations` | Turn off animations | off | yes | `AnimationSpeed` (getFloat redirect, ValueAnimator scale, transitions) |
 | `fotmob.faster_animations` | Faster animations | off | yes | `AnimationSpeed` (half the system animator scale) |
@@ -619,6 +625,10 @@ did not change for the converted patches.
 | `fotmob.spoiler_match_page` | Spoiler-free mode | on | no | what gets hidden: the score at the top of the match page; needs `fotmob.spoiler_free` |
 | `fotmob.spoiler_widget` | Spoiler-free mode | on | no | what gets hidden: the score in the live score widget; needs `fotmob.spoiler_free` |
 | `fotmob.spoiler_keep_final` | Spoiler-free mode | off | no | keeps finished marked matches hidden until un-marked; not in Calm mode (2026-11-22); needs `fotmob.spoiler_free` |
+
+The Remote Config switches (2026-11-29) share one hook (`fotmob/remoteconfig`): the static (String, boolean)
+getter asks `RemoteConfigOverrides.get(key)` first, which answers a forced value only while the key's switch
+is on and registered. "Disable ads" forces `show_house_ads` false at patch time, without a switch.
 
 Each surface has its own switch (all default on except `fotmob.spoiler_keep_final`; all off while `fotmob.spoiler_free` is off), so the
 user chooses in Patch settings what marked matches hide; every hook asks its own surface.
@@ -1162,8 +1172,9 @@ never replaces the baseline with a state that is already calm. If some calm swit
 hand after Calm, a new tap counts as a new activation and saves that state as the baseline. The flag is set
 on (checked against the code 2026-11-23):
 
-- FotMob (8): `spoiler_free`, `spoiler_notifications`, `spoiler_lists`, `spoiler_match_page`, `spoiler_widget`,
-  `hide_betting_content`, `disable_rating_prompts`, `disable_plus_promo_popup`. Not `spoiler_keep_final`.
+- FotMob (9): `spoiler_free`, `spoiler_notifications`, `spoiler_lists`, `spoiler_match_page`, `spoiler_widget`,
+  `hide_betting_content`, `disable_rating_prompts`, `disable_plus_promo_popup`, `hide_promo_cards` (2026-11-29).
+  Not `spoiler_keep_final`.
 - Sofascore (14): `spoiler_free`, `spoiler_notifications`, `spoiler_lists`, `spoiler_widget`,
   `spoiler_match_page`, `hide_betting_content`, `disable_rating_prompts`, `block_marketing_notifications` and the
   six `hide_modal_*` pop-up switches. Not `spoiler_keep_final`.

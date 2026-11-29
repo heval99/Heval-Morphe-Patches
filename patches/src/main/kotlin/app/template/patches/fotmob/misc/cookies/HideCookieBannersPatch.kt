@@ -47,21 +47,28 @@ val hideCookieBannersPatch = fotMobControls.featurePatch(
     // Loud failure when extensions/fotmob.mpe (merged by the Patch settings host) lacks the class.
     classDefBy(COOKIE_BANNER_HIDER)
 
-    val onCreate = HtmlWrapperOnCreateFingerprint.method
-    val calls = onCreate.instructions.withIndex().filter { (_, instruction) -> instruction.isSetWebViewClient() }
-    if (calls.size != 1) {
-        throw PatchException("HtmlWrapperActivity.onCreate calls WebView.setWebViewClient ${calls.size} times, expected once")
+    // Both article screens (HtmlWrapperActivity, and since 2026-11-29 SimpleHtmlWrapperActivity). Every
+    // site is validated before the first edit, so a failure leaves neither half-patched.
+    val sites = listOf(HtmlWrapperOnCreateFingerprint, SimpleHtmlWrapperOnCreateFingerprint).map { fingerprint ->
+        val onCreate = fingerprint.method
+        val calls = onCreate.instructions.withIndex().filter { (_, instruction) -> instruction.isSetWebViewClient() }
+        if (calls.size != 1) {
+            throw PatchException("${onCreate.definingClass}.onCreate calls WebView.setWebViewClient ${calls.size} times, expected once")
+        }
+        val (index, call) = calls.single()
+        // The receiver: the WebView FotMob just gave its client (non-null on this path; the null path
+        // jumps to the next instruction's label, which stays on the stock instruction, past the call).
+        val webView = when (call) {
+            is FiveRegisterInstruction -> call.registerC
+            is RegisterRangeInstruction -> call.startRegister
+            else -> throw PatchException("${onCreate.definingClass}.onCreate: unexpected setWebViewClient format ${call.opcode}")
+        }
+        Triple(onCreate, index, webView)
     }
-    val (index, call) = calls.single()
-    // The receiver: the WebView FotMob just gave its client (non-null on this path; the null path
-    // jumps to the next instruction's label, which stays on the stock instruction, past the call).
-    val webView = when (call) {
-        is FiveRegisterInstruction -> call.registerC
-        is RegisterRangeInstruction -> call.startRegister
-        else -> throw PatchException("HtmlWrapperActivity.onCreate: unexpected setWebViewClient format ${call.opcode}")
+    sites.forEach { (onCreate, index, webView) ->
+        onCreate.addInstructionsChecked(
+            index + 1,
+            "invoke-static/range {v$webView .. v$webView}, $COOKIE_BANNER_HIDER->install(Landroid/webkit/WebView;)V",
+        )
     }
-    onCreate.addInstructionsChecked(
-        index + 1,
-        "invoke-static/range {v$webView .. v$webView}, $COOKIE_BANNER_HIDER->install(Landroid/webkit/WebView;)V",
-    )
 }

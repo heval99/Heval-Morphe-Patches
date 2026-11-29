@@ -753,6 +753,40 @@ object Constants {
     // the script (2026-11-28, which also forced the unlock); the final script was not seen on a
     // Sourcepoint page. Switching it off brings the SI banner back without a restart. Not seen: EU-only
     // platforms, more publishers.
+    // 2026-11-29 (242.18410, owner-approved idea batch; static analysis plus FotMobSmokeTest, FingerprintProbe
+    // OK-unique on every new anchor and extension unit tests; runtime NOT run, no emulator check approved):
+    // - Shared Remote Config hook (unnamed `remoteConfigOverridesPatch`): the static public final
+    //   (String, boolean)boolean getter (f0h.A, 24 callers; found by that shape plus its two "Got exception
+    //   while trying to get value for key [" strings) first asks RemoteConfigOverrides.get(key): -1 runs the
+    //   stock code, 0/1 is returned. A key is forced only while its Patch settings switch is on and registered.
+    // - "Disable update prompts" (on): the "app_update_android" reader (f0h.D, static no-arg Object, same
+    //   string) answers null, FotMob's own "no app update object" path (MainActivity.onCreate is its caller).
+    // - "Hide betting content" also forces Remote Config betting_insight_enabled false (i48.invokeSuspend then
+    //   answers BettingInsightState.NotApplicable).
+    // - "Disable live match notification" (off): android_enable_live_update_notifications false (5 readers; at
+    //   cai.f(Context)Z a false value jumps to the "return false" exit).
+    // - "Hide promo cards" (on, Calm mode): the CardOffer producer (n10.a, the only method constructing the
+    //   kept-name CardOfferAppMessage) gets a gate that nulls the result of NetworkResult.b() before its
+    //   if-eqz, so it takes the stock "no card offer" fallback (rating/profile messages).
+    // - "Hide social and advertising rows" (on): extension-only; ActivityHooks.onActivityResumed ->
+    //   SettingsRows hides the SettingsActivity rows layout_social and layout_advertise_with_us (resolved by name).
+    // - "Open articles in browser" (off): the static helper that builds the HtmlWrapperActivity intent (ko4.C;
+    //   static (Context, 4 Strings, Z, Z, I)V holding "registerWebviewWithGoogleAds" and one
+    //   Context.startActivity) calls ExternalArticles.start instead; an external http(s) "url" extra opens in
+    //   the browser, anything else or no browser starts the stock intent. Not covered: the TopNewsDetailsActivity
+    //   web intent builder (yi9.k), whose callers include push notification PendingIntents/back stacks.
+    //   Also not covered: the SimpleHtmlWrapperActivity launcher (ko4.B: promo cards, some buttons and
+    //   links followed inside an article page).
+    // - "Disable telemetry" also returns early from the remote debug log evaluation (aqb.a, "Remote debug
+    //   log evaluation: ..." string) and its upload enqueue (aqb.b, "remote_debug_log_flush").
+    // - "Disable ads" forces show_house_ads false at the same getter at patch time (static reading only: a10
+    //   stores the value as a flag; not seen on a device).
+    // - "Hide cookie banners" also hooks SimpleHtmlWrapperActivity.onCreate (manifest name kept, same
+    //   setWebViewClient shape).
+    // Not built: Team of the Week hiding (enable_totw_v4 selects a version, not a visibility flag), Pass map
+    // (client constant false; needs a live payload check), Predictor weekly reminder (user opt-in), AppStartPrompts
+    // (not found), match insights (match_insights_enabled: e48 shows insights when any of that flag, the betting
+    // flag or the server's MatchInsightsV2Config.c() is true, so the flag alone cannot be shown to hide them).
     val COMPATIBILITY_FOTMOB = Compatibility(
         name = "FotMob",
         packageName = "com.mobilefootie.wc2010",
