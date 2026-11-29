@@ -132,6 +132,9 @@ private fun Method.label() = "$definingClass->$name"
  *   measurement from starting at all.
  * - [crashlytics]: the arbiter's synchronized isAutomaticDataCollectionEnabled()Z returns false,
  *   which is what "firebase_crashlytics_collection_enabled" = false gives, so no report is sent.
+ *   With [crashlyticsGetter] the caller supplies that getter itself (for builds where R8 stripped the
+ *   log line the default search relies on); the default search and its checks are then skipped, so
+ *   the caller's fingerprint must pin the synchronized getter on its own.
  * - [sessions]: the local override reads Boolean.FALSE, which wins over the remote settings.
  * - [performance]: the ConfigResolver reader that references both the deactivated and the enabled
  *   flag (getIsPerformanceCollectionEnabled with the deactivated check inlined) returns
@@ -143,6 +146,9 @@ internal fun BytecodePatchContext.forceFirebaseManifestSwitches(
     crashlytics: Boolean,
     sessions: Boolean,
     performance: Boolean,
+    // For builds where R8 stripped the arbiter's log line (Eyecon): the app's own lookup of the
+    // synchronized isAutomaticDataCollectionEnabled()Z, used instead of the log-based search.
+    crashlyticsGetter: (BytecodePatchContext.() -> MutableMethod)? = null,
 ) {
     fun requireAbsent(sdk: String, fingerprint: Fingerprint) {
         val holder = fingerprint.matchAllOrNull().orEmpty().firstOrNull() ?: return
@@ -155,7 +161,9 @@ internal fun BytecodePatchContext.forceFirebaseManifestSwitches(
         requireAbsent("Firebase Analytics", SwitchAnalyticsDeactivatedFingerprint)
         requireAbsent("Firebase Analytics", SwitchAnalyticsAdidFingerprint)
     }
-    if (crashlytics) forceCrashlyticsOff(app) else requireAbsent("Crashlytics", SwitchCrashlyticsKeyFingerprint)
+    if (crashlytics) {
+        if (crashlyticsGetter != null) crashlyticsGetter().returnEarly(false) else forceCrashlyticsOff(app)
+    } else requireAbsent("Crashlytics", SwitchCrashlyticsKeyFingerprint)
     if (sessions) forceSessionsOff(app) else requireAbsent("Firebase Sessions", SwitchSessionsAnyFingerprint)
     if (performance) forcePerformanceOff(app) else requireAbsent("Firebase Performance", SwitchPerformanceAnyFingerprint)
 }

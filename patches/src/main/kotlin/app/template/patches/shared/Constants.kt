@@ -6193,4 +6193,56 @@ object Constants {
         signatures = setOf("5fff7312661f889266713284367684b0356f63ef52a7ed00200dbad5c6244652"),
         targets = listOf(AppTarget(version = "3.21.5", versionCode = 32105))
     )
+
+    // Verified 2026-11-29 against com.eyecon.global 4.2026.11.25.2040 (versionCode 809), an
+    // owner-supplied split set merged into one APK; the signer (CN=Yuval Samson, O=Eyecon Global
+    // Ltd) was confirmed against an APKPure copy. No PairIP or DexGuard; R8-obfuscated, so every
+    // anchor is a string or method shape.
+    //   - Enable Premium: the cached entitlement getter (Boolean in, Boolean out, logs
+    //     "isPremiumFromCache_ false, local cache not valid") returns Boolean.TRUE; the free-premium
+    //     check (the static ()Z beside the "SP_KEY_LAST_DATE_FOR_FREE_PREMIUM" <clinit>, which
+    //     compares a long field with currentTimeMillis) and the one-off purchase check (static
+    //     (I)Z logging "Did purchase ") return true. That unlocks the locally gated Ai chat, Talk
+    //     to me, Whatsapp Id and Custom background flags. Server-side limits: the AI replies, and
+    //     the caller-ID and reverse lookups, stay on Eyecon's servers.
+    //   - Disable ads: the ad-free phase gate ("duration_without_ads_v2") and the popup/after-call
+    //     gate ("duration_without_popup_and_aftercall") answer true; the Google Mobile Ads loads and
+    //     the app-open, interstitial and rewarded preloader starts, the Meta Audience Network loads
+    //     and the Instabridge loader ("ensureIsInitialized"/"use_IB_ad_loading", "ad_load_nativemed"),
+    //     the in-call popup entry ("showAdIfNeeded canceled, not IN_CALL_SCENE") and the house-ad
+    //     activity are neutered. MobileAds.initialize is kept (rule 9).
+    //   - Disable telemetry: Firebase Analytics (deactivated flag, ad ID), Sessions and Performance
+    //     through forceFirebaseManifestSwitches; Crashlytics through an Eyecon-local anchor (the
+    //     synchronized ()Z holding "FirebaseCrashlytics" and calling Log.isLoggable returns false,
+    //     because R8 stripped the log line the shared search needs). Singular (kept
+    //     com.singular.sdk.Singular): every init/event/eventJSON/revenue/customRevenue Z overload
+    //     returns false, the adRevenue, FCM/GCM token, user-id and lifecycle hooks return at once.
+    //     Amplitude: the static enable check ("calculateEnable result = true, countryCode") returns
+    //     false and the session replay start ("startSessionReplay:", String) returns. The call-log
+    //     upload worker (kept EyeconAnalyticsWorker): the scheduler ("scheduleTask canceled,
+    //     disabled by remote") returns and doWork() answers Result.success() first. Eyecon's own
+    //     analytics hub and the Instabridge config SDK (A/B config) are left alone: the hub fans out to
+    //     the SDKs cut above (its third sink was not identified). The TikTok Business SDK is bundled
+    //     (com.tiktok.TikTokBusinessSdk, app events, crash handler) but nothing in the app calls
+    //     initializeSdk or builds a TTConfig, so it stays dormant and is not patched. The Meta core SDK
+    //     is bundled with AutoLogAppEventsEnabled, AdvertiserIDCollectionEnabled and AutoInitEnabled
+    //     false in the manifest; an explicit app-events call path was not ruled out.
+    //   - Disable nags: the "showRateUs" dialog builder returns false; the popup entry ("showPopup
+    //     canceled, isRateUsDone true, for ") cancels on its first call, the static isRateUsDone()
+    //     ("eia_done", required by the patch), which is forced true. That in-app state also gates the
+    //     outgoing-call and page-view campaign popups (invite / cash offers), so those stop too;
+    //     nothing else reads it. The Google review listener ("loadGoogleReviewPopup,
+    //     success") returns; SmsMainFragment's promo refresh (the V,(Z) method holding
+    //     "default_sms_promo_card_enabled") reads the card and full-screen promo flags as false.
+    //     The in-app update prompt is not patched (no clean anchor yet).
+    //   - The app reports its signing-certificate hash to Eyecon's server when remote config enables
+    //     it; the effect on a re-signed build is unknown. Runtime NOT_RUN.
+    val COMPATIBILITY_EYECON = Compatibility(
+        name = "Eyecon",
+        packageName = "com.eyecon.global",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x2196F3, // blue
+        signatures = setOf("5e96ba4651af6183093d85ee5a9bbb4547446c40ff92f4be63fad1b21eb40778"), // CN=Yuval Samson, O=Eyecon Global Ltd
+        targets = listOf(AppTarget(version = "4.2026.11.25.2040", versionCode = 809))
+    )
 }
