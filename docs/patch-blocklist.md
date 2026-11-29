@@ -155,6 +155,8 @@ Version bumps, anchors unchanged (bump-only, 2026-11-29; smoke + CLI without -f 
 - Mango Launcher 1.72
 - Taskito 26.11.2 (Play listing developer now "Studio Zeli"; same CN=Jay Rambhia signer; date-style version scheme)
 
+Truecaller 26.46.7 (2026-11-29) re-anchored: Hide business media (R8 narrowed a parameter), Show caller number in call log (method became final), Hide important senders (extra isEmpty guard), Tap call history to call (selection branch inverted). Disable nags also hides the "Identify WhatsApp Calls" call-log card (#153).
+
 ## Package-name traps (avoid downloading the wrong app)
 
 - Flashscore is `eu.livesport.FlashScore_com`, **not** `com.flashscore`.
@@ -207,3 +209,4 @@ Version bumps, anchors unchanged (bump-only, 2026-11-29; smoke + CLI without -f 
 - **TV 2 Play** (2026.10-1): "Disable telemetry" stops Google Analytics for Firebase but leaves Bugsnag running. Unlike TV 2 Nyheder, this app does not start Bugsnag from `BugsnagContentProvider` (that provider only registers a foreground detector); it constructs the `Client` inline in `PlayApplication.onCreate` and stores it in `Bugsnag.client`, so there is no start call to drop and neutering the constructor would leave the app's own `BugsnagLogger` calling methods on an uninitialised object. Crash reports are diagnostic, not usage analytics.
 - **FotMob "Hide cookie banners"** (2026-11-29, opt-in, #197): cosmetic only. Hides the consent-platform containers on publisher articles in the in-app article view (HtmlWrapperActivity) and undoes their scroll lock only under the platform lock classes. Emulator: SI (OneTrust) and Guardian (Sourcepoint) banners gone; the final script was seen on SI only.
 - **Samsung Keyboard translation** (2026-11-29, #199, note only): translation in the renamed keyboard depends on Samsung's on-device AI service (`com.samsung.android.intellivoiceservice`). That service likely refuses a renamed/re-signed copy and is absent on non-One UI ROMs. Unverified; recorded as a limitation pending the reporter's device info.
+- **Eyecon Caller ID** (4.2026.11.25.2040, 2026-11-29): server-side and not patched: AI chat (Instabridge AI SDK) and caller-ID/reverse-lookup data. The app reports its signing-cert hash to its server when remote config enables it (effect unknown). Google login and Drive backup likely fail on a re-signed build.
