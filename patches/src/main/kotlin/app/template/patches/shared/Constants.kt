@@ -3288,13 +3288,27 @@ object Constants {
     //   "featureHidePlanCardsInPaywall" are untouched. Verified: real matcher probe (OK-unique), smoke test,
     //   CLI without -f and decompile (only the state's constructor and the Patch settings registry change).
     //   Runtime NOT_RUN (Settings > Premium needs a phone-verified account).
+    // 2026-11-28: updated to version 26.46.7 (versionCode 2646007). Source: Play bundle merged with APKEditor;
+    //   signer unchanged (CN=truecaller, same SHA-256), apkFileType and signatures kept. Real matcher probe:
+    //   63 fingerprints OK-unique after two fingerprints and two shape checks were re-anchored: Hide business media (R8 narrowed the
+    //   screen's video slot parameter from Function2 to an implementor, so that parameter is now matched as
+    //   any object type; the strings "BusinessDetailsScreen"/"BusinessDesTitle" are unchanged), Show caller
+    //   number in call log (the row mapper became public final, so the access flags are no longer pinned) and
+    //   Hide important senders (R8 added an if-nez on List.isEmpty() of the same list between the
+    //   `if-lt size, 6` guard and the item; the guard check now walks back past branches that share the
+    //   skip target to the if-lt and verifies the extra branch is that isEmpty test). "Tap call history to
+    //   call" was re-anchored (the selection branch may face either way; the exit is the selection-true
+    //   target, checked against the ViewProfile path's exit) and passes the smoke test. Disable nags also
+    //   skips the call-log card "Identify WhatsApp Calls" (#153): the ()Z check holding
+    //   "key_whats_app_in_call_log_notif_promo_last_time" plus SharedPreferences.getLong answers false.
+    //   Runtime NOT_RUN.
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0087FF,
         signatures = setOf("7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae"), // CN=truecaller
-        targets = listOf(AppTarget(version = "26.45.5", versionCode = 2645005))
+        targets = listOf(AppTarget(version = "26.46.7", versionCode = 2646007))
     )
 
     // Verified 2026-10-13 against com.hevy 3.1.16 (versionCode 3325935, XAPK base + arm64 + en +

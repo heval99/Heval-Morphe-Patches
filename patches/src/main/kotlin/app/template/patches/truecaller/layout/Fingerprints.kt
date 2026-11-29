@@ -218,8 +218,9 @@ internal object BusinessDetailsModelToStringFingerprint : Fingerprint(
 internal object BusinessDetailsScreenFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(
+        // The video slot (index 4) is a Function2 up to 26.45.5; R8 narrowed it to an implementor in 26.46.7.
         "L", "L", "Lkotlin/jvm/functions/Function1;", "Lkotlin/jvm/functions/Function0;",
-        "Lkotlin/jvm/functions/Function2;", "L", "I",
+        "L", "L", "I",
     ),
     strings = listOf(
         string("BusinessDetailsScreen", StringComparisonType.CONTAINS),
@@ -298,7 +299,7 @@ internal object CallLogHistoryRowToStringFingerprint : Fingerprint(
 // number) and the subtitle label (Resource RECORDING / VIDEO / WHATSAPP / WHATSAPP_VIDEO / ..., or a
 // text label), then builds one HistoryEntry. The kept enum constants are matched in that order.
 internal object CallLogRowMapperFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC),
+    // No access flags: the mapper is public in 26.45.5 and public final in 26.46.7.
     returnType = "L",
     parameters = listOf("Ljava/util/List;"),
     filters = listOf(

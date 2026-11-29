@@ -78,6 +78,18 @@ val disableNagsPatch = truecallerControls.featurePatch(
     }
     checkMethod.hevalReturnEarly(FEATURE, false)
 
+    // The call-log card "Identify WhatsApp Calls" (Turn on / No, thanks; Turn on asks for notification
+    // access, issue #153, 2026-11-28): both promo pickers ask one ()Z check that reads
+    // "key_whats_app_in_call_log_notif_promo_last_time" with SharedPreferences.getLong and is true only
+    // when the card was never dismissed, the feature is on, access is not granted and the cooldown
+    // elapsed. It answers false while this feature is on, so the card is skipped. The second card with
+    // the same title (Turn off / Ok, Great) is gated by a method returning Object and stays stock.
+    val whatsAppCheck = WhatsAppCallsPromoFingerprint.method
+    if (whatsAppCheck.implementation == null || AccessFlags.STATIC.isSet(whatsAppCheck.accessFlags)) {
+        throw PatchException("${whatsAppCheck.definingClass}->${whatsAppCheck.name} is not a concrete instance method")
+    }
+    whatsAppCheck.hevalReturnEarly(FEATURE, false)
+
     // The call-log promo cards "Missed Call Notifications" and "Ring silent" (the Do Not Disturb access
     // request) are chosen by a cooldown read: const-string "<key>", then a (String)Z call on the settings
     // object (true = the cooldown has elapsed, show the card), move-result. The same keys are also

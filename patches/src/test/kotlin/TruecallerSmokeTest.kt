@@ -376,7 +376,7 @@ class TruecallerSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.45.5",
+            version = "26.46.7",
             patchNames = setOf(
                 "Enable Premium",
                 "Disable ads",
@@ -433,6 +433,7 @@ class TruecallerSmokeTest {
         assertFeedbackCardGates(classes)
         assertSurveyGate(classes)
         assertCallerIdBannerGate(classes)
+        assertWhatsAppCallsPromoGate(classes)
         assertHiddenTabs(classes)
         assertHideMessagesTab(classes)
         assertHiddenSettingsRows(classes)
@@ -536,9 +537,9 @@ class TruecallerSmokeTest {
 
     /**
      * Tap call history to call: in the revamped call log's event dispatcher (found by its instance-of
-     * ItemClick plus a ViewProfile construction), the ItemClick case's `if-eqz selection` is preceded
-     * by the gate and a (id, false) call of the view model's call method, which then jumps to the
-     * instruction after the branch (the selection-mode path), so ViewProfile is skipped.
+     * ItemClick plus a ViewProfile construction), the ItemClick case's selection branch (if-eqz up to
+     * 26.45.5, if-nez since 26.46.7) is preceded by the gate and a (id, false) call of the view model's
+     * call method, which then jumps to the case's exit (the selection-mode path), so ViewProfile is skipped.
      */
     private fun assertTapCallHistoryToCall(classes: List<ClassDef>) {
         val label = "Tap call history to call"
@@ -591,12 +592,24 @@ class TruecallerSmokeTest {
             invokeD.call()?.params() == listOf(string, "Z") &&
             (invokeD as FiveRegisterInstruction).let { it.registerC == invoke.registerC && it.registerD == invoke.registerD && it.registerE == selection }
         ) { "$where: the gate does not call ${callMethod.name}(id, false) on the call log view model" }
-        // Then it jumps past the original branch, to where the stock case goes when selecting.
-        check(insns[selectionCall + 9].opcode == Opcode.GOTO_16 && insns.branchTarget(selectionCall + 9) == selectionCall + 11) {
-            "$where: the call does not jump to the instruction after the stock branch"
-        }
+        // The stock branch faces either way: up to 26.45.5 `if-eqz sel, :lookup; goto :exit; :lookup`, since
+        // 26.46.7 `if-nez sel, :exit; <lookup>`. Either way the exit is the selection-true path's target.
         val stock = insns[original]
-        check(stock.opcode == Opcode.IF_EQZ && (stock as OneRegisterInstruction).registerA == selection) { "$where: the stock branch on the selection result is gone" }
+        check((stock.opcode == Opcode.IF_EQZ || stock.opcode == Opcode.IF_NEZ) && (stock as OneRegisterInstruction).registerA == selection) {
+            "$where: the stock branch on the selection result is gone"
+        }
+        val exit = if (stock.opcode == Opcode.IF_EQZ) {
+            check(insns[original + 1].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32) && insns.branchTarget(original) == original + 2) {
+                "$where: the stock if-eqz is not followed by the exit goto"
+            }
+            insns.branchTarget(original + 1)
+        } else {
+            insns.branchTarget(original)
+        }
+        // Then it jumps to the case's exit, where the stock case goes when selecting.
+        check(insns[selectionCall + 9].opcode == Opcode.GOTO_16 && insns.branchTarget(selectionCall + 9) == exit) {
+            "$where: the call does not jump to the case's exit"
+        }
         // The stock path still builds ViewProfile in this case (after the branch's target, before the next event type).
         val profile = (original + 1 until insns.size).firstOrNull { insns[it].opcode == Opcode.INSTANCE_OF || (insns[it].opcode == Opcode.NEW_INSTANCE && insns[it].typeOrNull() in viewProfiles) }
         check(profile != null && insns[profile].opcode == Opcode.NEW_INSTANCE) { "$where: the ItemClick case no longer builds ViewProfile for the stock path" }
@@ -1220,6 +1233,23 @@ class TruecallerSmokeTest {
         val body = gate.instructions()
         check(stock == 6 && body.subList(4, stock).isReturnZero()) { "$label does not answer false after the Disable nags gate" }
         check(body.drop(stock).count { it.call() != null } >= 3) { "$label lost its stock code" }
+        check(body.count { it.call()?.definingClass == HEVAL_SETTINGS_CLASS } == 1) { "$label has more than one Heval Controls gate" }
+    }
+
+    private fun assertWhatsAppCallsPromoGate(classes: List<ClassDef>) {
+        // Disable nags (#153): the "Identify WhatsApp Calls" card check (a concrete instance ()Z holding the
+        // dismissal-time key and a SharedPreferences.getLong call) starts with the feature's gate whose
+        // patched path answers false, then keeps its stock code.
+        val key = "key_whats_app_in_call_log_notif_promo_last_time"
+        val (cls, gate) = classes.singleMethod("WhatsApp calls promo check") { _, m ->
+            m.returnType == "Z" && m.params().isEmpty() && m.implementation != null && (m.accessFlags and 8) == 0 &&
+                key in m.strings() && m.instructions().any { it.call()?.let { c -> c.definingClass == "Landroid/content/SharedPreferences;" && c.name == "getLong" } == true }
+        }
+        val label = "${cls.type}.${gate.name}() (WhatsApp calls promo check)"
+        val stock = assertGate(gate, DISABLE_NAGS, label)
+        val body = gate.instructions()
+        check(stock == 6 && body.subList(4, stock).isReturnZero()) { "$label does not answer false after the Disable nags gate" }
+        check(body.drop(stock).any { it.call()?.name == "getLong" }) { "$label lost its stock code" }
         check(body.count { it.call()?.definingClass == HEVAL_SETTINGS_CLASS } == 1) { "$label has more than one Heval Controls gate" }
     }
 
@@ -2402,10 +2432,11 @@ class TruecallerSmokeTest {
             "$helperLabel does not return the list unchanged while its feature is off"
         }
 
-        // 2. BusinessDetailsScreen clears its video thumbnail slot (Function2, p4) first.
+        // 2. BusinessDetailsScreen clears its video thumbnail slot (p4; a Function2 up to 26.45.5, an R8
+        // implementor of it since 26.46.7, so any object type) first.
         val (screenClass, screen) = classes.singleMethod("BusinessDetailsScreen") { _, m ->
             AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "V" && m.params().size == 7 &&
-                m.params()[1] == modelClass.type && m.params()[4] == "Lkotlin/jvm/functions/Function2;" &&
+                m.params()[1] == modelClass.type && m.params()[4].startsWith("L") &&
                 m.strings().containsAll(listOf("BusinessDetailsScreen", "BusinessDesTitle"))
         }
         val p4 = screen.implementation!!.registerCount - 7 + 4 // static, 7 single-register parameters
@@ -2504,14 +2535,21 @@ class TruecallerSmokeTest {
                 "$label does not pass the key to a static void item helper; got ${insns[addCall].opcode} ${insns[addCall].call()}"
             }
             val guard = (keyIndex - 1 downTo 0).firstOrNull {
-                insns[it].opcode in setOf(Opcode.IF_EQZ, Opcode.IF_LT) && insns.branchTarget(it) > addCall
+                insns[it].opcode in (if (guardOpcode == Opcode.IF_LT) setOf(Opcode.IF_LT, Opcode.IF_NEZ) else setOf(Opcode.IF_EQZ)) &&
+                    insns.branchTarget(it) > addCall
             } ?: error("$label has no guard that skips the item")
-            check(insns[guard].opcode == guardOpcode) { "$label is guarded by ${insns[guard].opcode}, expected $guardOpcode" }
+            // Important senders: up to 26.45.5 the nearest guard is the if-lt on the size; since 26.46.7 an
+            // if-nez on List.isEmpty() sits after it (same target) and the gate goes before that if-nez.
+            val stockGuard = if (guardOpcode == Opcode.IF_LT && insns[guard].opcode == Opcode.IF_NEZ) {
+                // Skip the four gate instructions right before the if-nez (the gate's own if-nez has the same target).
+                (guard - 5 downTo 0).first { insns[it].opcode.name.startsWith("if-") && insns.branchTarget(it) == insns.branchTarget(guard) }
+            } else guard
+            check(insns[stockGuard].opcode == guardOpcode) { "$label is guarded by ${insns[stockGuard].opcode}, expected $guardOpcode" }
             assertSkipGate(builder, feature, guard, insns.branchTarget(guard), label)
             if (guardOpcode == Opcode.IF_LT) {
                 // The guard compares importantSenders.size() (List.size, then move-result into its first register).
-                val sizeRegister = (insns[guard] as TwoRegisterInstruction).registerA
-                val result = (guard - 2 downTo 0).first {
+                val sizeRegister = (insns[stockGuard] as TwoRegisterInstruction).registerA
+                val result = (stockGuard - 1 downTo 0).first {
                     insns[it].opcode.setsRegister() && (insns[it] as? OneRegisterInstruction)?.registerA == sizeRegister
                 }
                 check(insns[result].opcode == Opcode.MOVE_RESULT && insns[result - 1].call()?.let {
