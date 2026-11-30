@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -12,6 +13,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.preference.PreferenceManager;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.TypedValue;
@@ -95,7 +97,12 @@ public final class SpeedDial {
             Grid grid = new Grid(context, newTabPage, tiles);
             grid.setTag(VIEW_TAG);
             if (parent != null) parent.removeViewAt(index);
-            wrapper.addView(tiles, new LinearLayout.LayoutParams(
+            // The tiles row sits in a holder of its own: "Show top sites" off hides the holder, not the row,
+            // whose visibility Chromium sets from the tile list.
+            FrameLayout topSites = new FrameLayout(context);
+            topSites.addView(tiles, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            wrapper.addView(topSites, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -108,6 +115,7 @@ public final class SpeedDial {
             else wrapper.setLayoutParams(outer);
             // From here on Brave's background and padding calls on the item view reach the tiles row only.
             wrapper.tiles = tiles;
+            wrapper.topSites = topSites;
             Log.i(TAG, "added under " + tiles.getClass().getName());
             return wrapper;
         } catch (Throwable t) {
@@ -132,12 +140,60 @@ public final class SpeedDial {
      * wallpaper) and onFinishInflate clears its padding. Both go to the tiles row, as in stock Brave, so the
      * card no longer spans the grid and the row keeps stock height. Until {@link #tiles} is set (during
      * construction) the calls apply to the wrapper itself.
+     *
+     * The patch makes Brave's NTP read "Show top sites" as always on, so this item (and the grid in it) stays;
+     * the wrapper applies the real setting to the tiles row's holder, and follows changes while it is attached
+     * (the settings switch and Brave's "Hide top sites" both write the same default SharedPreferences key).
      */
-    static final class Wrapper extends LinearLayout {
+    static final class Wrapper extends LinearLayout implements SharedPreferences.OnSharedPreferenceChangeListener {
+        static final String SHOW_TOP_SITES = "show_top_sites";
+
         View tiles;
+        View topSites;
+        private SharedPreferences prefs;
 
         Wrapper(Context context) {
             super(context);
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            try {
+                // The same file Brave reads (PreferenceManager default, cached per process), so its writes reach
+                // this listener. SharedPreferences keeps listeners weakly; the attached view holds itself.
+                prefs = PreferenceManager.getDefaultSharedPreferences(getContext());
+                prefs.registerOnSharedPreferenceChangeListener(this);
+            } catch (Throwable t) {
+                Log.w(TAG, "show top sites: not followed", t);
+            }
+            applyTopSites();
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            try {
+                if (prefs != null) prefs.unregisterOnSharedPreferenceChangeListener(this);
+            } catch (Throwable ignored) {
+                // nothing to undo
+            }
+            super.onDetachedFromWindow();
+        }
+
+        @Override
+        public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
+            // key is null when the file is cleared (API 30+).
+            if (key == null || SHOW_TOP_SITES.equals(key)) applyTopSites();
+        }
+
+        private void applyTopSites() {
+            if (topSites == null) return;
+            try {
+                boolean show = prefs == null || prefs.getBoolean(SHOW_TOP_SITES, true);
+                topSites.setVisibility(show ? VISIBLE : GONE);
+            } catch (Throwable t) {
+                Log.w(TAG, "show top sites", t);
+            }
         }
 
         @Override

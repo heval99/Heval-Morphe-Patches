@@ -140,6 +140,34 @@ class BraveSpeedDialSmokeTest {
             "wrapTiles still moves a background (the card would span the grid again)",
         )
 
+        // 1c. "Show top sites": both NTP reads of the setting (setup runnable, pref listener; found by their strings
+        //     as the patch does) are followed by `const/16 <result>, 1`, so the Most Visited item always stays; the
+        //     wrapper follows the real setting for the tiles row's holder.
+        fun Method.strings() = instructions().mapNotNull { (it.ref() as? StringReference)?.string }.toSet()
+        val topSitesReads = classes.flatMap { c ->
+            c.methods.filter { m ->
+                m.implementation != null && "show_top_sites" in m.strings() && "show_brave_stats" in m.strings() &&
+                    ("recyclerview_visible_position_" in m.strings() || "kNewTabPageShowToday" in m.strings())
+            }
+        }
+        assertEquals(2, topSitesReads.size, "expected the NTP setup and pref-listener reads: ${topSitesReads.map { it.name }}")
+        for (m in topSitesReads) {
+            val code = m.instructions()
+            val key = code.indexOfFirst { (it.ref() as? StringReference)?.string == "show_top_sites" }
+            val read = (key + 1 until code.size).first {
+                code[it].methodRef()?.let { r -> r.definingClass == "Landroid/content/SharedPreferences;" && r.name == "getBoolean" } == true
+            }
+            assertEquals(Opcode.MOVE_RESULT, code[read + 1].opcode, "${m.definingClass}->${m.name}: no move-result after the read")
+            val register = (code[read + 1] as OneRegisterInstruction).registerA
+            val forced = code[read + 2]
+            assertEquals(Opcode.CONST_16, forced.opcode, "${m.definingClass}->${m.name}: show_top_sites is not forced")
+            assertEquals(register, (forced as OneRegisterInstruction).registerA)
+            assertEquals(1L, (forced as com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction).wideLiteral)
+        }
+        assertTrue(wrapper.methods.any { it.name == "onSharedPreferenceChanged" && it.implementation != null },
+            "the wrapper does not follow the real show_top_sites setting")
+        assertTrue(wrapper.fields.any { it.name == "topSites" }, "the wrapper has no tiles-row holder")
+
         // 2. Bridges: each stub now reaches the member the patch resolved, found here the same way.
         val host = byType.getValue(SD_HOST)
         fun stub(name: String) = host.methods.single { it.name == name }.instructions()

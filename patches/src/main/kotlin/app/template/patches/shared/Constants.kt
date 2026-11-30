@@ -1372,8 +1372,8 @@ object Constants {
     // Runtime on the morphe-test emulator with the x86_64 1.100.59 build: bookmarks saved to Mobile show as tiles
     // (Mobile getter confirmed), tap loads in the same tab, long-press Open in new tab / Delete / Edit in bookmark
     // manager (opens in Mobile bookmarks) work, dark mode readable, no crash. NOT exercised at runtime: folder
-    // navigation and the back row, the Bookmarks bar / Other bookmarks tiles, deleting a folder. Limitation: with
-    // Brave's "Show top sites" off the Most Visited item, and so the grid, is not shown (confirmed below).
+    // navigation and the back row, the Bookmarks bar / Other bookmarks tiles, deleting a folder. Limitation at the
+    // time: with Brave's "Show top sites" off the Most Visited item, and so the grid, was not shown (lifted below).
     // 2026-11-30 (#201 feedback, dark bar behind the whole grid): the NTP adapter's bind (onBindViewHolder, Top Sites
     // item) calls setBackgroundResource(#66000000 card, 12dp corners, one config) on the item view every bind, in
     // every theme and wallpaper mode, and onFinishInflate calls setPadding(0,0,0,0) on it; with the wrapper as item
@@ -1383,7 +1383,23 @@ object Constants {
     // and back row copy the tile titles' shadow at render (Brave sets one only with a background image). Verified: smoke test, CLI without -f
     // (only onFinishInflate changed outside the extension), and morphe-test with the x86_64 1.100.59 build against a
     // stock control: the card sits behind the tiles row only in light/dark with background image on/off, grid text
-    // readable, no crash. The "Show top sites" note above is confirmed at runtime: the item and grid both go.
+    // readable, no crash. Then the "Show top sites" note above was confirmed at runtime (item and grid both went);
+    // lifted by the next note.
+    // 2026-11-30 (#201, speed dial without "Show top sites"): the NTP's two reads of the default SharedPreferences
+    // key "show_top_sites" (the setup runnable he2.run, strings show_top_sites/show_brave_stats/recyclerview_*; and
+    // the pref listener ne2.onSharedPreferenceChanged, strings brave_news_change_source/kNewTabPageShowToday/...;
+    // anchor = const-string then SharedPreferences.getBoolean(String, Z) within 2 resp. 8 instructions) get
+    // `const/16 <result>, 1` after the move-result, so the adapter always keeps the Most Visited item. The tiles
+    // row sits in its own FrameLayout holder inside SpeedDial$Wrapper, which reads the real key (PreferenceManager
+    // default file, same as Brave's) and listens for changes while attached. The settings switch, its read, and
+    // Brave's "Hide widget" writer are unchanged. Verified: smoke test, FingerprintProbe (13 OK-unique), CLI without
+    // -f (only those two methods and onFinishInflate changed outside the extension), and morphe-test x86_64 1.100.59
+    // vs stock: OFF hides the tiles row and card and keeps the grid (settings switch and Hide widget, live on an
+    // open NTP and on a new tab), ON brings it back, light/dark, scroll and landscape fine, no crash. Brave News
+    // feed with top sites off not exercised (the feed did not load on the emulator). Known edges: with top sites
+    // off and no Mobile bookmarks the item shows the grid's empty hint (stock shows nothing); if wrapTiles ever
+    // fails (it falls back to the bare tiles view) the forced reads would leave the tiles row shown with the
+    // setting off. Static: yh2.J returns early on an unchanged value, so the forced true on pref changes is a no-op.
     val COMPATIBILITY_BRAVE_EXPERIMENTAL = Compatibility(
         name = "Brave Browser",
         packageName = "com.brave.browser",

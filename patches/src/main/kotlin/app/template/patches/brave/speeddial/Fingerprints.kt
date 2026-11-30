@@ -1,6 +1,9 @@
 package app.template.patches.brave.speeddial
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 
 internal const val NTP_LAYOUT = "Lorg/chromium/chrome/browser/ntp/BraveNewTabPageLayout;"
@@ -94,6 +97,42 @@ internal object GurlInitFingerprint : Fingerprint(
 internal object LargeIconForUrlFingerprint : Fingerprint(
     returnType = "Z",
     parameters = listOf(GURL, "I", "I", LARGE_ICON_CALLBACK),
+)
+
+private const val SHARED_PREFERENCES = "Landroid/content/SharedPreferences;"
+internal const val SHOW_TOP_SITES = "show_top_sites"
+
+/** The pref read the NTP decides on: `const-string "show_top_sites"` then, within [within], getBoolean(String, Z). */
+private fun showTopSitesRead(within: Int) = listOf(
+    string(SHOW_TOP_SITES),
+    methodCall(
+        definingClass = SHARED_PREFERENCES,
+        name = "getBoolean",
+        parameters = listOf("Ljava/lang/String;", "Z"),
+        returnType = "Z",
+        location = InstructionLocation.MatchAfterWithin(within),
+    ),
+)
+
+// The NTP setup runnable (he2.run in 1.100.59): reads "show_top_sites" into BraveNewTabPageLayout.W and builds
+// the NTP adapter with it (or calls its setter). getBoolean follows the const-string after one const/4.
+internal object NtpSetupTopSitesFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = emptyList(),
+    strings = listOf(SHOW_TOP_SITES, "show_brave_stats", "recyclerview_visible_position_", "recyclerview_offset_position_"),
+    filters = showTopSitesRead(2),
+)
+
+// The NTP's pref listener (ne2.onSharedPreferenceChanged): on key "show_top_sites" reads the value again and
+// adds or removes the adapter's Most Visited item. TextUtils.equals(key, "show_top_sites") sits between the
+// const-string and the read.
+internal object NtpPrefChangedTopSitesFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf(SHARED_PREFERENCES, "Ljava/lang/String;"),
+    strings = listOf("brave_news_change_source", "kNewTabPageShowToday", SHOW_TOP_SITES, "show_brave_stats"),
+    filters = showTopSitesRead(8),
 )
 
 // Tab.loadUrl(LoadUrlParams) (k on arm64, l on x86_64): the extension's TabBridge finds it at runtime by this

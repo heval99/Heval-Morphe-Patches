@@ -1,5 +1,6 @@
 package app.template.patches.brave.speeddial
 
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -130,6 +131,23 @@ val bookmarkSpeedDialPatch = bytecodePatch(
                 check-cast v$viewRegister, ${tilesField.type}
             """.trimIndent(),
         )
+
+        // ── 1b. "Show top sites" (#201): Brave drops the whole Most Visited item when it is off, and the grid is
+        //  inside that item. The NTP's two reads of the setting (setup and pref listener) now give true, so the
+        //  item always stays; SpeedDial.Wrapper reads the real setting and hides only the tiles row. The settings
+        //  switch and Brave's "Hide top sites" action keep writing the real value.
+        for (fingerprint in listOf(NtpSetupTopSitesFingerprint, NtpPrefChangedTopSitesFingerprint)) {
+            val method = fingerprint.method
+            val moveResult = fingerprint.instructionMatches[1].index + 1
+            val result = method.getInstruction(moveResult)
+            if (result.opcode != Opcode.MOVE_RESULT) {
+                throw PatchException("${method.name}: the $SHOW_TOP_SITES read is not followed by move-result")
+            }
+            val register = (result as OneRegisterInstruction).registerA
+            method.requireNoBranchTargetAt(moveResult + 1, "$SHOW_TOP_SITES override")
+            // const/16 takes any 8-bit register; const/4 would be dropped above v15 (rule 11).
+            method.addInstructionsChecked(moveResult + 1, "const/16 v$register, 0x1")
+        }
 
         // ── 2. The layout's Profile and TabImpl fields (set before it is attached) ──────────────────
         val ntpClass = NtpFinishInflateFingerprint.originalClassDef
