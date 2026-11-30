@@ -6019,6 +6019,15 @@ object Constants {
     // dialogs' window type and flags (Window.setType/setFlags through OneUi), the onCreate keyboardCreated hook and the
     // Resources.getIdentifier stock-package retry. Verified on 5.9.40.75 by the smoke test (rename alone, non-One UI
     // off; stock APK asserted to lack them) and a CLI patch without -f. Runtime NOT_RUN.
+    // 2026-11-30 (GitHub #199, empty clipboard on One UI 7): on a Galaxy phone the real semclipboard service exists, so
+    // Services never created LocalClipboard and nothing fed the renamed keyboard's clipboard history (static analysis:
+    // the keyboard's SemClipboardManager listener is empty, copies arrive only through inserts into its
+    // RichcontentProvider, and Samsung's service fills the stock authority). The feed and the two self checks moved to
+    // the extension's ClipboardHistory (plain Object subclass, so nothing loads the system's SemClipboardManager through
+    // LocalClipboard on One UI); OneUi.keyboardCreated starts it under a non-stock package, LocalClipboard still starts
+    // it off One UI (one feed per process). Smoke test asserts both calls. Translation (only English) comes from
+    // com.samsung.android.intellivoiceservice, most likely refused to a re-signed app: not changed. Runtime NOT_RUN (no
+    // One UI device).
     val COMPATIBILITY_SAMSUNG_KEYBOARD = Compatibility(
         name = "Samsung Keyboard",
         packageName = "com.samsung.android.honeyboard",

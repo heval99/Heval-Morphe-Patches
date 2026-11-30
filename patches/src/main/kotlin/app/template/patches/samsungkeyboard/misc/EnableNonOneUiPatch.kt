@@ -89,7 +89,7 @@ private val sprDrawablesPatch = resourcePatch(
 /**
  * Sends the keyboard's uses of One UI's additions to Android classes through OneUi (see redirectOneUiMembers; where
  * the phone has the member, OneUi calls it) and the
- * service lookups of [SAMSUNG_SERVICES] through Services (with the clipboard history fed by LocalClipboard). Runs
+ * service lookups of [SAMSUNG_SERVICES] through Services (LocalClipboard starts ClipboardHistory's feed). Runs
  * after the system-access shims, which take One UI's per-user settings read themselves.
  */
 private val oneUiMembersPatch = bytecodePatch(

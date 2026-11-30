@@ -1,5 +1,6 @@
 // Based on bearinmindcat/morphe-patches (GPL-3.0) @ 5f79152, patches/src/main/kotlin/org/ungoogled/patches/samsungkeyboard/misc/EnableNonOneUiPatch.kt.
 // Modified for Heval's Morphe Patches on 2026-11-25: split out of EnableNonOneUiPatch.kt so Change package name carries it too.
+// Modified on 2026-11-30: the self checks call ClipboardHistory, which also feeds the renamed keyboard's clipboard on One UI.
 
 package app.template.patches.samsungkeyboard.misc
 
@@ -17,7 +18,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val ONE_UI = "Lapp/template/extension/samsungkeyboard/OneUi;"
-private const val LOCAL_CLIPBOARD = "Lapp/template/extension/samsungkeyboard/LocalClipboard;"
+private const val CLIPBOARD_HISTORY = "Lapp/template/extension/samsungkeyboard/ClipboardHistory;"
 
 /** Logged by the keyboard's check of which packages may read its clipboard history (Samsung's, by name). */
 private const val CLIPBOARD_CALLER_REFUSED = ") can't access to clipboard."
@@ -52,7 +53,7 @@ internal val renamedPackageFixesPatch = bytecodePatch(
             ?.addInstructionsChecked(0, "invoke-static { p0 }, $ONE_UI->keyboardCreated(Landroid/inputmethodservice/InputMethodService;)V")
             ?: throw PatchException("$KEYBOARD_SERVICE_TYPE.onCreate not found")
 
-        // LocalClipboard adds copies to the keyboard's history through its clipboard provider, which only trusts callers
+        // ClipboardHistory adds copies to the keyboard's history through its clipboard provider, which only trusts callers
         // signed by Samsung: the keyboard's own calls are trusted too.
         val checks = mutableListOf<Method>()
         classDefForEach { c ->
@@ -74,7 +75,7 @@ internal val renamedPackageFixesPatch = bytecodePatch(
                 addInstructionsWithLabelsChecked(
                     0,
                     """
-                        invoke-static { $context, $caller }, $LOCAL_CLIPBOARD->isSelf(Landroid/content/Context;Ljava/lang/String;)Z
+                        invoke-static { $context, $caller }, $CLIPBOARD_HISTORY->isSelf(Landroid/content/Context;Ljava/lang/String;)Z
                         move-result v0
                         if-eqz v0, :check
                         return v0
@@ -103,7 +104,7 @@ internal val renamedPackageFixesPatch = bytecodePatch(
                 addInstructionsWithLabelsChecked(
                     0,
                     """
-                        invoke-static { p1 }, $LOCAL_CLIPBOARD->isSelfPackage(Ljava/lang/String;)Z
+                        invoke-static { p1 }, $CLIPBOARD_HISTORY->isSelfPackage(Ljava/lang/String;)Z
                         move-result v0
                         if-eqz v0, :check
                         return v0

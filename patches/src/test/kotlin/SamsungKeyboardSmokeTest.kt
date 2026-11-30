@@ -113,8 +113,8 @@ class SamsungKeyboardSmokeTest {
         val code = method.instructions()
         val call = code[0].call()
         assertTrue(
-            call != null && call.definingClass == "${EXT}LocalClipboard;" && call.name == helper,
-            "$label does not call LocalClipboard.$helper first: $call",
+            call != null && call.definingClass == "${EXT}ClipboardHistory;" && call.name == helper,
+            "$label does not call ClipboardHistory.$helper first: $call",
         )
         assertEquals(Opcode.MOVE_RESULT, code[1].opcode, "$label does not keep the helper's answer")
         assertEquals(Opcode.IF_EQZ, code[2].opcode, "$label has no branch on the helper's answer")
@@ -145,10 +145,16 @@ class SamsungKeyboardSmokeTest {
         val stock = patchedApkClasses(apk).mapTo(HashSet()) { it.type }
         val app = classes.filter { it.type in stock }
 
-        // --- The extension is merged: its nine logic classes and the One UI stand-ins ---
-        for (name in listOf("Downloads", "Fallbacks", "Gifs", "Java21", "LocalClipboard", "OneUi", "Sem", "Services", "SystemAccess")) {
+        // --- The extension is merged: its ten logic classes and the One UI stand-ins ---
+        for (name in listOf("ClipboardHistory", "Downloads", "Fallbacks", "Gifs", "Java21", "LocalClipboard", "OneUi", "Sem", "Services", "SystemAccess")) {
             assertTrue("$EXT$name;" in byType, "extension class $name is missing")
         }
+        // Off One UI the stand-in clipboard service starts the keyboard's clipboard feed (#199 moved it to ClipboardHistory).
+        assertTrue(
+            byType.getValue("${EXT}LocalClipboard;").methods.single { it.name == "get" }.instructions()
+                .any { it.call()?.let { c -> c.definingClass == "${EXT}ClipboardHistory;" && c.name == "start" } == true },
+            "LocalClipboard.get does not start ClipboardHistory",
+        )
         for (standIn in listOf("Landroid/os/SemSystemProperties;", "Lcom/samsung/android/feature/SemCscFeature;")) {
             assertTrue(standIn in byType && standIn !in stock, "stand-in $standIn is not merged")
         }
@@ -702,8 +708,8 @@ class SamsungKeyboardSmokeTest {
             (it.returnType == "Z" && it.params() == listOf(STRING) && ") can't access to clipboard." in it.strings()) ||
                 (it.returnType == "Z" && it.params() == listOf("Landroid/content/Context;", STRING) && "certification failed" in it.strings())
         }
-        assertTrue(stockChecks.isNotEmpty() && stockChecks.none { m -> m.instructions().take(4).any { it.call()?.definingClass == "${EXT}LocalClipboard;" } },
-            "the stock checks already call LocalClipboard")
+        assertTrue(stockChecks.isNotEmpty() && stockChecks.none { m -> m.instructions().take(4).any { it.call()?.definingClass == "${EXT}ClipboardHistory;" } },
+            "the stock checks already call ClipboardHistory")
         assertTrue(
             stockClasses.flatMap { c -> c.methods.flatMap { m -> m.instructions().mapNotNull { it.call() } } }
                 .any { it.definingClass == "Landroid/view/Window;" && it.name == "setType" },
@@ -734,6 +740,14 @@ class SamsungKeyboardSmokeTest {
             onCreate.instructions().take(2).any { it.call()?.let { c -> c.definingClass == "${EXT}OneUi;" && c.name == "keyboardCreated" } == true },
             "HoneyBoardService.onCreate does not call OneUi.keyboardCreated at its start",
         )
+        // On One UI Samsung's clipboard service only fills the stock keyboard's history: keyboardCreated starts the
+        // keyboard's own feed, from a class that is not a SemClipboardManager (that name is the system's class there).
+        val keyboardCreated = byType.getValue("${EXT}OneUi;").methods.single { it.name == "keyboardCreated" }
+        assertTrue(
+            keyboardCreated.instructions().any { it.call()?.let { c -> c.definingClass == "${EXT}ClipboardHistory;" && c.name == "start" } == true },
+            "OneUi.keyboardCreated does not start ClipboardHistory",
+        )
+        assertEquals("Ljava/lang/Object;", byType.getValue("${EXT}ClipboardHistory;").superclass, "ClipboardHistory must not extend a One UI class")
         // The resource table moved with the package: lookups under the stock name go through OneUi.getIdentifier.
         assertTrue(invokes.any { it.definingClass == "${EXT}OneUi;" && it.name == "getIdentifier" }, "getIdentifier lookups are not redirected")
 
