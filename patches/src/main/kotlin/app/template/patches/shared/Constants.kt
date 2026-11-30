@@ -3929,8 +3929,8 @@ object Constants {
     // for the default and the fetched config) gets isRatingActivityEnabled,
     // isScheduledPromoEnabled, isSeasonalPromoEnabled, showSurveyTip and enableProBanner set to
     // false and periodicPromoSchedule set to "" at entry. The property-to-parameter map is derived
-    // at patch time from the toString labels and checked against the constructor types (this build:
-    // p6, p12, p13, p25, p28 and p16). The schedule reader tests length() > 0 before parsing, so ""
+    // at patch time from the toString labels and checked against the constructor types (026 and 029,
+    // checked in the 029 decompile: p6, p12, p13, p25, p28 and p16). The schedule reader tests length() > 0 before parsing, so ""
     // is safe. The Play review prompt is gated by isRatingActivityEnabled (its guard returns false when the flag is false), so it needs no hook.
     // Spoof signature (a dependency of both patches): App.onCreate starts a coroutine that reads
     // getPackageInfo(pkg, GET_SIGNATURES).signatures[0], takes its SHA-1 and, when it equals neither
@@ -3957,13 +3957,22 @@ object Constants {
     // No ad SDK in dex (only the gms ads-identifier from Firebase measurement; no
     // MobileAds/AdView/MAX); Disable ads not applicable and not shipped.
     // Runtime not run (NOT_RUN); smoke test, CLI without -f and apkanalyzer only.
+    // 2026-11-30: updated to 6.6 build 029 (versionCode 660290), the build issue #196 asked for, now
+    // served by Google Play (fetched with goopdl, device profile B1 = Galaxy S25 Ultra; Play split set
+    // merged with APKEditor, same signer dbc3effb...2de60). Telemetry, promotions and the signature
+    // spoof apply unchanged. The ported Enable Premium and Buds widget fingerprints pinned R8 names
+    // (Lk19;, Lhec;, Laz4;, Laac;) that 029 renamed; they now match by shape plus stable strings
+    // ("billing_legacy_grants", "Cannot update widget size", "appWidgetSizes" in invokeSuspend), each
+    // unique in 029. The licence refresh's revoke flag is now v18, which const/4 cannot address (rule
+    // 11; the one-instruction snippet failed with "Collection is empty"), so const/16 is used through
+    // the checked helper. Smoke test, CLI without -f and decompile pass on 029; runtime NOT_RUN.
     val COMPATIBILITY_SMARTLAUNCHER = Compatibility(
         name = "Smart Launcher",
         packageName = "ginlemon.flowerfree",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x2196F3, // Smart Launcher's blue
         signatures = setOf("dbc3effb13da2f7447a07f29b9e9c605e301d001196301897a1656c75b22de60"), // CN=vincenzo colucci
-        targets = listOf(AppTarget(version = "6.6 build 026", versionCode = 660260))
+        targets = listOf(AppTarget(version = "6.6 build 029", versionCode = 660290))
     )
 
     // Written 2026-10-15/16 against com.guardian 6.238.23405 (versionCode 23405), the STABLE
