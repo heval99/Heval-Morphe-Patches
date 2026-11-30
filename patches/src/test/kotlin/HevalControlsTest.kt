@@ -222,7 +222,8 @@ class HevalControlsTest {
             sports.map { "hide_sport_$it" } +
             listOf("match_of_the_week", "remove_ads", "promotion", "weekly_challenge", "survey", "propose_follow").map { "hide_modal_$it" } +
             listOf("world_cup", "sofa_season", "referral", "fantasy", "dream_team", "nba", "sfl", "utr", "sevilla_marseille",
-                "in_app_messages").map { "hide_promo_$it" }
+                "in_app_messages", "afcon_tab", "popular_players", "world_cup_calendar").map { "hide_promo_$it" } +
+            listOf("hide_popup_translate")
         assertEquals(shipped.map { "sofascore.$it" }.sorted(), features.map { it.id }.sorted())
 
         val sections = features.map { it.category }.distinct()
