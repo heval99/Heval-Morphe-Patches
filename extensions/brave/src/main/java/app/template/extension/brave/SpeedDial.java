@@ -79,7 +79,6 @@ public final class SpeedDial {
         ViewGroup parent = null;
         int index = -1;
         ViewGroup.LayoutParams original = null;
-        android.graphics.drawable.Drawable background = null;
         try {
             if (newTabPage == null || tiles == null) {
                 Log.w(TAG, "not added: no new tab page or tiles view");
@@ -91,9 +90,8 @@ public final class SpeedDial {
                 parent = (ViewGroup) tiles.getParent();
                 index = parent.indexOfChild(tiles);
             }
-            LinearLayout wrapper = new LinearLayout(context);
+            Wrapper wrapper = new Wrapper(context);
             wrapper.setOrientation(LinearLayout.VERTICAL);
-            background = tiles.getBackground();
             Grid grid = new Grid(context, newTabPage, tiles);
             grid.setTag(VIEW_TAG);
             if (parent != null) parent.removeViewAt(index);
@@ -108,11 +106,8 @@ public final class SpeedDial {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             if (parent != null) parent.addView(wrapper, index, outer);
             else wrapper.setLayoutParams(outer);
-            // Brave styles the item view (now the wrapper) for wallpapers; the tiles row's own background
-            // from the layout would otherwise stay on top of it (a white card under white titles). Cleared on
-            // the tiles first (that drops the drawable's callback), then owned by the wrapper.
-            tiles.setBackground(null);
-            wrapper.setBackground(background);
+            // From here on Brave's background and padding calls on the item view reach the tiles row only.
+            wrapper.tiles = tiles;
             Log.i(TAG, "added under " + tiles.getClass().getName());
             return wrapper;
         } catch (Throwable t) {
@@ -124,13 +119,47 @@ public final class SpeedDial {
                 if (tiles != null && parent != null && tiles.getParent() == null) {
                     parent.addView(tiles, Math.max(0, Math.min(index, parent.getChildCount())), original);
                 }
-                if (tiles != null && background != null && tiles.getBackground() == null) {
-                    tiles.setBackground(background);
-                }
             } catch (Throwable ignored) {
                 // nothing more to restore
             }
             return tiles;
+        }
+    }
+
+    /**
+     * The NTP item view that holds the tiles row and the grid. Brave treats the item view as the tiles row:
+     * its adapter binds a translucent black card onto it (setBackgroundResource, every bind, any theme or
+     * wallpaper) and onFinishInflate clears its padding. Both go to the tiles row, as in stock Brave, so the
+     * card no longer spans the grid and the row keeps stock height. Until {@link #tiles} is set (during
+     * construction) the calls apply to the wrapper itself.
+     */
+    static final class Wrapper extends LinearLayout {
+        View tiles;
+
+        Wrapper(Context context) {
+            super(context);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public void setBackgroundDrawable(Drawable background) {
+            // setBackground and setBackgroundColor end here.
+            if (tiles != null) tiles.setBackground(background);
+            else super.setBackgroundDrawable(background);
+        }
+
+        @Override
+        public void setBackgroundResource(int resid) {
+            // Forwarded whole, not through setBackgroundDrawable: View remembers the last resource id and skips a
+            // repeat, and that memory belongs on the tiles row (which really holds the drawable), not here.
+            if (tiles != null) tiles.setBackgroundResource(resid);
+            else super.setBackgroundResource(resid);
+        }
+
+        @Override
+        public void setPadding(int left, int top, int right, int bottom) {
+            if (tiles != null) tiles.setPadding(left, top, right, bottom);
+            else super.setPadding(left, top, right, bottom);
         }
     }
 
@@ -406,6 +435,7 @@ public final class SpeedDial {
             label.setEllipsize(TextUtils.TruncateAt.END);
             label.setGravity(Gravity.CENTER_HORIZONTAL);
             if (textColors != null) label.setTextColor(textColors);
+            shadowLikeTiles(label);
             LayoutParams labelLp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
             labelLp.topMargin = dp(context, 4);
             tile.addView(label, labelLp);
@@ -534,6 +564,7 @@ public final class SpeedDial {
             back.setSingleLine(true);
             back.setEllipsize(TextUtils.TruncateAt.END);
             if (textColors != null) back.setTextColor(textColors);
+            shadowLikeTiles(back);
             back.setPadding(dp(context, 12), dp(context, 6), dp(context, 14), dp(context, 6));
             GradientDrawable chip = new GradientDrawable();
             chip.setCornerRadius(dp(context, 16));
@@ -562,6 +593,7 @@ public final class SpeedDial {
             hint.setGravity(Gravity.CENTER);
             hint.setAlpha(0.7f);
             if (textColors != null) hint.setTextColor(textColors);
+            shadowLikeTiles(hint);
             hint.setPadding(dp(context, 12), dp(context, 8), dp(context, 12), dp(context, 8));
             return hint;
         }
@@ -580,6 +612,17 @@ public final class SpeedDial {
                 }
             }
             return ColorStateList.valueOf(isDark(context) ? 0xFFE8EAED : 0xFF202124);
+        }
+
+        /**
+         * The Most Visited titles get a text shadow when a background image is shown (Brave's tile view);
+         * the grid has no card behind it, so its text copies that shadow to stay readable on the wallpaper.
+         */
+        private void shadowLikeTiles(TextView target) {
+            TextView sample = firstTextView(tiles);
+            if (sample == null || sample.getShadowRadius() <= 0f) return;
+            target.setShadowLayer(sample.getShadowRadius(), sample.getShadowDx(), sample.getShadowDy(),
+                    sample.getShadowColor());
         }
 
         private static TextView firstTextView(View view) {

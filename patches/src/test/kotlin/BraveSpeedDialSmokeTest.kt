@@ -60,7 +60,7 @@ class BraveSpeedDialSmokeTest {
 
         // 0. The extension classes were merged into the emitted dex.
         listOf(
-            "SpeedDial;", "SpeedDial\$Grid;", "SpeedDialHost;", "SpeedDialLogic;", "SpeedDialLogic\$FolderPath;",
+            "SpeedDial;", "SpeedDial\$Grid;", "SpeedDial\$Wrapper;", "SpeedDialHost;", "SpeedDialLogic;", "SpeedDialLogic\$FolderPath;",
             "SpeedDialDrawables\$Letter;", "SpeedDialDrawables\$Folder;", "TabBridge;",
         ).forEach { assertTrue(byType.containsKey(SD_EXT + it), "extension class $it is in the dex") }
 
@@ -99,6 +99,46 @@ class BraveSpeedDialSmokeTest {
         assertTrue(insns[store].fieldRef()!!.type in setOf("Landroid/view/ViewGroup;", "Landroid/view/View;"),
             "the tiles field must be able to hold the LinearLayout wrapper")
         assertEquals(1, insns.count { it.methodRef()?.definingClass == SD_SPEED_DIAL }, "one hook in onFinishInflate")
+
+        // 1b. #201: Brave's adapter binds a black card onto the item view (setBackgroundResource) and
+        //     onFinishInflate clears its padding; the wrapper hands both to the tiles row, so the card does not
+        //     span the grid. wrapTiles builds that wrapper.
+        val wrapperType = "${SD_EXT}SpeedDial\$Wrapper;"
+        val wrapper = byType.getValue(wrapperType)
+        assertEquals("Landroid/widget/LinearLayout;", wrapper.superclass)
+        // Each override forwards to the same View call on the tiles row (invoke-virtual on View).
+        listOf(
+            Triple("setBackgroundDrawable", listOf("Landroid/graphics/drawable/Drawable;"), "setBackground"),
+            Triple("setBackgroundResource", listOf("I"), "setBackgroundResource"),
+            Triple("setPadding", listOf("I", "I", "I", "I"), "setPadding"),
+        ).forEach { (name, params, forward) ->
+            val override = wrapper.methods.singleOrNull { it.name == name && it.params() == params && it.implementation != null }
+            assertTrue(override != null, "the wrapper does not override $name")
+            assertTrue(
+                override!!.instructions().any {
+                    it.opcode == Opcode.INVOKE_VIRTUAL && it.methodRef()?.let { r ->
+                        r.definingClass == "Landroid/view/View;" && r.name == forward
+                    } == true
+                },
+                "$name does not forward to the tiles row's View.$forward",
+            )
+        }
+        val wrapTiles = byType.getValue(SD_SPEED_DIAL).methods.single { it.name == "wrapTiles" }
+        val wrapInsns = wrapTiles.instructions()
+        assertTrue(
+            wrapInsns.any {
+                it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == wrapperType
+            },
+            "wrapTiles does not build the wrapper",
+        )
+        assertTrue(
+            wrapInsns.any { it.opcode == Opcode.IPUT_OBJECT && it.fieldRef()?.let { f -> f.definingClass == wrapperType && f.name == "tiles" } == true },
+            "wrapTiles does not hand the tiles row to the wrapper",
+        )
+        assertTrue(
+            wrapInsns.none { it.methodRef()?.name?.startsWith("setBackground") == true },
+            "wrapTiles still moves a background (the card would span the grid again)",
+        )
 
         // 2. Bridges: each stub now reaches the member the patch resolved, found here the same way.
         val host = byType.getValue(SD_HOST)
