@@ -1,3 +1,71 @@
+## 3.3.0-dev.6 (2026-11-30)
+
+> Pre-release on the dev channel. Changes since v3.3.0-dev.5. Stable users get these changes with the next stable release.
+
+In this release: 3 new apps, 13 new patches for existing apps, 6 apps with patch changes, 8 compatibility updates.
+
+### New apps
+- **Automatic Tag Editor:** `2.4.7` · Disable ads, Disable nags, Disable telemetry, Enable Premium
+- **Eyecon:** `4.2026.11.25.2040` · Disable ads, Disable nags, Disable telemetry, Enable Premium
+- **Flat Equalizer:** `6.3.5.8` · Disable ads, Disable telemetry, Enable Premium
+
+### Brave Browser · 1.100.59
+
+- **Brave Browser - Added:** Bookmark speed dial — Shows your mobile bookmarks as a grid of tiles on the new tab page
+
+### CamScanner · 7.29.6.2611250000
+
+- **CamScanner - Added:** GmsCore support — Makes Google sign-in and Google services work. Requires MicroG RE
+- **CamScanner - Improved:** Add GmsCore support and stop the login-expired prompt
+
+### FotMob · 242.18410.20261117
+
+- **FotMob - Added:** Disable live match notification — Turns off the ongoing live match notification
+- **FotMob - Added:** Disable update prompts — Stops FotMob from asking you to update the app
+- **FotMob - Added:** Hide cookie banners — Hides cookie banners on news articles opened in the app
+- **FotMob - Added:** Hide promo cards — Hides the promotional cards FotMob shows in its lists
+- **FotMob - Added:** Hide social and advertising rows — Hides the social media and advertising rows on FotMob's Settings screen
+- **FotMob - Added:** Open articles in browser — Opens news articles from other sites in your browser instead of inside the app
+- **FotMob - Improved:** Add update prompt, promo card, settings row, live notification and article browser patches
+
+### Shazam · 17.0.3-261124
+
+- **Shazam - Fixed:** Accept a package repeated on several lines in the package options
+
+### Sofascore · 26.11.16
+
+- **Sofascore - Added:** Glass navigation bar — Makes the bottom bar slightly see-through in dark mode
+- **Sofascore - Added:** Hide predictions and challenges — Hides fan predictions, Pick'em and the weekly challenge reminders
+- **Sofascore - Added:** Hide TV channels — Hides where to watch a match and the TV schedule link
+- **Sofascore - Added:** Skip tips — Skips the one-time tips that point out features
+- **Sofascore - Improved:** Add promo alert blocking, TV and prediction hiding, tip skipping and more promo switches
+
+### Truecaller · 26.46.7
+
+**Compatibility:** `26.45.5` → `26.46.7`
+
+- **Truecaller - Added:** Hide subscription offers — Hides the plan purchase buttons in Premium settings
+
+### Compatibility updates
+- **Allente:** `6.2.1.0` → `6.3.0.0`
+- **FishBuddy:** `11.0.153` → `11.0.156`
+- **Mango Launcher:** `1.71` → `1.72`
+- **Monefy:** `1.23.0` → `1.23.2`
+- **NotiAlarm:** `1.3.37` → `1.3.40`
+- **Smart Launcher:** `6.6 build 026` → `6.6 build 029`
+- **Taskito:** `1.3.4` → `26.11.2`
+- **TV 2 Play:** `2026.11` → `2026.12`
+
+### Other changes
+- **Fixed:** Updated Monefy to version 1.23.2 and NotiAlarm to version 1.3.40
+- **Fixed:** Updated Smart Launcher to version 6.6 build 029
+
+### Download and verify
+
+[patches-3.3.0-dev.6.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.6/patches-3.3.0-dev.6.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.6/SHA256SUMS.txt) · [All changes since v3.3.0-dev.5](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.3.0-dev.5...v3.3.0-dev.6)
+
+Build provenance: `gh attestation verify patches-3.3.0-dev.6.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.3.0-dev.5 (2026-11-28)
 
 > Pre-release on the dev channel. Changes since v3.3.0-dev.4. Stable users get these changes with the next stable release.
