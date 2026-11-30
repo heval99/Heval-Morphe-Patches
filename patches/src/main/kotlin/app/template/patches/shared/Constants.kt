@@ -1313,7 +1313,8 @@ object Constants {
     // Same app, used by the experimental Brave patches (Disable telemetry, Disable ads, Userscripts,
     // Hide promotional prompts, Stop promo notifications, Turn off Brave News, Block motion sensors, Stop background
     // sync wakeups, Preserve last active tab, Strip tracking parameters, Force copy and paste, Force picture-in-picture,
-    // Force max refresh rate, Strip menu and settings bloat, AMOLED black theme), so Morphe Manager flags them as experimental.
+    // Force max refresh rate, Strip menu and settings bloat, AMOLED black theme, Bookmark speed dial), so Morphe Manager
+    // flags them as experimental.
     // 2026-11-27 (Brave batch A): Stop promo notifications .. Preserve last active tab are new on 1.100.58, all opt-in. Anchors: the retention alarm scheduler by
     // its strings ("dormant_users_days_14", "notification_type") and shape with any-object parameters (R8 narrows Context
     // on some builds), the tips opt-in promo by "Chrome.TipsNotifications.OptInShowCount", the News check by
@@ -1350,6 +1351,29 @@ object Constants {
     // resolver (code only: color resource names are collapsed in this build, so no resource patch and rule 12 does not
     // apply). Verified: BravePortBSmokeTest (all six together with Userscripts), extension unit tests and the CLI without
     // -f. NOT verified at runtime on a device or emulator.
+    // 2026-11-30 (#201): "Bookmark speed dial" (opt-in, extensions/brave SpeedDial*) on 1.100.59: a grid of the Mobile
+    // bookmarks folder below the Most Visited tiles; at the top level the non-empty Bookmarks bar and Other bookmarks
+    // follow as folder tiles. Hook: BraveNewTabPageLayout.onFinishInflate, right BEFORE the Most Visited ViewStub
+    // result is stored in the layout's ViewGroup field: SpeedDial.wrapTiles(layout, view) returns a vertical wrapper
+    // (tiles + grid) and the field stores it, because Brave's NTP adapter moves that field's view out of the hidden
+    // ntp_main_layout into its RecyclerView as an item (a grid added beside the tiles stayed hidden). The patch fails
+    // unless the field is a ViewGroup/View (a narrower type would crash the NTP on the injected cast); the wrapper
+    // takes the tiles' background so Brave's wallpaper styling covers both. Renamed members are written into
+    // the SpeedDialHost stubs at patch time: the layout's only Profile/TabImpl fields; BookmarkModel's static
+    // (Profile)BookmarkModel; BookmarkBridge's unique (BookmarkId)BookmarkItem, (BookmarkId)ArrayList, (BookmarkId)V,
+    // (Runnable)V; the Mobile folder getters = the 6th/7th (Bookmarks bar = 1st, account bar 2nd as fallback, Other = 3rd) of the 7 ()BookmarkId calls in the static
+    // (BookmarkModel, BookmarkId)I classifier next to the add-bookmark helper ("enhanced_bookmark_last_used_parent_folder"
+    // + "Bookmarks.AddBookmarkType"), i.e. getMobileFolderId / getAccountMobileFolderId (JNI switch order matches);
+    // BookmarkItem title/url/isFolder fields via the kept createBookmarkItem; the GURL spec field via the kept
+    // GURL.init; LargeIconBridge by its (GURL, I, I, LargeIconCallback)Z method and (BrowserContextHandle) ctor.
+    // Tab load reuses TabBridge (Tab method taking LoadUrlParams, transition AUTO_BOOKMARK). Verified on arm64
+    // 1.100.59: BraveSpeedDialSmokeTest, extension unit tests, FingerprintProbe (11 new fingerprints, 1 match each),
+    // CLI without -f and a full stock/patched method diff (only onFinishInflate changed outside the extension).
+    // Runtime on the morphe-test emulator with the x86_64 1.100.59 build: bookmarks saved to Mobile show as tiles
+    // (Mobile getter confirmed), tap loads in the same tab, long-press Open in new tab / Delete / Edit in bookmark
+    // manager (opens in Mobile bookmarks) work, dark mode readable, no crash. NOT exercised at runtime: folder
+    // navigation and the back row, the Bookmarks bar / Other bookmarks tiles, deleting a folder. Probable limitation
+    // (not verified): with Brave's "Show top sites" off the Most Visited item, and so the grid, is not shown.
     val COMPATIBILITY_BRAVE_EXPERIMENTAL = Compatibility(
         name = "Brave Browser",
         packageName = "com.brave.browser",

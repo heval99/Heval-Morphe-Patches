@@ -35,9 +35,22 @@ final class TabBridge {
         try {
             String url = javascriptUrl(javascript);
             if (url.length() > MAX_URL_CHARS) return false;
+            return load(tab, url, 0);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Loads the URL in the tab with the given page transition (0 LINK, 2 AUTO_BOOKMARK). Returns false
+     * (never throws) when that was not possible.
+     */
+    static boolean load(Object tab, String url, int transition) {
+        if (tab == null || url == null) return false;
+        try {
             Method load = loadMethod(tab.getClass());
             if (load == null) return false;
-            Object params = newParams(load.getParameterTypes()[0], url);
+            Object params = newParams(load.getParameterTypes()[0], url, transition);
             if (params == null) return false;
             load.invoke(tab, params);
             return true;
@@ -114,12 +127,19 @@ final class TabBridge {
         return p.length == 1 && LOAD_URL_PARAMS.equals(p[0].getName());
     }
 
-    private static Object newParams(Class<?> paramsClass, String url) throws Exception {
-        Object[][] tries = {
-            { new Class<?>[] { int.class, String.class }, new Object[] { 0, url } },
-            { new Class<?>[] { String.class }, new Object[] { url } },
-            { new Class<?>[] { String.class, int.class }, new Object[] { url, 0 } },
-        };
+    private static Object newParams(Class<?> paramsClass, String url, int transition) throws Exception {
+        // LoadUrlParams(int transition, String url) in 1.100.x; the url-only form is LINK (0), so it
+        // is only a fallback when no transition is asked for.
+        Object[][] tries = transition == 0
+            ? new Object[][] {
+                { new Class<?>[] { int.class, String.class }, new Object[] { 0, url } },
+                { new Class<?>[] { String.class }, new Object[] { url } },
+                { new Class<?>[] { String.class, int.class }, new Object[] { url, 0 } },
+            }
+            : new Object[][] {
+                { new Class<?>[] { int.class, String.class }, new Object[] { transition, url } },
+                { new Class<?>[] { String.class, int.class }, new Object[] { url, transition } },
+            };
         for (Object[] attempt : tries) {
             try {
                 Constructor<?> c = paramsClass.getDeclaredConstructor((Class<?>[]) attempt[0]);
