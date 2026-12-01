@@ -3,14 +3,18 @@ import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import app.template.patches.sofascore.controls.SOFASCORE_CONTROLS
 import app.template.patches.sofascore.controls.SOFASCORE_CONTROLS_ENTRY
+import app.template.patches.sofascore.controls.SOFASCORE_EXTERNAL_LINKS
+import app.template.patches.sofascore.controls.SOFASCORE_HOUR_FORMAT
 import app.template.patches.sofascore.controls.SOFASCORE_SCREEN_CALM
 import app.template.patches.sofascore.controls.SOFASCORE_SHARE_LINKS
 import app.template.patches.sofascore.layout.HIDE_AI_INSIGHTS
+import app.template.patches.sofascore.misc.links.OPEN_LINKS_IN_BROWSER
 import app.template.patches.sofascore.misc.lists.COMPACT_MATCH_LISTS
 import app.template.patches.sofascore.misc.screen.KEEP_SCREEN_ON
 import app.template.patches.sofascore.misc.screenshot.DISABLE_SCREENSHOT_PROMPT
 import app.template.patches.sofascore.misc.sharing.CLEAN_SHARE_LINKS
 import app.template.patches.sofascore.misc.theme.AMOLED_BLACK
+import app.template.patches.sofascore.misc.time.TIME_24_HOUR
 import app.template.patches.sofascore.misc.video.TURN_OFF_VIDEO_AUTOPLAY
 import app.template.patches.sofascore.layout.HIDE_MATCH_CHAT
 import app.template.patches.sofascore.layout.MAIN_TAB_FEATURES
@@ -121,6 +125,8 @@ private val SOFASCORE_PATCHES = setOf(
     "Compact match lists",
     "Disable screenshot prompt",
     "Keep screen on",
+    "Open links in browser",
+    "24-hour time",
     "Disable Facebook SDK",
     "Disable ads",
     "Disable rating prompts",
@@ -197,6 +203,8 @@ private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     COMPACT_MATCH_LISTS +
     KEEP_SCREEN_ON +
     CLEAN_SHARE_LINKS +
+    OPEN_LINKS_IN_BROWSER +
+    TIME_24_HOUR +
     DISABLE_SCREENSHOT_PROMPT
 
 class SofascoreSmokeTest {
@@ -973,6 +981,9 @@ class SofascoreSmokeTest {
         assertCompactMatchLists()
         assertComfortHooks(classes, byType, diagnostics)
 
+        // Spoiler-free phase 5, Open links in browser and 24-hour time (2026-12-01).
+        assertLinksAndTime(classes, byType, stockClasses, diagnostics)
+
         // Heval Controls: extension, registry, manifest components and the Settings row.
         assertHevalControls(byType)
     }
@@ -1155,6 +1166,94 @@ class SofascoreSmokeTest {
 
     /** The registers of an instance method's parameters: this is p0, the first parameter p1. */
     private fun Method.parameterRegister(index: Int) = implementation!!.registerCount - (parameterTypes.size + 1) + index
+
+    /**
+     * Phase 5 modules, Open links in browser and 24-hour time, found the way the patches find their sites.
+     * Stock must lack every hook; the emitted code must carry exactly the expected ones.
+     */
+    private fun assertLinksAndTime(classes: List<ClassDef>, byType: Map<String, ClassDef>, stock: List<ClassDef>, diagnostics: String) {
+        fun require(type: String): ClassDef = byType[type] ?: error("$type not found in emitted dexes\n$diagnostics")
+        require(SOFASCORE_EXTERNAL_LINKS)
+        require(SOFASCORE_HOUR_FORMAT)
+
+        // Phase 5: the nine module names sit in the module enum (the fingerprint's own check) and in the extension's drop list.
+        val phase5 = listOf(
+            "LIVE_ACTION_WIDGET", "HIGHLIGHTED_MEDIA_ITEM", "STREAM_VIDEO", "FEATURED_PLAYERS", "FEATURED_ODDS", "ODDS_BUTTON",
+            "MMA_POSTMATCH_VOTING", "MMA_STRIKE_ZONES", "PREMATCH_STANDINGS",
+        )
+        check(DETAIL_MODULE_SPOILER_NAMES.containsAll(phase5)) { "the patch's spoiler module names lack ${phase5 - DETAIL_MODULE_SPOILER_NAMES.toSet()}" }
+        val dropList = require(DETAIL_MODULES).methods.single { it.name == "<clinit>" }.strings().toSet()
+        check(dropList.containsAll(phase5)) { "DetailModules.SPOILER_MODULES lacks ${phase5 - dropList}" }
+        val stockModuleStrings = stock.filter { c ->
+            c.superclass == "Ljava/lang/Enum;" && c.methods.any { it.name == "<clinit>" && "TV_CHANNELS" in it.strings() }
+        }.single().methods.single { it.name == "<clinit>" }.strings().toSet()
+        check(stockModuleStrings.containsAll(phase5)) { "the stock module enum lacks ${phase5 - stockModuleStrings}" }
+
+        // Open links in browser: the one static (Context, String)V Custom Tabs opener starts with its gate, the
+        // ExternalLinks.open call on (p0, p1), and returns void when it answers true; the stock code follows.
+        fun openers(from: List<ClassDef>) = from.flatMap { it.methods }.filter { m ->
+            m.isStatic() && m.returnType == "V" && m.params() == listOf(CONTEXT, "Ljava/lang/String;") &&
+                "org.chromium.chrome.browser.customtabs.EXTRA_DISABLE_DOWNLOAD_BUTTON" in m.strings()
+        }
+        val stockOpener = openers(stock).single()
+        check(stockOpener.instructions().none { it.call()?.definingClass == SOFASCORE_EXTERNAL_LINKS }) { "the stock opener already calls ExternalLinks" }
+        val opener = openers(classes).single()
+        check(opener.definingClass == stockOpener.definingClass && opener.name == stockOpener.name) { "the emitted opener is not the stock one" }
+        // The gate sits after the stock opt-out early return (getDataSharingOptOut, if-eqz, return-void), the Custom Tab's
+        // new-instance and its constructor call: g = index of the stock if-eqz + 4.
+        val stockInsns = stockOpener.instructions()
+        val optOutRead = stockInsns.indexOfFirst { it.call()?.let { c -> c.definingClass == USER_ACCOUNT && c.name == "getDataSharingOptOut" } == true }
+        check(optOutRead >= 0) { "the stock opener does not read getDataSharingOptOut" }
+        val optOutBranch = (optOutRead + 1 until stockInsns.size).first { stockInsns[it].opcode == Opcode.IF_EQZ }
+        check(stockInsns[optOutBranch + 1].opcode == Opcode.RETURN_VOID && stockInsns.branchTarget(optOutBranch) == optOutBranch + 2 &&
+            stockInsns[optOutBranch + 2].opcode == Opcode.NEW_INSTANCE && stockInsns[optOutBranch + 3].opcode == Opcode.INVOKE_DIRECT
+        ) { "the stock opt-out early return has an unexpected shape" }
+        val g = optOutBranch + 4
+        val insns = opener.instructions()
+        // Everything before the gate is the stock code, so an opted-out user still gets nothing.
+        check(insns.take(g).map { it.opcode } == stockInsns.take(g).map { it.opcode }) { "the opener changed before the gate" }
+        val stockTarget = assertGate(opener, OPEN_LINKS_IN_BROWSER.id, "Custom Tabs opener", at = g)
+        val p0 = opener.implementation!!.registerCount - 2
+        val open = insns[g + 4]
+        val moved = insns[g + 5] as? OneRegisterInstruction
+        val test = insns[g + 6] as? OneRegisterInstruction
+        check(open.opcode == Opcode.INVOKE_STATIC_RANGE && open.call()?.let { it.definingClass == SOFASCORE_EXTERNAL_LINKS && it.name == "open" && it.returnType == "Z" } == true &&
+            (open as RegisterRangeInstruction).let { it.startRegister == p0 && it.registerCount == 2 } &&
+            insns[g + 5].opcode == Opcode.MOVE_RESULT && insns[g + 6].opcode == Opcode.IF_EQZ && moved != null && test != null && moved.registerA == test.registerA &&
+            insns.branchTarget(g + 6) == g + 8 && insns[g + 7].opcode == Opcode.RETURN_VOID && stockTarget == g + 8
+        ) { "the opener's gated path is not open(p0, p1), if-eqz over a return-void; got ${insns.drop(g).take(9).map { it.opcode }}" }
+        check(insns.drop(g + 8).map { it.opcode } == stockInsns.drop(g).map { it.opcode }) { "the Custom Tabs opener changed after the gate" }
+        // The same string in the ad SDK's builder (another return type) is untouched.
+        val otherHolders = classes.filter { !it.type.startsWith("Lapp/template/extension/") }.flatMap { it.methods }.filter { m ->
+            m.definingClass != opener.definingClass || m.name != opener.name
+        }.filter { "org.chromium.chrome.browser.customtabs.EXTRA_DISABLE_DOWNLOAD_BUTTON" in it.strings() }
+        check(otherHolders.all { m -> m.instructions().none { it.call()?.definingClass == SOFASCORE_EXTERNAL_LINKS } }) { "another EXTRA_DISABLE_DOWNLOAD_BUTTON holder was hooked" }
+
+        // 24-hour time: every app call to DateFormat.is24HourFormat(Context) is now HourFormat.is24HourFormat, method by
+        // method with the same call count, the same range/non-range form and the same registers; no framework call is left
+        // outside the extension.
+        fun isFramework(c: MethodReference) = c.definingClass == "Landroid/text/format/DateFormat;" && c.name == "is24HourFormat" &&
+            c.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT) && c.returnType == "Z"
+        fun isExtension(c: MethodReference) = c.definingClass == SOFASCORE_HOUR_FORMAT && c.name == "is24HourFormat" &&
+            c.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT) && c.returnType == "Z"
+        fun key(m: Method) = "${m.definingClass}->${m.name}(${m.params().joinToString("")})${m.returnType}"
+        val stockCalls = stock.filterNot { it.type.startsWith("Lapp/template/extension/") }.flatMap { it.methods }.associate { m ->
+            key(m) to m.instructions().filter { it.call()?.let(::isFramework) == true }.map { it.opcode to (it as? FiveRegisterInstruction)?.registerC }
+        }.filterValues { it.isNotEmpty() }
+        check(stockCalls.size in 20..80) { "expected the app's ~35 methods to call is24HourFormat, found ${stockCalls.size}" }
+        val emitted = classes.filterNot { it.type.startsWith("Lapp/template/extension/") }.flatMap { it.methods }
+        check(emitted.none { m -> m.instructions().any { it.call()?.let(::isFramework) == true } }) {
+            "a framework is24HourFormat call is left in ${emitted.filter { m -> m.instructions().any { it.call()?.let(::isFramework) == true } }.map(::key)}"
+        }
+        val patchedCalls = emitted.associate { m ->
+            key(m) to m.instructions().filter { it.call()?.let(::isExtension) == true }.map { it.opcode to (it as? FiveRegisterInstruction)?.registerC }
+        }.filterValues { it.isNotEmpty() }
+        check(patchedCalls == stockCalls) { "the redirected calls differ from the stock calls: ${(patchedCalls.keys + stockCalls.keys).filter { patchedCalls[it] != stockCalls[it] }}" }
+        // The extension's own call is the framework one (it must answer stock while the switch is off).
+        check(require(SOFASCORE_HOUR_FORMAT).methods.single { it.name == "is24HourFormat" }.instructions().any { it.call()?.let(::isFramework) == true }) {
+            "HourFormat no longer calls the framework is24HourFormat"
+        }
+    }
 
     /** Keep screen on, Clean shared links and Disable screenshot prompt: the hooks in the emitted bytecode. */
     private fun assertComfortHooks(classes: List<ClassDef>, byType: Map<String, ClassDef>, diagnostics: String) {

@@ -39,6 +39,9 @@ internal val DETAIL_MODULE_SPOILER_NAMES = listOf(
     "BASEBALL_TOP_PERFORMERS", "PLAYER_OF_THE_MATCH_INFO", "ICE_HOCKEY_INCIDENTS",
     "AMERICAN_FOOTBALL_GRAPH", "CRICKET_RUNS_PER_OVER_GRAPH", "CRICKET_WHEEL_GRAPH", "VOLLEYBALL_GRAPH",
     "BASEBALL_WIN_PROBABILITY_GRAPH", "TENNIS_POWER",
+    // Phase 5 (2026-12-01): the live match tracker, highlights and streams, featured players, odds and MMA results.
+    "LIVE_ACTION_WIDGET", "HIGHLIGHTED_MEDIA_ITEM", "STREAM_VIDEO", "FEATURED_PLAYERS", "FEATURED_ODDS", "ODDS_BUTTON",
+    "MMA_POSTMATCH_VOTING", "MMA_STRIKE_ZONES", "PREMATCH_STANDINGS",
 )
 
 /** Quick link enum constants the extension drops by name (DetailModules). */

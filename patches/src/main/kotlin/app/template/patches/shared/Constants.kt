@@ -253,7 +253,8 @@ object Constants {
     // drops TV_CHANNELS by enum name; the quick link builder (the (Z)ArrayList method whose first call is the quick link
     // enum's entries) drops TV_SCHEDULE. (4) "Hide predictions and challenges" (off): PREDICTIONS and PICKEM the same
     // way, WeeklyAlarmReceiver.onReceive returns and WeeklyChallengeWorker's ()Z "notification is on" check answers
-    // false (MMA_POSTMATCH_VOTING kept: not confirmed as the same feature). (5) "Skip tips" (on): the reads of
+    // false (Hide predictions does not drop the MMA_POSTMATCH_VOTING module: not confirmed as the same feature; the
+    // 2026-12-01 phase 5 below drops it on marked matches' pages only). (5) "Skip tips" (on): the reads of
     // PREF_SHOW_LEAGUES_TOOLTIP,
     // PREF_SHOW_WEEKLY_STREAK_TOOLTIP and TENNIS_SWITCHER_TOOLTIP_SHOWN answer false (the tennis key is misnamed: it
     // means "tooltip pending", default true, and the app writes false after showing it)
@@ -270,6 +271,20 @@ object Constants {
     // switch also blocks fantasy, weekly challenge and ticket alerts, which some users may want. Spoiler-free's module
     // filter drops its modules for any marked match or competition regardless of status, read at page open (un-marking
     // needs the page reopened).
+    // 2026-12-01 (static only on 26.11.16, runtime NOT_RUN; one target, signatures untouched): (1) Spoiler-free phase 5: the
+    // same module hook now also drops LIVE_ACTION_WIDGET (the live match tracker web view), HIGHLIGHTED_MEDIA_ITEM,
+    // STREAM_VIDEO, FEATURED_PLAYERS, FEATURED_ODDS, ODDS_BUTTON, MMA_POSTMATCH_VOTING, MMA_STRIKE_ZONES and
+    // PREMATCH_STANDINGS from a hidden page (all nine names are in the module enum's <clinit>; that they show a score is read
+    // from their names, not traced). (2) "Open links in browser" (opt-in, sofascore.open_links_in_browser): the static
+    // (Context, String)V Custom Tabs opener (anchor: its EXTRA_DISABLE_DOWNLOAD_BUTTON string plus the void return,
+    // (Context, String) parameters and static flag; the string alone also sits in an ad SDK's builder) gets a gate after its
+    // data-sharing opt-out early return (kept: an opted-out user still gets nothing) and the Custom Tab's new-instance and
+    // constructor call. ExternalLinks.open then opens an http(s) link the way the stock fallback does (the default browser of
+    // https://example.com by package, never "android" nor Sofascore, else the system browser selector), so the link cannot
+    // re-enter the app through its verified links; with NEW_TASK outside an activity; false falls back to the stock code. The other opener (u46.d, called from an ad session coroutine) is an ad SDK click-through, not one
+    // of the app's own links, and is left alone. (3) "24-hour time" (opt-in, sofascore.time_24_hour): every app call to
+    // DateFormat.is24HourFormat(Context) (35 methods) goes to HourFormat.is24HourFormat (true while on, else the framework);
+    // the date format skeletons are not touched, so a label built from a fixed 12-hour pattern stays 12-hour.
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",

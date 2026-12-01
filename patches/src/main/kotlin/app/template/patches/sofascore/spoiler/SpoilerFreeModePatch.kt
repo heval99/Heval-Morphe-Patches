@@ -805,7 +805,8 @@ private fun BytecodePatchContext.searchRow(): Pair<MutableMethod, FieldReference
 // EventDetailsFragment for tennis, volleyball, darts, table tennis, badminton, aussie rules and others
 // (26.11.09: k17, zrh, bei, ot5; not traced), the baseball (Compose) and ice hockey period tables, the
 // football momentum graph of the Details tab (its input was not traced; goal markers may remain), the Standings and
-// Knockout tabs (a finished match's result only), featured players, the volleyball collapsed score
+// Knockout tabs (a finished match's result only), featured players (the FEATURED_PLAYERS module is dropped
+// since phase 5 by name only; not traced, runtime NOT_RUN), the volleyball collapsed score
 // (its visibility is reset by the app bar while scrolling), and chat message text; elsewhere
 // favourites screens outside the Compose rows, featured match views (FeaturedMatchView), the basic
 // event data and feed event cards (no Event-carrying producer was traced), team form (it lists
@@ -815,6 +816,13 @@ private fun BytecodePatchContext.searchRow(): Pair<MutableMethod, FieldReference
 // next head refresh after full time, not at once. Which header, module, tab and adapter each sport
 // uses is read from the code (26.11.09), not observed on a device. A Compose row kept in memory (the
 // live status copy) shows scores again only after its list refreshes when the user un-marks a match.
+// Phase 5 (2026-12-01, 26.11.16): the Details module filter also drops the module enum constants
+// LIVE_ACTION_WIDGET (the live match tracker, a web view of the event), HIGHLIGHTED_MEDIA_ITEM,
+// STREAM_VIDEO, FEATURED_PLAYERS, FEATURED_ODDS, ODDS_BUTTON, MMA_POSTMATCH_VOTING, MMA_STRIKE_ZONES and
+// PREMATCH_STANDINGS from a hidden page's module list (same hook as phase 4, same page decision). That a
+// module of each name really shows a score, and that the other places that build or add a module bypass
+// the list, is read from the module names and not traced or run (runtime NOT_RUN); the tab bar entries
+// (MEDIA, Standings) are step 9's, not these.
 @Suppress("unused")
 val spoilerFreeModePatch = sofascoreControls.featurePatch(
     SPOILER_FREE_MODE,
