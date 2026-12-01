@@ -10,6 +10,7 @@ import android.view.MenuItem;
 import android.widget.Toast;
 
 import java.lang.reflect.Field;
+import java.util.Collections;
 import java.util.Map;
 
 import app.template.extension.hevalcontrols.HevalSettings;
@@ -197,6 +198,76 @@ public final class SpoilerFree {
     /** The home-screen live score widget: the "widget" switch. */
     public static boolean hidesScoreInWidget(Object match) {
         return hides(match, WIDGET);
+    }
+
+    /**
+     * The team widget's home and away score texts ("2"): "?" while the match's score is hidden (the
+     * "widget" switch). Runs in the widget update, with no Activity: the settings read needs none.
+     */
+    public static String maskScoreInTeamWidget(String text, Object match) {
+        return hidesScoreInWidget(match) ? SpoilerRules.maskScore(text) : text;
+    }
+
+    /**
+     * A card of the match page's Facts tab that tells how the match went (highlight clips, stories,
+     * the match report, live odds): null, which the tab builder skips, while the match has started
+     * and its score is hidden ({@link #hidesTabsOnMatchPage}, the "match page" switch). Other
+     * matches, and a match that has not started, keep it.
+     */
+    public static Object factsCard(Object card, Object match) {
+        return card != null && hidesFacts(match) ? null : card;
+    }
+
+    /** Like {@link #factsCard} for a list of cards: an empty list while the match's course is hidden. */
+    public static Object factsList(Object list, Object match) {
+        return list != null && hidesFacts(match) ? Collections.emptyList() : list;
+    }
+
+    /**
+     * The one rule of the whole Facts hook (the started check, the cards, the lists): the match has
+     * started and its score is hidden on the match page. An unreadable status keeps the Facts tab as it
+     * is (fail-open, like the tabs), so it is never half masked.
+     */
+    public static boolean hidesFacts(Object match) {
+        return hidesTabsOnMatchPage(match);
+    }
+
+    /** The bracket node's score ("2"): "?" while any match of the tie has its score hidden ("match lists" switch). */
+    public static String maskBracketScore(String text, Object matchup) {
+        return bracketHidden(matchup) ? SpoilerRules.maskScore(text) : text;
+    }
+
+    private static volatile Field matchupMatches;
+
+    /**
+     * A knockout tie (PlayOffMatchups) holds its legs as its one List field. The node shows the sum of
+     * the legs under a rebuilt Match with no id, so the legs themselves are asked.
+     */
+    private static boolean bracketHidden(Object matchup) {
+        try {
+            if (matchup == null) return false;
+            Field legs = matchupMatches;
+            if (legs == null) {
+                for (Field candidate : matchup.getClass().getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(candidate.getModifiers())
+                            || !java.util.List.class.isAssignableFrom(candidate.getType())) continue;
+                    if (legs != null) throw new IllegalStateException("more than one List field");
+                    legs = candidate;
+                }
+                if (legs == null) throw new IllegalStateException("no List field");
+                legs.setAccessible(true);
+                matchupMatches = legs;
+            }
+            Object list = legs.get(matchup);
+            if (!(list instanceof java.util.List)) return false;
+            for (Object leg : (java.util.List<?>) list) {
+                if (hidesScoreInLists(leg)) return true;
+            }
+            return false;
+        } catch (Throwable failure) {
+            SpoilerFailures.report("bracketHidden", LISTS, failure);
+            return false;
+        }
     }
 
     /**

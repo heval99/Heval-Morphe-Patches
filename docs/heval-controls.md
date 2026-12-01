@@ -643,7 +643,7 @@ did not change for the converted patches.
 | `fotmob.spoiler_notifications` | Spoiler-free mode | on | no | what gets hidden: the push drop and the ongoing live-update notification; needs `fotmob.spoiler_free` |
 | `fotmob.spoiler_lists` | Spoiler-free mode | on | no | what gets hidden: the score rows in the match lists; needs `fotmob.spoiler_free` |
 | `fotmob.spoiler_match_page` | Spoiler-free mode | on | no | what gets hidden: the score at the top of the match page; needs `fotmob.spoiler_free` |
-| `fotmob.spoiler_widget` | Spoiler-free mode | on | no | what gets hidden: the score in the live score widget; needs `fotmob.spoiler_free` |
+| `fotmob.spoiler_widget` | Spoiler-free mode | on | no | what gets hidden: the score in the live score widget and the team widget (`SpoilerFree.maskScoreInTeamWidget` on the OngoingMatchUiModel score strings, 2026-12-01, 243); needs `fotmob.spoiler_free` |
 | `fotmob.spoiler_keep_final` | Spoiler-free mode | off | no | keeps finished marked matches hidden until un-marked; not in Calm mode (2026-11-22); needs `fotmob.spoiler_free` |
 | `fotmob.hide_match_tab_ltc` / `_lineup` / `_table` / `_stats` / `_playoff` / `_h2h` | Hide match tabs | off (patch and switches) | no | `MatchTabs.add` replaces the tab's `ArrayList.add(descriptor)` in the match page tab list builder (one-for-one, registers: list, descriptor, the builder's Match, the key string), so the tab is left out; Facts and Odds have no switch (Odds: "Hide betting content"); a switch that is not registered reads as off (2026-12-01, 243) |
 | `fotmob.keep_screen_on_match` | Keep screen on in matches | off | no | `KeepScreenOn.onResumed` from `ActivityHooks`: `FLAG_KEEP_SCREEN_ON` on MatchActivity's window while on, cleared again when off; the tablet/foldable two-pane match view inside MainActivity is not covered (2026-12-01) |
@@ -677,7 +677,18 @@ a team's line) is dropped for a hidden match (the lists switch). The status text
 not hooked: for a live match it holds the minute and no score, which Spoiler-free keeps. UNCOVERED
 surface: the league table's own points, goal difference, position and position-change indicator
 (`"\nposition difference "`) are not touched, and the live table may fold the running result into
-them, so a table can still tell the score. The tabs are left out only once the match has started: a
+them, so a table can still tell the score. Batch C-II (2026-12-01, 243, no new switch): the Facts tab of a
+started marked match with hidden score takes FotMob's pre-match card path (no events and penalties cards with
+the running score, no top stats, top rated or player of the match) and drops the highlight clips, stories,
+review article, odds item, related news and betting insight cards (match page switch; `SpoilerFree.factsCard`,
+`factsList`, the builder's one started check); the team widget shows "?" for both scores (widget switch); the
+league bracket node shows "?" in both score boxes when any leg of the tie is hidden (lists switch). Still
+UNCOVERED: the Compose bracket, the bracket winner colouring (PlayOffMatchups q/r), the large team widget layout
+(z9e.s: the previous finished match, a leak only with "Keep final scores hidden" on), a widget model cached before
+the match was marked (unverified), the pvp and preview cards that newly appear on the pre-match path and
+ga8.a0(Match) (not checked for in-play text), lineup markers (goals, cards, assists)
+outside the hidden Lineup tab, the event share text, team-vs-team rows; the share-lineup menu item needs no
+hook (only for expected lineups, and the sheet gets teams and match id only). The tabs are left out only once the match has started: a
 match that is not played (NotStarted, Postponed, KickOffDelayed, Cancelled) keeps every
 tab (`SpoilerRules.hidesTabs`; a match stopped mid-game, ToBeFinished, counts as started). An unreadable
 match status keeps the tabs (fail-open), unlike the score surfaces, which hide. Un-marking a match while its page is open does not bring the tabs

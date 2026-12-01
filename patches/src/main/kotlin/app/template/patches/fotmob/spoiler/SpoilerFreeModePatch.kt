@@ -113,7 +113,7 @@ internal val SPOILER_FREE_MATCH_PAGE = spoilerSurface(
 )
 internal val SPOILER_FREE_WIDGET = spoilerSurface(
     "fotmob.spoiler_widget", "Hide scores in the widget",
-    "Hides the score in the live score widget while a marked match is live.",
+    "Hides the score in the live score and team widgets while a marked match is live.",
 )
 
 /**
@@ -172,7 +172,7 @@ private fun MutableMethod.hostField(): FieldReference {
 
 private val FieldReference.smali get() = "$definingClass->$name:$type"
 
-private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
+internal fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
 /**
  * Behind the switch at entry: `SpoilerFree.<helper>(menu, activity)`, then the stock builder. The
@@ -227,14 +227,14 @@ private fun BytecodePatchContext.resolveSpoilerModels(): SpoilerModels {
     return SpoilerModels(names, statuses.fields)
 }
 
-private fun Instruction.fieldRef() = (this as? ReferenceInstruction)?.reference as? FieldReference
+internal fun Instruction.fieldRef() = (this as? ReferenceInstruction)?.reference as? FieldReference
 
 /**
  * Match's "has the match started" check (243: i()Z): the instance ()Z that compares the status field
  * with the NotStarted and KickOffDelayed constants and calls nothing. Its siblings (live, finished)
  * call it, take a status or read it through WhenMappings.
  */
-private fun BytecodePatchContext.startedCheck(models: SpoilerModels): Method {
+internal fun BytecodePatchContext.startedCheck(models: SpoilerModels): Method {
     fun constant(name: String) = models.statusFields[name]
         ?: throw PatchException("$MATCH_STATUS: the constant $name has no static field to compare with")
     val notStarted = constant("NotStarted")
@@ -374,7 +374,7 @@ internal fun rowHelper(classDef: ClassDef) = when {
  * After a Match boolean getter at [call] (the started check, the "has an aggregate" getter): when the
  * flag is true and SpoilerFree.[helper] says the match's score is hidden, the flag becomes false.
  */
-private fun MutableMethod.hideFlagAt(call: Int, insns: List<Instruction>, helper: String) {
+internal fun MutableMethod.hideFlagAt(call: Int, insns: List<Instruction>, helper: String) {
     val where = "$definingClass->$name"
     val invoke = insns[call]
     val matchRegister = when (invoke) {
@@ -463,7 +463,7 @@ private fun Instruction.matchWitness(): Int {
     return -1
 }
 
-private fun Instruction.writesRegister(register: Int): Boolean {
+internal fun Instruction.writesRegister(register: Int): Boolean {
     if (!opcode.setsRegister() || this !is OneRegisterInstruction) return false
     return registerA == register || (opcode.setsWideRegister() && registerA + 1 == register)
 }
@@ -500,7 +500,7 @@ private fun MutableMethod.passThroughAt(move: Int, value: Int, match: Int, helpe
 /** The thin-space dash of the live-update header text ("2 - 1 • 67'"). */
 internal const val THIN_DASH = " - "
 
-private fun Instruction.stringRef() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
+internal fun Instruction.stringRef() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
 private fun MethodReference.isStringFormat() = definingClass == "Ljava/lang/String;" && name == "format" &&
     parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/Locale;", "Ljava/lang/String;", "[Ljava/lang/Object;")
@@ -785,6 +785,31 @@ private fun tableOverlayHook(): () -> Unit {
 //    tabs) and while its score is hidden on the match page (match page switch); Facts, H2H and Odds stay.
 //    The list is rebuilt only when the match data changes, so the tabs come back once the match is over
 //    (unless "Keep final scores hidden" is on) after the next update or when the page is reopened.
+// Batch C-II (2026-12-01, 243), see SpoilerFreeFactsHooks.kt:
+// 11. Facts tab (aa8.invokeSuspend, found by its log line; the cards by the toString labels of p88
+//    "MatchCards(", r98 "OddsAdapterItems(" and s98 "OneTimeDownloadCards("): for a started match whose
+//    score is hidden (match page switch; SpoilerRules.hidesTabs) the builder's one started check answers
+//    "not started", which drops the events and penalties cards (the goal lines with the running score),
+//    the top stats, the top rated players and the player of the match; the highlight clips, stories,
+//    review article and odds item are null and the related news and the betting insight list are empty.
+//    Facts itself is never hidden as a tab. One rule for the whole hook (SpoilerFree.hidesFacts, used by the
+//    started flip and every card helper): started and hidden on the match page; an unreadable status keeps
+//    the tab as is (fail-open, like the tabs), so it is never half masked. The match info, stadium, referee,
+//    team form and the pre-match insight cards stay. The pvp (p88.k) and preview articles (p88.l) are added
+//    only on the pre-match path, so they newly appear for a hidden live match; ga8.a0(Match) (an
+//    unidentified card added on both paths) was not checked for in-play text.
+// 12. Team widget (z9e.m builds the ty9 "OngoingMatchUiModel"): its home and away score strings go
+//    through maskScoreInTeamWidget (widget switch), "?" while hidden. The model's match comes from the
+//    TeamInfo or the one fetched by id; competition marks need its league, so a match without one is
+//    matched by its id only. z9e.s (large layout) shows the previous FINISHED match of the TeamInfo list
+//    as "h - i" (StringBuilder.append(I)) and a W/D/L result: a different match than the live one, so it
+//    leaks only with "Keep final scores hidden" on: UNCOVERED. z9e also keeps a serialised model_json of
+//    the widget model: a ty9 cached before the match was marked may show the real score until the next
+//    update if it is rendered without passing z9e.m (unverified).
+// 13. League bracket node (PlayOffBracketsMatchView, bind d): both score boxes go through
+//    maskBracketScore (match lists switch); the tie's legs, not the rebuilt aggregate Match, are asked.
+//    UNCOVERED: the Compose bracket (q6g.p / oh1.i), which the match page's Playoff tab uses (that tab
+//    is hidden for a marked live match), and the tie's winner colouring (PlayOffMatchups.q/r driving f(ZII)).
 // The status text (yf8.f(Context, Match, Z)String, eight callers) is not hooked on purpose: for a live
 // match it returns only the minute ("67'"), which the design keeps (the main row and the notification
 // header show it), and for other statuses a word (HT, FT, Postponed); no score is in it.
@@ -827,6 +852,9 @@ val spoilerFreeModePatch = fotMobControls.featurePatch(
     val matchRow = matchRowHooks(models)
     val shareHook = shareTextHook(models)
     val tableHook = tableOverlayHook()
+    val factsHook = factsHooks(models)
+    val teamWidgetHook = teamWidgetHooks()
+    val bracketHook = bracketHooks()
 
     // 1. Notifications.
     push.addHevalGate(SPOILER_FREE_MODE.id) { v ->
@@ -862,6 +890,11 @@ val spoilerFreeModePatch = fotMobControls.featurePatch(
 
     // 9. The league table's live overlay.
     tableHook()
+
+    // 11. The Facts tab, 12. the team widget, 13. the league bracket (batch C-II).
+    factsHook()
+    teamWidgetHook()
+    bracketHook()
 
     fotMobControls.register(SPOILER_FREE_MATCHES)
     fotMobControls.register(SPOILER_FREE_COMPETITIONS)

@@ -963,6 +963,37 @@ object Constants {
     //   (the tablet/foldable two-pane match view inside MainActivity is not covered).
     // - Not hooked on purpose: the status text yf8.f (Context, Match, Z) returns the minute or a status word for a
     //   marked live match and no score, and the design keeps the minute.
+    // 2026-12-01 (243, batch C-II; static analysis plus FotMobSmokeTest, real-matcher probe OK-unique, runtime NOT run):
+    // Spoiler-free coverage, no new switch (the existing match page, widget and lists switches decide):
+    // - Facts tab card builder (aa8.invokeSuspend, found by its "Should show new insight card" log line; its data
+    //   classes by the toString texts "MatchCards(match=", "OddsAdapterItems(matchOdds=", "OneTimeDownloadCards(
+    //   matchTvCard=" and their labels): for a started marked match with hidden score Match's started check answers
+    //   false, so the builder takes its pre-match path (no events/penalties cards = the goal lines with the running
+    //   score, no top stats, top rated, player of the match); the highlight clips, stories, review article and odds
+    //   item are null and the related news and betting insight list are empty. Facts is never hidden as a tab. The
+    //   betting insight list (the continuation's List input) is masked as a precaution: it is odds-derived and not
+    //   verified to leak. One rule for the whole hook (SpoilerFree.hidesFacts: started and hidden; an unreadable
+    //   status keeps the tab, fail-open like the tabs). The pvp (p88.k) and preview articles (p88.l) are added only on
+    //   the pre-match path, so they newly appear for a hidden live match. UNCOVERED: the pre-match cards that also
+    //   show during play (match info, team form, insights card) and ga8.a0(Match) (an unidentified card added on both
+    //   paths) were not checked for in-play text.
+    // - Team widget (z9e.m builds ty9, "OngoingMatchUiModel(matchId="): both score strings go through
+    //   SpoilerFree.maskScoreInTeamWidget ("?" while hidden, widget switch; no Activity needed). z9e.s (large layout)
+    //   shows the previous FINISHED match of the TeamInfo list ("h - i" via StringBuilder.append(I) and a W/D/L result),
+    //   a different match than the live one, so it leaks only with "Keep final scores hidden" on: UNCOVERED. z9e also
+    //   keeps a serialised model_json of the widget model: a ty9 cached before the match was marked may show the real
+    //   score until the next update if rendered without passing z9e.m (unverified).
+    // - Probe coverage: the four toString lookups (MatchCards(match=, OddsAdapterItems(matchOdds=,
+    //   OneTimeDownloadCards(matchTvCard=, OngoingMatchUiModel(matchId=) are not Fingerprint objects, so the probe
+    //   cannot list them; the patcher's own single-match requirement in the smoke test (a real patcher run) proves
+    //   them. The probe covers the other fingerprints (42/42 OK-unique).
+    // - League bracket node (PlayOffBracketsMatchView, bind method by its (PlayOffMatchups, I, Z, Z, I, Z)V shape): both
+    //   score boxes go through maskBracketScore (lists switch), asking the tie's legs (the rebuilt two-leg Match has no
+    //   id). UNCOVERED: the Compose bracket (q6g.p / oh1.i, used by the match page Playoff tab, which is hidden for a
+    //   marked live match) and the winner colouring.
+    // - Share lineup (menu_share_lineup): visible only for expected (pre-match) lineups and the sheet gets only the
+    //   teams and the match id, so no switch. Lineup goal/card/assist markers elsewhere (header, team and player
+    //   pages, the event share text hxc.e, team-vs-team rows) are UNCOVERED and unverified.
     val COMPATIBILITY_FOTMOB = Compatibility(
         name = "FotMob",
         packageName = "com.mobilefootie.wc2010",
