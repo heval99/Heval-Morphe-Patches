@@ -9,6 +9,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -169,13 +170,16 @@ class EyeconSmokeTest {
         val stockAiRegister = (stockAiInsns[stockAiAt + 1] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
         check(stockAiInsns[stockAiAt + 2].opcode != Opcode.CONST_4) { "stock AI button already has a const after the check" }
 
+        var patchedApkFile: File? = null
         val patched = applyPatches(
             apk = apk, workDir = workDir, pkg = PKG, version = "4.2026.11.25.2040",
             patchNames = setOf(
                 "Enable Premium", "Disable ads", "Disable telemetry", "Disable nags",
                 "Disable contact upload", "Hide AI chat button", "Disable update prompts",
+                "Hide SMS tab", "Hide ID+ tab", "Hide Spam tab", "AMOLED black",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
+            onPatchedApk = { patchedApkFile = it },
         )
         val byType = patched.associateBy { it.type }
         fun patchedMethod(owner: ClassDef, method: Method) =
@@ -302,6 +306,111 @@ class EyeconSmokeTest {
             check((forced.opcode == Opcode.CONST_4 || forced.opcode == Opcode.CONST_16) && (forced as NarrowLiteralInstruction).narrowLiteral == 0) {
                 "SMS promo: $key is not forced to false"
             }
+        }
+
+        assertBottomTabsHidden()
+        assertAmoledBlack(apk, patchedApkFile ?: error("no patched APK"))
+    }
+
+    private fun decodedXml(parent: String, name: String): org.w3c.dom.Document {
+        val file = workDir.walkTopDown().singleOrNull { it.name == name && it.parentFile.name == parent }
+            ?: error("res/$parent/$name was not decoded under $workDir")
+        return javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+    }
+
+    /**
+     * Hide SMS / ID+ / Spam tab (2026-12-01): the three buttons carry android:visibility="gone" and stay in
+     * the bottom bar (the app still looks them up by id); Home, the keypad and the hidden Premium entry
+     * are untouched. The stock layout has no visibility on any of the three (apktool decode).
+     */
+    private fun assertBottomTabsHidden() {
+        val doc = decodedXml("layout", "activity_main_new.xml")
+        val all = doc.getElementsByTagName("*")
+        val views = (0 until all.length).map { all.item(it) as org.w3c.dom.Element }
+        fun view(id: String) = views.single { it.getAttribute("android:id").substringAfter('/') == id }
+        val bar = view("LL_bottom_navigation")
+        val children = (0 until bar.childNodes.length).mapNotNull { bar.childNodes.item(it) as? org.w3c.dom.Element }
+        check(children.map { it.getAttribute("android:id").substringAfter('/') } ==
+            listOf("EIB_home", "EIB_sms", "EB_keypad", "EIB_id", "EIB_spam", "EIB_premium")) { "the bottom bar lost a button" }
+        for (id in listOf("EIB_sms", "EIB_id", "EIB_spam")) {
+            check(view(id).getAttribute("android:visibility") == "gone") { "$id is not gone" }
+        }
+        for (id in listOf("EIB_home", "EB_keypad")) {
+            check(!view(id).hasAttribute("android:visibility")) { "$id must stay visible" }
+        }
+        check(view("EIB_premium").getAttribute("android:visibility") == "gone") { "EIB_premium changed" }
+    }
+
+
+    /**
+     * AMOLED black (2026-12-01): compares the EFFECTIVE value (resolved through the parent chain) of the
+     * eight background attributes for every style of the stock and the patched resource table (aapt2
+     * dump, default configuration; the config-qualified v26/v27 variants are not compared). Only
+     * EyeconAppDarkTheme (theme_id 2) and EyeconAppDarkTheme.TransparentBackground may change, to black;
+     * the Dark green, wallpaper and light styles and everything else must be identical.
+     */
+    private fun assertAmoledBlack(stock: File, patchedApk: File) {
+        val sdk = listOfNotNull(System.getenv("ANDROID_HOME"), System.getenv("ANDROID_SDK_ROOT")).map(::File)
+        val aapt2 = sdk.flatMap { it.resolve("build-tools").listFiles().orEmpty().sortedByDescending { d -> d.name } }
+            .map { it.resolve(if (System.getProperty("os.name").startsWith("Windows")) "aapt2.exe" else "aapt2") }
+            .firstOrNull { it.exists() } ?: error("aapt2 not found under ANDROID_HOME/build-tools")
+        class Style(val parent: String?, val items: Map<String, String>)
+        fun table(apk: File): Map<String, Style> {
+            val proc = ProcessBuilder(aapt2.path, "dump", "resources", apk.path).redirectErrorStream(true).start()
+            val lines = proc.inputStream.bufferedReader().readLines()
+            proc.waitFor()
+            val styles = HashMap<String, Style>()
+            var name: String? = null
+            var parent: String? = null
+            var items = HashMap<String, String>()
+            var inDefault = false
+            fun flush() { if (name != null && inDefault) styles[name!!] = Style(parent, items) }
+            for (line in lines) {
+                val t = line.trim()
+                if (t.startsWith("resource ")) {
+                    flush(); inDefault = false; items = HashMap(); parent = null
+                    name = t.split(" ").getOrNull(2)?.takeIf { it.startsWith("style/") }?.removePrefix("style/")
+                } else if (name != null && t.contains("(style)") && t.startsWith("(")) {
+                    flush(); items = HashMap(); inDefault = t.startsWith("() ")
+                    parent = Regex("parent=style/(\\S+)").find(t)?.groupValues?.get(1)
+                } else if (name != null && inDefault) {
+                    Regex("^(\\w+)\\(0x[0-9a-f]+\\)=(.*)$").find(t)?.let { items[it.groupValues[1]] = it.groupValues[2] }
+                }
+            }
+            flush()
+            return styles
+        }
+        val before = table(stock)
+        val after = table(patchedApk)
+        check(before.size > 300 && before.keys == after.keys) { "style tables differ: ${before.size} vs ${after.size}" }
+        fun effective(t: Map<String, Style>, style: String, attr: String): String? {
+            var cur: String? = style
+            while (cur != null) {
+                val s = t[cur] ?: return null
+                s.items[attr]?.let { return it }
+                cur = s.parent
+            }
+            return null
+        }
+        val keys = listOf("bg_00", "b00", "bg_05", "b02", "activitys_bg", "bg_01", "bg_04", "dialer_bg")
+        val darkStyles = setOf("EyeconAppDarkTheme", "EyeconAppDarkTheme.TransparentBackground")
+        val changed = mutableSetOf<String>()
+        for (style in before.keys) for (key in keys) {
+            val was = effective(before, style, key)
+            val now = effective(after, style, key)
+            if (was != now) {
+                changed += style
+                assertTrue(style in darkStyles && now == "#ff000000", "AMOLED black: $style $key changed from $was to $now")
+            }
+        }
+        assertEquals(darkStyles, changed, "AMOLED black: the styles whose effective backgrounds changed")
+        // The transparent variant keeps its transparent activity background.
+        assertEquals(effective(before, "EyeconAppDarkTheme.TransparentBackground", "activitys_bg"),
+            effective(after, "EyeconAppDarkTheme.TransparentBackground", "activitys_bg"))
+        for (key in keys - "activitys_bg") assertEquals("#ff000000", effective(after, "EyeconAppDarkTheme", key), key)
+        // Dark green (both variants) and the base theme keep their stock effective values.
+        for (style in listOf("EyeconDarkGreenTheme", "EyeconDarkGreenTheme.TransparentBackground", "EyeconBaseDarkTheme")) {
+            assertTrue(style in before, "$style is not in the table")
         }
     }
 }

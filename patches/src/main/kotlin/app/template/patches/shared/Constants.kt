@@ -6445,6 +6445,35 @@ object Constants {
     //     "Disable update prompts" (on by default): the one-parameter instance V method holding
     //     "queryForUpdate canceled, disabled by remote" returns at once, the app's own exit when
     //     remote config turns update checks off.
+    //   - 2026-12-01, batch 2 on the same build (resource patches, all off by default; runtime NOT_RUN;
+    //     signatures untouched): "Hide SMS tab", "Hide ID+ tab", "Hide Spam tab" add
+    //     android:visibility="gone" to EIB_sms / EIB_id / EIB_spam in res/layout/activity_main_new.xml
+    //     (the only main layout) after checking the bar LL_bottom_navigation still holds exactly
+    //     EIB_home, EIB_sms, EB_keypad, EIB_id, EIB_spam, EIB_premium. The views stay in the layout:
+    //     MainActivity looks them up by id, wires their click handlers and moves EIB_spam inside the
+    //     bar by child index. Nothing in the smali sets their visibility (checked); deep links and
+    //     the "after language / font / theme change" flow (which re-opens the settings fragment with
+    //     the Spam button as its anchor) can still open the fragments. Home and the keypad cannot be
+    //     hidden. "Start on tab" was NOT done (it would need to know which tab is hidden).
+    //     "AMOLED black": EyeconAppDarkTheme (the default dark theme, theme_id 2, DARK in the theme
+    //     enum) is an empty style on EyeconBaseDarkTheme in res/values/styles.xml; the patch checks the
+    //     stock values and gives it #000000 for bg_00, b00, bg_05, b02, activitys_bg, bg_01, bg_04 and
+    //     dialer_bg (bg_03, bar_bg, popup_bg, input_bg, info_block_bg stay grey on purpose). The
+    //     wallpaper themes (EyeconBaseDarkTheme.ImageAsBackground, its .TransparentBackground and
+    //     everything below them) and EyeconDarkGreenTheme.TransparentBackground inherit from it, so
+    //     they get their stock values back for the attributes they do not set; the patch fails unless
+    //     the children of EyeconAppDarkTheme and of its .TransparentBackground are exactly the expected
+    //     ones. Black after the patch: EyeconAppDarkTheme and EyeconAppDarkTheme.TransparentBackground
+    //     (its own transparent activitys_bg stays); Dark green, the base theme and the light theme keep
+    //     their effective values (smoke test: aapt2 table, stock vs patched, default configuration only).
+    //     Edge: on Android 8.0 (API 26) the (v26) variant of EyeconAppDarkTheme.TransparentBackground
+    //     has no activitys_bg, so the wallpaper and Dark green transparent variants take activitys_bg
+    //     from EyeconAppDarkTheme (black) there. The attribute ids are read from code only by b00 (a
+    //     fallback colour) and bg_00 (one colour lookup).
+    //     Windows patching renames 16 case-duplicate resource names (8 case-only duplicate groups, e.g.
+    //     ET_search/et_search, Incoming_Call/incoming_call) to id_0x.../string_0x...; numeric ids and
+    //     string values are unchanged, no by-name lookup was found in the dex; native libs, assets and
+    //     server-driven names were not checked.
     //   - The app reports its signing-certificate hash to Eyecon's server when remote config enables
     //     it; the effect on a re-signed build is unknown. Runtime NOT_RUN.
     val COMPATIBILITY_EYECON = Compatibility(
