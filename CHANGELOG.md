@@ -1,3 +1,22 @@
+## 3.3.0-dev.7 (2026-12-01)
+
+> Pre-release on the dev channel. Changes since v3.3.0-dev.6. Stable users get these changes with the next stable release.
+
+### Brave Browser · 1.100.59
+
+- **Brave Browser - Fixed:** Keep the Most Visited card off the Bookmark speed dial grid ([#201](https://github.com/heval99/Heval-Morphe-Patches/issues/201))
+- **Brave Browser - Fixed:** Keep the Bookmark speed dial when Show top sites is off ([#201](https://github.com/heval99/Heval-Morphe-Patches/issues/201))
+
+### Samsung Keyboard · 5.9.40.75
+
+- **Samsung Keyboard - Fixed:** Fill the renamed keyboard's clipboard history on One UI ([#199](https://github.com/heval99/Heval-Morphe-Patches/issues/199))
+
+### Download and verify
+
+[patches-3.3.0-dev.7.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.7/patches-3.3.0-dev.7.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.7/SHA256SUMS.txt) · [All changes since v3.3.0-dev.6](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.3.0-dev.6...v3.3.0-dev.7)
+
+Build provenance: `gh attestation verify patches-3.3.0-dev.7.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.3.0-dev.6 (2026-11-30)
 
 > Pre-release on the dev channel. Changes since v3.3.0-dev.5. Stable users get these changes with the next stable release.
