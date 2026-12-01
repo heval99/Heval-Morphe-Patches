@@ -24,6 +24,8 @@ import app.template.patches.sofascore.misc.video.TURN_OFF_VIDEO_AUTOPLAY
 import app.template.patches.sofascore.layout.HIDE_MATCH_CHAT
 import app.template.patches.sofascore.layout.MAIN_TAB_FEATURES
 import app.template.patches.sofascore.layout.MATCH_TAB_FEATURES
+import app.template.patches.sofascore.misc.dates.DATE_ORDER_FEATURES
+import app.template.patches.sofascore.sports.START_SPORT_FEATURES
 import app.template.patches.sofascore.sports.SPORT_FEATURES
 import app.template.patches.sofascore.misc.popups.PROMO_POPUP_FEATURES
 import app.template.patches.sofascore.misc.rating.DISABLE_RATING_PROMPTS
@@ -155,6 +157,8 @@ private val SOFASCORE_PATCHES = setOf(
     "Hide predictions and challenges",
     "Skip tips",
     "Hide sports",
+    "Start sport",
+    "Date order",
     "Slower widget refresh",
     "Spoiler-free mode",
     "Spoof signature",
@@ -185,6 +189,8 @@ private const val HEVAL_EXTENSION = "Lapp/template/extension/hevalcontrols/"
 private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     MATCH_TAB_FEATURES.map { it.second } +
     SPORT_FEATURES.map { it.second } +
+    START_SPORT_FEATURES.map { it.second } +
+    DATE_ORDER_FEATURES +
     DISABLE_RATING_PROMPTS +
     BLOCK_MARKETING_NOTIFICATIONS +
     BLOCK_PROMO_ALERTS +
@@ -970,6 +976,9 @@ class SofascoreSmokeTest {
 
         // Idea batch (2026-11-29): promo alerts, TV and prediction hiding, tips, more Remote Config keys.
         assertIdeaBatch(classes, byType)
+
+        // Start sport and Date order (2026-12-01).
+        assertStartSportAndDateOrder(classes, stockClasses)
 
         // Hide from pages (2026-11-23): the Leagues tab's country row hook (the page gates are in assertSpoilerFree).
         assertQuickHideRow(classes, stockClasses)
@@ -1982,6 +1991,61 @@ class SofascoreSmokeTest {
         check(SPOILER_FREE_MODE.id in helper("onHeadData", listOf(obj, obj), "V").strings()) { "onHeadData does not read the master switch" }
         val tabNames = spoiler.methods.flatMap { it.strings() }.toSet()
         check(tabNames.containsAll(SPOILER_TAB_NAMES)) { "SpoilerFree does not drop the tabs ${SPOILER_TAB_NAMES - tabNames}" }
+    }
+
+    /**
+     * Start sport: the home sport getter (static (Context)String holding PREF_HOME_SPORT_V2) starts with
+     * `invoke-static {} StartSport.take; move-result-object vL; if-eqz vL :stock; sput-object vL cache`
+     * where cache is the one static String field it reads, and the stock code follows unchanged (its first
+     * instruction, a const-string into the same register, is the branch target). Date order: the date
+     * skeleton lookup (static (String, Locale)String with Locale.Builder.setScript and computeIfAbsent)
+     * starts with DateOrder.locale(p1) written back to p1, stock after.
+     */
+    private fun assertStartSportAndDateOrder(classes: List<ClassDef>, stockClasses: List<ClassDef>) {
+        fun List<ClassDef>.homeGetter() = flatMap { it.methods }.single { m ->
+            m.isStatic() && m.returnType == "Ljava/lang/String;" && m.params() == listOf("Landroid/content/Context;") &&
+                "PREF_HOME_SPORT_V2" in m.strings()
+        }
+        val home = classes.homeGetter()
+        val stockHome = stockClasses.homeGetter()
+        val h = home.instructions()
+        val stock = stockHome.instructions()
+        val cacheFields = stock.filter { it.opcode == Opcode.SGET_OBJECT }.map { (it as ReferenceInstruction).reference as FieldReference }
+            .filter { it.type == "Ljava/lang/String;" }.map { "${it.definingClass}->${it.name}" }.distinct()
+        check(cacheFields.size == 1) { "expected one home sport cache, found $cacheFields" }
+        fun fieldName(i: Int) = ((h[i] as ReferenceInstruction).reference as FieldReference).let { "${it.definingClass}->${it.name}" }
+        check(
+            h[0].opcode == Opcode.SGET_OBJECT && (h[0] as OneRegisterInstruction).registerA == 0 && fieldName(0) == cacheFields.single() &&
+                h[1].opcode == Opcode.IF_NEZ && (h[1] as OneRegisterInstruction).registerA == 0 && h.branchTarget(1) == 6 &&
+                h[2].opcode == Opcode.INVOKE_STATIC && h[2].call()?.definingClass == "Lapp/template/extension/sofascore/StartSport;" &&
+                h[2].call()?.name == "take" && (h[2] as FiveRegisterInstruction).registerCount == 0 &&
+                h[3].opcode == Opcode.MOVE_RESULT_OBJECT && (h[3] as OneRegisterInstruction).registerA == 0 &&
+                h[4].opcode == Opcode.IF_EQZ && (h[4] as OneRegisterInstruction).registerA == 0 && h.branchTarget(4) == 6 &&
+                h[5].opcode == Opcode.SPUT_OBJECT && (h[5] as OneRegisterInstruction).registerA == 0 && fieldName(5) == cacheFields.single()
+        ) { "the home sport getter is not seeded only while its cache is null: ${h.take(7).map { it.opcode }}" }
+        // The stock code is unchanged behind the hook (index 6 on), starting with its const-string.
+        // (Hide sports rewrites the returns, so only the code before the first return is compared.)
+        val untilReturn = stock.indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }
+        check(untilReturn > 0 && h.drop(6).take(untilReturn).map { it.opcode } == stock.take(untilReturn).map { it.opcode }) {
+            "the stock home sport code changed"
+        }
+        check(stock[0].opcode == Opcode.CONST_STRING && h[6].opcode == Opcode.CONST_STRING &&
+            (stock[0] as OneRegisterInstruction).registerA == (h[6] as OneRegisterInstruction).registerA) { "stock first instruction moved" }
+
+        fun List<ClassDef>.lookup() = flatMap { it.methods }.single { m ->
+            m.isStatic() && m.returnType == "Ljava/lang/String;" && m.params() == listOf("Ljava/lang/String;", "Ljava/util/Locale;") &&
+                m.instructions().any { it.call()?.name == "setScript" } && m.instructions().any { it.call()?.name == "computeIfAbsent" }
+        }
+        val date = classes.lookup().instructions()
+        val stockDate = stockClasses.lookup().instructions()
+        val localeRegister = classes.lookup().implementation!!.registerCount - 1
+        check(
+            date[0].opcode == Opcode.INVOKE_STATIC_RANGE && date[0].call()?.definingClass == "Lapp/template/extension/sofascore/DateOrder;" &&
+                date[0].call()?.name == "locale" && (date[0] as RegisterRangeInstruction).startRegister == localeRegister &&
+                (date[0] as RegisterRangeInstruction).registerCount == 1 &&
+                date[1].opcode == Opcode.MOVE_RESULT_OBJECT && (date[1] as OneRegisterInstruction).registerA == localeRegister &&
+                date.drop(2).map { it.opcode } == stockDate.map { it.opcode }
+        ) { "the date skeleton lookup is not wrapped by DateOrder.locale: ${date.take(3).map { it.opcode }}" }
     }
 
     private fun assertUpdateChatAndTabs(classes: List<ClassDef>, byType: Map<String, ClassDef>) {

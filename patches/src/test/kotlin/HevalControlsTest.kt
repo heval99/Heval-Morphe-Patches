@@ -39,6 +39,8 @@ import app.template.patches.sofascore.misc.theme.AMOLED_BLACK
 import app.template.patches.sofascore.misc.video.TURN_OFF_VIDEO_AUTOPLAY
 import app.template.patches.sofascore.misc.widget.SLOWER_WIDGET_REFRESH
 import app.template.patches.sofascore.spoiler.SPOILER_FEATURES
+import app.template.patches.sofascore.misc.dates.DATE_ORDER_FEATURES
+import app.template.patches.sofascore.sports.START_SPORT_FEATURES
 import app.template.patches.sofascore.sports.SPORT_FEATURES
 import app.template.patches.truecaller.controls.truecallerHevalControlsPatch
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -207,6 +209,7 @@ class HevalControlsTest {
             BLOCK_MARKETING_NOTIFICATIONS, DISABLE_RATING_PROMPTS, AMOLED_BLACK, SLOWER_WIDGET_REFRESH, TURN_OFF_VIDEO_AUTOPLAY,
             COMPACT_MATCH_LISTS, KEEP_SCREEN_ON, CLEAN_SHARE_LINKS, DISABLE_SCREENSHOT_PROMPT) +
             MAIN_TAB_FEATURES + MATCH_TAB_FEATURES.map { it.second } + SPORT_FEATURES.map { it.second } +
+            START_SPORT_FEATURES.map { it.second } + DATE_ORDER_FEATURES +
             PROMO_POPUP_FEATURES.map { it.second } + PROMO_SECTION_FEATURES.map { it.second } + ANIMATION_FEATURES + SPOILER_FEATURES
         val sports = listOf("football", "tennis", "basketball", "ice_hockey", "volleyball", "handball", "esports", "mma",
             "baseball", "cricket", "motorsport", "american_football", "rugby", "badminton", "snooker", "darts", "futsal",
@@ -223,7 +226,10 @@ class HevalControlsTest {
             listOf("match_of_the_week", "remove_ads", "promotion", "weekly_challenge", "survey", "propose_follow").map { "hide_modal_$it" } +
             listOf("world_cup", "sofa_season", "referral", "fantasy", "dream_team", "nba", "sfl", "utr", "sevilla_marseille",
                 "in_app_messages", "afcon_tab", "popular_players", "world_cup_calendar").map { "hide_promo_$it" } +
-            listOf("hide_popup_translate")
+            listOf("hide_popup_translate") +
+            listOf("football", "basketball", "tennis", "ice_hockey", "volleyball", "handball", "baseball", "american_football",
+                "cricket", "motorsport", "rugby", "mma", "esports").map { "start_sport_$it" } +
+            listOf("day", "month", "year").map { "date_order_$it" }
         assertEquals(shipped.map { "sofascore.$it" }.sorted(), features.map { it.id }.sorted())
 
         val sections = features.map { it.category }.distinct()

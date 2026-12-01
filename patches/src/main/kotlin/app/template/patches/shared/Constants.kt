@@ -615,6 +615,15 @@ object Constants {
             // diff by resource id (only the accent tokens and AMOLED surfaces change; no string changes). Not covered: the
             // American-football drive/field views and the "Graphics" tab (layout names only) for a marked game's score; the
             // new Season 26 recap flow is behind the same switch as the 2026 key.
+            // 2026-12-01 on 26.11.23 (static only, runtime NOT_RUN): two new opt-in choices in Patch settings. "Start sport"
+            // (13 sports, default Normal): the home sport getter (static (Context)String holding PREF_HOME_SPORT_V2, the main
+            // screen ViewModel's start sport) gets StartSport.take() at index 0; its once-per-process answer is stored into
+            // the getter's own static String cache, only while that cache is still null (cold start; a notification, deep link or restored state wins); a sport hidden by Hide sports gets no answer; the sport chip row (sport_order.isSelected) is not runtime-checked. "Date order" (day, month or
+            // year first, default Normal): the one skeleton-to-pattern lookup (static (String, Locale)String with
+            // Locale.Builder.setScript and ConcurrentHashMap.computeIfAbsent, i26.a) is given en-GB, en-US or sv-SE ("Year first" only changes numeric dates with a year, by CLDR reasoning, untested); literal
+            // SimpleDateFormat patterns (80 sites) stay. Both fingerprints OK-unique on the real matcher. "System font" is
+            // not feasible: the app ships 9 res/font files (Sofascore Sans, Optimistic, mono) loaded from XML styles and
+            // Compose (40 Typeface.create callers, no ResourcesCompat.getFont call), with no single stable point.
             // 2026-11-26 on 26.11.16 (issue #189, static only, runtime NOT_RUN): new opt-in Patch settings
             // switch "Hide gambling warning pop-up" (sofascore.hide_gambling_popup, default off): the show
             // method of the Spanish responsible-gambling dialog (kept class SpainGamblingMessageDialog) is
