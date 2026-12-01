@@ -830,6 +830,33 @@ object Constants {
     //   stores the value as a flag; not seen on a device).
     // - "Hide cookie banners" also hooks SimpleHtmlWrapperActivity.onCreate (manifest name kept, same
     //   setWebViewClient shape).
+    // 2026-12-01 (242.18410, owner-approved batch; static analysis plus FotMobSmokeTest, FingerprintProbe
+    // OK-unique on the three new anchors and MainTabsTest; runtime NOT run, no emulator check approved):
+    // - "Hide main tabs" (opt-in, switches off): MainTabs.onResumed (from ActivityHooks) sets the
+    //   bottom bar's menu items navigation_news / navigation_leagues / navigation_favorites invisible
+    //   (resolved by name; the bar's Menu is found by return type because Material is R8-renamed).
+    //   Matches and More have no switch. A hidden tab that is selected (restored state) goes to Matches.
+    // - Unnamed tab hook: MainTabs.prepareIntent(p0) first in MainActivity's (Z)V "tab_number" method
+    //   (i0, kept class, unique by that shape; onCreate without saved state and onNewIntent call it): a
+    //   requested hidden tab becomes Matches. "Start on Following" (opt-in, off) puts tab_number 3 only on
+    //   an ACTION_MAIN start whose intent has no tab_number and when Following is not hidden.
+    // - "Hide onboarding sheets" (on): the prompt queue observer (yw7.onChanged, the "Prompt observed %s"
+    //   string) asks PromptQueue.skips(prompt tag) before the prompt call and answers the enum constant
+    //   HAS_NOT_TAKEN_TURN (found by its kept name in the enum's <clinit>) instead; tags dropped:
+    //   WearOnboardingBottomSheet, video-onboarding, onboarding-dialog, card-offer (a server offer sheet, not
+    //   onboarding: it is hidden by this switch even when "Hide promo cards" is off; the description says
+    //   "offer pop-ups"). age-gate and the FotMob+ sheets are left alone.
+    //   Follow-ups from the final review (hardening for the next FotMob build, none affects 242): the smoke
+    //   test does not assert that the scratch register is dead (true on 242, every local is written before it
+    //   is read); the HAS_NOT_TAKEN_TURN lookup takes the first sput-object after the name string (right in 242,
+    //   would need to match the sput source to the new-instance if R8 reorders the stores); the prompt tag is
+    //   read before the extension's try/catch; MainTabs returns silently when the bar id or its menu is missing
+    //   and sets the three tab items visible whenever their switch is off; the notification switch only gates
+    //   the queue prompt, not the settings toggle.
+    // - "Hide notification permission prompt" (opt-in, off): the queue prompt that checks
+    //   POST_NOTIFICATIONS and requests it (bg9.d, found by its (Context)Z + (Context, Activity)V static
+    //   calls, the check verified to read that permission) answers HAS_NOT_TAKEN_TURN at once; settings
+    //   toggles and other callers of the request helper are not touched.
     // Not built: Team of the Week hiding (enable_totw_v4 selects a version, not a visibility flag), Pass map
     // (client constant false; needs a live payload check), Predictor weekly reminder (user opt-in), AppStartPrompts
     // (not found), match insights (match_insights_enabled: e48 shows insights when any of that flag, the betting

@@ -14,6 +14,12 @@ import app.template.patches.fotmob.misc.live.DISABLE_LIVE_MATCH_NOTIFICATION
 import app.template.patches.fotmob.misc.promotions.CARD_OFFER_APP_MESSAGE
 import app.template.patches.fotmob.misc.promotions.HIDE_PROMO_CARDS
 import app.template.patches.fotmob.misc.settings.HIDE_SETTINGS_ROWS
+import app.template.patches.fotmob.prompts.HIDE_NOTIFICATION_PERMISSION_PROMPT
+import app.template.patches.fotmob.prompts.HIDE_ONBOARDING_SHEETS
+import app.template.patches.fotmob.prompts.PROMPT_QUEUE
+import app.template.patches.fotmob.tabs.MAIN_TABS
+import app.template.patches.fotmob.tabs.MAIN_TAB_FEATURES
+import app.template.patches.fotmob.tabs.START_ON_FOLLOWING
 import app.template.patches.fotmob.misc.settings.SETTINGS_ROWS
 import app.template.patches.fotmob.misc.cookies.SIMPLE_HTML_WRAPPER_ACTIVITY
 import app.template.patches.fotmob.misc.updates.DISABLE_UPDATE_PROMPTS
@@ -144,6 +150,7 @@ class FotMobSmokeTest {
                 "Hide countries", "Hide competitions", "Show FotMob+ logo", "Spoiler-free mode", "AMOLED black",
                 "Hide cookie banners", "Disable update prompts", "Hide promo cards", "Hide social and advertising rows",
                 "Disable live match notification", "Open articles in browser",
+                "Hide main tabs", "Start on Following", "Hide notification permission prompt", "Hide onboarding sheets",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -265,6 +272,9 @@ class FotMobSmokeTest {
         // 2026-11-29 idea batch: Remote Config hook, update prompts, promo cards, settings rows, live
         // notification, articles in the browser, remote debug logging, house ads, SimpleHtmlWrapper cookies.
         assertFotMobIdeas(classes, stock)
+
+        // 2026-12-01 batch: Hide main tabs, Start on Following, notification permission prompt, onboarding sheets.
+        assertTabsAndPrompts(classes, stock)
 
         // Show FotMob+ logo: the toolbar refresher's shouldUseFotMobPlusLogo read is replaced
         // with const/4 1, so it always picks the Plus wordmark.
@@ -587,7 +597,8 @@ class FotMobSmokeTest {
                 SPOILER_FREE_NOTIFICATIONS, SPOILER_FREE_LISTS, SPOILER_FREE_MATCH_PAGE, SPOILER_FREE_WIDGET,
                 SPOILER_FREE_KEEP_FINAL, HIDE_COOKIE_BANNERS, DISABLE_UPDATE_PROMPTS, HIDE_PROMO_CARDS,
                 HIDE_SETTINGS_ROWS, DISABLE_LIVE_MATCH_NOTIFICATION, OPEN_ARTICLES_IN_BROWSER,
-            ),
+                START_ON_FOLLOWING, HIDE_NOTIFICATION_PERMISSION_PROMPT, HIDE_ONBOARDING_SHEETS,
+            ) + MAIN_TAB_FEATURES,
         ).split('\n')
         assertTrue(
             encoded.first() == wanted.first() && encoded.size == wanted.size && encoded.toSet() == wanted.toSet(),
@@ -1270,6 +1281,148 @@ class FotMobSmokeTest {
                 (path[0] as OneRegisterInstruction).registerA == (path[1] as OneRegisterInstruction).registerA,
             "${method.definingClass}.${method.name} ($what): the gated path does not return null"
         )
+    }
+
+    /**
+     * The 2026-12-01 batch, every target found by string or shape like its patch: (1) the main tab hook
+     * is the first instruction of MainActivity's (Z)V "tab_number" method, (2) the prompt queue observer
+     * asks PromptQueue.skips(tag) before the prompt call and answers the "has not taken turn" constant
+     * instead, (3) the notification permission prompt starts with its gate and returns that constant,
+     * (4) the activity hooks resume callback reaches MainTabs.
+     */
+    private fun assertTabsAndPrompts(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val byType = classes.associateBy { it.type }
+        for (type in listOf(MAIN_TABS, PROMPT_QUEUE)) assertTrue(type in byType, "$type is not in the patched dex")
+        val methods = classes.filter { !it.type.startsWith("Lapp/template/extension/") }.flatMap { it.methods }.filter { it.implementation != null }
+        val stockMethods = stock.flatMap { it.methods }.filter { it.implementation != null }
+        fun Method.holds(text: String) = instructions().any { it.referencesString(text) }
+        fun Method.paramTypes() = parameterTypes.map(CharSequence::toString)
+
+        // 1. Main tab hook: MainTabs.prepareIntent(p0) first, then the stock code.
+        fun Method.isTabFromIntent() = definingClass == MAIN_ACTIVITY && returnType == "V" && paramTypes() == listOf("Z") && holds("tab_number")
+        val tabMethod = methods.filter { it.isTabFromIntent() }.single()
+        val stockTab = stockMethods.filter { it.isTabFromIntent() }.single()
+        val tab = tabMethod.instructions()
+        val tabLabel = "${tabMethod.definingClass}.${tabMethod.name} (tab from intent)"
+        val tabHook = tab[0]
+        assertTrue(
+            tabHook.opcode == Opcode.INVOKE_STATIC_RANGE && tabHook.methodRef()?.definingClass == MAIN_TABS &&
+                tabHook.methodRef()?.name == "prepareIntent" &&
+                (tabHook as RegisterRangeInstruction).startRegister == tabMethod.implementation!!.registerCount - 2 && tabHook.registerCount == 1,
+            "$tabLabel: no MainTabs.prepareIntent(p0) first; got ${tabHook.opcode} ${tabHook.methodRef()}"
+        )
+        assertEquals(stockTab.instructions().map { it.opcode }, tab.drop(1).map { it.opcode }, "$tabLabel: stock code changed")
+        val resumed = byType.getValue(ACTIVITY_HOOKS).method("onActivityResumed", listOf("Landroid/app/Activity;")).instructions()
+        assertTrue(resumed.any { it.methodRef()?.let { r -> r.definingClass == MAIN_TABS && r.name == "onResumed" } == true },
+            "ActivityHooks.onActivityResumed does not call MainTabs.onResumed")
+        val tabStrings = byType.getValue(MAIN_TABS).methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        val tabIds = MAIN_TAB_FEATURES.map { it.id } + START_ON_FOLLOWING.id
+        assertEquals(
+            listOf("fotmob.hide_main_tab_news", "fotmob.hide_main_tab_leagues", "fotmob.hide_main_tab_following", "fotmob.start_on_following"),
+            tabIds, "tab switch ids"
+        )
+        for (text in tabIds + listOf("navigation_news", "navigation_leagues", "navigation_favorites", "navigation_matches", "navigation_more",
+            "bottomNavigationView", "tab_number", "setSelectedItemId")) {
+            assertTrue(text in tabStrings, "MainTabs lost \"$text\"")
+        }
+        // The menu item and view ids it resolves by name exist in the stock resources.
+        val table = ZipFile(File(repoRoot(), "apks/fotmob/base.apk")).use { zip -> zip.getInputStream(zip.getEntry("resources.arsc")).use { TableBlock.load(it) } }
+        for (name in listOf("navigation_news", "navigation_leagues", "navigation_favorites", "navigation_matches", "navigation_more", "bottomNavigationView")) {
+            assertTrue(table.getLocalResource("id", name) != null, "id/$name is not in resources.arsc")
+        }
+
+        // 2. Prompt queue observer: tag -> PromptQueue.skips -> enum constant, else the stock prompt call.
+        fun Method.isObserver() = returnType == "V" && paramTypes() == listOf("Ljava/lang/Object;") && holds("Prompt observed %s")
+        val observer = methods.filter { it.isObserver() }.single()
+        val stockObserver = stockMethods.filter { it.isObserver() }.single()
+        val oLabel = "${observer.definingClass}.${observer.name} (prompt queue observer)"
+        val o = observer.instructions()
+        val skips = o.indexOfFirst { it.methodRef()?.let { r -> r.definingClass == PROMPT_QUEUE && r.name == "skips" } == true }
+        assertTrue(skips >= 2, "$oLabel: no PromptQueue.skips call")
+        val tagCall = o[skips - 2]
+        val promptCall = o[skips + 5]
+        val promptRef = promptCall.methodRef()
+        assertTrue(
+            promptCall.opcode == Opcode.INVOKE_INTERFACE && promptRef != null && promptRef.parameterTypes.size == 1 &&
+                o[skips + 6].opcode == Opcode.MOVE_RESULT_OBJECT,
+            "$oLabel: the prompt call does not follow the hook; got ${promptCall.opcode} $promptRef"
+        )
+        val prompt = (promptCall as FiveRegisterInstruction).registerC
+        val host = promptCall.registerD
+        // The stock code reuses the prompt's register for the call's result; the skip path writes the same one.
+        val result = (o[skips + 6] as OneRegisterInstruction).registerA
+        val stockPromptCall = stockObserver.instructions().first { it.opcode == Opcode.INVOKE_INTERFACE && it.methodRef() == promptRef }
+        assertEquals((stockPromptCall as FiveRegisterInstruction).registerC, prompt, "$oLabel: the stock prompt call changed its receiver")
+        assertEquals(stockPromptCall.registerD, host, "$oLabel: the stock prompt call changed its host argument")
+        val scratch = (o[skips - 1] as OneRegisterInstruction).registerA
+        assertTrue(scratch != prompt && scratch != host, "$oLabel: the hook's scratch register v$scratch is the prompt (v$prompt) or the host (v$host)")
+        assertTrue(scratch < observer.implementation!!.registerCount - observer.parameterTypes.size - 1, "$oLabel: v$scratch is not a local")
+        // On the not-skipped path (everything from the hook start to the stock call) no instruction writes the prompt or the host.
+        for (index in skips - 2 until skips + 5) {
+            val insn = o[index]
+            if (index == skips + 3) continue // the skip path's constant, behind the branch
+            if (insn is OneRegisterInstruction && insn.opcode.setsRegister()) {
+                assertTrue(insn.registerA != prompt && insn.registerA != host, "$oLabel: ${insn.opcode} at the hook writes v${insn.registerA}, the prompt or host")
+            }
+        }
+        val tagRef = tagCall.methodRef()
+        assertTrue(
+            tagCall.opcode == Opcode.INVOKE_INTERFACE_RANGE && (tagCall as RegisterRangeInstruction).startRegister == prompt &&
+                tagCall.registerCount == 1 && tagRef?.definingClass == promptRef!!.definingClass && tagRef.returnType == "Ljava/lang/String;" &&
+                tagRef.parameterTypes.isEmpty() && o[skips - 1].opcode == Opcode.MOVE_RESULT_OBJECT,
+            "$oLabel: the hook does not read the prompt's tag; got ${tagCall.opcode} $tagRef"
+        )
+        assertTrue(
+            o[skips].opcode == Opcode.INVOKE_STATIC_RANGE && (o[skips] as RegisterRangeInstruction).startRegister == scratch &&
+                o[skips + 1].opcode == Opcode.MOVE_RESULT && (o[skips + 1] as OneRegisterInstruction).registerA == scratch &&
+                o[skips + 2].opcode == Opcode.IF_EQZ && (o[skips + 2] as OneRegisterInstruction).registerA == scratch &&
+                o[skips + 3].opcode == Opcode.SGET_OBJECT && (o[skips + 3] as OneRegisterInstruction).registerA == result &&
+                o[skips + 4].opcode == Opcode.GOTO,
+            "$oLabel: the hook is not tag -> skips -> if-eqz -> constant -> goto"
+        )
+        assertEquals(skips + 5, o.branchTarget(skips + 2), "$oLabel: a kept prompt does not reach the stock prompt call")
+        assertEquals(skips + 7, o.branchTarget(skips + 4), "$oLabel: a skipped prompt does not skip the stock prompt call")
+        // The constant is the enum's HAS_NOT_TAKEN_TURN (found by its kept name in <clinit>).
+        val enumType = promptRef!!.returnType
+        val constant = o[skips + 3].fieldRef()!!
+        val enumClinit = byType.getValue(enumType).method("<clinit>", listOf()).instructions()
+        val named = enumClinit.indexOfFirst { it.referencesString("HAS_NOT_TAKEN_TURN") }
+        assertTrue(named >= 0, "$enumType lost HAS_NOT_TAKEN_TURN")
+        assertEquals(constant.name, enumClinit.drop(named).first { it.opcode == Opcode.SPUT_OBJECT }.fieldRef()!!.name, "$oLabel: not the HAS_NOT_TAKEN_TURN constant")
+        assertEquals(
+            stockObserver.instructions().map { it.opcode }.filter { it != Opcode.NOP },
+            o.filterIndexed { index, _ -> index !in skips - 2..skips + 4 }.map { it.opcode }.filter { it != Opcode.NOP },
+            "$oLabel: stock code changed"
+        )
+        // Every onboarding tag exists as a prompt tag in the stock dex, the excluded ones are still stock.
+        val stockStrings = stockMethods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }.toSet()
+        for (name in listOf("WearOnboardingBottomSheet", "video-onboarding", "onboarding-dialog", "card-offer", "age-gate", "plus-promo-bottom-sheet")) {
+            assertTrue(name in stockStrings, "stock FotMob has no prompt tag \"$name\"")
+        }
+        val queueStrings = byType.getValue(PROMPT_QUEUE).methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        for (name in listOf("WearOnboardingBottomSheet", "video-onboarding", "onboarding-dialog", "card-offer", HIDE_ONBOARDING_SHEETS.id)) {
+            assertTrue(name in queueStrings, "PromptQueue lost \"$name\"")
+        }
+        for (name in listOf("age-gate", "plus-promo-bottom-sheet", "resubscribe-bottom-sheet")) {
+            assertTrue(name !in queueStrings, "PromptQueue drops \"$name\"")
+        }
+
+        // 3. Notification permission prompt: starts with its gate, then the constant and return.
+        fun Method.isNotificationPrompt() = !AccessFlags.STATIC.isSet(accessFlags) && parameterTypes.size == 1 && returnType == enumType &&
+            instructions().any { it.opcode == Opcode.INVOKE_STATIC && it.methodRef()?.let { r -> r.returnType == "Z" && r.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;") } == true } &&
+            instructions().any { it.opcode == Opcode.INVOKE_STATIC && it.methodRef()?.let { r -> r.returnType == "V" && r.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;", "Landroid/app/Activity;") } == true }
+        val notification = methods.filter { it.isNotificationPrompt() }.single()
+        val stockNotification = stockMethods.filter { it.isNotificationPrompt() }.single()
+        val nLabel = "${notification.definingClass}.${notification.name} (notification permission prompt)"
+        val path = assertGatedPath(notification, HIDE_NOTIFICATION_PERMISSION_PROMPT.id, nLabel, listOf(Opcode.SGET_OBJECT, Opcode.RETURN_OBJECT))
+        assertEquals(constant, path[0].fieldRef(), "$nLabel: not the HAS_NOT_TAKEN_TURN constant")
+        assertEquals(stockNotification.instructions().map { it.opcode }, notification.instructions().drop(6).map { it.opcode }, "$nLabel: stock code changed")
+        // The permission check it calls reads POST_NOTIFICATIONS; the user-initiated callers are not hooked.
+        val checkRef = stockNotification.instructions().first { it.opcode == Opcode.INVOKE_STATIC && it.methodRef()?.returnType == "Z" }.methodRef()!!
+        val check = stockMethods.single { it.definingClass == checkRef.definingClass && it.name == checkRef.name && it.paramTypes() == listOf("Landroid/content/Context;") }
+        assertTrue(check.holds("android.permission.POST_NOTIFICATIONS"), "$nLabel: its check does not read POST_NOTIFICATIONS")
+        val gated = methods.filter { m -> m.instructions().any { it.referencesString(HIDE_NOTIFICATION_PERMISSION_PROMPT.id) } }
+        assertEquals(listOf(notification.definingClass to notification.name), gated.map { it.definingClass to it.name }, "methods carrying the notification prompt gate")
     }
 
     /**

@@ -27,6 +27,7 @@ internal object FotMobControlsCategory {
     const val MATCH_PAGE = "Match page"
     const val SPOILER_FREE = "Spoiler-free"
     const val LEAGUES = "Leagues"
+    const val TABS = "Bottom bar"
 }
 
 /** The index right after the only `invoke-super` of [name] in [this] method. */
