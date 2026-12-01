@@ -192,7 +192,7 @@ public final class SofascoreControls {
     static String promoSectionFeature(String key) {
         switch (key) {
             case "should_show_world_cup": return "sofascore.hide_promo_world_cup";
-            case "should_show_sofa_season_2025": return "sofascore.hide_promo_sofa_season";
+            case "should_show_sofa_season_2026": return "sofascore.hide_promo_sofa_season";
             case "show_referral": return "sofascore.hide_promo_referral";
             case "fantasy_is_available": return "sofascore.hide_promo_fantasy";
             case "show_pick_dream_team_banner": return "sofascore.hide_promo_dream_team";
@@ -318,6 +318,7 @@ public final class SofascoreControls {
             case "FAVORITES": return "sofascore.hide_main_tab_favorites";
             case "FEED": return "sofascore.hide_main_tab_feed";
             case "FANTASY": return "sofascore.hide_main_tab_fantasy";
+            case "GAMES": return "sofascore.hide_main_tab_games";
             case "FEATURED_TOURNAMENT":
             case "WORLD_CUP": return "sofascore.hide_main_tab_featured";
             default: return null;

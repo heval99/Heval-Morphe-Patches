@@ -30,7 +30,7 @@ private const val REMOTE_CONFIG_TRUE_REGEX = "^(1|true|t|yes|y|on)$"
  */
 internal val PROMO_SECTION_FEATURES: List<Pair<String, HevalFeature>> = listOf(
     Triple("should_show_world_cup", "world_cup", "World Cup section"),
-    Triple("should_show_sofa_season_2025", "sofa_season", "Sofa Season recap"),
+    Triple("should_show_sofa_season_2026", "sofa_season", "Sofa Season recap"),
     Triple("show_referral", "referral", "referral promotion"),
     Triple("fantasy_is_available", "fantasy", "Fantasy section"),
     Triple("show_pick_dream_team_banner", "dream_team", "Dream Team banner"),
@@ -141,6 +141,11 @@ val hidePromoSectionsPatch = bytecodePatch(
         fun read(key: String) = classDefByStrings(key).any { !it.type.startsWith("Lapp/template/extension/") }
         val present = PROMO_SECTION_FEATURES.filter { (key, _) -> read(key) }
         val presentText = PROMO_TEXT_FEATURES.filter { (key, _) -> read(key) }
+        // The season key is renamed every year (2025 -> 2026 in 26.11.23): its absence must fail, not silently
+        // leave the switch unregistered.
+        if (PROMO_SECTION_FEATURES.first { it.second.id == "sofascore.hide_promo_sofa_season" }.let { (key, _) -> present.none { it.first == key } }) {
+            throw PatchException("The app no longer reads the Sofa Season key (renamed for a new year?)")
+        }
         if (present.isEmpty()) throw PatchException("The app reads none of the promo section keys")
         if (presentText.isEmpty()) throw PatchException("The app reads none of the promo text keys")
 

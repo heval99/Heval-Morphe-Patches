@@ -435,7 +435,7 @@ class SofascoreSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.11.16",
+            version = "26.11.23",
             patchNames = SOFASCORE_PATCHES,
             allPatches = allPatches,
             onPatchedApk = { patchedApkFile = File(workDir, "kept-chelsea.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
@@ -557,20 +557,31 @@ class SofascoreSmokeTest {
                 label = "Crashlytics ${getter.definingClass}.${getter.name}() getter", diagnostics
             )
         }
-        val crashlyticsReports = crashlyticsClasses.flatMap { cls ->
-            cls.methods.filter {
-                it.implementation != null && it.returnType == "V" &&
-                    it.parameterTypes.size == 1 &&
-                    it.parameterTypes.first().toString() == "Ljava/lang/Throwable;"
+        // The kept FirebaseCrashlytics API (26.11.23): recordException (both overloads), log and every
+        // setCustomKey overload return at once; the NDK entry points that install the native handler too.
+        val crashlyticsApi = classes.single { it.type == "Lcom/google/firebase/crashlytics/FirebaseCrashlytics;" }
+        for (name in listOf("recordException", "log", "setCustomKey")) {
+            val concrete = crashlyticsApi.methods.filter { it.name == name && it.returnType == "V" && it.implementation != null }
+            assertTrue(concrete.isNotEmpty(), "FirebaseCrashlytics has no concrete $name, $diagnostics")
+            for (m in concrete) {
+                assertReturnsEarlyVoid(m, label = "FirebaseCrashlytics.$name(${m.parameterTypes.joinToString()})", diagnostics)
             }
         }
-        assertTrue(crashlyticsReports.isNotEmpty(), "Crashlytics recordException not found\n$diagnostics")
-        for (report in crashlyticsReports) {
-            assertReturnsEarlyVoid(
-                report,
-                label = "Crashlytics ${report.definingClass}.${report.name}(Throwable)", diagnostics
-            )
+        assertTrue(
+            crashlyticsApi.methods.count { it.name == "recordException" && it.implementation != null } >= 2,
+            "expected both recordException overloads, $diagnostics"
+        )
+        val crashlyticsNdk = classes.single { it.type == "Lcom/google/firebase/crashlytics/ndk/FirebaseCrashlyticsNdk;" }
+        for (name in listOf("prepareNativeSession", "installSignalHandler")) {
+            val m = crashlyticsNdk.methods.single { it.name == name && it.implementation != null }
+            assertReturnsEarlyVoid(m, label = "FirebaseCrashlyticsNdk.$name", diagnostics)
         }
+        // The session id check still reads the (now never set) field, so it stays stock and false.
+        assertTrue(
+            crashlyticsNdk.methods.single { it.name == "hasCrashDataForCurrentSession" }.instructions().first().opcode ==
+                Opcode.IGET_OBJECT,
+            "hasCrashDataForCurrentSession must stay stock, $diagnostics"
+        )
 
         // Sofascore's own analytics sender, found like the fingerprint: the (String,
         // FirebaseBundle)V method holding "event_date" and "event_timestamp". It returns at once.
@@ -893,13 +904,16 @@ class SofascoreSmokeTest {
         // sits alone in another, loaded once above a switch and prepared by two of its cases.
         val rowsAndSelected = "SELECT * FROM sport_order ORDER BY sportOrder ASC, SELECT sportName FROM sport_order WHERE isSelected = 1"
         val namesOnly = "SELECT sportName FROM sport_order ORDER BY sportOrder ASC"
-        // 26.11.16: the rows query is also held alone by a second lambda class (rowsOnly).
-        val rowsOnly = "SELECT * FROM sport_order ORDER BY sportOrder ASC"
-        assertReturnFilter("filterSportOrders", mapOf(rowsAndSelected to 1, rowsOnly to 1))
-        assertReturnFilter("filterSportNames", mapOf(namesOnly to 2))
-        // One selected-sport case since 26.11.16 (two before: rows+selected and names+selected),
-        // and the three returns of the PREF_HOME_SPORT_V2 getter.
-        assertReturnFilter("visibleSport", mapOf(rowsAndSelected to 1, "PREF_HOME_SPORT_V2" to 3))
+        // 26.11.16: the rows query is also held alone by a second lambda class (rowsOnly); 26.11.23 merged that
+        // class with the names lambdas (rows + names, y2m: the names SQL loaded at the top, a column-name load
+        // into the same register in another case).
+        val rowsAndNames = "SELECT * FROM sport_order ORDER BY sportOrder ASC, $namesOnly"
+        assertReturnFilter("filterSportOrders", mapOf(rowsAndSelected to 1, rowsAndNames to 1))
+        assertReturnFilter("filterSportNames", mapOf(rowsAndNames to 2))
+        // One selected-sport case in 26.11.16 (two before: rows+selected and names+selected); two again in 26.11.23
+        // (two cases of the one lambda class prepare the selected SQL, kept in v0), and the three returns of the
+        // PREF_HOME_SPORT_V2 getter.
+        assertReturnFilter("visibleSport", mapOf(rowsAndSelected to 2, "PREF_HOME_SPORT_V2" to 3))
 
         // Hide promo sections: Remote Config getBoolean (the instance (String)Z reading the value
         // handler's Patterns; the handler is found by its TRUE regex) asks hidePromoSection(key)
@@ -1082,7 +1096,7 @@ class SofascoreSmokeTest {
             apk = stockApk,
             workDir = myDir,
             pkg = PKG,
-            version = "26.11.16",
+            version = "26.11.23",
             // A bytecode patch rides along: the harness needs a patched dex to emit the APK.
             patchNames = setOf("Accent colours", "Disable ads"),
             allPatches = allPatches,
@@ -1975,7 +1989,7 @@ class SofascoreSmokeTest {
 
         // Disable update prompts: the in-app update helper's check and flow return at once.
         val helpers = classes.filter { c ->
-            c.methods.any { it.name == "<init>" && it.params() == listOf("Landroidx/activity/ComponentActivity;", "I") } &&
+            c.methods.any { it.name == "<init>" && it.params().firstOrNull() == "Landroidx/activity/ComponentActivity;" } &&
                 c.methods.any { it.returnType == "V" && it.params().size == 2 && it.calls("Landroid/app/PendingIntent;", "getIntentSender") }
         }
         check(helpers.size == 1) { "expected one in-app update helper, found ${helpers.map { it.type }}" }
@@ -2027,6 +2041,20 @@ class SofascoreSmokeTest {
         }
         check(builders.size == 1) { "expected one main tab list builder, found ${builders.size}" }
         val insns = builders.single().instructions()
+        // Hide Games tab: the main-tab enum (found by its <clinit> names, like the patch) holds GAMES and the
+        // builder reads that very constant (the tab it adds), so the switch has something to hide.
+        val mainTabEnum = classes.single { cls ->
+            cls.superclass == "Ljava/lang/Enum;" && cls.methods.any { m ->
+                m.name == "<clinit>" && m.strings().containsAll(listOf("MATCHES", "FAVORITES", "FEATURED_TOURNAMENT", "FEED", "FANTASY", "GAMES"))
+            }
+        }
+        val clinit = mainTabEnum.methods.single { it.name == "<clinit>" }.instructions()
+        val gamesLoad = clinit.indexOfFirst { it.stringOrNull() == "GAMES" }
+        val gamesField = clinit.drop(gamesLoad).first { it.opcode == Opcode.SPUT_OBJECT }.let { (it as ReferenceInstruction).reference as FieldReference }
+        check(gamesField.definingClass == mainTabEnum.type) { "GAMES is not stored in the main tab enum: $gamesField" }
+        check(insns.any { it.opcode == Opcode.SGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).let { f -> f.definingClass == gamesField.definingClass && f.name == gamesField.name } }) {
+            "the main tab list builder does not add the GAMES constant ${gamesField.name}"
+        }
         val returns = insns.indices.filter { insns[it].opcode == Opcode.RETURN_OBJECT }
         check(returns.isNotEmpty()) { "the main tab list builder has no return-object" }
         for (ret in returns) {

@@ -401,7 +401,7 @@ switches: each switch is registered only when its anchor exists in the app. Swit
 | `sofascore.hide_ai_insights` | Hide AI insights | on | no | EventHeadFlags `getAiInsights` (flag and not switch) |
 | `sofascore.hide_tab_<tab>` (commentary, crowdsourcing, media, graphs, standings, cup_tree, matches) | Hide match tabs | off | no | EventHeadFlags getters, the match page tab check (`isEventTabHidden`) |
 | `sofascore.hide_modal_{match_of_the_week, remove_ads, promotion, weekly_challenge, survey, propose_follow}` (one switch per pop-up, six in all) | Hide promo pop-ups | on | no | modal queue enqueue and evaluator (`hideModal`); all six are Calm |
-| `sofascore.hide_main_tab_{favorites, feed, fantasy, featured}` (4) | Hide main tabs | off | yes | the main screen's bottom tab list (`MAIN_TAB_NAMES` enum; the sport tab has no switch; Manager patch default off) |
+| `sofascore.hide_main_tab_{favorites, feed, fantasy, games, featured}` (5) | Hide main tabs | off | yes | the main screen's bottom tab list (`MAIN_TAB_NAMES` enum; the sport tab has no switch; Manager patch default off) |
 | `sofascore.hide_match_chat` | Hide match chat | on (Manager patch, default off) | no | the chat button's motion helper at index 0 and its visibility sets (`hideChatButton`), match and league pages |
 | `sofascore.turn_off_video_autoplay` | Turn off video autoplay | off (Manager patch, default off) | no | the embedded player's load-or-cue helper: its autoPlay argument goes through a `(Z)Z` value helper that answers false while on, so the video is cued, not loaded |
 | `sofascore.hide_promo_<id>` (10 Remote Config keys) | Hide promo sections | off | yes | Remote Config boolean getter (`hidePromoSection`) |

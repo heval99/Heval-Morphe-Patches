@@ -20,7 +20,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /**
- * Focused test of "Glass navigation bar" on Sofascore 26.11.16 (applied together with AMOLED black, the
+ * Focused test of "Glass navigation bar" on Sofascore 26.11.23 (applied together with AMOLED black, the
  * theme whose surface_P colour the pill paints). The composables are found by their string literals, not
  * by R8 names.
  */
@@ -103,7 +103,7 @@ class SofascoreGlassSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.sofascore.results",
-            version = "26.11.16",
+            version = "26.11.23",
             patchNames = setOf("Glass navigation bar", "AMOLED black"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

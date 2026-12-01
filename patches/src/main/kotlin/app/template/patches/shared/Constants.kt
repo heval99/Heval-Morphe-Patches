@@ -320,7 +320,7 @@ object Constants {
             // universal, Android 12L+). This build shuffled a lot: the app-level premium gates
             // the old "Enable Premium" fingerprints targeted (aiInsights/removeAds/PremiumToken/
             // isPremium) are gone, FirebaseAnalytics.logEvent was removed, Adjust is no longer
-            // bundled and the Facebook/Crashlytics SDK classes are R8-renamed. The patches were
+            // bundled and the Facebook/Crashlytics SDK classes are R8-renamed (Crashlytics: superseded 2026-12-01, the public class is kept again). The patches were
             // re-anchored:
             //   - Disable ads: unchanged; UserAccount getForceAds/getForceHideAds/getHasServerAds
             //     are still unobfuscated.
@@ -533,7 +533,7 @@ object Constants {
             //   TennisPromoSheet.
             // 2026-11-06, same build, three new patches:
             //   - Disable update prompts: the in-app update helper (o7o here, built with
-            //     (ComponentActivity, I)) returns at once from its Play Core check
+            //     (ComponentActivity, I); superseded 2026-12-01: 26.11.23 takes (ComponentActivity)) returns at once from its Play Core check
             //     ((Context, launcher)V calling Task.addOnSuccessListener) and its flow
             //     ((AppUpdateInfo, launcher)V calling PendingIntent.getIntentSender). The check's
             //     listener forces an immediate update when Remote Config "force_update_to_version"
@@ -590,6 +590,25 @@ object Constants {
             // VunglePrivacySettings.setGDPRStatus + Thread.start calls) and Hide sports (the rows
             // query is held by two lambda classes, the selected-sport query by one). Smoke test (real
             // matcher) and CLI patch without -f checked on it; not run on a device.
+            // 2026-12-01: updated to version 26.11.23 (versionCode 261123002, APKPure arm64, developer signer
+            // unchanged; Play still serves 26.11.16). Re-anchored, static only, runtime NOT_RUN: (1) Disable telemetry:
+            // Crashlytics' wrapper lost its Throwable method, but the public FirebaseCrashlytics class is kept again, so
+            // recordException (both overloads), log and setCustomKey return early on it (collection getter step kept);
+            // new Crashlytics NDK (kept FirebaseCrashlyticsNdk): prepareNativeSession and installSignalHandler return early
+            // so no signal handler/Crashpad is installed (hasCrashDataForCurrentSession reads a never-set session id and
+            // answers false; Java-side safety by reading, not run). (2) Hide promo sections: the Remote Config key is now
+            // should_show_sofa_season_2026 and the patch fails when it is gone. (3) Disable update prompts: the update
+            // helper's constructor lost its int parameter (now (ComponentActivity)); the patch and the test accept that.
+            // (4) Hide sports: the lambda class that holds the names query also loads the column name "sportOrder" into
+            // the same register, so the SQL-register scan now counts only SELECT/UPDATE/DELETE/INSERT loads as reloads.
+            // (5) New opt-in "Hide Games tab" switch (sofascore.hide_main_tab_games, default off; the main-tab list gained
+            // a GAMES constant). Every other anchor survived with R8 renames only (the 51 fingerprints are unique on the
+            // real matcher, all patch tests green). Verified: CLI without -f with all 39 patches applied together and each
+            // alone, a whole-APK method diff (0 removed; the 512 changed methods all belong to patch families), the
+            // Crashlytics/NDK, update-prompt and Hide sports sites at instruction level with their callers, and an aapt2
+            // diff by resource id (only the accent tokens and AMOLED surfaces change; no string changes). Not covered: the
+            // American-football drive/field views and the "Graphics" tab (layout names only) for a marked game's score; the
+            // new Season 26 recap flow is behind the same switch as the 2026 key.
             // 2026-11-26 on 26.11.16 (issue #189, static only, runtime NOT_RUN): new opt-in Patch settings
             // switch "Hide gambling warning pop-up" (sofascore.hide_gambling_popup, default off): the show
             // method of the Spanish responsible-gambling dialog (kept class SpainGamblingMessageDialog) is
@@ -599,8 +618,8 @@ object Constants {
             // get inline footers. INFERRED, unresolved: the dialog's static flag q means once per process
             // in the code, but the reporter sees it per match.
             AppTarget(
-                version = "26.11.16",
-                versionCode = 261116002
+                version = "26.11.23",
+                versionCode = 261123002
             )
         )
     )
