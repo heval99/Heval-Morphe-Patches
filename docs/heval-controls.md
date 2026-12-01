@@ -460,8 +460,14 @@ column, the 72 dp guideline and the action area width are checked and left alone
 AMOLED black (2026-11-09, `sofascore.amoled_black`, build-time only) is an opt-in resource patch (the night values of
 `surface_1` and `surface_P`); the Patch settings screen shows it as a read-only "Applied at patch time" row
 (titled "Pure black dark theme" since 2026-11-11; the Manager patch is still "AMOLED black").
-Sofascore reads its dark colors by name, so a runtime switch is not possible (the patcher's resource API can only
-edit entries of existing resource files, so a second color set under a new qualifier cannot be added).
+Sofascore reads its dark colors by name, so a runtime switch is not possible: a second set of the same colors would have
+to be chosen at run time, while resource qualifiers (night, v31) are chosen by Android. The patcher's resource API can
+add files under a new qualifier (the "Accent colours" patch writes `values-night-v31` entries and `res/color-v31`
+colour state lists, 2026-12-01), but that only gives a fixed set per configuration, not a switch.
+
+"Accent colours" (2026-12-01) is a plain `resourcePatch` with options (`scheme`, `customColour`), default off, with no
+Patch settings row and no registry entry: like AMOLED black it is build-time only, and its choice (a club, Material You
+or a colour) is baked into the colour resources, so there is nothing for a runtime row to switch.
 
 Sofascore row titles changed on 2026-11-11 (ids and Manager patch names unchanged): "Hidden countries" and
 "Hidden competitions" are "Hide countries" and "Hide competitions", "Turn off animations" is "No animations",

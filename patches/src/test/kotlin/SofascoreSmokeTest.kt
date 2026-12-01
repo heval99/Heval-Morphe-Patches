@@ -13,7 +13,12 @@ import app.template.patches.sofascore.misc.lists.COMPACT_MATCH_LISTS
 import app.template.patches.sofascore.misc.screen.KEEP_SCREEN_ON
 import app.template.patches.sofascore.misc.screenshot.DISABLE_SCREENSHOT_PROMPT
 import app.template.patches.sofascore.misc.sharing.CLEAN_SHARE_LINKS
+import app.morphe.patcher.patch.Patch
+import app.template.patches.sofascore.misc.theme.ACCENT_TOKENS
 import app.template.patches.sofascore.misc.theme.AMOLED_BLACK
+import app.template.patches.sofascore.misc.theme.CLUB_COLOURS
+import app.template.patches.sofascore.misc.theme.accent
+import app.template.patches.sofascore.misc.theme.argb
 import app.template.patches.sofascore.misc.time.TIME_24_HOUR
 import app.template.patches.sofascore.misc.video.TURN_OFF_VIDEO_AUTOPLAY
 import app.template.patches.sofascore.layout.HIDE_MATCH_CHAT
@@ -119,6 +124,7 @@ private const val SIGNATURE_SHA1 = "e235776bc0ad3837b01359177c438658b1424d23"
 
 private val SOFASCORE_PATCHES = setOf(
     "AMOLED black",
+    "Accent colours",
     "Animation speed",
     "Block marketing notifications",
     "Clean shared links",
@@ -423,13 +429,17 @@ class SofascoreSmokeTest {
         // absent, so CI stays green; locally it is present and the test really runs.
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
+        var patchedApkFile: File? = null
+        val allPatches = loadAllPatches(newestPatchBundle(root))
         val classes = applyPatches(
             apk = apk,
             workDir = workDir,
             pkg = PKG,
             version = "26.11.16",
             patchNames = SOFASCORE_PATCHES,
-            allPatches = loadAllPatches(newestPatchBundle(root)),
+            allPatches = allPatches,
+            onPatchedApk = { patchedApkFile = File(workDir, "kept-chelsea.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
+            options = mapOf("Accent colours" to mapOf("scheme" to "Chelsea")),
         )
         val byType = classes.associateBy { it.type }
         val diagnostics = "emitted classes=${classes.size}"
@@ -986,6 +996,124 @@ class SofascoreSmokeTest {
 
         // Heval Controls: extension, registry, manifest components and the Settings row.
         assertHevalControls(byType)
+
+        // Accent colours (2026-12-01): the club scheme above, then a Material You run of its own (last, because
+        // it decodes into a second work directory).
+        assertAccentColours(apk, patchedApkFile ?: error("onPatchedApk was not called"), allPatches)
+    }
+
+    private class ResEntry(val type: String, val name: String, val values: Map<String, String>)
+
+    private fun aapt2(): File {
+        val sdk = listOfNotNull(System.getenv("ANDROID_HOME"), System.getenv("ANDROID_SDK_ROOT")).map(::File)
+        val exe = if (System.getProperty("os.name").startsWith("Windows")) "aapt2.exe" else "aapt2"
+        return sdk.flatMap { it.resolve("build-tools").listFiles().orEmpty().sortedByDescending { d -> d.name } }
+            .map { it.resolve(exe) }.firstOrNull { it.exists() } ?: error("aapt2 not found under ANDROID_HOME/build-tools")
+    }
+
+    /** `aapt2 dump resources`: the color and string entries by resource id, each with its value per configuration. */
+    private fun resourceEntries(apk: File): Map<String, ResEntry> {
+        val proc = ProcessBuilder(aapt2().path, "dump", "resources", apk.path).redirectErrorStream(true).start()
+        val lines = proc.inputStream.bufferedReader().readLines()
+        proc.waitFor()
+        val result = HashMap<String, ResEntry>()
+        var id: String? = null
+        var type = ""
+        var name = ""
+        var values = LinkedHashMap<String, String>()
+        fun flush() { if (id != null && (type == "color" || type == "string")) result[id!!] = ResEntry(type, name, values) }
+        val header = Regex("""^\s*resource (0x[0-9a-f]+) (\w+)/(\S+)""")
+        val value = Regex("""^\s+\(([^)]*)\) (.*)$""")
+        for (line in lines) {
+            val h = header.find(line)
+            if (h != null) {
+                flush()
+                id = h.groupValues[1]; type = h.groupValues[2]; name = h.groupValues[3]; values = LinkedHashMap()
+            } else if (id != null) {
+                value.find(line)?.let { values[it.groupValues[1]] = it.groupValues[2].trim() }
+            }
+        }
+        flush()
+        return result
+    }
+
+    private fun assertAccentColours(stockApk: File, chelseaApk: File, allPatches: Set<Patch>) {
+        fun eq(expected: Any?, actual: Any?, message: String) = org.junit.jupiter.api.Assertions.assertEquals(expected, actual, message)
+        val stock = resourceEntries(stockApk)
+        val chelsea = resourceEntries(chelseaApk)
+        check(stock.size > 1000) { "only ${stock.size} color/string entries read from the stock APK" }
+        val accentNames = app.template.patches.sofascore.misc.theme.ACCENT_TOKENS.map { it.name }.toSet()
+
+        // Club scheme (Chelsea): only the accent tokens (and the two AMOLED black surfaces) differ; every string is identical.
+        // Entries are compared by resource id, so a name a resource patch changed on Windows (case duplicates become
+        // id_0x...) does not count as a difference.
+        val changed = stock.filter { (id, entry) -> chelsea[id]?.values != entry.values }.values.filter { it.type == "color" }
+        eq(accentNames + setOf("surface_1", "surface_P"), changed.map { it.name }.toSet(), "colors that changed (Chelsea + AMOLED black)")
+        val stringDiffs = stock.filter { (id, e) -> e.type == "string" && chelsea[id]?.values != e.values }
+        check(stringDiffs.isEmpty()) { "string values changed: ${stringDiffs.values.map { it.name }.take(10)}" }
+        check(chelsea.keys == stock.keys) { "resource ids differ: ${(chelsea.keys - stock.keys).take(5)} / ${(stock.keys - chelsea.keys).take(5)}" }
+
+        val chelseaAccent = CLUB_COLOURS.single { it.name == "Chelsea" }.accent()
+        for (token in ACCENT_TOKENS) {
+            val entry = chelsea.values.single { it.type == "color" && it.name == token.name }
+            eq(argb(token.dayAlpha, if (token.variant) chelseaAccent.dayVariant else chelseaAccent.day), entry.values[""], "${token.name} day")
+            // aapt2 prints every colour as #aarrggbb.
+            // primary_variant keeps its stock night value (a grey surface colour, not an accent).
+            val stockNight = stock.values.single { it.type == "color" && it.name == token.name }.values["night"]
+            eq(if (token.variant) stockNight else token.nightAlpha?.let { argb(it, chelseaAccent.night) }, entry.values["night"], "${token.name} night")
+        }
+        // Literal expectations (computed outside this code base), not taken from accent(): Chelsea.
+        fun chelseaColor(name: String) = chelsea.values.single { it.type == "color" && it.name == name }.values
+        eq("#ff034694", chelseaColor("primary_default")[""], "Chelsea primary_default day")
+        eq("#ff3a93fb", chelseaColor("primary_default")["night"], "Chelsea primary_default night")
+        eq("#26034694", chelseaColor("primary_highlight")[""], "Chelsea primary_highlight day")
+        eq("#403a93fb", chelseaColor("primary_highlight")["night"], "Chelsea primary_highlight night")
+        eq("#ff023876", chelseaColor("primary_variant")[""], "Chelsea primary_variant day")
+        // Meaning colours and surfaces are untouched (AMOLED owns surface_1 and surface_P).
+        for (name in listOf("home_primary", "away_primary", "away_primary_10", "surface_0", "surface_T", "secondary_default")) {
+            val id = stock.entries.single { it.value.type == "color" && it.value.name == name }.key
+            eq(stock.getValue(id).values, chelsea.getValue(id).values, name)
+        }
+
+        // Material You: a second run with only this patch.
+        val myDir = File(workDir, "material-you").also { it.mkdirs() }
+        var myApk: File? = null
+        applyPatches(
+            apk = stockApk,
+            workDir = myDir,
+            pkg = PKG,
+            version = "26.11.16",
+            // A bytecode patch rides along: the harness needs a patched dex to emit the APK.
+            patchNames = setOf("Accent colours", "Disable ads"),
+            allPatches = allPatches,
+            onPatchedApk = { myApk = File(myDir, "kept-my.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
+            options = mapOf("Accent colours" to mapOf("scheme" to "Material You (Android 12+)")),
+        )
+        val my = resourceEntries(myApk ?: error("onPatchedApk was not called"))
+        val myChanged = stock.filter { (id, e) -> my[id]?.values != e.values }.values.filter { it.type == "color" }
+        eq(accentNames, myChanged.map { it.name }.toSet(), "colors that changed (Material You)")
+        check(stock.filter { (id, e) -> e.type == "string" && my[id]?.values != e.values }.isEmpty()) { "string values changed (Material You)" }
+        for (token in app.template.patches.sofascore.misc.theme.ACCENT_TOKENS) {
+            val before = stock.values.single { it.type == "color" && it.name == token.name }
+            val after = my.values.single { it.type == "color" && it.name == token.name }
+            // Every stock configuration keeps its stock value; Android 12 and newer get their own entries.
+            for ((config, value) in before.values) eq(value, after.values[config], "${token.name} $config stays stock")
+            check(after.values.keys.any { it.contains("v31") }) { "${token.name} has no v31 entry: ${after.values}" }
+            if (token.nightStock != null) check("night-v31" in after.values) { "${token.name} has no night-v31 entry: ${after.values}" }
+        }
+        // The opaque tokens point at the system accent; the alpha tokens are colour state lists.
+        // aapt2 prints the framework ids: android.R.color.system_accent1_400 = 0x0106003d, _600 = 0x0106003f, _700 = 0x01060040.
+        fun color(name: String) = my.values.single { it.type == "color" && it.name == name }.values
+        eq("@0x0106003f", color("primary_default")["v31"], "primary_default v31")
+        eq("@0x0106003d", color("primary_default")["night-v31"], "primary_default night-v31 (tone 400, not 200: label contrast)")
+        eq("@0x01060040", color("primary_variant")["v31"], "primary_variant v31")
+        eq(null, color("primary_variant")["night-v31"], "primary_variant has no night-v31 entry (its night value is a grey surface)")
+        check(my.values.single { it.name == "primary_default_10" }.values["v31"]!!.contains("res/color-v31/primary_default_10.xml"))
+        // Surfaces and meaning colours: identical to stock.
+        for (name in listOf("home_primary", "away_primary", "surface_0", "surface_1", "surface_P", "surface_T")) {
+            val id = stock.entries.single { it.value.type == "color" && it.value.name == name }.key
+            eq(stock.getValue(id).values, my.getValue(id).values, "$name (Material You)")
+        }
     }
 
     /** The Sofascore idea batch (2026-11-29), found the way the patches find their sites. */

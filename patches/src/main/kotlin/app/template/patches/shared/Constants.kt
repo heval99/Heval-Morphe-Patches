@@ -285,6 +285,19 @@ object Constants {
     // of the app's own links, and is left alone. (3) "24-hour time" (opt-in, sofascore.time_24_hour): every app call to
     // DateFormat.is24HourFormat(Context) (35 methods) goes to HourFormat.is24HourFormat (true while on, else the framework);
     // the date format skeletons are not touched, so a label built from a fixed 12-hour pattern stays 12-hour.
+    // 2026-12-01 (static only on 26.11.16, runtime NOT_RUN): "Accent colours" (resource patch, off by default, no fingerprints).
+    // Option `scheme` = one of 16 clubs (ClubColours.kt, hex from colour-reference sites, unverified against club guidelines),
+    // "Material You (Android 12+)" or "Custom colour" (option `customColour`, #RRGGBB). Recolours the plain @color tokens
+    // primary_default (+ _0/_10/_40/_60), primary_highlight, accent_bg_primary_tonal and primary_variant in values/colors.xml and
+    // values-night/colors.xml (each checked against its stock value, a palette rework fails the patch; the night primary_variant
+    // is a grey surface and stays). Surfaces (AMOLED black owns surface_1/surface_P), away_primary* (the same blue, the away team's
+    // colour) and every meaning colour are not touched. Club/custom: computed values with the stock alpha. Day: contrast >= 4.5:1
+    // against surface_0 (#edf1f6). Night: >= 4.5:1 against surface_P (#272c32) AND >= 3:1 for the label on the accent
+    // (on_color_primary #fcfcfe), else the best compromise of the two, see AccentColourMath.kt. Material You: values-v31 and
+    // values-night-v31 point at system_accent1_600 day / _400 night (700 for the day variant; tone 400 because tone 200 gives the
+    // label 1.7:1, at the cost of 4.46:1 against the night surface); the alpha tokens are colour state lists
+    // (res/color-v31, res/color-night-v31, android:alpha). Not followed: literal colours in drawables (73 day and 3 night
+    // drawables carry 374df5/7a84ff bytes, mostly badge/illustration art) and a few literals in code.
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",
