@@ -285,7 +285,7 @@ object Constants {
     // of the app's own links, and is left alone. (3) "24-hour time" (opt-in, sofascore.time_24_hour): every app call to
     // DateFormat.is24HourFormat(Context) (35 methods) goes to HourFormat.is24HourFormat (true while on, else the framework);
     // the date format skeletons are not touched, so a label built from a fixed 12-hour pattern stays 12-hour.
-    // 2026-12-01 (static only on 26.11.16, runtime NOT_RUN): "Accent colours" (resource patch, off by default, no fingerprints).
+    // 2026-12-01 (written on 26.11.16, emulator-checked on 26.11.23 below): "Accent colours" (resource patch, off by default, no fingerprints).
     // Option `scheme` = one of 16 clubs (ClubColours.kt, hex from colour-reference sites, unverified against club guidelines),
     // "Material You (Android 12+)" or "Custom colour" (option `customColour`, #RRGGBB). Recolours the plain @color tokens
     // primary_default (+ _0/_10/_40/_60), primary_highlight, accent_bg_primary_tonal and primary_variant in values/colors.xml and
@@ -298,6 +298,12 @@ object Constants {
     // label 1.7:1, at the cost of 4.46:1 against the night surface); the alpha tokens are colour state lists
     // (res/color-v31, res/color-night-v31, android:alpha). Not followed: literal colours in drawables (73 day and 3 night
     // drawables carry 374df5/7a84ff bytes, mostly badge/illustration art) and a few literals in code.
+    // 2026-12-01 emulator check on 26.11.23 (Android 15 x86_64 image, the arm64 build under translation, lavapipe; the emulator
+    // crashed on its own several times, so the screens come from separate boots): Material You, Chelsea, Chelsea + AMOLED black,
+    // Custom #FFFF00 and Juventus on home, Profile, Settings and Search in light and dark showed no crash, no inflate error
+    // (the colour-state-list profile gradient inflated), no unreadable text, and the live reds stayed red. Not seen: the match
+    // page, dialogs and bottom sheets, signed-in screens, a physical phone. Juventus at night is a neutral grey (#929292), so the
+    // selected tab label looks much like the unselected ones; that is the cost of a black-and-white club colour.
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",
