@@ -19,6 +19,12 @@ import app.template.patches.fotmob.prompts.HIDE_ONBOARDING_SHEETS
 import app.template.patches.fotmob.prompts.PROMPT_QUEUE
 import app.template.patches.fotmob.tabs.MAIN_TABS
 import app.template.patches.fotmob.tabs.MAIN_TAB_FEATURES
+import app.template.patches.fotmob.matchtabs.HIDEABLE_TABS
+import app.template.patches.fotmob.matchtabs.MATCH_TABS
+import app.template.patches.fotmob.matchtabs.MATCH_TAB_FEATURES
+import app.template.patches.fotmob.misc.screen.KEEP_SCREEN_ON
+import app.template.patches.fotmob.misc.screen.KEEP_SCREEN_ON_FEATURE
+import app.template.patches.fotmob.misc.screen.MATCH_ACTIVITY
 import app.template.patches.fotmob.tabs.START_ON_FOLLOWING
 import app.template.patches.fotmob.misc.settings.SETTINGS_ROWS
 import app.template.patches.fotmob.misc.cookies.SIMPLE_HTML_WRAPPER_ACTIVITY
@@ -165,6 +171,7 @@ class FotMobSmokeTest {
                 "Hide cookie banners", "Disable update prompts", "Hide promo cards", "Hide social and advertising rows",
                 "Disable live match notification", "Open articles in browser",
                 "Hide main tabs", "Start on Following", "Hide notification permission prompt", "Hide onboarding sheets",
+                "Hide match tabs", "Keep screen on in matches",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -289,6 +296,9 @@ class FotMobSmokeTest {
 
         // 2026-12-01 batch: Hide main tabs, Start on Following, notification permission prompt, onboarding sheets.
         assertTabsAndPrompts(classes, stock)
+
+        // 2026-12-01 batch C-I: match page tab hook, league table overlay, keep screen on.
+        assertMatchTabsTableAndScreen(classes, stock)
 
         // Show FotMob+ logo: the toolbar refresher's shouldUseFotMobPlusLogo read is replaced
         // with const/4 1, so it always picks the Plus wordmark.
@@ -703,7 +713,7 @@ class FotMobSmokeTest {
                 SPOILER_FREE_KEEP_FINAL, HIDE_COOKIE_BANNERS, DISABLE_UPDATE_PROMPTS, HIDE_PROMO_CARDS,
                 HIDE_SETTINGS_ROWS, DISABLE_LIVE_MATCH_NOTIFICATION, OPEN_ARTICLES_IN_BROWSER,
                 START_ON_FOLLOWING, HIDE_NOTIFICATION_PERMISSION_PROMPT, HIDE_ONBOARDING_SHEETS,
-            ) + MAIN_TAB_FEATURES,
+            ) + MAIN_TAB_FEATURES + MATCH_TAB_FEATURES + KEEP_SCREEN_ON_FEATURE,
         ).split('\n')
         assertTrue(
             encoded.first() == wanted.first() && encoded.size == wanted.size && encoded.toSet() == wanted.toSet(),
@@ -744,6 +754,138 @@ class FotMobSmokeTest {
     // on the stock first instruction. 2/3: the (Menu, MenuInflater) builders that inflate
     // menu/activity_match_facts_v2 and menu/league_info (241 ids, aapt2 dump resources) start with the
     // gate, then pass the menu and the builder's activity field to the extension.
+    /** Whether [this] instruction writes [register] (a wide result also writes the next one). */
+    private fun Instruction.writesRegisterOrPair(register: Int): Boolean {
+        if (!opcode.setsRegister() || this !is OneRegisterInstruction) return false
+        return registerA == register || (opcode.setsWideRegister() && registerA + 1 == register)
+    }
+
+    /**
+     * Batch C-I (2026-12-01, 243). The match page tab list builder is found like the patch does (the
+     * method with the eight tab keys and the odds log line, in the stock and the patched dex). Each of the
+     * six hideable tabs' `ArrayList.add(descriptor)` is replaced by MatchTabs.add(list, descriptor, match,
+     * key) on the registers the stock add used, the key register still holds the key string at the add, the
+     * Match register is the MatchFact read before the Facts tab and nothing writes it before the add; the
+     * Facts and Odds adds stay stock. The league table row's Match read is followed by the pass-through on
+     * its own register and the stock null check. KeepScreenOn is wired from the activity hooks.
+     */
+    private fun assertMatchTabsTableAndScreen(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val matchType = "Lcom/fotmob/models/Match;"
+        val matchFact = "Lcom/fotmob/android/feature/match/model/MatchFact;"
+        fun builder(all: List<ClassDef>) = all.flatMap { cls -> cls.methods.filter { m ->
+            m.name == "invokeSuspend" && m.instructions().let { insns ->
+                insns.any { it.stringOrNull() == "Should show odds tab, building url" } &&
+                    HIDEABLE_TABS.all { tab -> insns.any { it.stringOrNull() == tab.key } }
+            }
+        } }.single()
+        val before = builder(stock).instructions()
+        val after = builder(classes).instructions()
+
+        // Stock facts: each hideable tab's add is ArrayList.add right after the descriptor constructor.
+        val listRegister = (before.first { it.methodRef()?.name == "add" && it.methodRef()?.definingClass == "Ljava/util/ArrayList;" } as FiveRegisterInstruction).registerC
+        val factsAt = before.indexOfFirst { it.stringOrNull() == "Facts" }
+        val matchRead = (0 until factsAt).last { i ->
+            before[i].opcode == Opcode.IGET_OBJECT && before[i].fieldRef()?.let { it.definingClass == matchFact && it.type == matchType } == true
+        }
+        val matchRegister = (before[matchRead] as OneRegisterInstruction).registerA
+        assertTrue(matchRegister <= 15 && listRegister <= 15, "the builder's list v$listRegister / Match v$matchRegister do not fit a 4-bit operand")
+
+        var replaced = 0
+        for (tab in HIDEABLE_TABS) {
+            val const = before.indexOfFirst { it.stringOrNull() == tab.key }
+            assertTrue(const > matchRead, "${tab.key}: added before the Match is read")
+            val ctor = (const + 1 until before.size).first { before[it].opcode == Opcode.INVOKE_DIRECT && before[it].methodRef()?.name == "<init>" }
+            val keyRegister = (before[const] as OneRegisterInstruction).registerA
+            val stockAdd = before[ctor + 1] as FiveRegisterInstruction
+            assertTrue(
+                stockAdd.opcode == Opcode.INVOKE_VIRTUAL && stockAdd.methodRef()?.name == "add" &&
+                    stockAdd.registerD == (before[ctor] as FiveRegisterInstruction).registerC && stockAdd.registerC == listRegister,
+                "${tab.key}: the stock add is not ArrayList.add(new descriptor)",
+            )
+            assertEquals(keyRegister, (before[ctor] as FiveRegisterInstruction).registerE, "${tab.key}: the constructor takes the key string")
+            assertTrue((const + 1 until ctor).none { before[it].writesRegisterOrPair(keyRegister) }, "${tab.key}: the key register is overwritten")
+            assertTrue((matchRead + 1..ctor + 1).none { before[it].writesRegisterOrPair(matchRegister) }, "${tab.key}: the Match register is overwritten before the add")
+
+            // Patched: same position (the replacement is one-for-one), the call on exactly those registers.
+            val call = after[ctor + 1]
+            val ref = call.methodRef()
+            assertTrue(
+                call.opcode == Opcode.INVOKE_STATIC && ref?.definingClass == MATCH_TABS && ref.name == "add" &&
+                    ref.parameterTypes.map(CharSequence::toString) ==
+                    listOf("Ljava/util/List;", "Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/String;"),
+                "${tab.key}: no MatchTabs.add at the stock add; got ${call.opcode} $ref",
+            )
+            call as FiveRegisterInstruction
+            assertEquals(
+                listOf(listRegister, stockAdd.registerD, matchRegister, keyRegister),
+                listOf(call.registerC, call.registerD, call.registerE, call.registerF),
+                "${tab.key}: MatchTabs.add registers (list, descriptor, match, key)",
+            )
+            // The patched key const-string and constructor are untouched.
+            assertEquals(tab.key, after[const].stringOrNull(), "${tab.key}: key const-string")
+            assertEquals(keyRegister, (after[const] as OneRegisterInstruction).registerA, "${tab.key}: key register")
+            assertEquals(before[ctor].methodRef()?.name, after[ctor].methodRef()?.name, "${tab.key}: descriptor constructor")
+            assertEquals(before[ctor].methodRef()?.definingClass, after[ctor].methodRef()?.definingClass, "${tab.key}: descriptor class")
+            replaced++
+        }
+        assertEquals(HIDEABLE_TABS.size, replaced)
+        assertEquals(before.size, after.size, "one-for-one: the builder keeps its instruction count")
+        assertEquals(HIDEABLE_TABS.size, after.count { it.methodRef()?.definingClass == MATCH_TABS }, "MatchTabs.add calls")
+        // The Facts and Odds adds (and nothing else) stay ArrayList.add.
+        val adds = after.count { it.opcode == Opcode.INVOKE_VIRTUAL && it.methodRef()?.name == "add" && it.methodRef()?.definingClass == "Ljava/util/ArrayList;" }
+        val stockAdds = before.count { it.opcode == Opcode.INVOKE_VIRTUAL && it.methodRef()?.name == "add" && it.methodRef()?.definingClass == "Ljava/util/ArrayList;" }
+        assertEquals(stockAdds - HIDEABLE_TABS.size, adds, "ArrayList.add calls left (Facts and Odds)")
+        assertTrue(classes.any { it.type == MATCH_TABS }, "MatchTabs is not in the patched dex")
+
+        // League table overlay: the stock row reads its Match field and checks it for null; the patched
+        // row passes that same register through SpoilerFree.tableOverlayMatch before the check.
+        fun tableRow(all: List<ClassDef>) = all.flatMap { cls -> cls.methods.filter { m ->
+            m.returnType == "V" && m.instructions().any { it.stringOrNull() == "\nposition difference " }
+        } }.single()
+        fun Instruction.isRowMatchRead(owner: String) = opcode == Opcode.IGET_OBJECT && fieldRef()?.let { it.definingClass == owner && it.type == matchType } == true
+        val stockRow = tableRow(stock)
+        val rowBefore = stockRow.instructions()
+        val readAt = rowBefore.indices.single { rowBefore[it].isRowMatchRead(stockRow.definingClass) }
+        val rowRegister = (rowBefore[readAt] as OneRegisterInstruction).registerA
+        assertEquals(Opcode.IF_EQZ, rowBefore[readAt + 1].opcode, "stock row: the Match read is not followed by its null check")
+        assertEquals(rowRegister, (rowBefore[readAt + 1] as OneRegisterInstruction).registerA, "stock row: null check register")
+        val rowAfter = tableRow(classes).instructions()
+        assertEquals(
+            listOf(Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST, Opcode.IF_EQZ),
+            rowAfter.subList(readAt, readAt + 5).map { it.opcode }, "table row: read, pass-through, null check",
+        )
+        val overlay = rowAfter[readAt + 1] as RegisterRangeInstruction
+        assertTrue(
+            overlay.methodRef()?.definingClass == SPOILER_FREE && overlay.methodRef()?.name == "tableOverlayMatch" &&
+                overlay.startRegister == rowRegister && overlay.registerCount == 1,
+            "table row: tableOverlayMatch must take v$rowRegister; got ${overlay.methodRef()} v${overlay.startRegister}",
+        )
+        assertEquals(rowRegister, (rowAfter[readAt + 2] as OneRegisterInstruction).registerA, "table row: result register")
+        assertEquals(rowRegister, (rowAfter[readAt + 3] as OneRegisterInstruction).registerA, "table row: cast register")
+        assertEquals(matchType, ((rowAfter[readAt + 3] as ReferenceInstruction).reference as TypeReference).type, "table row: cast type")
+        assertEquals(rowRegister, (rowAfter[readAt + 4] as OneRegisterInstruction).registerA, "table row: null check register")
+        assertEquals(rowBefore.size + 3, rowAfter.size, "table row: exactly three instructions added")
+
+        // Keep screen on: the activity hooks' onActivityResumed calls KeepScreenOn.onResumed(activity).
+        val hooks = classes.single { it.type == ACTIVITY_HOOKS }
+        assertTrue(
+            hooks.method("onActivityResumed").instructions().any { it.methodRef()?.definingClass == KEEP_SCREEN_ON && it.methodRef()?.name == "onResumed" },
+            "ActivityHooks.onActivityResumed does not call KeepScreenOn.onResumed",
+        )
+        assertTrue(classes.any { it.type == MATCH_ACTIVITY_TYPE }, "MatchActivity is not in the app")
+        // The extension's class-name string is the activity the patch asserts exists.
+        val keepOn = classes.single { it.type == KEEP_SCREEN_ON }
+        assertTrue(
+            keepOn.methods.any { m -> m.instructions().any { it.stringOrNull() == MATCH_ACTIVITY.removeSurrounding("L", ";").replace('/', '.') } },
+            "KeepScreenOn's activity name is not the patch's MATCH_ACTIVITY ($MATCH_ACTIVITY)",
+        )
+        // The switch id the extension reads is the registered feature's id.
+        assertTrue(
+            keepOn.methods.any { m -> m.instructions().any { it.stringOrNull() == KEEP_SCREEN_ON_FEATURE.id } },
+            "KeepScreenOn does not read the switch ${KEEP_SCREEN_ON_FEATURE.id}",
+        )
+    }
+
     /**
      * Hide cookie banners: in HtmlWrapperActivity.onCreate the only WebView.setWebViewClient call is
      * followed by invoke-static/range CookieBannerHider.install on the same WebView register; the
@@ -1162,7 +1304,9 @@ class FotMobSmokeTest {
         // patch's FINISHED_STATUSES (checked against the MatchStatus constants) must not drift apart.
         val ruleNames = rules.methods.single { it.name == "<clinit>" }.instructions().mapNotNull { it.stringOrNull() }
             .filter { s -> s.isNotEmpty() && s.all(Char::isLetter) }.toSet()
-        assertEquals(FINISHED_STATUSES.toSet(), ruleNames, "SpoilerRules.FINISHED vs the patch's FINISHED_STATUSES")
+        // <clinit> also builds NOT_PLAYED (the match page tabs stay for those), whose names the patch checks exist.
+        val notPlayed = setOf("NotStarted", "Postponed", "KickOffDelayed", "Cancelled")
+        assertEquals(FINISHED_STATUSES.toSet() + notPlayed, ruleNames, "SpoilerRules.FINISHED + NOT_PLAYED vs the patch's statuses")
         assertTrue("After90Minutes" !in ruleNames, "After90Minutes is the break before extra time, not finished")
         val spoiler = classes.single { it.type == SPOILER_FREE }
         val spoilerStrings = spoiler.methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }

@@ -645,6 +645,8 @@ did not change for the converted patches.
 | `fotmob.spoiler_match_page` | Spoiler-free mode | on | no | what gets hidden: the score at the top of the match page; needs `fotmob.spoiler_free` |
 | `fotmob.spoiler_widget` | Spoiler-free mode | on | no | what gets hidden: the score in the live score widget; needs `fotmob.spoiler_free` |
 | `fotmob.spoiler_keep_final` | Spoiler-free mode | off | no | keeps finished marked matches hidden until un-marked; not in Calm mode (2026-11-22); needs `fotmob.spoiler_free` |
+| `fotmob.hide_match_tab_ltc` / `_lineup` / `_table` / `_stats` / `_playoff` / `_h2h` | Hide match tabs | off (patch and switches) | no | `MatchTabs.add` replaces the tab's `ArrayList.add(descriptor)` in the match page tab list builder (one-for-one, registers: list, descriptor, the builder's Match, the key string), so the tab is left out; Facts and Odds have no switch (Odds: "Hide betting content"); a switch that is not registered reads as off (2026-12-01, 243) |
+| `fotmob.keep_screen_on_match` | Keep screen on in matches | off | no | `KeepScreenOn.onResumed` from `ActivityHooks`: `FLAG_KEEP_SCREEN_ON` on MatchActivity's window while on, cleared again when off; the tablet/foldable two-pane match view inside MainActivity is not covered (2026-12-01) |
 
 The Remote Config switches (2026-11-29) share one hook (`fotmob/remoteconfig`): the static (String, boolean)
 getter asks `RemoteConfigOverrides.get(key)` first, which answers a forced value only while the key's switch
@@ -666,8 +668,20 @@ has started (the live row, the fixture row, the match page header, two view-hold
 live-update worker): a marked match counts as not started there, so they show the kickoff time. Not
 covered yet: score-drawing methods that never ask whether the match started (the team form line,
 the holder-based builders, the shared string helper), the match page tabs (events, stats, momentum),
-the league and team widgets, search, head-to-head, brackets, standings, the bold winner in the live
-row, the status text ("FT", the minute) and the widget's bold winner after a penalty shootout. The
+the league and team widgets, search, head-to-head, brackets, the bold winner in the live
+row and the widget's bold winner after a penalty shootout. Since 2026-12-01 (243, batch C-I) the match
+page tab list leaves the Commentary, Lineup, Stats, Table and Playoff tabs out while the match page
+switch hides a marked live match's score (they come back when the match is over; Facts and H2H stay;
+the Facts tab is still open), and the league table's live overlay (the live score and result colour on
+a team's line) is dropped for a hidden match (the lists switch). The status text ("FT", the minute) is
+not hooked: for a live match it holds the minute and no score, which Spoiler-free keeps. UNCOVERED
+surface: the league table's own points, goal difference, position and position-change indicator
+(`"\nposition difference "`) are not touched, and the live table may fold the running result into
+them, so a table can still tell the score. The tabs are left out only once the match has started: a
+match that is not played (NotStarted, Postponed, KickOffDelayed, Cancelled) keeps every
+tab (`SpoilerRules.hidesTabs`; a match stopped mid-game, ToBeFinished, counts as started). An unreadable
+match status keeps the tabs (fail-open), unlike the score surfaces, which hide. Un-marking a match while its page is open does not bring the tabs
+back until the data changes or the page is reopened. The
 live-update worker still shows an ongoing notification for a marked match, with kickoff time instead
 of the score. Marks of finished matches stay until the user removes them (at most 500 per list).
 

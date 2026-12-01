@@ -3,6 +3,9 @@ package app.template.patches.fotmob.spoiler
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 /**
  * FotMob's push handler (manifest-named service, Firebase override): every FCM data message,
@@ -28,6 +31,25 @@ internal const val AGGREGATE_FORMAT = "( %d %s- %d )"
 internal object MatchRowAggregateFingerprint : Fingerprint(
     returnType = "V",
     filters = listOf(string(AGGREGATE_FORMAT)),
+)
+
+/**
+ * The league table row binder (243: i1e.w(d1e, Z)V): it fills one standings line and, when a live match
+ * of that team is attached to the row (a field of the row's own class, typed Match), overlays the live
+ * score and the win/draw/loss colour. The accessibility text "\nposition difference " is its only
+ * string (unique in 243), and the own-class Match field read tells it from other table code.
+ */
+internal object TableRowBinderFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("\nposition difference "),
+    custom = { method, classDef ->
+        val matchFields = classDef.fields.filter { it.type == "Lcom/fotmob/models/Match;" && !AccessFlags.STATIC.isSet(it.accessFlags) }
+        method.implementation?.instructions?.any { insn ->
+            val field = (insn as? ReferenceInstruction)?.reference as? FieldReference
+            insn.opcode == Opcode.IGET_OBJECT && field != null && field.definingClass == classDef.type &&
+                matchFields.any { it.name == field.name }
+        } == true
+    },
 )
 
 /**

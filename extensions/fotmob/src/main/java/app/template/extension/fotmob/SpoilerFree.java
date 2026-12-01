@@ -171,9 +171,27 @@ public final class SpoilerFree {
         return hides(match, MATCH_PAGE);
     }
 
+    /**
+     * The match page's tabs that show the course of the match (the "match page" switch): hidden for a
+     * marked match that is live (or over with final scores kept hidden), never for one that has not
+     * been played ({@link SpoilerRules#hidesTabs}); an unreadable status keeps the tabs.
+     */
+    public static boolean hidesTabsOnMatchPage(Object match) {
+        return hidesScoreOnMatchPage(match) && SpoilerRules.hidesTabs(true, statusName(match), keepsFinal());
+    }
+
     /** The live-update (ongoing) match notification: the "notifications" switch. */
     public static boolean hidesScoreInNotifications(Object match) {
         return hides(match, NOTIFICATIONS);
+    }
+
+    /**
+     * The live match a league table row overlays on its team's line (the "match lists" switch):
+     * patched in after the row's read of that Match field. null, which is what the row gets when no
+     * match is live, while the match's score is hidden, so the row shows no score and no result colour.
+     */
+    public static Object tableOverlayMatch(Object match) {
+        return hidesScoreInLists(match) ? null : match;
     }
 
     /** The home-screen live score widget: the "widget" switch. */

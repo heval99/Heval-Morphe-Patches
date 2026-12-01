@@ -943,6 +943,26 @@ object Constants {
     // Signatures untouched (signer verified for 243). Open: lineup goal/card/assist events (243 adds fantasy
     // assists to lineups) are not covered by Spoiler-free: no lineup hook exists (also true in 242), planned as a
     // follow-up. The navigation rail and the foldable/tablet side-by-side view are not runtime-checked.
+    // 2026-12-01 (243, batch C-I; static analysis plus FotMobSmokeTest and the extension tests, runtime NOT run):
+    // - Match page tab list (dg8.invokeSuspend in 243, found by the eight tab key strings plus "Should show odds
+    //   tab, building url"): the six hideable tabs' ArrayList.add(descriptor) become MatchTabs.add(list,
+    //   descriptor, match, key), one-for-one, on the stock registers (the key register still holds the const-string
+    //   key; the Match register is the builder's MatchFact read, dominating every add). "Hide match tabs" (opt-in)
+    //   registers one switch per tab (Commentary "Ltc", Lineup, Table, Stats, Playoff, H2H; all off); Facts and Odds
+    //   are never touched. Spoiler-free leaves Ltc/Lineup/Stats/Table/Playoff out while the match page switch hides
+    //   the score. MatchActivity's tab lookups (onStart, o0, the page-selected callback) search the list by key.
+    // - League table live overlay (i1e.w in 243, found by the string "\nposition difference " and its own-class
+    //   Match field): the read of that field goes through SpoilerFree.tableOverlayMatch (lists switch), null for a
+    //   hidden match, so the stock "no live match" path runs. UNCOVERED Spoiler-free surface: the table's own
+    //   points, position and position-change indicator are untouched and the live table may fold the running
+    //   result into them. The auto-hide applies only once the match has started (not NotStarted, Postponed,
+    //   KickOffDelayed, Cancelled; ToBeFinished, a match stopped mid-game, counts as started; SpoilerRules.hidesTabs).
+    //   An unreadable match status keeps the tabs (fail-open, unlike the score surfaces). Un-marking on the open
+    //   page does not restore the tabs until the data changes or the page is reopened.
+    // - "Keep screen on in matches" (opt-in, off): the activity hooks add FLAG_KEEP_SCREEN_ON on MatchActivity
+    //   (the tablet/foldable two-pane match view inside MainActivity is not covered).
+    // - Not hooked on purpose: the status text yf8.f (Context, Match, Z) returns the minute or a status word for a
+    //   marked live match and no score, and the design keeps the minute.
     val COMPATIBILITY_FOTMOB = Compatibility(
         name = "FotMob",
         packageName = "com.mobilefootie.wc2010",

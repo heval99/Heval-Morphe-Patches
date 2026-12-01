@@ -283,6 +283,27 @@ class HevalControlsTest {
         }
     }
 
+    /** FotMob batch C-I (2026-12-01): the match tab and keep-screen-on switches are off by default and plain. */
+    @Test
+    fun fotmobMatchTabAndScreenRowsArePlain() {
+        val tabs = app.template.patches.fotmob.matchtabs.MATCH_TAB_FEATURES
+        assertEquals(
+            listOf("ltc", "lineup", "table", "stats", "playoff", "h2h").map { "fotmob.hide_match_tab_$it" },
+            tabs.map { it.id },
+        )
+        val rows = tabs + app.template.patches.fotmob.misc.screen.KEEP_SCREEN_ON_FEATURE
+        val technical = Regex("\\b(SDK|Firebase|FCM|R8|API|modal|flag|enum|WebView)\\b", RegexOption.IGNORE_CASE)
+        rows.forEach { feature ->
+            assertTrue(!feature.default && !feature.calm, "${feature.id} must be off by default and outside Calm mode")
+            val text = feature.description
+            assertTrue(text.endsWith('.') && ". " !in text && '\n' !in text, "${feature.id}: not one sentence: $text")
+            assertTrue(text.length <= 90 && feature.name.length <= 40, "${feature.id}: too long: ${feature.name} / $text")
+            assertTrue(!technical.containsMatchIn(text), "${feature.id}: technical words: $text")
+        }
+        // The extension's switch ids are the patch's (MatchTabs.switchId = prefix + lower-case key).
+        assertEquals(tabs.map { it.id }, app.template.patches.fotmob.matchtabs.HIDEABLE_TABS.map { it.featureId })
+    }
+
     @Test
     fun emptyRegistryIsJustTheHeader() {
         assertEquals("hevalcontrols-registry:1\n", HevalRegistryCodec.encode(emptyList()))

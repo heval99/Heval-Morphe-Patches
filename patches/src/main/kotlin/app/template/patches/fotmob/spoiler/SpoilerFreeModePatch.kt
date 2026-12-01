@@ -12,6 +12,7 @@ import app.template.patches.fotmob.models.matchStatusConstants
 import app.template.patches.fotmob.models.modelSource
 import app.template.patches.fotmob.models.resolveSpoilerFields
 import app.template.patches.fotmob.models.writeModelNames
+import app.template.patches.fotmob.matchtabs.matchTabsHookPatch
 import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
@@ -104,11 +105,11 @@ internal val SPOILER_FREE_NOTIFICATIONS = spoilerSurface(
 )
 internal val SPOILER_FREE_LISTS = spoilerSurface(
     "fotmob.spoiler_lists", "Hide scores in match lists",
-    "Hides the score in match lists while a marked match is live.",
+    "Hides the score in match lists and the league table while a marked match is live.",
 )
 internal val SPOILER_FREE_MATCH_PAGE = spoilerSurface(
     "fotmob.spoiler_match_page", "Hide scores on the match page",
-    "Hides the score at the top of a marked match and in its share text while it is live.",
+    "Hides the score and the tabs that show it for a marked match while it is live.",
 )
 internal val SPOILER_FREE_WIDGET = spoilerSurface(
     "fotmob.spoiler_widget", "Hide scores in the widget",
@@ -220,7 +221,8 @@ private fun BytecodePatchContext.resolveSpoilerModels(): SpoilerModels {
     val names = resolveSpoilerFields(modelSource())
     writeModelNames(SPOILER_NAMES_STUB, names)
     val statuses = matchStatusConstants(classDefBy(MATCH_STATUS))
-    val missing = (FINISHED_STATUSES + LIVE_STATUSES + "KickOffDelayed").filterNot(statuses.names::contains)
+    // Postponed: SpoilerRules.NOT_PLAYED (the match page tabs stay for it).
+    val missing = (FINISHED_STATUSES + LIVE_STATUSES + listOf("KickOffDelayed", "Postponed")).filterNot(statuses.names::contains)
     if (missing.isNotEmpty()) throw PatchException("$MATCH_STATUS no longer has the constants $missing")
     return SpoilerModels(names, statuses.fields)
 }
@@ -690,6 +692,42 @@ private fun BytecodePatchContext.shareTextHook(models: SpoilerModels): () -> Uni
     }
 }
 
+/**
+ * The league table's live overlay (243: i1e.w, [TableRowBinderFingerprint]): the row reads the live Match
+ * of its team from one field of its own class, null when no match is live, and when it is there draws
+ * the live score and the win/draw/loss colour, checking for null first. The read gets
+ * `SpoilerFree.tableOverlayMatch(match)` (the lists switch), which answers null while the match's score
+ * is hidden, so the row takes the stock "no live match" path. The read overwrites the row's own register
+ * (`iget-object v0, v0, ...` in 243), so the call takes and returns that same register and nothing
+ * else is touched; the instruction after the read must be the null check of it.
+ */
+private fun tableOverlayHook(): () -> Unit {
+    val row = TableRowBinderFingerprint.method
+    val where = "${row.definingClass}->${row.name}"
+    val insns = row.instructions.toList()
+    val reads = insns.indices.filter { index ->
+        insns[index].opcode == Opcode.IGET_OBJECT &&
+            insns[index].fieldRef()?.let { it.definingClass == row.definingClass && it.type == MATCH } == true
+    }
+    val read = reads.singleOrNull() ?: throw PatchException("$where: ${reads.size} reads of the row's Match field, expected one")
+    val register = (insns[read] as TwoRegisterInstruction).registerA
+    val check = insns.getOrNull(read + 1)
+    if (check?.opcode != Opcode.IF_EQZ || (check as OneRegisterInstruction).registerA != register) {
+        throw PatchException("$where: the Match read is not followed by its null check")
+    }
+    if (register > 255) throw PatchException("$where: v$register does not fit invoke-static/range")
+    return {
+        row.addInstructionsAtControlFlowLabelChecked(
+            read + 1,
+            """
+                invoke-static/range { v$register .. v$register }, $SPOILER_FREE->tableOverlayMatch(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v$register
+                check-cast v$register, $MATCH
+            """,
+        )
+    }
+}
+
 // Spoiler-free mode (2026-11-08, owner request), phase 1. The user marks a match on its match page or
 // a competition on its page ("Spoiler-free: on/off" in the overflow menu); the marks are two Patch
 // settings lists that depend on the switch, so turning the switch off restores stock everywhere and
@@ -736,17 +774,33 @@ private fun BytecodePatchContext.shareTextHook(models: SpoilerModels): () -> Uni
 // 8. The match share text: its started check answers to the match page switch.
 // 9. Pushes: blocksPush reads the bundle's "status" (a MatchStatus name), so the full-time push of a
 //    marked match goes through unless final scores stay hidden; a missing status still blocks.
+// Batch C-I (2026-12-01, 243):
+// 9. League table live overlay: the table row binder (i1e.w) reads the live Match of its team from a
+//    field of its own class; that read goes through SpoilerFree.tableOverlayMatch (lists switch), which
+//    answers null for a hidden match, so the row takes the stock "no live match" path (no score chip, no
+//    result colour).
+// 10. Match page tabs: the tab list builder (dg8.invokeSuspend, see matchtabs/MatchTabsPatches.kt) leaves
+//    the Ltc (commentary), Lineup, Stats, Table and Playoff tabs out only once the match has started (not
+//    NotStarted, Postponed, KickOffDelayed, Cancelled; SpoilerRules.hidesTabs; an unreadable status keeps the
+//    tabs) and while its score is hidden on the match page (match page switch); Facts, H2H and Odds stay.
+//    The list is rebuilt only when the match data changes, so the tabs come back once the match is over
+//    (unless "Keep final scores hidden" is on) after the next update or when the page is reopened.
+// The status text (yf8.f(Context, Match, Z)String, eight callers) is not hooked on purpose: for a live
+// match it returns only the minute ("67'"), which the design keeps (the main row and the notification
+// header show it), and for other statuses a word (HT, FT, Postponed); no score is in it.
 // Not covered: the score-drawing methods that never ask Match whether it started (the team form
 // lines and team-vs-team rows, ivd.w and gvd.w in 242, whose win/draw/loss colour would still tell
 // the result; the widget's shared score helper ynf.f is fed by the hooked state builder), the match
-// page tabs (events with hbe.o's half-time score and s48's goal lines, stats, momentum, the shot map
-// t9c.o), the event share text, the team widget, search, head-to-head, brackets, standings, the
-// status text ("FT", the minute), and the bold winner name of other rows (fa8.a) and the widget after
-// a penalty shootout, which only matter with "Keep final scores hidden" on.
+// page's Facts tab (events with hbe.o's half-time score and s48's goal lines; batch C-II), the shot map
+// t9c.o, the event share text, the team widget, search, head-to-head, brackets, and the bold winner name
+// of other rows (fa8.a) and the widget after a penalty shootout, which only matter with "Keep final
+// scores hidden" on. UNCOVERED surface: the league table's own points, goal difference, position and
+// position-change indicator are not touched, and the live table may fold the running result into them.
 @Suppress("unused")
 val spoilerFreeModePatch = fotMobControls.featurePatch(
     SPOILER_FREE_MODE,
     default = true,
+    dependencies = setOf(matchTabsHookPatch),
 ) {
     // The FotMob extension comes with the Patch settings host (its Settings row lives there).
     classDefBy(SPOILER_FREE)
@@ -772,6 +826,7 @@ val spoilerFreeModePatch = fotMobControls.featurePatch(
     val notificationHooks = notificationTextHooks()
     val matchRow = matchRowHooks(models)
     val shareHook = shareTextHook(models)
+    val tableHook = tableOverlayHook()
 
     // 1. Notifications.
     push.addHevalGate(SPOILER_FREE_MODE.id) { v ->
@@ -804,6 +859,9 @@ val spoilerFreeModePatch = fotMobControls.featurePatch(
 
     // 8. The share text.
     shareHook()
+
+    // 9. The league table's live overlay.
+    tableHook()
 
     fotMobControls.register(SPOILER_FREE_MATCHES)
     fotMobControls.register(SPOILER_FREE_COMPETITIONS)
