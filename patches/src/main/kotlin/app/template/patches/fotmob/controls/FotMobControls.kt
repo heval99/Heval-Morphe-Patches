@@ -31,7 +31,7 @@ internal object FotMobControlsCategory {
 }
 
 /** The index right after the only `invoke-super` of [name] in [this] method. */
-private fun MutableMethod.indexAfterSuperCall(name: String): Int {
+internal fun MutableMethod.indexAfterSuperCall(name: String): Int {
     val calls = instructions.withIndex().filter { (_, instruction) ->
         val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
         (instruction.opcode == Opcode.INVOKE_SUPER || instruction.opcode == Opcode.INVOKE_SUPER_RANGE) && call?.name == name

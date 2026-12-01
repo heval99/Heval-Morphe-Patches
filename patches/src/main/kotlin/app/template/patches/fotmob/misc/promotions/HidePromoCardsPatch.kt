@@ -11,6 +11,7 @@ import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
@@ -42,17 +43,21 @@ val hidePromoCardsPatch = fotMobControls.featurePatch(HIDE_PROMO_CARDS) {
         instruction.opcode == Opcode.NEW_INSTANCE &&
             ((instruction as ReferenceInstruction).reference as? TypeReference)?.type == CARD_OFFER_APP_MESSAGE
     } ?: throw PatchException("FotMob CardOffer producer: no new-instance $CARD_OFFER_APP_MESSAGE before its constructor call")
+    // 242 called NetworkResult's no-arg data getter (invoke-virtual, move-result-object); 243 inlined it
+    // into `iget-object vX, NetworkResult->(Object field)`. Either way: the read, then `if-eqz vX`.
     val check = instructions.getOrNull(newInstance - 1)
     val moveResult = instructions.getOrNull(newInstance - 2)
-    val read = instructions.getOrNull(newInstance - 3)
-    val readRef = (read as? ReferenceInstruction)?.reference as? MethodReference
-    if (check?.opcode != Opcode.IF_EQZ || moveResult?.opcode != Opcode.MOVE_RESULT_OBJECT ||
-        readRef?.definingClass != NETWORK_RESULT || readRef.parameterTypes.isNotEmpty() ||
-        readRef.returnType != "Ljava/lang/Object;"
-    ) {
+    val readRef = (moveResult as? ReferenceInstruction)?.reference
+    val fieldRead = moveResult?.opcode == Opcode.IGET_OBJECT && readRef is FieldReference &&
+        readRef.definingClass == NETWORK_RESULT && readRef.type == "Ljava/lang/Object;"
+    val getterRead = moveResult?.opcode == Opcode.MOVE_RESULT_OBJECT &&
+        ((instructions.getOrNull(newInstance - 3) as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+            it.definingClass == NETWORK_RESULT && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Object;"
+        } == true
+    if (check?.opcode != Opcode.IF_EQZ || !(fieldRead || getterRead)) {
         throw PatchException(
-            "FotMob CardOffer producer: expected the NetworkResult data getter (no-arg, Object), move-result-object, if-eqz before new-instance; " +
-                "got ${read?.opcode} ${moveResult?.opcode} ${check?.opcode}",
+            "FotMob CardOffer producer: expected the NetworkResult data (an Object field read or its no-arg getter) and if-eqz before new-instance; " +
+                "got ${moveResult?.opcode} ${check?.opcode}",
         )
     }
     val result = (moveResult as OneRegisterInstruction).registerA

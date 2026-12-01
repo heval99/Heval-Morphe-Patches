@@ -3,6 +3,7 @@ package app.template.patches.fotmob.tabs
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_FOTMOB
+import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.featurePatch
@@ -11,6 +12,7 @@ import app.template.patches.fotmob.controls.FOTMOB_EXTENSION
 import app.template.patches.fotmob.controls.FotMobControlsCategory
 import app.template.patches.fotmob.controls.fotMobActivityHooksPatch
 import app.template.patches.fotmob.controls.fotMobControls
+import app.template.patches.fotmob.controls.indexAfterSuperCall
 import com.android.tools.smali.dexlib2.AccessFlags
 
 internal const val MAIN_TABS = "Lapp/template/extension/fotmob/MainTabs;"
@@ -39,10 +41,10 @@ internal val START_ON_FOLLOWING = HevalFeature(
 )
 
 /**
- * Calls MainTabs.prepareIntent(activity) first thing in MainActivity's tab-from-intent method (p0 is
- * the activity). It runs from onCreate and onNewIntent, so a requested hidden tab becomes Matches and a
- * launcher start can go to Following before the stock code reads the "tab_number" extra. Unnamed; the
- * tab patches depend on it.
+ * Two hooks, so a requested hidden tab becomes Matches and a launcher start can go to Following before
+ * the stock code reads the "tab_number" extra: MainTabs.prepareOnCreate(activity, savedState) right
+ * after super.onCreate, and MainTabs.prepareIntent(activity, intent) first thing in the onNewIntent
+ * helper (p0 = activity, p1 = the new intent). Unnamed; the tab patches depend on it.
  */
 private val mainTabsHookPatch = bytecodePatch(
     description = "Registers the FotMob main tab hook.",
@@ -57,14 +59,27 @@ private val mainTabsHookPatch = bytecodePatch(
         // Loud failure when extensions/fotmob.mpe lacks the class.
         classDefBy(MAIN_TABS)
 
-        val method = MainActivityTabFromIntentFingerprint.method
-        if (method.implementation == null || AccessFlags.STATIC.isSet(method.accessFlags)) {
-            throw PatchException("${method.definingClass}->${method.name} is not an instance method with code")
+        // 1. onNewIntent helper: p0 = activity, p1 = the incoming intent (consecutive, so a range call).
+        val newIntent = MainActivityNewIntentFingerprint.method
+        if (newIntent.implementation == null || AccessFlags.STATIC.isSet(newIntent.accessFlags)) {
+            throw PatchException("${newIntent.definingClass}->${newIntent.name} is not an instance method with code")
         }
-        method.requireNoBranchTargetAt(0, "main tab hook")
-        method.addInstructionsChecked(
+        newIntent.requireNoBranchTargetAt(0, "main tab hook (new intent)")
+        newIntent.addInstructionsChecked(
             0,
-            "invoke-static/range {p0 .. p0}, $MAIN_TABS->prepareIntent(Landroid/app/Activity;)V",
+            "invoke-static/range {p0 .. p1}, $MAIN_TABS->prepareIntent(Landroid/app/Activity;Landroid/content/Intent;)V",
+        )
+
+        // 2. onCreate: right after super.onCreate(savedInstanceState) (p0 = activity, p1 = the Bundle).
+        val onCreate = MainActivityOnCreateFingerprint.method
+        if (onCreate.implementation == null || AccessFlags.STATIC.isSet(onCreate.accessFlags)) {
+            throw PatchException("${onCreate.definingClass}->${onCreate.name} is not an instance method with code")
+        }
+        val afterSuper = onCreate.indexAfterSuperCall("onCreate")
+        // The instruction after super.onCreate is a branch target in 243, so the hook takes over its labels.
+        onCreate.addInstructionsAtControlFlowLabelChecked(
+            afterSuper,
+            "invoke-static/range {p0 .. p1}, $MAIN_TABS->prepareOnCreate(Landroid/app/Activity;Landroid/os/Bundle;)V",
         )
     }
 }

@@ -30,7 +30,19 @@ import app.template.patches.fotmob.countries.COMPETITION_FILTER
 import app.template.patches.fotmob.countries.COUNTRY_FILTER
 import app.template.patches.fotmob.countries.HIDDEN_COUNTRIES
 import app.template.patches.fotmob.countries.REFLECTED_CONSTRUCTORS
-import app.template.patches.fotmob.countries.SUGGESTION_FILTERS
+import app.template.patches.fotmob.countries.SUGGESTION_FILTER_LABELS
+import app.template.patches.fotmob.countries.suggestionFilters
+import app.template.patches.fotmob.models.ModelSource
+import app.template.patches.fotmob.models.T_LEAGUE
+import app.template.patches.fotmob.models.T_MATCH
+import app.template.patches.fotmob.models.T_MATCH_STATUS
+import app.template.patches.fotmob.models.T_TEAM
+import app.template.patches.fotmob.models.fieldOfType
+import app.template.patches.fotmob.models.key
+import app.template.patches.fotmob.models.matchStatusConstants
+import app.template.patches.fotmob.models.resolveFilterFields
+import app.template.patches.fotmob.models.resolveSpoilerFields
+import app.template.patches.fotmob.models.toStringField
 import app.template.patches.fotmob.spoiler.AGGREGATE_FORMAT
 import app.template.patches.fotmob.spoiler.FINISHED_STATUSES
 import app.template.patches.fotmob.spoiler.LIVE_SCORE_WIDGET
@@ -65,7 +77,9 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import app.morphe.patcher.patch.PatchException
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -142,7 +156,7 @@ class FotMobSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "242.18410.20261117",
+            version = "243.18582.20261126",
             patchNames = setOf(
                 "Disable ads", "Disable telemetry", "Enable FotMob+", "GmsCore support", "Spoof signature",
                 "Hide betting content", "Disable rating prompts", "Disable FotMob+ promo popup",
@@ -259,7 +273,7 @@ class FotMobSmokeTest {
         assertSystemFontStyles()
         assertAnimationSpeed(classes)
         assertSlowerLiveRefresh(classes)
-        assertHideCountries(classes)
+        assertHideCountries(classes, stock)
         assertHevalControls(classes)
         assertSpoilerFree(classes, stock)
 
@@ -418,8 +432,8 @@ class FotMobSmokeTest {
         val redirected = app.flatMap { cls ->
             cls.methods.filter { m -> m.instructions().any { it.methodRef()?.isGetFloat(ANIMATION_SPEED) == true } }.map { "${cls.type}->${it.name}" }
         }
-        // 12 methods in 242 (11 in 240 and 241); the patch redirects every direct call, none are left (checked above).
-        assertEquals(12, redirected.size, "methods calling AnimationSpeed.getFloat: $redirected")
+        // 14 methods in 243 (12 in 242, 11 in 240 and 241); the patch redirects every direct call, none are left (checked above).
+        assertEquals(14, redirected.size, "methods calling AnimationSpeed.getFloat: $redirected")
         assertTrue(
             redirected.any { it.startsWith("Lcom/fotmob/android/feature/onboarding/ui/firstrun/OnboardingStartActivity;") },
             "the onboarding call site is not redirected"
@@ -454,13 +468,85 @@ class FotMobSmokeTest {
         if (cast != null) assertEquals(cast, insns[index - 1].typeRef(), "$label: check-cast")
     }
 
-    private fun assertHideCountries(classes: List<ClassDef>) {
+    /** The resolvers' view of [classes] (the whole dex, like the patch context's lookups). */
+    private fun modelSource(classes: List<ClassDef>): ModelSource {
+        val byType = classes.associateBy { it.type }
+        return ModelSource({ byType[it] }, { action -> classes.forEach(action) })
+    }
+
+    /** The "key=name" pairs a patched FotMobModels stub returns (its first const-string), empty when it is not rewritten. */
+    private fun modelNames(classes: List<ClassDef>, stub: String): Map<String, String> {
+        val method = classes.single { it.type == "Lapp/template/extension/fotmob/FotMobModels;" }.methods.single { it.name == stub }
+        val text = method.instructions().firstNotNullOfOrNull { it.stringOrNull() }.orEmpty()
+        return if (text.isEmpty()) emptyMap() else text.split(";").associate { it.substringBefore('=') to it.substringAfter('=') }
+    }
+
+    /**
+     * Hide countries/competitions, 243: every model field the filters read by reflection is resolved at
+     * patch time (R8 renamed them) and written into FotMobModels.filterNames. The written names must be
+     * exactly what the resolvers find on the stock dex, each an existing field of the expected type,
+     * and the old pre-R8 names must not be what the dex has any more (a literal-name lookup would fail).
+     */
+    private fun assertFilterModelNames(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val expected = resolveFilterFields(modelSource(stock))
+        val written = modelNames(classes, "filterNames")
+        assertEquals(expected.toMap(), written, "FotMobModels.filterNames vs the resolvers on the stock dex")
+        val byType = stock.associateBy { it.type }
+        for ((key, name) in written) {
+            val cls = byType["Lcom/fotmob/models/${key.substringBefore('.')};"]
+                ?: byType["Lcom/fotmob/models/search/${key.substringBefore('.')};"]
+                ?: error("$key: no model class")
+            assertTrue(cls.fields.any { it.name == name }, "$key -> ${cls.type} has no field $name")
+        }
+        // Teams: home and away are two fields of one type, told apart by their toString labels only.
+        assertTrue(written.getValue("Match.HomeTeam") != written.getValue("Match.AwayTeam"), "home and away team resolved to one field")
+        // The extension's default stub is empty (identity names), so the patch really rewrote it.
+        assertTrue(written.isNotEmpty(), "FotMobModels.filterNames was not rewritten")
+        // Suggestion's list fields: found by label, each distinct and a List.
+        val suggestions = suggestionFilters(modelSource(stock))
+        assertEquals(SUGGESTION_FILTER_LABELS.size, suggestions.size, "Suggestion filtered fields")
+        val suggestionFields = byType.getValue("Lcom/fotmob/models/search/Suggestion;").fields.associate { it.name to it.type }
+        assertTrue(suggestions.keys.all { suggestionFields[it] == "Ljava/util/List;" }, "Suggestion filtered fields are not Lists: $suggestions")
+    }
+
+    /**
+     * The resolvers fail loudly (no silent fallback): a class with two candidates of a type, an unknown
+     * toString label and a class without the shape all throw. Run on the real Match, League and Team.
+     */
+    private fun assertModelResolversFailLoudly(stock: List<ClassDef>) {
+        val source = modelSource(stock)
+        val match = source.cls(T_MATCH)
+        // Match has two Team fields (home and away): by type alone that is ambiguous.
+        assertThrows(PatchException::class.java) { match.fieldOfType(T_TEAM) }
+        // A class with no field of the type.
+        assertThrows(PatchException::class.java) { source.cls(T_TEAM).fieldOfType(T_LEAGUE) }
+        // A label the toString does not have, and one that is not followed by a field.
+        assertThrows(PatchException::class.java) { toStringField(match, ",noSuchLabel:", source) }
+        assertThrows(PatchException::class.java) { toStringField(match, ")", source) }
+        // The positive controls resolve to String and Team typed fields.
+        assertEquals("Ljava/lang/String;", toStringField(match, "Match(id:", source).type)
+        assertEquals(T_TEAM, toStringField(match, ",homeTeam:", source).type)
+        // MatchStatus: the constants keep their runtime names, the static fields do not; After90Minutes has none.
+        val constants = matchStatusConstants(source.cls(T_MATCH_STATUS))
+        assertTrue(constants.names.containsAll(FINISHED_STATUSES + listOf("NotStarted", "KickOffDelayed", "After90Minutes")), "MatchStatus constants ${constants.names}")
+        assertTrue("After90Minutes" !in constants.fields, "After90Minutes unexpectedly has a field")
+        assertEquals(constants.fields.values.toSet().size, constants.fields.size, "two MatchStatus constants share a field")
+    }
+
+    internal fun assertHideCountries(classes: List<ClassDef>, stock: List<ClassDef>) {
+        assertFilterModelNames(classes, stock)
+        assertModelResolversFailLoudly(stock)
+        val suggestionFilters = suggestionFilters(modelSource(stock))
         val byType = classes.associateBy { it.type }
 
         // The constructors CountryFilter calls through reflection still exist (the patch checks them too).
         for ((type, shape) in REFLECTED_CONSTRUCTORS) {
             assertTrue(
-                byType.getValue(type).methods.any { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == shape },
+                byType.getValue(type).methods.any {
+                    // 243: the search holders keep only the kotlinx (int seen-bits, List) constructor.
+                    val p = it.parameterTypes.map(CharSequence::toString)
+                    it.name == "<init>" && (p == shape || (type.contains("/search/") && p == listOf("I") + shape))
+                },
                 "$type has no $shape constructor",
             )
         }
@@ -484,20 +570,20 @@ class FotMobSmokeTest {
             val insns = ctor.instructions()
             insns.indices.filter { insns[it].opcode == Opcode.IPUT_OBJECT }.forEach { index ->
                 val field = insns[index].fieldRef()!!
-                val helper = SUGGESTION_FILTERS[field.name] ?: return@forEach
+                val helper = suggestionFilters[field.name] ?: return@forEach
                 seen += field.name
                 assertFilteredAt(insns, index, (insns[index] as TwoRegisterInstruction).registerA, helper,
                     "Suggestion.<init>${ctor.parameterTypes} ${field.name}")
             }
         }
-        assertEquals(SUGGESTION_FILTERS.keys, seen, "Suggestion fields stored by a constructor")
+        assertEquals(suggestionFilters.keys, seen, "Suggestion fields stored by a constructor")
 
         // Both list patches are selected, yet each site is filtered once (the shared hooks patch).
         fun List<Instruction>.filterCalls() = count { it.methodRef()?.definingClass == COUNTRY_FILTER }
         assertEquals(1, holder.filterCalls(), "CountryFilter calls in LiveMatchesAndLeagueRank.<init>")
         assertEquals(returns.size, convert.filterCalls(), "CountryFilter calls in LeagueConverter.convert")
         val suggestionStores = suggestion.methods.filter { it.name == "<init>" && it.implementation != null }.sumOf { ctor ->
-            ctor.instructions().count { it.opcode == Opcode.IPUT_OBJECT && it.fieldRef()?.name in SUGGESTION_FILTERS.keys }
+            ctor.instructions().count { it.opcode == Opcode.IPUT_OBJECT && it.fieldRef()?.name in suggestionFilters.keys }
         }
         assertEquals(suggestionStores, suggestion.methods.sumOf { it.instructions().filterCalls() }, "CountryFilter calls in Suggestion constructors")
 
@@ -539,7 +625,7 @@ class FotMobSmokeTest {
 
         // Every hook consults the competition list too (and the countries list through patched()).
         val filter = byType.getValue(COUNTRY_FILTER)
-        for (hook in listOf("filterLiveMatches", "filterLeagues") + SUGGESTION_FILTERS.values) {
+        for (hook in listOf("filterLiveMatches", "filterLeagues") + SUGGESTION_FILTER_LABELS.values) {
             val calls = filter.methods.single { it.name == hook }.instructions().mapNotNull { it.methodRef() }
             assertTrue(calls.any { it.definingClass == COMPETITION_FILTER && (it.name == "hidden" || it.name == "patched") },
                 "CountryFilter.$hook does not consult CompetitionFilter")
@@ -564,14 +650,33 @@ class FotMobSmokeTest {
         val label = "${method.definingClass}.${method.name} (match refresh)"
         val limit = (insns[branch] as TwoRegisterInstruction).registerB
         val ref = valueHelperCallAt(insns, branch - 2, limit, label)
-        val const = insns[branch - 3]
+        // 243 hoists the limit's `const/16 15` to the start of the method: it must still be there, in the
+        // compare's register, and the compare reads the counter first.
         assertTrue(
-            const.opcode == Opcode.CONST_16 && (const as NarrowLiteralInstruction).narrowLiteral == 15 &&
-                (const as OneRegisterInstruction).registerA == limit,
-            "$label: the helper does not filter the stock limit 15; got ${const.opcode}"
+            insns.take(branch).any {
+                it.opcode == Opcode.CONST_16 && (it as NarrowLiteralInstruction).narrowLiteral == 15 && (it as OneRegisterInstruction).registerA == limit
+            },
+            "$label: no const 15 into the compared limit v$limit before the if-lt"
         )
+        assertEquals(Opcode.IGET, insns[branch - 3].opcode, "$label: the counter is not read right before the helper")
         assertEquals(method.definingClass, ref.definingClass, "$label: helper class")
-        assertValueHelper(classes, ref, SLOWER_LIVE_REFRESH.id, 30)
+        // The helper scales its argument (15 -> 30) while on and returns it otherwise.
+        val helper = classes.single { it.type == ref.definingClass }.methods.single {
+            it.name == ref.name && it.parameterTypes.map(CharSequence::toString) == ref.parameterTypes.map(CharSequence::toString)
+        }
+        val hLabel = "${ref.definingClass}->${ref.name}"
+        val target = assertGate(helper, SLOWER_LIVE_REFRESH.id, hLabel)
+        val h = helper.instructions()
+        val p0 = helper.implementation!!.registerCount - 1
+        assertTrue(
+            h[4].opcode == Opcode.MUL_INT_LIT8 && (h[4] as NarrowLiteralInstruction).narrowLiteral == 2 &&
+                (h[4] as TwoRegisterInstruction).registerB == p0 && h[5].opcode == Opcode.RETURN &&
+                (h[5] as OneRegisterInstruction).registerA == (h[4] as TwoRegisterInstruction).registerA,
+            "$hLabel: the enabled path does not return p0 * 2"
+        )
+        assertEquals(6, target, "$hLabel: the stock path is not the gate target")
+        assertEquals(Opcode.RETURN, h[6].opcode, "$hLabel: stock path")
+        assertEquals(p0, (h[6] as OneRegisterInstruction).registerA, "$hLabel: stock path returns p0")
     }
 
     private fun assertHevalControls(classes: List<ClassDef>) {
@@ -779,7 +884,7 @@ class FotMobSmokeTest {
         assertTrue(classes.any { it.type == "Lapp/template/extension/fotmob/AmoledBlack;" }, "AmoledBlack is not in the patched dex")
     }
 
-    private fun assertSpoilerFree(classes: List<ClassDef>, stock: List<ClassDef>) {
+    internal fun assertSpoilerFree(classes: List<ClassDef>, stock: List<ClassDef>) {
         val featureId = SPOILER_FREE_MODE.id
         assertTrue(classes.any { it.type == SPOILER_FREE }, "SpoilerFree is not in the patched dex")
         val service = "Lcom/fotmob/android/feature/notification/push/PushMessagingService;"
@@ -937,7 +1042,57 @@ class FotMobSmokeTest {
         // answer to the match page switch, not the lists switch.
         assertTrue(matchPageObservers >= 1, "no MatchActivity observer row uses hidesScoreOnMatchPage")
 
-        assertSpoilerFreeLiveOnly(classes)
+        assertSpoilerFreeLiveOnly(classes, stock)
+    }
+
+    /**
+     * Spoiler-free, 243: SpoilerFree's five reflected fields are resolved at patch time and written into
+     * FotMobModels.spoilerNames; they must equal what the resolvers find on the stock dex, and the
+     * pre-R8 names the 242 extension used must no longer be fields of the model classes.
+     */
+    private fun assertSpoilerModelNames(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val expected = resolveSpoilerFields(modelSource(stock))
+        val written = modelNames(classes, "spoilerNames")
+        assertEquals(expected.toMap(), written, "FotMobModels.spoilerNames vs the resolvers on the stock dex")
+        assertEquals(
+            setOf("Match.id", "Match.league", "Match.StatusOfMatch", "Match.StatusAggregate", "League.id", "League.parentId"),
+            written.keys, "the fields Spoiler-free resolves",
+        )
+        val match = stock.single { it.type == T_MATCH }
+        val league = stock.single { it.type == T_LEAGUE }
+        fun ClassDef.type(name: String) = fields.singleOrNull { it.name == name }?.type
+        assertEquals("Ljava/lang/String;", match.type(written.getValue("Match.id")), "Match.id")
+        assertEquals(T_LEAGUE, match.type(written.getValue("Match.league")), "Match.league")
+        assertEquals(T_MATCH_STATUS, match.type(written.getValue("Match.StatusOfMatch")), "Match status")
+        assertEquals("Lcom/fotmob/models/Match\$AggregateStatus;", match.type(written.getValue("Match.StatusAggregate")), "Match aggregate status")
+        assertEquals("I", league.type(written.getValue("League.id")), "League.id")
+        assertEquals("I", league.type(written.getValue("League.parentId")), "League.parentId")
+        assertTrue(written.getValue("League.id") != written.getValue("League.parentId"), "League id and parent id resolved to one field")
+        // The 242 names are gone from the model classes (so a literal-name lookup would have failed).
+        assertTrue(match.fields.none { it.name == "StatusOfMatch" || it.name == "league" }, "the stock Match still has its pre-R8 field names")
+    }
+
+    /** The register that holds a Match at [insn] (mirrors the patch's matchWitness), or -1. */
+    private fun matchWitness(insn: Instruction): Int {
+        val match = "Lcom/fotmob/models/Match;"
+        insn.methodRef()?.let { ref ->
+            val name = insn.opcode.key()
+            if (!name.startsWith("INVOKE_")) return -1
+            val instance = !name.startsWith("INVOKE_STATIC")
+            val registers = when (insn) {
+                is FiveRegisterInstruction -> listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG).take(insn.registerCount)
+                is RegisterRangeInstruction -> (insn.startRegister until insn.startRegister + insn.registerCount).toList()
+                else -> emptyList()
+            }
+            if (instance && ref.definingClass == match) return registers.firstOrNull() ?: -1
+            val at = ref.parameterTypes.indexOfFirst { it == match }
+            return if (at >= 0) registers.getOrNull(at + if (instance) 1 else 0) ?: -1 else -1
+        }
+        if (insn.opcode in setOf(Opcode.IGET, Opcode.IGET_OBJECT, Opcode.IGET_BOOLEAN) && insn.fieldRef()?.definingClass == match) {
+            val get = insn as TwoRegisterInstruction
+            return if (get.registerA == get.registerB) -1 else get.registerB
+        }
+        return -1
     }
 
     private fun ClassDef.holdsMatchActivity() =
@@ -978,9 +1133,7 @@ class FotMobSmokeTest {
             call.opcode == Opcode.INVOKE_STATIC && call.methodRef()?.definingClass == SPOILER_FREE && call.methodRef()?.name == helper,
             "$label: no SpoilerFree.$helper after $move; got ${call.opcode} ${call.methodRef()}",
         )
-        val match = (move - 2 downTo 0).first {
-            insns[it].methodRef()?.definingClass == "Lcom/fotmob/models/Match;" && insns[it].opcode == Opcode.INVOKE_VIRTUAL
-        }.let { (insns[it] as FiveRegisterInstruction).registerC }
+        val match = (move - 2 downTo 0).first { matchWitness(insns[it]) >= 0 }.let { matchWitness(insns[it]) }
         val args = call as FiveRegisterInstruction
         assertEquals(2, args.registerCount, "$label: helper arguments")
         assertEquals(value, args.registerC, "$label: the helper gets the value")
@@ -1000,7 +1153,8 @@ class FotMobSmokeTest {
 
     // Spoiler-free, live only (2026-11-22): the status rule in the extension, the keep-final switch,
     // the live-update texts, the main row's aggregate and bold winner, the share text and the push status.
-    private fun assertSpoilerFreeLiveOnly(classes: List<ClassDef>) {
+    private fun assertSpoilerFreeLiveOnly(classes: List<ClassDef>, stock: List<ClassDef>) {
+        assertSpoilerModelNames(classes, stock)
         val match = "Lcom/fotmob/models/Match;"
         val rules = classes.singleOrNull { it.type == "Lapp/template/extension/fotmob/SpoilerRules;" }
             ?: error("SpoilerRules is not in the patched dex")
@@ -1012,7 +1166,7 @@ class FotMobSmokeTest {
         assertTrue("After90Minutes" !in ruleNames, "After90Minutes is the break before extra time, not finished")
         val spoiler = classes.single { it.type == SPOILER_FREE }
         val spoilerStrings = spoiler.methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
-        assertTrue("StatusOfMatch" in spoilerStrings, "SpoilerFree does not read Match.StatusOfMatch")
+        assertTrue("Match.StatusOfMatch" in spoilerStrings, "SpoilerFree does not read the Match status field")
         assertTrue(SPOILER_FREE_KEEP_FINAL.id in spoilerStrings, "SpoilerFree does not ask the keep-final switch")
         assertEquals(false, SPOILER_FREE_KEEP_FINAL.default, "Keep final scores hidden must be off by default")
         val push = spoiler.methods.single { it.name == "blocksPush" }.instructions()
@@ -1041,26 +1195,68 @@ class FotMobSmokeTest {
         val aLabel = "${aggregate.single().definingClass}->${aggregate.single().name}"
         val aggregateHides = a.indices.filter { a[it].methodRef()?.let { r -> r.definingClass == SPOILER_FREE && r.name == "hidesScoreInLists" } == true }
         assertEquals(1, aggregateHides.size, "$aLabel: aggregate overrides")
-        val getter = a[aggregateHides.single() - 3].methodRef()!!
-        assertTrue(getter.definingClass == match && getter.returnType == "Z", "$aLabel: the override does not follow a Match flag getter")
-        val getterBody = classes.single { it.type == match }.methods.single { it.name == getter.name && it.parameterTypes.isEmpty() && it.returnType == "Z" }.instructions()
-        assertTrue(getterBody.any { it.fieldRef()?.name == "hasAggregate" }, "$aLabel: the overridden getter is not hasAggregate")
-        assertFlagOverride(a, aggregateHides.single(), "hidesScoreInLists", "$aLabel aggregate")
+        // 243: R8 inlined Match's getters, so the override follows the binder's one Match boolean read
+        // (iget-boolean vFlag, vMatch), laid out as iget-boolean, if-eqz, invoke-static/range, move-result, xor.
+        val at = aggregateHides.single()
+        assertEquals(
+            listOf(Opcode.IGET_BOOLEAN, Opcode.IF_EQZ, Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.XOR_INT_LIT8),
+            a.subList(at - 2, at + 3).map { it.opcode }, "$aLabel: aggregate override at $at",
+        )
+        val flagRead = a[at - 2] as TwoRegisterInstruction
+        val hasAggregate = a[at - 2].fieldRef()!!
+        assertTrue(hasAggregate.definingClass == match && hasAggregate.type == "Z", "$aLabel: the override does not follow a Match boolean read")
+        assertTrue(flagRead.registerA != flagRead.registerB, "$aLabel: the flag read overwrites the Match register")
+        assertEquals(flagRead.registerB, (a[at] as RegisterRangeInstruction).startRegister, "$aLabel: hidesScoreInLists gets the match")
+        val flag = flagRead.registerA
+        assertTrue(
+            (a[at - 1] as OneRegisterInstruction).registerA == flag && (a[at + 1] as OneRegisterInstruction).registerA == flag &&
+                (a[at + 2] as TwoRegisterInstruction).registerA == flag && (a[at + 2] as NarrowLiteralInstruction).narrowLiteral == 1,
+            "$aLabel: the override does not write !hidesScore back into v$flag",
+        )
+        assertEquals(at + 3, a.branchTarget(at - 1), "$aLabel: a false flag does not skip the override")
+        assertEquals(1, a.count { it.opcode == Opcode.IGET_BOOLEAN && it.fieldRef()?.definingClass == match }, "$aLabel: Match boolean reads")
 
+        // The bold winner names: every read of Match's aggregate status and status in the row's (holder)V
+        // method became SpoilerFree.<aggregateStatus|matchStatus>InLists(match) + move-result-object +
+        // check-cast, in the registers the stock reads used (the read often overwrote its own object).
         val rowClass = classes.single { it.type == aggregate.single().definingClass }
-        val bolder = rowClass.methods.single { m -> m.instructions().any { it.methodRef()?.name == "hiddenInLists" } }
+        val bolder = rowClass.methods.single { m -> m.instructions().any { it.methodRef()?.name == "aggregateStatusInLists" } }
         val b = bolder.instructions()
         val bLabel = "${rowClass.type}->${bolder.name}"
-        val winnerGetters = b.indices.filter { i ->
-            b[i].methodRef()?.let { r ->
-                r.definingClass == match && r.parameterTypes.isEmpty() &&
-                    (r.returnType == "Lcom/fotmob/models/Match\$AggregateStatus;" || r.returnType == "Lcom/fotmob/models/Match\$MatchStatus;")
+        val names = modelNames(classes, "spoilerNames")
+        val stockBolder = stock.single { it.type == rowClass.type }.methods.single { it.name == bolder.name && it.parameterTypes.map(CharSequence::toString) == bolder.parameterTypes.map(CharSequence::toString) }
+        val stockReads = stockBolder.instructions().filter { i ->
+            i.opcode == Opcode.IGET_OBJECT && i.fieldRef()?.let { f ->
+                f.definingClass == match && (f.name == names.getValue("Match.StatusAggregate") || f.name == names.getValue("Match.StatusOfMatch"))
             } == true
         }
-        // 242: the aggregate status and the "won on penalties" status, once per team.
-        assertEquals(4, winnerGetters.size, "$bLabel: winner inputs")
-        winnerGetters.forEach { assertPassThrough(b, it + 1, "hiddenInLists", "$bLabel at $it", b[it].methodRef()!!.returnType) }
-        assertEquals(4, b.count { it.methodRef()?.name == "hiddenInLists" }, "$bLabel: winner pass-throughs")
+        // 243: one aggregate status read and one status read (the "won on penalties" test).
+        assertEquals(2, stockReads.size, "$bLabel: stock winner reads")
+        assertTrue(b.none { it.opcode == Opcode.IGET_OBJECT && it.fieldRef()?.definingClass == match &&
+            (it.fieldRef()!!.name == names.getValue("Match.StatusAggregate") || it.fieldRef()!!.name == names.getValue("Match.StatusOfMatch")) },
+            "$bLabel: a winner read is still there")
+        val calls = b.indices.filter { b[it].methodRef()?.definingClass == SPOILER_FREE && b[it].methodRef()?.name?.endsWith("StatusInLists") == true }
+        assertEquals(stockReads.size, calls.size, "$bLabel: winner replacements")
+        for ((read, call) in stockReads.zip(calls)) {
+            val get = read as TwoRegisterInstruction
+            val readName = read.fieldRef()!!.name
+            val expectedHelper = if (readName == names.getValue("Match.StatusAggregate")) "aggregateStatusInLists" else "matchStatusInLists"
+            val ref = b[call].methodRef()!!
+            assertEquals(expectedHelper, ref.name, "$bLabel: helper at $call")
+            assertEquals(Opcode.INVOKE_STATIC_RANGE, b[call].opcode, "$bLabel: call kind at $call")
+            assertEquals(get.registerB, (b[call] as RegisterRangeInstruction).startRegister, "$bLabel: the helper gets the stock read's object register")
+            assertEquals(1, (b[call] as RegisterRangeInstruction).registerCount, "$bLabel: helper arguments at $call")
+            assertTrue(
+                b[call + 1].opcode == Opcode.MOVE_RESULT_OBJECT && (b[call + 1] as OneRegisterInstruction).registerA == get.registerA,
+                "$bLabel: the helper result does not go into the stock read's value register v${get.registerA}",
+            )
+            assertTrue(
+                b[call + 2].opcode == Opcode.CHECK_CAST && b[call + 2].typeRef() == read.fieldRef()!!.type &&
+                    (b[call + 2] as OneRegisterInstruction).registerA == get.registerA,
+                "$bLabel: no check-cast v${get.registerA}, ${read.fieldRef()!!.type}",
+            )
+        }
+        assertTrue(spoilerStrings.contains("Match.StatusAggregate"), "SpoilerFree does not read the aggregate status field")
 
         // The share text: every started check answers to the match page switch.
         val share = classes.flatMap { it.methods }.filter { m ->
@@ -1073,10 +1269,37 @@ class FotMobSmokeTest {
         val sLabel = "${share.single().definingClass}->${share.single().name}"
         val shareHides = s.indices.filter { s[it].methodRef()?.definingClass == SPOILER_FREE }
         assertTrue(shareHides.isNotEmpty(), "$sLabel: no override")
-        val started = s[shareHides.first() - 3].methodRef()!!
-        assertEquals(s.count { it.methodRef()?.let { r -> r.definingClass == match && r.name == started.name && r.returnType == "Z" } == true },
-            shareHides.size, "$sLabel: started checks and overrides")
-        shareHides.forEach { assertFlagOverride(s, it, "hidesScoreOnMatchPage", "$sLabel") }
+        val startedCalls = s.indices.filter { i ->
+            s[i].opcode == Opcode.INVOKE_VIRTUAL && s[i].methodRef()?.let { r ->
+                r.definingClass == match && r.returnType == "Z" && r.parameterTypes.isEmpty()
+            } == true
+        }
+        assertEquals(startedCalls.size, shareHides.size, "$sLabel: started checks and overrides")
+        for (h in shareHides) {
+            assertEquals("hidesScoreOnMatchPage", s[h].methodRef()?.name, "$sLabel: override helper at $h")
+            if (s[h + 1].opcode == Opcode.MOVE_RESULT && s[h + 2].opcode == Opcode.INVOKE_VIRTUAL) {
+                // 243 hxc.e: the started check's result overwrites the Match register, so the answer is asked
+                // first into a dead scratch register: invoke-static/range, move-result scratch, <started check>,
+                // move-result flag, if-eqz scratch (skip), const/16 flag 0.
+                val scratch = (s[h + 1] as OneRegisterInstruction).registerA
+                val matchReg = (s[h] as RegisterRangeInstruction).startRegister
+                val call = s[h + 2] as FiveRegisterInstruction
+                val flag = (s[h + 3] as OneRegisterInstruction).registerA
+                assertEquals(matchReg, call.registerC, "$sLabel: the helper and the started check get the same match")
+                assertEquals(flag, matchReg, "$sLabel: this layout is for a result that overwrites the match")
+                assertTrue(scratch != matchReg && scratch != flag, "$sLabel: the scratch v$scratch clobbers the match or the flag")
+                assertEquals(
+                    listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_16),
+                    s.subList(h + 3, h + 6).map { it.opcode }, "$sLabel: scratch override at $h",
+                )
+                assertEquals(scratch, (s[h + 4] as OneRegisterInstruction).registerA, "$sLabel: the skip tests the scratch")
+                assertEquals(flag, (s[h + 5] as OneRegisterInstruction).registerA, "$sLabel: the flag is cleared")
+                assertEquals(0L, (s[h + 5] as NarrowLiteralInstruction).narrowLiteral.toLong(), "$sLabel: the flag is cleared to false")
+                assertEquals(h + 6, s.branchTarget(h + 4), "$sLabel: a false answer does not skip the clear")
+            } else {
+                assertFlagOverride(s, h, "hidesScoreOnMatchPage", "$sLabel")
+            }
+        }
     }
 
     // Use system font, bytecode: both targets found like the patch does (the "my" locale check
@@ -1265,12 +1488,52 @@ class FotMobSmokeTest {
         assertEquals(1, producers.size, "RatingAppMessage producers: ${producers.map { "${it.definingClass}.${it.name}" }}")
         assertReturnsNull(producers.single(), "RatingAppMessage producer", DISABLE_RATING_PROMPTS.id)
 
-        val readers = methods.filter { m ->
-            m.returnType == PLUS_PROMO_CONFIG && m.parameterTypes.isEmpty() && AccessFlags.STATIC.isSet(m.accessFlags) &&
-                m.instructions().any { it.referencesString(PLUS_PROMO_KEY) }
+        // 243 inlined the PlusPromoConfig getter: its two callers read the key through the typed
+        // Remote Config reader, and the cast result is nulled before their null check.
+        val readers = methods.filter { m -> m.instructions().any { it.referencesString(PLUS_PROMO_KEY) } }
+        assertEquals(2, readers.size, "PlusPromoConfig readers: ${readers.map { "${it.definingClass}.${it.name}" }}")
+        for (reader in readers) {
+            assertNullsConfigObject(reader, PLUS_PROMO_CONFIG, DISABLE_PLUS_PROMO_POPUP.id, "${reader.definingClass}.${reader.name} (PlusPromoConfig read)")
         }
-        assertEquals(1, readers.size, "PlusPromoConfig readers: ${readers.map { "${it.definingClass}.${it.name}" }}")
-        assertReturnsNull(readers.single(), "PlusPromoConfig reader", DISABLE_PLUS_PROMO_POPUP.id)
+        assertTrue(
+            readers.any { m -> m.instructions().any { it.referencesString("trial_popup_experiment_group") } } &&
+                readers.any { m -> m.instructions().any { it.referencesString("Promo not enabled in config: %s") } },
+            "the two PlusPromoConfig readers are the RevenueCat attribute setter and the eligibility coroutine",
+        )
+    }
+
+    /**
+     * [method] reads a typed Remote Config object (`invoke-static reader(KSerializer, String)Object`,
+     * `move-result-object`, `check-cast [castType]`) and, right after the cast, runs the [featureId]
+     * gate whose enabled path sets the cast register to null, then the stock null check.
+     */
+    private fun assertNullsConfigObject(method: Method, castType: String, featureId: String, label: String) {
+        val insns = method.instructions()
+        val casts = insns.indices.filter { i ->
+            insns[i].opcode == Opcode.CHECK_CAST && insns[i].typeRef() == castType && i >= 2 &&
+                insns[i - 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                insns[i - 2].methodRef()?.let { r ->
+                    r.returnType == "Ljava/lang/Object;" &&
+                        r.parameterTypes.map(CharSequence::toString) == listOf("Lkotlinx/serialization/KSerializer;", "Ljava/lang/String;")
+                } == true
+        }
+        assertEquals(1, casts.size, "$label: typed config reads cast to $castType")
+        val cast = casts.single()
+        val register = (insns[cast] as OneRegisterInstruction).registerA
+        val gate = cast + 1
+        assertEquals(gate + 5, assertGate(method, featureId, label, gate), "$label: the gate does not jump to the stock null check")
+        val scratch = (insns[gate] as OneRegisterInstruction).registerA
+        assertTrue(scratch != register, "$label: the gate scratch register v$scratch is the config register")
+        assertTrue(
+            (insns[gate + 4].opcode == Opcode.CONST_4 || insns[gate + 4].opcode == Opcode.CONST_16) &&
+                (insns[gate + 4] as NarrowLiteralInstruction).narrowLiteral == 0 && (insns[gate + 4] as OneRegisterInstruction).registerA == register,
+            "$label: the gated path does not null v$register",
+        )
+        assertTrue(
+            (insns[gate + 5].opcode == Opcode.IF_EQZ || insns[gate + 5].opcode == Opcode.IF_NEZ) &&
+                (insns[gate + 5] as OneRegisterInstruction).registerA == register,
+            "$label: the stock null check of v$register does not follow",
+        )
     }
 
     /** [method] starts with the [featureId] gate whose path is const/4 0 + return-object. */
@@ -1298,20 +1561,49 @@ class FotMobSmokeTest {
         fun Method.holds(text: String) = instructions().any { it.referencesString(text) }
         fun Method.paramTypes() = parameterTypes.map(CharSequence::toString)
 
-        // 1. Main tab hook: MainTabs.prepareIntent(p0) first, then the stock code.
-        fun Method.isTabFromIntent() = definingClass == MAIN_ACTIVITY && returnType == "V" && paramTypes() == listOf("Z") && holds("tab_number")
-        val tabMethod = methods.filter { it.isTabFromIntent() }.single()
-        val stockTab = stockMethods.filter { it.isTabFromIntent() }.single()
+        // 1. Main tab hooks (243: the tab-from-intent code is inlined in two places). (a) The onNewIntent
+        // helper, the only (Intent)V that names "tab_number" and "matches_time": MainTabs.prepareIntent(p0, p1) first.
+        fun Method.isNewIntentHelper() = definingClass == MAIN_ACTIVITY && returnType == "V" && paramTypes() == listOf("Landroid/content/Intent;") &&
+            holds("tab_number") && holds("matches_time")
+        val tabMethod = methods.filter { it.isNewIntentHelper() }.single()
+        val stockTab = stockMethods.filter { it.isNewIntentHelper() }.single()
         val tab = tabMethod.instructions()
-        val tabLabel = "${tabMethod.definingClass}.${tabMethod.name} (tab from intent)"
+        val tabLabel = "${tabMethod.definingClass}.${tabMethod.name} (new intent helper)"
         val tabHook = tab[0]
+        val firstParam = tabMethod.implementation!!.registerCount - 2
         assertTrue(
             tabHook.opcode == Opcode.INVOKE_STATIC_RANGE && tabHook.methodRef()?.definingClass == MAIN_TABS &&
                 tabHook.methodRef()?.name == "prepareIntent" &&
-                (tabHook as RegisterRangeInstruction).startRegister == tabMethod.implementation!!.registerCount - 2 && tabHook.registerCount == 1,
-            "$tabLabel: no MainTabs.prepareIntent(p0) first; got ${tabHook.opcode} ${tabHook.methodRef()}"
+                tabHook.methodRef()?.parameterTypes?.map(CharSequence::toString) == listOf("Landroid/app/Activity;", "Landroid/content/Intent;") &&
+                (tabHook as RegisterRangeInstruction).startRegister == firstParam && tabHook.registerCount == 2,
+            "$tabLabel: no MainTabs.prepareIntent(p0, p1) first; got ${tabHook.opcode} ${tabHook.methodRef()}"
         )
         assertEquals(stockTab.instructions().map { it.opcode }, tab.drop(1).map { it.opcode }, "$tabLabel: stock code changed")
+        // (b) onCreate: MainTabs.prepareOnCreate(p0, p1) right after the one super.onCreate call, before the saved-state branch.
+        val create = methods.single { it.definingClass == MAIN_ACTIVITY && it.name == "onCreate" && it.holds("tab_number") }
+        val stockCreate = stockMethods.single { it.definingClass == MAIN_ACTIVITY && it.name == "onCreate" && it.holds("tab_number") }
+        val c = create.instructions()
+        val cLabel = "${create.definingClass}.onCreate (tab hook)"
+        val superCall = c.indices.single { c[it].opcode == Opcode.INVOKE_SUPER && c[it].methodRef()?.name == "onCreate" }
+        val createHook = c[superCall + 1]
+        val createFirst = create.implementation!!.registerCount - 2
+        assertTrue(
+            createHook.opcode == Opcode.INVOKE_STATIC_RANGE && createHook.methodRef()?.definingClass == MAIN_TABS &&
+                createHook.methodRef()?.name == "prepareOnCreate" &&
+                (createHook as RegisterRangeInstruction).startRegister == createFirst && createHook.registerCount == 2,
+            "$cLabel: no MainTabs.prepareOnCreate(p0, p1) after super.onCreate; got ${createHook.opcode} ${createHook.methodRef()}"
+        )
+        // Other patches (gates, the update prompt) also insert into onCreate, so the stock code only has to
+        // be an unchanged subsequence of the patched code.
+        val patchedOps = c.filterIndexed { i, _ -> i != superCall + 1 }.map { it.opcode }
+        var at = 0
+        for (op in stockCreate.instructions().map { it.opcode }) {
+            while (at < patchedOps.size && patchedOps[at] != op) at++
+            assertTrue(at < patchedOps.size, "$cLabel: stock code changed (no $op left in order)")
+            at++
+        }
+        // The hook's p1 is the Bundle super.onCreate got (the call's own argument register).
+        assertEquals(createFirst + 1, (c[superCall] as FiveRegisterInstruction).registerD, "$cLabel: super.onCreate does not take p1 as its Bundle")
         val resumed = byType.getValue(ACTIVITY_HOOKS).method("onActivityResumed", listOf("Landroid/app/Activity;")).instructions()
         assertTrue(resumed.any { it.methodRef()?.let { r -> r.definingClass == MAIN_TABS && r.name == "onResumed" } == true },
             "ActivityHooks.onActivityResumed does not call MainTabs.onResumed")
@@ -1322,12 +1614,12 @@ class FotMobSmokeTest {
             tabIds, "tab switch ids"
         )
         for (text in tabIds + listOf("navigation_news", "navigation_leagues", "navigation_favorites", "navigation_matches", "navigation_more",
-            "bottomNavigationView", "tab_number", "setSelectedItemId")) {
+            "bottomNavigationView", "navigationRailView", "tab_number", "setSelectedItemId")) {
             assertTrue(text in tabStrings, "MainTabs lost \"$text\"")
         }
         // The menu item and view ids it resolves by name exist in the stock resources.
         val table = ZipFile(File(repoRoot(), "apks/fotmob/base.apk")).use { zip -> zip.getInputStream(zip.getEntry("resources.arsc")).use { TableBlock.load(it) } }
-        for (name in listOf("navigation_news", "navigation_leagues", "navigation_favorites", "navigation_matches", "navigation_more", "bottomNavigationView")) {
+        for (name in listOf("navigation_news", "navigation_leagues", "navigation_favorites", "navigation_matches", "navigation_more", "bottomNavigationView", "navigationRailView")) {
             assertTrue(table.getLocalResource("id", name) != null, "id/$name is not in resources.arsc")
         }
 
@@ -1496,9 +1788,10 @@ class FotMobSmokeTest {
         assertEquals(house + 6, insns.branchTarget(house + 3), "$getterLabel: other keys do not continue after the house ads check")
 
         // 2. Disable update prompts: the app_update_android reader answers null while the switch is on.
-        val update = methods.filter { it.isStatic() && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Object;" && it.holds("app_update_android") }.single()
-        val updatePath = assertGatedPath(update, DISABLE_UPDATE_PROMPTS.id, "${update.definingClass}.${update.name} (app update config)", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT))
-        assertEquals(0, (updatePath[0] as NarrowLiteralInstruction).narrowLiteral, "app update config: the gated path does not return null")
+        // 243 inlined the reader into MainActivity.onCreate: the AppUpdate cast result is nulled before its null check.
+        val update = methods.filter { it.holds("app_update_android") }.single()
+        assertEquals("onCreate", update.name, "app update config is read in onCreate")
+        assertNullsConfigObject(update, "Lcom/fotmob/models/AppUpdate;", DISABLE_UPDATE_PROMPTS.id, "${update.definingClass}.${update.name} (app update config)")
 
         // 3. Hide promo cards: the CardOffer result is nulled right before its null check.
         val producers = methods.filter { m -> m.instructions().any { it.opcode == Opcode.NEW_INSTANCE && it.typeRef() == CARD_OFFER_APP_MESSAGE } }
@@ -1510,7 +1803,10 @@ class FotMobSmokeTest {
         assertTrue(gate > 0, "$pLabel: no ${HIDE_PROMO_CARDS.id} gate")
         assertEquals(gate + 5, assertGate(producer, HIDE_PROMO_CARDS.id, pLabel, gate), "$pLabel: the gate does not jump to the stock null check")
         val offerRegister = (p[gate - 1] as OneRegisterInstruction).registerA
-        assertTrue(p[gate - 1].opcode == Opcode.MOVE_RESULT_OBJECT, "$pLabel: the gate does not follow NetworkResult.b()'s result")
+        assertTrue(
+            p[gate - 1].opcode == Opcode.MOVE_RESULT_OBJECT || (p[gate - 1].opcode == Opcode.IGET_OBJECT && p[gate - 1].fieldRef()?.definingClass == "Lcom/fotmob/android/network/model/NetworkResult;"),
+            "$pLabel: the gate does not follow the NetworkResult data read",
+        )
         assertTrue(
             (p[gate + 4].opcode == Opcode.CONST_4 || p[gate + 4].opcode == Opcode.CONST_16) &&
                 (p[gate + 4] as NarrowLiteralInstruction).narrowLiteral == 0 && (p[gate + 4] as OneRegisterInstruction).registerA == offerRegister &&
@@ -1666,10 +1962,8 @@ class FotMobSmokeTest {
 
         val stockByType = stock.associateBy { it.type }
         val untouched = crashlytics.flatMap { it.methods }.filter { it.isNoArgBoolean() && !it.isSynchronized() }
-        assertTrue(
-            untouched.any { AccessFlags.STATIC.isSet(it.accessFlags) && it.definingClass != arbiter.definingClass },
-            "no static ()Z found in the other Crashlytics class; got ${untouched.map { "${it.definingClass}.${it.name}" }}"
-        )
+        // 242 had a static SDK_INT check merged into the other class; 243 has none, so the untouched
+        // ones (if any) are only compared with stock.
         for (method in untouched) {
             val stockMethod = stockByType.getValue(method.definingClass).methods.single { it.name == method.name && it.isNoArgBoolean() }
             assertEquals(
@@ -1830,7 +2124,7 @@ class FotMobSmokeTest {
     private fun Instruction.typeRef(): String? = ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type
 
     /** The unpatched classes, read straight from the APK's dex files. */
-    private fun originalClasses(apk: File): List<ClassDef> = ZipFile(apk).use { zip ->
+    internal fun originalClasses(apk: File): List<ClassDef> = ZipFile(apk).use { zip ->
         zip.entries().toList()
             .filter { Regex("classes\\d*\\.dex").matches(it.name) }
             .flatMap { entry ->

@@ -18,13 +18,14 @@ internal object RemoteConfigBooleanFingerprint : Fingerprint(
     ),
 )
 
-// The Remote Config reader of the app update object (242: f0h.D): a static no-argument method that
-// parses the "app_update_android" value into com.fotmob.models.AppUpdate (kept name) with Gson and
-// answers null when it cannot. Its only caller, MainActivity.onCreate, treats null as "no app update
-// object, not checking for updates".
+// The app update object read (242: static f0h.D, its only caller MainActivity.onCreate; 243 inlined it):
+// MainActivity.onCreate (framework override, class name kept) reads the "app_update_android" value
+// through the typed Remote Config reader, casts it to com.fotmob.models.AppUpdate (kept name) and
+// treats null as "no app update object, not checking for updates".
 internal object AppUpdateConfigFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
-    returnType = "Ljava/lang/Object;",
-    parameters = listOf(),
+    definingClass = "Lcom/fotmob/android/ui/MainActivity;",
+    name = "onCreate",
+    returnType = "V",
+    parameters = listOf("Landroid/os/Bundle;"),
     filters = listOf(string("app_update_android")),
 )

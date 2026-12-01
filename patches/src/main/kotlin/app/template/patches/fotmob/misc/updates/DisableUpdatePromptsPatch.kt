@@ -6,7 +6,7 @@ import app.template.patches.fotmob.controls.fotMobControls
 import app.template.patches.fotmob.remoteconfig.AppUpdateConfigFingerprint
 import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.featurePatch
-import app.template.patches.shared.hevalcontrols.hevalReturnNull
+import app.template.patches.fotmob.controls.hevalNullConfigObject
 
 internal val DISABLE_UPDATE_PROMPTS = HevalFeature(
     id = "fotmob.disable_update_prompts",
@@ -24,5 +24,5 @@ val disableUpdatePromptsPatch = fotMobControls.featurePatch(DISABLE_UPDATE_PROMP
     if (reader.implementation == null) {
         throw PatchException("FotMob app update config reader has no implementation")
     }
-    reader.hevalReturnNull(DISABLE_UPDATE_PROMPTS.id)
+    reader.hevalNullConfigObject(DISABLE_UPDATE_PROMPTS.id, "Lcom/fotmob/models/AppUpdate;")
 }

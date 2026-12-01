@@ -874,6 +874,41 @@ object Constants {
     // (client constant false; needs a live payload check), Predictor weekly reminder (user opt-in), AppStartPrompts
     // (not found), match insights (match_insights_enabled: e48 shows insights when any of that flag, the betting
     // flag or the server's MatchInsightsV2Config.c() is true, so the flag alone cannot be shown to hide them).
+    // 2026-12-01 (243 port, part A): R8 renamed the FIELDS of com.fotmob.models.* in 243
+    // (the class names stay), so Spoiler-free, Hide countries and Hide competitions no longer read fields by
+    // their old names. The patches resolve each field at patch time (fotmob/models/ModelFields.kt: by unique
+    // type, by toString label with outlined helpers replayed, League.parentId/countryName/isSuggested by shape,
+    // call site and position) and throw a PatchException on none or several candidates. The names are written
+    // into the extension's FotMobModels stubs (spoilerNames/filterNames). Match.MatchStatus constants are mapped
+    // by runtime name from <clinit>. Match getters are inlined in 243, so the hasAggregate flag and the winner
+    // reads are hooked at their iget sites. Known limits: League.isSuggested (the second of the four consecutive
+    // boolean fields, group flag fourth) and League.countryName (the String after parentId, cross-checked by the
+    // LocalizationMap call site) are positional anchors, not toString labels; FotMob no longer writes a ParentId
+    // into its favourites file in 243, so parent-league favourites are not picked up by Hide countries; the
+    // extension's runtime lookups of the marked-match fields fail OPEN (a failed lookup reports and shows the
+    // score), which is unreachable while the names come from the same dex but is a design limit.
+    // 2026-12-01 (243.18582 port, part B; target 243): 243 inlined
+    // four helpers, so four anchors moved (class names of MainActivity/MatchActivity are kept):
+    // - Tab hooks: the (Z)V tab method is gone. MainTabs.prepareIntent(activity, intent) is the first instruction
+    //   of the onNewIntent helper (the only MainActivity (Intent)V naming "tab_number" and "matches_time"; the
+    //   intent is a parameter there), and MainTabs.prepareOnCreate(activity, savedState) goes right after
+    //   super.onCreate (taking over that instruction's labels) and only acts without saved state. MainTabs also
+    //   hides the same items on the new navigationRailView (large screens).
+    // - Disable update prompts / Disable FotMob+ promo popup: the 242 getters are inlined. Each caller reads its
+    //   key through the shared typed Remote Config reader (invoke-static (KSerializer, String)Object, then
+    //   check-cast of the kept model class AppUpdate / PlusPromoConfig); the cast result is set to null behind
+    //   the switch's gate right before the caller's own null check (ConfigObjectGate.kt). Sites: AppUpdate in
+    //   MainActivity.onCreate (string "app_update_android"); PlusPromoConfig in the RevenueCat attribute setter
+    //   (strings "fotmobplus_promo" + "trial_popup_experiment_group") and in the eligibility coroutine (strings
+    //   "fotmobplus_promo" + "Promo not enabled in config: %s").
+    // - Slower live refresh: the limit's const/16 15 is hoisted to the start of the ticker; the fingerprint is
+    //   iget MatchActivity int, if-lt, string; the helper now scales its argument (15 -> 30) so a wrong limit
+    //   register can not become a wrong constant.
+    // - "Start on Following" now applies only to a fresh start (prepareOnCreate); the onNewIntent helper only
+    //   replaces a hidden tab (a plain launcher intent for the running app no longer jumps to Following).
+    // Signatures untouched (signer verified for 243). Open: lineup goal/card/assist events (243 adds fantasy
+    // assists to lineups) are not covered by Spoiler-free: no lineup hook exists (also true in 242), planned as a
+    // follow-up. The navigation rail and the foldable/tablet side-by-side view are not runtime-checked.
     val COMPATIBILITY_FOTMOB = Compatibility(
         name = "FotMob",
         packageName = "com.mobilefootie.wc2010",
@@ -964,9 +999,21 @@ object Constants {
             // Verified: FotMobSmokeTest (all 18 patches), a CLI run without -f (all 18 Applied), apkanalyzer
             // on the picker call, the widget state builder and the logo observer, and an aapt2 string-pool
             // diff stock vs patched (identical). Runtime NOT_RUN (no emulator approved).
+            // 2026-12-01: updated to version 243.18582.20261126 (versionCode 18582, Play arm64, same
+            // CN=Christer Nordvik cert; replaces 242.18410.20261117). The real Morphe matcher on 243 first found
+            // 32 of 36 fingerprints unique; the four it could not find (FotMob+ promo config getter, app update
+            // config getter, MatchFacts refresh literal, the tab-from-intent method) were re-anchored, and R8 now
+            // obfuscates the com.fotmob.models.* field names (see the part A note above). Verified: the full
+            // FotMobSmokeTest on 243 and :extensions:fotmob:testDebugUnitTest (fresh runs through the guard), the
+            // real matcher 38 of 38 fingerprints OK-unique, a CLI run without -f with every one of the 29 patches
+            // Applied alone and together (271 methods changed, 0 removed), a register-liveness and cfg check of every
+            // hand-written hook (scratch registers dead on every path), the resolved Spoiler-free/filter names checked
+            // against the real 243 classes, and an aapt2 diff by resource id (no string value changed; only the
+            // Windows case-duplicate id renames and AMOLED/font additions). Per-patch attribution was done for
+            // patches 1-8 only. Runtime NOT_RUN (no emulator approved).
             AppTarget(
-                version = "242.18410.20261117",
-                versionCode = 18410
+                version = "243.18582.20261126",
+                versionCode = 18582
             )
         )
     )

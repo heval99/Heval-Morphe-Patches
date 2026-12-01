@@ -152,15 +152,13 @@ public final class SpoilerFree {
     // ---------------------------------------------------------------------------------------
 
     /**
-     * Match.id, Match.league, League.id, League.parentId and Match.StatusOfMatch: kept model names
-     * (the patch checks them; 242 renamed Id/ParentId).
+     * Match.id, Match.league, League.id, League.parentId and Match.StatusOfMatch. R8 renames them (243),
+     * so the patch resolves each one and writes it into FotMobModels (keys "Match.id" and so on).
      */
     private static volatile Field matchId, matchLeague, leagueId, leagueParentId, matchStatus;
 
-    private static Field field(Class<?> owner, String name) throws NoSuchFieldException {
-        Field field = owner.getDeclaredField(name);
-        field.setAccessible(true);
-        return field;
+    private static Field field(Class<?> owner, String key) throws Exception {
+        return FotMobModels.field(owner, key);
     }
 
     /** The match rows (live, fixtures, form): the "match lists" switch. */
@@ -197,11 +195,28 @@ public final class SpoilerFree {
     }
 
     /**
-     * A match row's winner inputs (the aggregate status, the match status read for "won on
-     * penalties"): null while the score is hidden, so the row bolds no team name.
+     * A match row's winner inputs: Match's aggregate status and the match status (read for "won on
+     * penalties"). They replace the field reads of the row's name styling (R8 inlined the getters,
+     * and the read often overwrites the Match register, so the field is read here): null while the
+     * score is hidden, so the row bolds no team name.
      */
-    public static Object hiddenInLists(Object value, Object match) {
-        return hidesScoreInLists(match) ? null : value;
+    public static Object aggregateStatusInLists(Object match) {
+        return winnerInput(match, "Match.StatusAggregate");
+    }
+
+    public static Object matchStatusInLists(Object match) {
+        return winnerInput(match, "Match.StatusOfMatch");
+    }
+
+    private static Object winnerInput(Object match, String key) {
+        try {
+            if (match == null || hidesScoreInLists(match)) return null;
+            return field(match.getClass(), key).get(match);
+        } catch (Throwable failure) {
+            // Unreadable: no bold name is the safe side.
+            SpoilerFailures.report("winnerInput", LISTS, failure);
+            return null;
+        }
     }
 
     /**
@@ -228,11 +243,11 @@ public final class SpoilerFree {
         try {
             if (matchId == null) {
                 Class<?> type = match.getClass();
-                Field league = field(type, "league");
-                leagueId = field(league.getType(), "id");
-                leagueParentId = field(league.getType(), "parentId");
+                Field league = field(type, "Match.league");
+                leagueId = field(league.getType(), "League.id");
+                leagueParentId = field(league.getType(), "League.parentId");
                 matchLeague = league;
-                matchId = field(type, "id");
+                matchId = field(type, "Match.id");
             }
             Object id = matchId.get(match);
             Object league = matchLeague.get(match);
@@ -263,7 +278,7 @@ public final class SpoilerFree {
     static String statusName(Object match) {
         try {
             Field status = matchStatus;
-            if (status == null) matchStatus = status = field(match.getClass(), "StatusOfMatch");
+            if (status == null) matchStatus = status = field(match.getClass(), "Match.StatusOfMatch");
             Object value = status.get(match);
             return value instanceof Enum ? ((Enum<?>) value).name() : null;
         } catch (Throwable failure) {

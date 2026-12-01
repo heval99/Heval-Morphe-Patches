@@ -4,7 +4,6 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
-import com.android.tools.smali.dexlib2.AccessFlags
 
 // The FotMob+ promo config model keeps its name.
 internal const val PLUS_PROMO_CONFIG = "Lcom/fotmob/android/feature/billing/model/PlusPromoConfig;"
@@ -31,9 +30,26 @@ internal object CardOfferProducerFingerprint : Fingerprint(
     ),
 )
 
-internal object PlusPromoConfigFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    returnType = PLUS_PROMO_CONFIG,
+// 243 inlined the 242 static PlusPromoConfig getter into its two callers; each reads the
+// "fotmobplus_promo" value through the shared typed Remote Config reader and null-checks the cast:
+//  - the RevenueCat attribute setter (243: billing.service.b.i()V), the only method that also names
+//    "trial_popup_experiment_group";
+//  - the promo eligibility coroutine (243: pk4.invokeSuspend), the only method that also logs
+//    "Promo not enabled in config: %s" (null config -> that log and false).
+internal object PlusPromoAttributeFingerprint : Fingerprint(
+    returnType = "V",
     parameters = listOf(),
-    strings = listOf(string("fotmobplus_promo", StringComparisonType.CONTAINS)),
+    strings = listOf(
+        string("fotmobplus_promo", StringComparisonType.EQUALS),
+        string("trial_popup_experiment_group", StringComparisonType.EQUALS),
+    ),
+)
+
+internal object PlusPromoEligibilityFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+    strings = listOf(
+        string("fotmobplus_promo", StringComparisonType.EQUALS),
+        string("Promo not enabled in config: %s", StringComparisonType.EQUALS),
+    ),
 )

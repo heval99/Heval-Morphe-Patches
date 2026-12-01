@@ -21,8 +21,8 @@ import app.template.extension.hevalcontrols.HevalSettings;
  * <ul>
  *   <li>{@link #onResumed} (from ActivityHooks): sets the hidden tabs' menu items invisible and shows
  *       the others again, and moves a selected hidden tab (restored state) to Matches.</li>
- *   <li>{@link #prepareIntent} (patched in at the start of MainActivity's tab-from-intent method, which
- *       runs from onCreate and onNewIntent): a requested hidden tab becomes Matches, and a plain launcher
+ *   <li>{@link #prepareOnCreate} (after super.onCreate) and {@link #prepareIntent} (the start of the
+ *       onNewIntent helper): a requested hidden tab becomes Matches; on a fresh start a plain launcher
  *       start goes to Following when that switch is on. An intent that already names a tab (a
  *       notification, a deep link) is never redirected, except away from a hidden tab.</li>
  * </ul>
@@ -79,18 +79,44 @@ public final class MainTabs {
         return hidden(requested, hideNews, hideLeagues, hideFollowing) ? MATCHES : requested;
     }
 
-    /** Patched into the start of MainActivity's tab-from-intent method (p0 = the activity). */
-    public static void prepareIntent(Activity activity) {
+    /**
+     * Patched in after super.onCreate in MainActivity.onCreate: a fresh start (no saved state) reads
+     * the tab from the activity's own intent.
+     */
+    public static void prepareOnCreate(Activity activity, Bundle savedInstanceState) {
+        try {
+            if (activity == null || savedInstanceState != null) return;
+            prepare(activity.getIntent(), true);
+        } catch (Throwable failure) {
+            Log.w(TAG, "Tab not chosen: " + failure.getClass().getName());
+        }
+    }
+
+    /**
+     * Patched into the start of MainActivity's onNewIntent helper (p0 = the activity, p1 = the new
+     * intent, which is not the activity's intent yet). A new intent for an already running app only
+     * gets its hidden tab replaced: "Start on Following" applies to a fresh start (as in 242, where the
+     * start tab was only chosen for intents that already named a tab).
+     */
+    public static void prepareIntent(Activity activity, Intent intent) {
         try {
             if (activity == null) return;
-            Intent intent = activity.getIntent();
+            prepare(intent, false);
+        } catch (Throwable failure) {
+            Log.w(TAG, "Tab not chosen: " + failure.getClass().getName());
+        }
+    }
+
+    /** [allowStartTab]: a plain launcher start may go to Following (fresh starts only). */
+    private static void prepare(Intent intent, boolean allowStartTab) {
+        try {
             if (intent == null) return;
             Bundle extras = intent.getExtras();
             Object value = extras == null ? null : extras.get(TAB_EXTRA);
             boolean hasExtra = extras != null && extras.containsKey(TAB_EXTRA);
             if (hasExtra && !(value instanceof Number)) return;
             int requested = hasExtra ? ((Number) value).intValue() : MATCHES;
-            boolean launcherStart = Intent.ACTION_MAIN.equals(intent.getAction());
+            boolean launcherStart = allowStartTab && Intent.ACTION_MAIN.equals(intent.getAction());
             int tab = resolveTab(hasExtra, requested, launcherStart,
                 HevalSettings.isEnabled(HIDE_NEWS), HevalSettings.isEnabled(HIDE_LEAGUES),
                 HevalSettings.isEnabled(HIDE_FOLLOWING), HevalSettings.isEnabled(START_ON_FOLLOWING));
@@ -108,11 +134,6 @@ public final class MainTabs {
             if (activity == null || !isMainActivity(activity.getClass().getName())) return;
             Resources resources = activity.getResources();
             String pkg = activity.getPackageName();
-            int barId = resources.getIdentifier("bottomNavigationView", "id", pkg);
-            View bar = barId == 0 ? null : activity.findViewById(barId);
-            Menu menu = bar == null ? null : menuOf(bar);
-            if (menu == null) return;
-
             boolean[] hide = new boolean[ITEM_NAMES.length];
             hide[NEWS] = HevalSettings.isEnabled(HIDE_NEWS);
             hide[LEAGUES] = HevalSettings.isEnabled(HIDE_LEAGUES);
@@ -121,22 +142,35 @@ public final class MainTabs {
             int[] ids = new int[ITEM_NAMES.length];
             for (int tab = 0; tab < ITEM_NAMES.length; tab++) {
                 ids[tab] = resources.getIdentifier(ITEM_NAMES[tab], "id", pkg);
-                if (!hideable(tab) || ids[tab] == 0) continue;
-                MenuItem item = menu.findItem(ids[tab]);
-                if (item != null && item.isVisible() == hide[tab]) item.setVisible(!hide[tab]);
             }
 
-            // A hidden tab that is still selected (restored state, a new intent) goes to Matches.
-            for (int tab = 0; tab < ITEM_NAMES.length; tab++) {
-                if (!hide[tab] || ids[tab] == 0) continue;
-                MenuItem item = menu.findItem(ids[tab]);
-                if (item != null && item.isChecked() && ids[MATCHES] != 0) {
-                    select(bar, ids[MATCHES]);
-                    break;
-                }
+            // The bottom bar, and the navigation rail that newer versions show on large screens.
+            for (String viewName : new String[] {"bottomNavigationView", "navigationRailView"}) {
+                int barId = resources.getIdentifier(viewName, "id", pkg);
+                View bar = barId == 0 ? null : activity.findViewById(barId);
+                Menu menu = bar == null ? null : menuOf(bar);
+                if (menu != null) apply(bar, menu, ids, hide);
             }
         } catch (Throwable failure) {
             Log.w(TAG, "Main tabs not changed: " + failure.getClass().getName());
+        }
+    }
+
+    private static void apply(View bar, Menu menu, int[] ids, boolean[] hide) throws Exception {
+        for (int tab = 0; tab < ITEM_NAMES.length; tab++) {
+            if (!hideable(tab) || ids[tab] == 0) continue;
+            MenuItem item = menu.findItem(ids[tab]);
+            if (item != null && item.isVisible() == hide[tab]) item.setVisible(!hide[tab]);
+        }
+
+        // A hidden tab that is still selected (restored state, a new intent) goes to Matches.
+        for (int tab = 0; tab < ITEM_NAMES.length; tab++) {
+            if (!hide[tab] || ids[tab] == 0) continue;
+            MenuItem item = menu.findItem(ids[tab]);
+            if (item != null && item.isChecked() && ids[MATCHES] != 0) {
+                select(bar, ids[MATCHES]);
+                break;
+            }
         }
     }
 

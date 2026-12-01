@@ -499,8 +499,13 @@ fun applyPatches(
             ours.size == patchNames.size,
             "every patch must execute exactly once; got ${results.map { it.patch.name }}"
         )
+        // Unnamed dependency patches report their own exception (the named dependants only say "depends on").
+        for (r in results.filter { it.patch.name == null && it.exception != null }) {
+            assertNull(r.exception, "dependency patch ${r.patch} failed: ${r.exception?.message}")
+        }
         for (r in ours) {
-            assertNull(r.exception, "patch '${r.patch.name}' failed: ${r.exception}")
+            val causes = generateSequence<Throwable>(r.exception) { it.cause }.joinToString(" <- ") { "${it.javaClass.simpleName}: ${it.message}" }
+            assertNull(r.exception, "patch '${r.patch.name}' failed: $causes")
         }
         val result = patcher.get()
         assertTrue(result.dexFiles.isNotEmpty(), "patcher produced no patched dex files")
