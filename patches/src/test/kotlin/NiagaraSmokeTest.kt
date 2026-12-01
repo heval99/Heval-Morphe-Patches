@@ -60,7 +60,7 @@ class NiagaraSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.16.37",
+            version = "1.16.39",
             patchNames = setOf("Disable telemetry", "Enable Premium", "Fix home screen numbers tile", "Raise widget stack limit"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
