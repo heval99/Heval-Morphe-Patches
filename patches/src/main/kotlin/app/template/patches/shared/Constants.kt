@@ -6383,7 +6383,26 @@ object Constants {
     //     nothing else reads it. The Google review listener ("loadGoogleReviewPopup,
     //     success") returns; SmsMainFragment's promo refresh (the V,(Z) method holding
     //     "default_sms_promo_card_enabled") reads the card and full-screen promo flags as false.
-    //     The in-app update prompt is not patched (no clean anchor yet).
+    //   - 2026-12-01, three more patches on the same build (real Morphe probe: each fingerprint
+    //     OK-unique; smoke test on the emitted bytecode; runtime NOT_RUN):
+    //     "Disable contact upload" (off by default; same name as Truecaller's): the static (String)Z
+    //     upload gate holding
+    //     "shouldUploadContactsListToServer[%s]: not Google Play - RC ignored, allow upload" returns
+    //     false. Its two callers (DBContacts.j0, which then takes the app's own "uploads_disabled"
+    //     branch, and the single-contact add runnable "AddressBook.addNameToServer") skip the
+    //     addcontacts.jsp bulk upload. NOT blocked (checked in the code, not patched): per-contact
+    //     picapproval.jsp (the contact's phone number) from DBContacts.j0, removecontacts.jsp,
+    //     notifyaddcontact.jsp and the SMS history upload; requests queued before the patch are replayed.
+    //     Caller-ID lookups (getnames.jsp) are separate requests and untouched; the effect on
+    //     server-side results for users who never upload is unknown.
+    //     "Hide AI chat button" (off by default): in MainFragment's no-argument void method that reads
+    //     View.isFocused then View.setVisibility, the result of the first static ()Z check (the
+    //     AI-chat availability flag, which also gates Premium AI features and a deep link, so it is
+    //     not patched itself) is forced to 0 right after its move-result, so the stock GONE branch
+    //     runs; the patch fails unless that result feeds an if-eqz/if-nez on the same register.
+    //     "Disable update prompts" (on by default): the one-parameter instance V method holding
+    //     "queryForUpdate canceled, disabled by remote" returns at once, the app's own exit when
+    //     remote config turns update checks off.
     //   - The app reports its signing-certificate hash to Eyecon's server when remote config enables
     //     it; the effect on a re-signed build is unknown. Runtime NOT_RUN.
     val COMPATIBILITY_EYECON = Compatibility(

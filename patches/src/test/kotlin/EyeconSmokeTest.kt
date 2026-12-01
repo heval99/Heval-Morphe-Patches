@@ -137,14 +137,75 @@ class EyeconSmokeTest {
             m.returnType == "V" && m.params() == listOf("Z") && "default_sms_promo_card_enabled" in m.strings()
         }
 
+        // Disable contact upload / Hide AI chat button / Disable update prompts targets.
+        val (uploadClass, uploadGate) = find("contact upload gate") { _, m ->
+            m.isStatic() && m.returnType == "Z" && m.params() == listOf("Ljava/lang/String;") &&
+                "shouldUploadContactsListToServer[%s]: not Google Play - RC ignored, allow upload" in m.strings()
+        }
+        val (aiClass, aiButton) = find("AI chat button method") { cls, m ->
+            cls.type == "Lcom/eyecon/global/MainScreen/MainFragment;" && m.returnType == "V" && m.parameterTypes.isEmpty() &&
+                m.implementation != null && m.instructions().let { insns ->
+                val names = insns.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name }
+                val focused = names.indexOf("isFocused")
+                focused >= 0 && names.drop(focused).contains("setVisibility")
+            }
+        }
+        val (updateClass, updateQuery) = find("update query") { _, m ->
+            !m.isStatic() && m.returnType == "V" && m.parameterTypes.size == 1 &&
+                "queryForUpdate canceled, disabled by remote" in m.strings()
+        }
+        // The static ()Z check the AI button method reads first, and the register its result lands in.
+        fun aiCheckIndex(insns: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>): Int {
+            val focused = insns.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "isFocused" }
+            val at = insns.indexOfFirst {
+                val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+                it.opcode == Opcode.INVOKE_STATIC && ref != null && ref.returnType == "Z" && ref.parameterTypes.isEmpty()
+            }
+            check(at in 0 until focused && insns[at + 1].opcode == Opcode.MOVE_RESULT) { "stock AI button method changed shape" }
+            return at
+        }
+        val stockAiInsns = aiButton.instructions()
+        val stockAiAt = aiCheckIndex(stockAiInsns)
+        val stockAiRegister = (stockAiInsns[stockAiAt + 1] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+        check(stockAiInsns[stockAiAt + 2].opcode != Opcode.CONST_4) { "stock AI button already has a const after the check" }
+
         val patched = applyPatches(
             apk = apk, workDir = workDir, pkg = PKG, version = "4.2026.11.25.2040",
-            patchNames = setOf("Enable Premium", "Disable ads", "Disable telemetry", "Disable nags"),
+            patchNames = setOf(
+                "Enable Premium", "Disable ads", "Disable telemetry", "Disable nags",
+                "Disable contact upload", "Hide AI chat button", "Disable update prompts",
+            ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val byType = patched.associateBy { it.type }
         fun patchedMethod(owner: ClassDef, method: Method) =
             (byType[owner.type] ?: error("${owner.type} not found")).method(method.name, method.params())
+
+        // Disable contact upload: the gate returns false first (assertForcedBoolean also checks it changed).
+        assertForcedBoolean(patchedMethod(uploadClass, uploadGate), expected = false, label = "${uploadClass.type}.${uploadGate.name}(String) (contact upload gate)")
+
+        // Hide AI chat button: const 0 right after the first static ()Z check's move-result, with the
+        // isFocused / setVisibility calls still there.
+        val aiInsns = patchedMethod(aiClass, aiButton).instructions()
+        val aiAt = aiCheckIndex(aiInsns)
+        val forcedAi = aiInsns[aiAt + 2]
+        check(
+            aiInsns.size == stockAiInsns.size + 1 && aiAt == stockAiAt &&
+                (forcedAi.opcode == Opcode.CONST_4 || forcedAi.opcode == Opcode.CONST_16) &&
+                (forcedAi as NarrowLiteralInstruction).narrowLiteral == 0 &&
+                (forcedAi as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA == stockAiRegister
+        ) { "${aiClass.type}.${aiButton.name} does not force the AI check result to 0" }
+        val aiNames = aiInsns.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name }
+        check("isFocused" in aiNames && "setVisibility" in aiNames) { "AI button method lost isFocused/setVisibility" }
+        // The forced result feeds the stock branch on the same register (the patch refuses anything else).
+        val aiBranch = aiInsns[aiAt + 3]
+        check(
+            (aiBranch.opcode == Opcode.IF_EQZ || aiBranch.opcode == Opcode.IF_NEZ) &&
+                (aiBranch as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA == stockAiRegister
+        ) { "${aiClass.type}.${aiButton.name}: the forced AI check does not feed a branch on its register" }
+
+        // Disable update prompts: the query returns at once.
+        assertReturnsEarlyVoid(patchedMethod(updateClass, updateQuery), "${updateClass.type}.${updateQuery.name} (update query)")
 
         // Enable Premium: the cached getter returns Boolean.TRUE, the other two checks return true.
         val cachedInsns = patchedMethod(cachedClass, cached).instructions()
