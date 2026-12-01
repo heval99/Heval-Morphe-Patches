@@ -1,4 +1,4 @@
-package app.template.patches.sofascore.misc.theme
+package app.template.patches.shared.misc.theme
 
 /**
  * The clubs "Accent colours" can use. One line per club: add a club by adding a line, and a later

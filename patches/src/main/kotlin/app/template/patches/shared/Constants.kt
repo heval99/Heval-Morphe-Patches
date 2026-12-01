@@ -994,6 +994,33 @@ object Constants {
     // - Share lineup (menu_share_lineup): visible only for expected (pre-match) lineups and the sheet gets only the
     //   teams and the match id, so no switch. Lineup goal/card/assist markers elsewhere (header, team and player
     //   pages, the event share text hxc.e, team-vs-team rows) are UNCOVERED and unverified.
+    // 2026-12-02 "Accent colours" (opt-in, issue #205) on 243.18582.20261126, static only, runtime NOT_RUN. FotMob's
+    //   green is not one token. Views: only the brand attributes of Base.Theme.FotMob.DayNight (values and
+    //   values-night), ThemeOverlay.FotMob.Dialog.Legacy and Widget.FotMob.Toolbar are repointed to new
+    //   heval_accent / heval_accent_on_dark / heval_accent_variant colours (each stock reference is checked first); the
+    //   shared greens fot_mob_green, accent_green and ufo_green are NOT edited because win/loss, live, rating, odds,
+    //   home-stat, substitution and pitch attributes use them. Compose: the app theme holder's <clinit> (found by
+    //   shape: three own-type static instances, loads both pool fields) gets the computed colours in place of the two
+    //   pool loads, through the pool's own Color(long) converter (all read from the pool <clinit>, found by its two
+    //   literals 0xff00985f and 0xff61df6e; FingerprintProbe OK-unique). Clubs: the 16 of Sofascore (shared table and
+    //   math in shared/misc/theme); surfaces #e8e8e8 day, #333333 night, black night label (FotMob's night button text).
+    //   Night keeps the stock two-green distinction: accent_green / ufo_green refs read heval_accent (night accent),
+    //   fot_mob_green refs (not-selected state, switch track, onboarding fill) read heval_accent_variant (80% lightness,
+    //   raised to >= 3:1 on #333333). In the dark Compose palette the switch-track slot that held #00985f gets the night
+    //   variant (a const-wide + converter before its constructor call, the day accent restored right after), so dark clubs
+    //   (Chelsea, Aston Villa, Newcastle) keep a visible track. KNOWN LIMIT: the Compose match row (jb8.a in 243, a
+    //   general match row used for live, finished and postponed games) has ONE read of the theme's primary slot, in the branch
+    //   that draws the highlighted minute/status label (the plain label reads a grey slot), so that label follows the club
+    //   colour while the View live indicator stays green; it stays readable. Not hooked: the active palette comes from a
+    //   CompositionLocal and cannot be checked without a device, and the hook would add branches to a 1,368-line composable. Compose slots k/lh5/mf5/ai5 of the dark
+    //   palette follow the night accent. Release only whole apps with all planned patches done.
+    //   LIMITS: Material You is deferred, not offered (the Compose holder is built in a Context-less static initializer and a runtime read cannot be verified without an emulator);
+    //   the pool fields stay green for the lineup pitch, referee comparison, match difficulty and bracket; direct
+    //   @color uses in layouts and drawables (contact and legal buttons, support header, new-updates fab, AI link icon,
+    //   top-player card, coach win bar, attendance bar, h2h bar, pause circle, app-icon glyph) and the alpha tints
+    //   (green_04..green_70) stay green; the dark palette's second slot that held #00985f (the Compose switch
+    //   track) gets the night variant, see above; the light theme's bi5 slot that held #33c771 is untouched. Compose slots mapped by simulating the clinit
+    //   (register moves), not observed on a device.
     val COMPATIBILITY_FOTMOB = Compatibility(
         name = "FotMob",
         packageName = "com.mobilefootie.wc2010",

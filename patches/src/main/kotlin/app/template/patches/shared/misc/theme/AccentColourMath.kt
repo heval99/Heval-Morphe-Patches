@@ -1,4 +1,4 @@
-package app.template.patches.sofascore.misc.theme
+package app.template.patches.shared.misc.theme
 
 import kotlin.math.abs
 import kotlin.math.max
@@ -15,8 +15,9 @@ import kotlin.math.roundToInt
 //     stays monochrome: its primary is used.
 //  2. Day: while the contrast against the darkest day surface is below 4.5:1, lower the HSL lightness
 //     (hue and saturation stay). A colour that already passes is not changed.
-//  3. Night: the accent must reach 4.5:1 against the lightest night surface AND 3:1 against the label on it
-//     (`on_color_primary`, #fcfcfe), see [nightAccent]. Black becomes a light grey, a navy a readable light
+//  3. Night: the accent must reach 4.5:1 against the lightest night surface AND [AccentSurfaces.minLabelContrast]
+//     against the label colour on it ([AccentSurfaces.nightLabel]; each app sets both, Sofascore's label is
+//     `on_color_primary` #fcfcfe at 3:1, FotMob's is black at 4.5:1), see [nightAccent]. Black becomes a light grey, a navy a readable light
 //     blue; for a few hues (yellow-greens, greens, teals, very saturated blues) no lightness meets both and
 //     the best compromise is used, short by at most about 0.01 of one target.
 //  Surfaces are the stock values the AMOLED black patch leaves lighter or darker, never lighter than
@@ -33,6 +34,18 @@ internal const val MIN_CONTRAST = 4.5
 private const val NEUTRAL_SATURATION = 0.15
 private const val COLOURFUL_SATURATION = 0.25
 private const val LIGHTNESS_STEP = 0.005
+
+/**
+ * The surfaces an accent has to read on: the darkest day surface, the lightest night surface, and the label
+ * drawn on a night accent (it needs [minLabelContrast]; a dark label on a light night accent passes easily).
+ * The defaults are Sofascore's.
+ */
+internal data class AccentSurfaces(
+    val day: Int = DAY_SURFACE,
+    val night: Int = NIGHT_SURFACE,
+    val nightLabel: Int = NIGHT_LABEL,
+    val minLabelContrast: Double = MIN_LABEL_CONTRAST,
+)
 
 /** The accent for each mode and the darker day variant (`primary_variant`). */
 internal data class Accent(val day: Int, val night: Int, val dayVariant: Int)
@@ -118,7 +131,7 @@ private fun moveUntilReadable(rgb: Int, surface: Int, lighten: Boolean): Int {
 }
 
 /** The day accent for a starting colour: darkened until it reads on the day surface. */
-internal fun dayAccent(rgb: Int): Int = moveUntilReadable(rgb, DAY_SURFACE, lighten = false)
+internal fun dayAccent(rgb: Int, daySurface: Int = DAY_SURFACE): Int = moveUntilReadable(rgb, daySurface, lighten = false)
 
 /** The label colour on a night accent (stock `on_color_primary`, `#fcfcfe`); it needs [MIN_LABEL_CONTRAST] against the accent. */
 internal const val NIGHT_LABEL = 0xFCFCFE
@@ -128,8 +141,8 @@ internal const val MIN_LABEL_CONTRAST = 3.0
 private const val NIGHT_STEP = 0.0025
 private const val NIGHT_STEPS = 400
 
-private fun nightReadable(rgb: Int) =
-    contrast(rgb, NIGHT_SURFACE) >= MIN_CONTRAST && contrast(rgb, NIGHT_LABEL) >= MIN_LABEL_CONTRAST
+private fun nightReadable(rgb: Int, surfaces: AccentSurfaces) =
+    contrast(rgb, surfaces.night) >= MIN_CONTRAST && contrast(rgb, surfaces.nightLabel) >= surfaces.minLabelContrast
 
 /**
  * The night accent for a starting colour. It must read on the night surface (>= 4.5:1) AND keep the label
@@ -142,11 +155,11 @@ private fun nightReadable(rgb: Int) =
  *    with the best min(contrast vs surface / 4.5, contrast vs label / 3.0) is used, the lowest on a tie.
  *    That can leave one of the two a little short of its target.
  */
-internal fun nightAccent(rgb: Int): Int {
-    if (nightReadable(rgb)) return rgb
+internal fun nightAccent(rgb: Int, surfaces: AccentSurfaces = AccentSurfaces()): Int {
+    if (nightReadable(rgb, surfaces)) return rgb
     val start = toHsl(rgb)
     val candidates = (0..NIGHT_STEPS).map { fromHsl(Hsl(start.h, start.s, it * NIGHT_STEP)) }
-    val passing = candidates.indices.filter { nightReadable(candidates[it]) }
+    val passing = candidates.indices.filter { nightReadable(candidates[it], surfaces) }
     if (passing.isNotEmpty()) {
         val above = passing.firstOrNull { it * NIGHT_STEP >= start.l - 1e-9 }
         return candidates[above ?: passing.last()]
@@ -154,7 +167,7 @@ internal fun nightAccent(rgb: Int): Int {
     var best = 0
     var bestScore = -1.0
     candidates.forEachIndexed { index, candidate ->
-        val score = min(contrast(candidate, NIGHT_SURFACE) / MIN_CONTRAST, contrast(candidate, NIGHT_LABEL) / MIN_LABEL_CONTRAST)
+        val score = min(contrast(candidate, surfaces.night) / MIN_CONTRAST, contrast(candidate, surfaces.nightLabel) / surfaces.minLabelContrast)
         if (score > bestScore) { best = index; bestScore = score }
     }
     return candidates[best]
@@ -163,17 +176,41 @@ internal fun nightAccent(rgb: Int): Int {
 /** The darker day variant (hover, pressed and dark bars): 80% of the day accent's lightness. */
 internal fun dayVariant(day: Int): Int = toHsl(day).let { fromHsl(Hsl(it.h, it.s, it.l * 0.8)) }
 
+/** Minimum contrast of the night variant against the night surface. */
+internal const val MIN_VARIANT_CONTRAST = 3.0
+
+/**
+ * The dimmer night accent (the stock "darker green" at night: switch track, not-selected state): 80% of the
+ * night accent's lightness, raised in 0.25% steps until it has [MIN_VARIANT_CONTRAST] against the night surface
+ * (it never goes above the night accent itself).
+ */
+internal fun nightVariant(night: Int, surfaces: AccentSurfaces = AccentSurfaces()): Int {
+    val start = toHsl(night)
+    var l = start.l * 0.8
+    var result = fromHsl(Hsl(start.h, start.s, l))
+    while (contrast(result, surfaces.night) < MIN_VARIANT_CONTRAST && l < start.l) {
+        l = minOf(l + NIGHT_STEP, start.l)
+        result = fromHsl(Hsl(start.h, start.s, l))
+    }
+    return result
+}
+
 private fun isNeutral(rgb: Int) = toHsl(rgb).s < NEUTRAL_SATURATION
 
 private fun isColourful(rgb: Int) = toHsl(rgb).s >= COLOURFUL_SATURATION
 
 /** The accent for a club or a custom colour (see the rule at the top of this file). */
-internal fun deriveAccent(primary: Int, secondary: Int? = null, nightPrimary: Int? = null): Accent {
+internal fun deriveAccent(
+    primary: Int,
+    secondary: Int? = null,
+    nightPrimary: Int? = null,
+    surfaces: AccentSurfaces = AccentSurfaces(),
+): Accent {
     val start = if (isNeutral(primary) && secondary != null && isColourful(secondary)) secondary else primary
-    val day = dayAccent(start)
-    return Accent(day, nightAccent(nightPrimary ?: start), dayVariant(day))
+    val day = dayAccent(start, surfaces.day)
+    return Accent(day, nightAccent(nightPrimary ?: start, surfaces), dayVariant(day))
 }
 
 /** The accent of [club]. */
-internal fun ClubColour.accent(): Accent =
-    deriveAccent(parseHex(primary)!!, parseHex(secondary), parseHex(nightPrimary))
+internal fun ClubColour.accent(surfaces: AccentSurfaces = AccentSurfaces()): Accent =
+    deriveAccent(parseHex(primary)!!, parseHex(secondary), parseHex(nightPrimary), surfaces)

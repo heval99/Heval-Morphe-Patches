@@ -286,6 +286,7 @@ class FotMobSmokeTest {
 
         // AMOLED black (2026-11-09): the night theme's cards, surfaces, bottom bar and sheets are AMOLED values.
         assertAmoledBlack(classes)
+        assertAccentColours(apk, stock, loadAllPatches(newestPatchBundle(root)))
 
         // Hide cookie banners (2026-11-28, #197): the article WebView goes to CookieBannerHider.install.
         assertHideCookieBanners(classes, stock)
@@ -1188,6 +1189,118 @@ class FotMobSmokeTest {
 
         assertSpoilerFreeLiveOnly(classes, stock)
     }
+
+    /**
+     * Accent colours (243): Chelsea and a custom colour, each in its own run. The resource step adds the heval_accent
+     * colours and repoints only the brand attributes (the win, live and rating greens keep their stock reference); the
+     * bytecode step replaces the two pool loads (#00985f, #61df6e) in the Compose theme holder's static initializer
+     * with the computed colours passed through the same Color(long) converter, and leaves the pool itself alone.
+     */
+    private fun assertAccentColours(apk: File, stock: List<ClassDef>, allPatches: Set<app.morphe.patcher.patch.Patch>) {
+        fun run(name: String, options: Map<String, Any?>): Pair<List<ClassDef>, File> {
+            val dir = File(workDir, name).also { it.mkdirs() }
+            val classes = applyPatches(
+                apk = apk, workDir = dir, pkg = PKG, version = "243.18582.20261126",
+                patchNames = setOf("Accent colours"), allPatches = allPatches,
+                options = mapOf("Accent colours" to options),
+            )
+            return classes to dir
+        }
+        fun items(dir: File, values: String, style: String): Map<String, String> {
+            val file = dir.walkTopDown().singleOrNull { it.name == "styles.xml" && it.parentFile.name == values }
+                ?: error("no decoded $values/styles.xml under $dir")
+            val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+            val nodes = doc.getElementsByTagName("style")
+            val element = (0 until nodes.length).map { nodes.item(it) as Element }.single { it.getAttribute("name") == style }
+            val list = element.getElementsByTagName("item")
+            return (0 until list.length).map { list.item(it) as Element }.associate { it.getAttribute("name") to it.textContent.trim() }
+        }
+        fun colours(dir: File, values: String): Map<String, String> {
+            val file = dir.walkTopDown().singleOrNull { it.name == "colors.xml" && it.parentFile.name == values }
+                ?: error("no decoded $values/colors.xml under $dir")
+            val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+            val nodes = doc.getElementsByTagName("color")
+            return (0 until nodes.length).map { nodes.item(it) as Element }.associate { it.getAttribute("name") to it.textContent.trim() }
+        }
+        fun literals(method: Method) = method.instructions()
+            .filterIsInstance<com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction>().map { it.wideLiteral }
+        fun ownInstances(cls: ClassDef) = cls.methods.firstOrNull { it.name == "<clinit>" }?.instructions()?.count {
+            it.opcode == Opcode.SPUT_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).type == cls.type
+        } ?: 0
+
+        val theme = "Base.Theme.FotMob.DayNight"
+        val stockPool = stock.single { cls -> cls.methods.any { m -> m.name == "<clinit>" && 0xFF00985FL in literals(m) && 0xFF61DF6EL in literals(m) } }
+        val stockHolder = stock.single { cls ->
+            ownInstances(cls) == 3 && cls.methods.first { it.name == "<clinit>" }.instructions().any { i ->
+                i.opcode == Opcode.SGET_WIDE && ((i as ReferenceInstruction).reference as FieldReference).definingClass == stockPool.type
+            }
+        }
+
+        for (case in listOf(
+            AccentCase("accent-chelsea", mapOf("scheme" to "Chelsea"), 0xFF034694L, 0xFF4B9DFBL, 0xFF0B7AFAL),
+            AccentCase("accent-custom", mapOf("scheme" to "Custom colour", "customColour" to "#2E7D32"), 0xFF2C7730L, 0xFF41B046L, 0xFF348D38L),
+        )) {
+            val name = case.name
+            val (classes, dir) = run(name, case.options)
+            val day = items(dir, "values", theme)
+            val night = items(dir, "values-night", theme)
+            // Brand attributes now read the new colours; meaning attributes keep the stock greens.
+            assertEquals("@color/heval_accent", day["colorAccent"], "$name day colorAccent")
+            assertEquals("@color/heval_accent", day["switchTrackBackgroundColorChecked"], "$name day switch")
+            assertEquals("@color/heval_accent_on_dark", day["snackBarButtonTextColor"], "$name day snack bar button")
+            assertEquals("@color/heval_accent", night["tabIndicatorColor"], "$name night tabIndicator")
+            for ((attribute, stockRef) in mapOf(
+                "winIndicatorColor" to "@color/fot_mob_green", "homeStatColor" to "@color/fot_mob_green",
+                "liveIndicatorColor" to "@color/fot_mob_green", "ratingGoodColor" to "@color/ufo_green",
+                "oddsTextColor" to "@color/fot_mob_green", "substitutionOnColor" to "@color/fot_mob_green",
+            )) assertEquals(stockRef, day[attribute], "$name day $attribute stays stock")
+            assertEquals("@color/accent_green", night["liveIndicatorColor"], "$name night liveIndicatorColor stays stock")
+            assertEquals("@color/ufo_green", night["ratingGoodColor"], "$name night ratingGoodColor stays stock")
+            val dayColours = colours(dir, "values")
+            val nightColours = colours(dir, "values-night")
+            assertEquals("#00985f", dayColours["fot_mob_green"], "$name fot_mob_green itself is not edited")
+            assertEquals("#61df6e", dayColours["accent_green"], "$name accent_green itself is not edited")
+            val dayHex = "#ff%06x".format((case.dayArgb and 0xFFFFFF).toInt())
+            val nightHex = "#ff%06x".format((case.nightArgb and 0xFFFFFF).toInt())
+            assertEquals(dayHex, dayColours["heval_accent"], "$name day heval_accent")
+            assertEquals(nightHex, nightColours["heval_accent"], "$name night heval_accent")
+            assertEquals(nightHex, dayColours["heval_accent_on_dark"], "$name heval_accent_on_dark")
+            assertEquals("#ff%06x".format((case.variantArgb and 0xFFFFFF).toInt()), nightColours["heval_accent_variant"], "$name night heval_accent_variant")
+            // The stock night distinction survives: selected (accent_green) vs not selected (fot_mob_green) are different colours.
+            assertEquals("@color/heval_accent", night["selectedAlternativeColor"], "$name night selected")
+            assertEquals("@color/heval_accent_variant", night["notSelectedAlternativeColor"], "$name night not selected")
+            assertEquals("@color/heval_accent_variant", night["switchTrackBackgroundColorChecked"], "$name night switch track")
+            assertEquals("@color/heval_accent", day["selectedAlternativeColor"], "$name day selected")
+            assertEquals("@color/heval_accent_on_dark", day["notSelectedAlternativeColor"], "$name day not selected")
+
+            // Bytecode: the holder builds both computed colours through the converter; the pool is stock.
+            val holder = classes.single { it.type == stockHolder.type }
+            val insns = holder.methods.first { it.name == "<clinit>" }.instructions()
+            // The pool's own Color(long) converter, read from the stock pool <clinit> (the invoke right after the #00985f literal).
+            val stockPoolInsns = stockPool.methods.first { it.name == "<clinit>" }.instructions()
+            val converter = ((stockPoolInsns[stockPoolInsns.indexOfFirst {
+                it is com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction && it.wideLiteral == 0xFF00985FL
+            } + 1] as ReferenceInstruction).reference as MethodReference).toString()
+            val injected = insns.filter { it.opcode == Opcode.INVOKE_STATIC_RANGE && ((it as ReferenceInstruction).reference as MethodReference).toString() == converter }
+            assertEquals(4, injected.size, "$name: day load, night load, dark switch-track variant and day restore all call the pool converter")
+            // Day appears twice (the load and the restore after the dark palette's switch-track constructor), variant once.
+            assertEquals(2, insns.count { it is com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction && it.wideLiteral == case.dayArgb }, "$name day literal count")
+            assertEquals(1, insns.count { it is com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction && it.wideLiteral == case.variantArgb }, "$name variant literal count")
+            for (argb in listOf(case.dayArgb, case.nightArgb, case.variantArgb)) {
+                val at = insns.indexOfFirst { it is com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction && it.wideLiteral == argb }
+                check(at >= 0) { "$name: ${java.lang.Long.toHexString(argb)} not built in ${holder.type}.<clinit>" }
+                assertEquals(Opcode.INVOKE_STATIC_RANGE, insns[at + 1].opcode, "$name: converter call after ${java.lang.Long.toHexString(argb)}")
+                assertEquals(Opcode.MOVE_RESULT_WIDE, insns[at + 2].opcode, "$name: converter result")
+                assertEquals((insns[at] as OneRegisterInstruction).registerA, (insns[at + 2] as OneRegisterInstruction).registerA, "$name: result lands in the loaded register")
+            }
+            val stockLoads = stockHolder.methods.first { it.name == "<clinit>" }.instructions().count { it.opcode == Opcode.SGET_WIDE }
+            assertEquals(stockLoads - 2, insns.count { it.opcode == Opcode.SGET_WIDE }, "$name: exactly the two pool loads are replaced")
+            val pool = classes.single { it.type == stockPool.type }.methods.first { it.name == "<clinit>" }
+            assertEquals(literals(stockPool.methods.first { it.name == "<clinit>" }), literals(pool), "$name: the colour pool is untouched")
+        }
+    }
+
+    private data class AccentCase(val name: String, val options: Map<String, Any?>, val dayArgb: Long, val nightArgb: Long, val variantArgb: Long)
 
     /**
      * Spoiler-free, 243: SpoilerFree's five reflected fields are resolved at patch time and written into

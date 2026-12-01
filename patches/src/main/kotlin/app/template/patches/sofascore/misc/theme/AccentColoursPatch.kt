@@ -5,7 +5,13 @@ import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
 import app.template.patches.shared.Constants.COMPATIBILITY_SOFASCORE
+import app.template.patches.shared.misc.theme.Accent
+import app.template.patches.shared.misc.theme.CLUB_COLOURS
+import app.template.patches.shared.misc.theme.accent
+import app.template.patches.shared.misc.theme.argb
+import app.template.patches.shared.misc.theme.deriveAccent
 import app.template.patches.shared.misc.theme.opaqueColor
+import app.template.patches.shared.misc.theme.parseHex
 import org.w3c.dom.Element
 
 // Accent colours (2026-12-01, static only on 26.11.16, runtime NOT_RUN). Sofascore's palette is plain

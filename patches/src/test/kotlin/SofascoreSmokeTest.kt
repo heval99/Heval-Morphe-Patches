@@ -16,9 +16,9 @@ import app.template.patches.sofascore.misc.sharing.CLEAN_SHARE_LINKS
 import app.morphe.patcher.patch.Patch
 import app.template.patches.sofascore.misc.theme.ACCENT_TOKENS
 import app.template.patches.sofascore.misc.theme.AMOLED_BLACK
-import app.template.patches.sofascore.misc.theme.CLUB_COLOURS
-import app.template.patches.sofascore.misc.theme.accent
-import app.template.patches.sofascore.misc.theme.argb
+import app.template.patches.shared.misc.theme.CLUB_COLOURS
+import app.template.patches.shared.misc.theme.accent
+import app.template.patches.shared.misc.theme.argb
 import app.template.patches.sofascore.misc.time.TIME_24_HOUR
 import app.template.patches.sofascore.misc.video.TURN_OFF_VIDEO_AUTOPLAY
 import app.template.patches.sofascore.layout.HIDE_MATCH_CHAT

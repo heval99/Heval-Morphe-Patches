@@ -1,22 +1,22 @@
 import app.template.patches.sofascore.misc.theme.ACCENT_TOKENS
-import app.template.patches.sofascore.misc.theme.CLUB_COLOURS
-import app.template.patches.sofascore.misc.theme.DAY_SURFACE
+import app.template.patches.shared.misc.theme.CLUB_COLOURS
+import app.template.patches.shared.misc.theme.DAY_SURFACE
 import app.template.patches.sofascore.misc.theme.MATERIAL_YOU_NIGHT_TONE
-import app.template.patches.sofascore.misc.theme.MIN_CONTRAST
-import app.template.patches.sofascore.misc.theme.MIN_LABEL_CONTRAST
-import app.template.patches.sofascore.misc.theme.NIGHT_LABEL
-import app.template.patches.sofascore.misc.theme.NIGHT_SURFACE
-import app.template.patches.sofascore.misc.theme.accent
+import app.template.patches.shared.misc.theme.MIN_CONTRAST
+import app.template.patches.shared.misc.theme.MIN_LABEL_CONTRAST
+import app.template.patches.shared.misc.theme.NIGHT_LABEL
+import app.template.patches.shared.misc.theme.NIGHT_SURFACE
+import app.template.patches.shared.misc.theme.accent
 import app.template.patches.sofascore.misc.theme.accentForScheme
-import app.template.patches.sofascore.misc.theme.argb
-import app.template.patches.sofascore.misc.theme.contrast
+import app.template.patches.shared.misc.theme.argb
+import app.template.patches.shared.misc.theme.contrast
 import app.template.patches.sofascore.misc.theme.dayValue
-import app.template.patches.sofascore.misc.theme.deriveAccent
-import app.template.patches.sofascore.misc.theme.fromHsl
-import app.template.patches.sofascore.misc.theme.hex
+import app.template.patches.shared.misc.theme.deriveAccent
+import app.template.patches.shared.misc.theme.fromHsl
+import app.template.patches.shared.misc.theme.hex
 import app.template.patches.sofascore.misc.theme.nightValue
-import app.template.patches.sofascore.misc.theme.parseHex
-import app.template.patches.sofascore.misc.theme.toHsl
+import app.template.patches.shared.misc.theme.parseHex
+import app.template.patches.shared.misc.theme.toHsl
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -156,7 +156,7 @@ class AccentColourMathTest {
 
     @Test
     fun `golden values pin the rule`() {
-        fun check(name: String, accent: app.template.patches.sofascore.misc.theme.Accent, day: Int, night: Int) {
+        fun check(name: String, accent: app.template.patches.shared.misc.theme.Accent, day: Int, night: Int) {
             assertEquals(hex(day), hex(accent.day), "$name day")
             assertEquals(hex(night), hex(accent.night), "$name night")
         }
@@ -185,5 +185,38 @@ class AccentColourMathTest {
         assertTrue(contrast(0x7A90C8, NIGHT_LABEL) >= MIN_LABEL_CONTRAST)
         assertTrue(contrast(0x7A90C8, NIGHT_SURFACE) in 4.4..4.5)
         assertTrue(contrast(0xB0C6FF, NIGHT_LABEL) < 2.0)
+    }
+
+    @Test
+    fun `FotMob surfaces give black-label night accents`() {
+        // Independent golden values (WCAG, 0.5% day steps, 0.25% night grid) for FotMob: day vs #e8e8e8, night vs #333333 and a black label.
+        val surfaces = app.template.patches.shared.misc.theme.AccentSurfaces(day = 0xE8E8E8, night = 0x333333, nightLabel = 0x000000, minLabelContrast = 4.5)
+        val chelsea = club("Chelsea").accent(surfaces)
+        assertEquals("#034694", hex(chelsea.day))
+        assertEquals("#4b9dfb", hex(chelsea.night))
+        val custom = deriveAccent(parseHex("#2E7D32")!!, surfaces = surfaces)
+        assertEquals("#2c7730", hex(custom.day))
+        assertEquals("#41b046", hex(custom.night))
+        assertTrue(contrast(chelsea.night, 0x333333) >= 4.5 && contrast(chelsea.night, 0x000000) >= 4.5)
+    }
+
+    @Test
+    fun `FotMob night variant is dimmer but readable and its errors are loud`() {
+        val surfaces = app.template.patches.shared.misc.theme.AccentSurfaces(day = 0xE8E8E8, night = 0x333333, nightLabel = 0x000000, minLabelContrast = 4.5)
+        // Golden values (80% lightness, raised until 3:1 on #333333), computed outside this code base.
+        assertEquals("#0b7afa", hex(app.template.patches.shared.misc.theme.nightVariant(0x4B9DFB, surfaces)))
+        assertEquals("#348d38", hex(app.template.patches.shared.misc.theme.nightVariant(0x41B046, surfaces)))
+        for (club in CLUB_COLOURS) {
+            val accent = club.accent(surfaces)
+            val variant = app.template.patches.shared.misc.theme.nightVariant(accent.night, surfaces)
+            assertTrue(contrast(variant, 0x333333) >= 2.95, "${club.name} variant on the night surface")
+            assertTrue(contrast(variant, 0x000000) >= 4.5, "${club.name} variant under a black label")
+            assertTrue(variant != accent.night, "${club.name}: variant differs from the night accent")
+        }
+        val patchException = app.morphe.patcher.patch.PatchException::class.java
+        assertThrows(patchException) { app.template.patches.fotmob.misc.theme.accentForScheme("Nowhere FC", null) }
+        assertThrows(patchException) { app.template.patches.fotmob.misc.theme.accentForScheme("Custom colour", "green") }
+        assertThrows(patchException) { app.template.patches.fotmob.misc.theme.accentForScheme("Custom colour", null) }
+        assertThrows(patchException) { app.template.patches.fotmob.misc.theme.accentForScheme("Material You (Android 12+)", null) }
     }
 }
