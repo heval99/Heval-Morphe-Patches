@@ -176,7 +176,7 @@ class EyeconSmokeTest {
             patchNames = setOf(
                 "Enable Premium", "Disable ads", "Disable telemetry", "Disable nags",
                 "Disable contact upload", "Hide AI chat button", "Disable update prompts",
-                "Hide SMS tab", "Hide ID+ tab", "Hide Spam tab", "AMOLED black",
+                "Hide SMS tab", "Hide ID+ tab", "Hide Spam tab", "Hide Premium tab", "AMOLED black",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
             onPatchedApk = { patchedApkFile = it },
@@ -207,6 +207,53 @@ class EyeconSmokeTest {
             (aiBranch.opcode == Opcode.IF_EQZ || aiBranch.opcode == Opcode.IF_NEZ) &&
                 (aiBranch as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA == stockAiRegister
         ) { "${aiClass.type}.${aiButton.name}: the forced AI check does not feed a branch on its register" }
+
+        // Hide Premium tab (2026-12-02): MainActivity's keypad-position method (found by its two strings) gets
+        // findViewById(id/EIB_premium).setVisibility(8) in front of each of its return-void instructions.
+        val (premiumClass, premiumMethod) = find("keypad-position method") { cls, m ->
+            cls.type == "Lcom/eyecon/global/MainScreen/MainActivity;" && m.returnType == "V" && m.parameterTypes.isEmpty() &&
+                m.strings().containsAll(listOf("home_screen_keypad_btn_location", "above_bottom_bar"))
+        }
+        val stockPremium = premiumMethod.instructions()
+        val patchedPremium = patchedMethod(premiumClass, premiumMethod).instructions()
+        val stockReturns = stockPremium.count { it.opcode == Opcode.RETURN_VOID }
+        check(stockReturns >= 1 && patchedPremium.size == stockPremium.size + 5 * stockReturns) { "keypad-position method has the wrong size after Hide Premium tab" }
+        check(!premiumMethod.isStatic()) { "the keypad-position method must be an instance method" }
+        // The expected id comes from the stock resource table by NAME (aapt2 dump), not from the method's literals.
+        val aapt2 = listOfNotNull(System.getenv("ANDROID_HOME"), System.getenv("ANDROID_SDK_ROOT")).map(::File)
+            .flatMap { it.resolve("build-tools").listFiles().orEmpty().sortedByDescending { d -> d.name } }
+            .map { it.resolve(if (System.getProperty("os.name").startsWith("Windows")) "aapt2.exe" else "aapt2") }
+            .firstOrNull { it.exists() } ?: error("aapt2 not found under ANDROID_HOME/build-tools")
+        val dump = ProcessBuilder(aapt2.path, "dump", "resources", apk.path).redirectErrorStream(true).start()
+            .let { p -> p.inputStream.bufferedReader().readLines().also { p.waitFor() } }
+        val premiumIdLiteral = dump.mapNotNull { Regex("^\\s*resource 0x([0-9a-f]{8}) id/EIB_premium$").find(it)?.groupValues?.get(1) }
+            .single().toLong(16).toInt()
+        check(stockPremium.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == premiumIdLiteral }) { "stock method does not load id/EIB_premium" }
+        val self = patchedMethod(premiumClass, premiumMethod).implementation!!.registerCount - 1 // p0 = this
+        patchedPremium.forEachIndexed { i, insn ->
+            if (insn.opcode != Opcode.RETURN_VOID) return@forEachIndexed
+            val tail = patchedPremium.subList(i - 5, i)
+            val idConst = tail[0] as? NarrowLiteralInstruction
+            val find = tail[1] as? com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+            val result = tail[2] as? com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+            val eight = tail[3] as? NarrowLiteralInstruction
+            val set = tail[4] as? com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+            check(
+                idConst?.narrowLiteral == premiumIdLiteral &&
+                    ((tail[1] as? ReferenceInstruction)?.reference as? MethodReference)?.name == "findViewById" &&
+                    tail[2].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                    eight?.narrowLiteral == 8 &&
+                    ((tail[4] as? ReferenceInstruction)?.reference as? MethodReference)?.name == "setVisibility"
+            ) { "return-void #$i in the keypad-position method is not preceded by the Premium hide" }
+            val idReg = (tail[0] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+            val eightReg = (tail[3] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+            check(find != null && find.registerCount == 2 && find.registerC == self && find.registerD == idReg) {
+                "return-void #$i: findViewById is not called on this with the id register v$idReg"
+            }
+            check(set != null && set.registerCount == 2 && set.registerC == result!!.registerA && set.registerD == eightReg) {
+                "return-void #$i: setVisibility is not called on the findViewById result with the 8 register v$eightReg"
+            }
+        }
 
         // Disable update prompts: the query returns at once.
         assertReturnsEarlyVoid(patchedMethod(updateClass, updateQuery), "${updateClass.type}.${updateQuery.name} (update query)")

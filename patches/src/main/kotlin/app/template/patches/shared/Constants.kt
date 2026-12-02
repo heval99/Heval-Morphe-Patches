@@ -6699,6 +6699,14 @@ object Constants {
     //     ET_search/et_search, Incoming_Call/incoming_call) to id_0x.../string_0x...; numeric ids and
     //     string values are unchanged, no by-name lookup was found in the dex; native libs, assets and
     //     server-driven names were not checked.
+    //   - 2026-12-02 (issue request, no AppTarget change; runtime NOT_RUN): "Hide Premium tab" (off by
+    //     default). EIB_premium is GONE in the layout and is only shown by MainActivity's no-argument
+    //     void instance method holding "home_screen_keypad_btn_location" and "above_bottom_bar" (remote
+    //     setting: keypad above the bar, Premium takes its slot), so a layout patch would not stick.
+    //     Before each return-void of that method the patch inserts
+    //     findViewById(id/EIB_premium).setVisibility(8); it fails unless the method is not static, still
+    //     loads the id (resolved from the resource table) and has a findViewById(int) call, a
+    //     return-void and two free registers. Only users on that variant see the tab at all.
     //   - The app reports its signing-certificate hash to Eyecon's server when remote config enables
     //     it; the effect on a re-signed build is unknown. Runtime NOT_RUN.
     val COMPATIBILITY_EYECON = Compatibility(
