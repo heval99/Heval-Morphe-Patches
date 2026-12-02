@@ -2796,6 +2796,26 @@ object Constants {
     // FishingPointsSmokeTest passes on patcher 2.0.0; anchors unchanged.
     // 2026-11-11: updated to version 4.8.1 (versionCode 412; Play build via gplaydl, same signer);
     // anchors unchanged; FishingPointsSmokeTest passes.
+    // 2026-12-02, 4.8.2: added "Spoof signature" (on by default) and "GmsCore support" (opt-in, no
+    // clone) for the blank map after re-signing (issue #212). The map key
+    // (com.google.android.geo.API_KEY) is validated by Google Play services against the real signing
+    // certificate, so only MicroG RE's Maps module draws it; same recipe as GPS Map Camera. Anchors:
+    // the manifest-kept launcher com.gregacucnik.fishingpoints.onboarding.WelcomeActivity.onCreate
+    // (name + Bundle parameter), every PackageManager.getPackageInfo call, and the GmsCore string
+    // constants; the spoofed certificate is the developer's (SHA-1 0e6e3acf...fe42) read from the
+    // APK's v2 block. No other certificate path exists in the dex (no hasSigningCertificate,
+    // checkSignatures or getPackageArchiveInfo; getInstallSourceInfo/getInstallerPackageName only
+    // read the installer). Verified 2026-12-02: smoke test (all three patches together);
+    // WelcomeActivityOnCreateFingerprint OK-unique on the real matcher (FingerprintProbe); the shared
+    // GooglePlayUtility/ServiceCheck fingerprints are proven by the smoke test's exactly-one asserts
+    // (GmsTestSupport), not by a probe row; CLI without -f Applied for each patch and both; the resource table keeps
+    // every string value (aapt2 dump) with only the expected manifest additions (meta-data,
+    // <queries>, c2dm renames); decompile check of the changed methods (all 112 stock getPackageInfo
+    // callers redirected or returned early, credential routing, manifest, string values identical).
+    // GmsCore support also moves push (FCM) to MicroG RE, so push needs
+    // MicroG RE. NOT verified (no runtime): the base map under MicroG RE (expected from GPS Map
+    // Camera), satellite/hybrid, the chart TileOverlay, radar, Play Billing/RevenueCat restore and
+    // Google sign-in under MicroG. "Enable Premium" is unaffected.
     val COMPATIBILITY_FISHINGPOINTS = Compatibility(
         name = "Fishing Points",
         packageName = "com.gregacucnik.fishingpoints",
