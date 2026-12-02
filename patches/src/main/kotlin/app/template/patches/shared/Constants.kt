@@ -6458,13 +6458,25 @@ object Constants {
     // see COMPATIBILITY_MY_TALKING_TOM for the anchors, what is left untouched and the telemetry
     // finding (Tom 2 adds an AppLovin native crash reporter; telemetry is deferred). Verified by
     // MyTalkingTom2SmokeTest and a CLI run without -f; runtime NOT_RUN.
+    // 2026-12-02: updated to 26.6.0.30070 (versionCode 202606000, arm64, same signer). The Google
+    // Mobile Ads SDK was cut from 647 to 90 classes (internal/nonagon removed, only API types
+    // left); AppLovin, ironSource, Unity, InMobi, Vungle, Fyber and Bytedance counts are unchanged.
+    // The patch anchors on the Felis InventoryBinding interface (still one implementer) and the
+    // "Load splash ad" string (probe OK-unique), above every ad SDK, so no step changed: same anchors
+    // as 26.5.2; other ad entry points and the provider that serves the ads were NOT re-audited. The
+    // InventoryBinding method list is unchanged except that getDreamBubble (DreamBubbleBinding) is gone
+    // (the "left alone" list above still names it; the smoke helper skips it when absent) and the
+    // implementer is now a different R8 class. MyTalkingTom2SmokeTest and MyTalkingTomSmokeTest passed
+    // fresh, CLI without -f Applied, decompile check of the changed methods (5 methods, nothing else changed);
+    // runtime NOT_RUN. Known uncovered surface: the video-gallery interstitial (Hi/e in 26.6.0) loads and shows
+    // a full-screen ad behind its own paid-user check and is not touched (reachability unchecked).
     val COMPATIBILITY_MY_TALKING_TOM_2 = Compatibility(
         name = "My Talking Tom 2",
         packageName = "com.outfit7.mytalkingtom2",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xF5A623,
         signatures = setOf("45307b7ee00c3bd28f9c30b01a5bb446ba569bd3993831db8c053edb2227e7ce"), // O=Outfit7 Limited
-        targets = listOf(AppTarget(version = "26.5.2.29411", versionCode = 202605020))
+        targets = listOf(AppTarget(version = "26.6.0.30070", versionCode = 202606000))
     )
 
     // Verified 2026-11-28 against com.adguard.android 4.16.1 (versionCode 42421001), the official

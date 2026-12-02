@@ -18,7 +18,7 @@ class MyTalkingTom2SmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.outfit7.mytalkingtom2",
-            version = "26.5.2.29411",
+            version = "26.6.0.30070",
             patchNames = setOf("Disable ads"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

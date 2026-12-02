@@ -46,6 +46,8 @@ fun assertOutfit7AdsDisabled(classes: List<ClassDef>) {
         "getPromoNews" to emptyList(),
         "getDreamBubble" to emptyList(),
     )) {
+        // My Talking Tom 2 26.6.0 dropped the DreamBubbleBinding interface and its getter.
+        if (name == "getDreamBubble" && binding.methods.none { it.name == name }) continue
         val method = binding.method(name, parameters)
         assertTrue(method.instructions().size > 1, "${binding.type}.$name was neutralised but must stay untouched")
         assertNotEquals(Opcode.RETURN_VOID, method.instructions().first().opcode, "${binding.type}.$name returns at once")
