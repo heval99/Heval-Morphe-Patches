@@ -16,6 +16,10 @@ import app.template.patches.sofascore.misc.sharing.CLEAN_SHARE_LINKS
 import app.morphe.patcher.patch.Patch
 import app.template.patches.sofascore.misc.theme.ACCENT_TOKENS
 import app.template.patches.sofascore.misc.theme.AMOLED_BLACK
+import app.template.patches.sofascore.misc.theme.BACKGROUNDS_AMOLED_CONFLICT
+import app.template.patches.sofascore.misc.theme.DAY_SURFACES
+import app.template.patches.sofascore.misc.theme.NIGHT_SURFACES
+import app.template.patches.sofascore.misc.theme.SCHEME_MATERIAL_YOU
 import app.template.patches.shared.misc.theme.CLUB_COLOURS
 import app.template.patches.shared.misc.theme.accent
 import app.template.patches.shared.misc.theme.argb
@@ -1023,6 +1027,90 @@ class SofascoreSmokeTest {
         // Accent colours (2026-12-01): the club scheme above, then a Material You run of its own (last, because
         // it decodes into a second work directory).
         assertAccentColours(apk, patchedApkFile ?: error("onPatchedApk was not called"), allPatches)
+
+        // Material You backgrounds (2026-12-02): runs of its own, because it cannot be combined with AMOLED black.
+        assertMaterialYouBackgrounds(apk, allPatches)
+    }
+
+    /** Patches [names] into a work directory of its own and returns the patched APK and that directory. */
+    private fun patchInto(
+        stockApk: File, allPatches: Set<Patch>, dirName: String, names: Set<String>,
+        options: Map<String, Map<String, Any?>> = emptyMap(),
+    ): Pair<File, File> {
+        val dir = File(workDir, dirName).also { it.mkdirs() }
+        var kept: File? = null
+        applyPatches(
+            apk = stockApk, workDir = dir, pkg = PKG, version = "26.11.23",
+            // A bytecode patch rides along: the harness needs a patched dex to emit the APK.
+            patchNames = names + "Disable ads", allPatches = allPatches,
+            onPatchedApk = { kept = File(dir, "kept.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
+            options = options,
+        )
+        return (kept ?: error("onPatchedApk was not called")) to dir
+    }
+
+    private fun assertMaterialYouBackgrounds(stockApk: File, allPatches: Set<Patch>) {
+        fun eq(expected: Any?, actual: Any?, message: String) = org.junit.jupiter.api.Assertions.assertEquals(expected, actual, message)
+        val stock = resourceEntries(stockApk)
+        val name = "Material You backgrounds"
+        val surfaceNames = (DAY_SURFACES + NIGHT_SURFACES).map { it.name }.toSet()
+        val accentNames = ACCENT_TOKENS.map { it.name }.toSet()
+
+        // 1. Alone: exactly the surface tokens change; every stock configuration keeps its stock value and the
+        // new v31 / night-v31 entries are added. The string table is identical (rule 12).
+        val (aloneApk, aloneDir) = patchInto(stockApk, allPatches, "backgrounds", setOf(name))
+        val alone = resourceEntries(aloneApk)
+        eq(surfaceNames, stock.filter { (id, e) -> alone[id]?.values != e.values }.values.filter { it.type == "color" }.map { it.name }.toSet(), "colors that changed (Material You backgrounds)")
+        check(stock.filter { (id, e) -> e.type == "string" && alone[id]?.values != e.values }.isEmpty()) { "string values changed (Material You backgrounds)" }
+        check(alone.keys == stock.keys) { "resource ids differ: ${(alone.keys - stock.keys).take(5)} / ${(stock.keys - alone.keys).take(5)}" }
+        fun colour(entries: Map<String, ResEntry>, token: String) = entries.values.single { it.type == "color" && it.name == token }.values
+        for (token in DAY_SURFACES) {
+            for ((config, value) in colour(stock, token.name)) eq(value, colour(alone, token.name)[config], "${token.name} $config stays stock")
+            val v31 = colour(alone, token.name)["v31"] ?: error("${token.name} has no v31 entry: ${colour(alone, token.name)}")
+            if (token.needsStateList) check("res/color-v31/${token.name}.xml" in v31) { "${token.name} v31 is not its colour state list: $v31" }
+            else check(v31.startsWith("@0x0106")) { "${token.name} v31 is not a framework reference: $v31" }
+        }
+        for (token in NIGHT_SURFACES) {
+            for ((config, value) in colour(stock, token.name)) eq(value, colour(alone, token.name)[config], "${token.name} $config stays stock")
+            val v31 = colour(alone, token.name)["night-v31"] ?: error("${token.name} has no night-v31 entry: ${colour(alone, token.name)}")
+            if (token.needsStateList) check("res/color-night-v31/${token.name}.xml" in v31) { "${token.name} night-v31 is not its colour state list: $v31" }
+            else check(v31.startsWith("@0x0106")) { "${token.name} night-v31 is not a framework reference: $v31" }
+        }
+        // The kept night values (page background, scrim) and every day config of the night-only token are untouched.
+        eq(null, colour(alone, "surface_0")["night-v31"], "surface_0 has no night-v31 entry")
+        eq(null, colour(alone, "surface_2")["night-v31"], "surface_2 has no night-v31 entry")
+        eq(null, colour(alone, "primary_variant")["v31"], "primary_variant has no day v31 entry (Accent colours owns it)")
+        // The generated colour state lists carry the L* (decoded copies under the work directory).
+        fun decoded(relative: String) = aloneDir.walkTopDown().singleOrNull { it.invariantSeparatorsPath.endsWith("/res/$relative") }?.readText()
+            ?: error("res/$relative was not written under $aloneDir")
+        for (token in (DAY_SURFACES + NIGHT_SURFACES).filter { it.needsStateList }) {
+            val text = decoded("color${if (token.night) "-night" else ""}-v31/${token.name}.xml")
+            check("android:lStar=\"%.1f\"".format(java.util.Locale.ROOT, token.lStar) in text) { "${token.name}: no lStar in $text" }
+            check("@android:color/system_neutral1_${token.step}" in text) { "${token.name}: wrong colour in $text" }
+        }
+        check("android:alpha=\"0.502\"" in decoded("color-v31/surface_2.xml")) { "surface_2 lost its alpha" }
+
+        // 2. With "Accent colours" (Material You): both apply, the token sets are disjoint except primary_variant,
+        // which Accent owns by day (v31) and this patch by night (night-v31), and every entry of both is there.
+        val (bothApk, _) = patchInto(stockApk, allPatches, "backgrounds-accent", setOf(name, "Accent colours"),
+            mapOf("Accent colours" to mapOf("scheme" to SCHEME_MATERIAL_YOU)))
+        val both = resourceEntries(bothApk)
+        eq(surfaceNames + accentNames, stock.filter { (id, e) -> both[id]?.values != e.values }.values.filter { it.type == "color" }.map { it.name }.toSet(), "colors that changed (backgrounds + Accent colours)")
+        check(stock.filter { (id, e) -> e.type == "string" && both[id]?.values != e.values }.isEmpty()) { "string values changed (backgrounds + Accent colours)" }
+        for (token in DAY_SURFACES) eq(colour(alone, token.name)["v31"], colour(both, token.name)["v31"], "${token.name} v31 with Accent colours")
+        for (token in NIGHT_SURFACES) eq(colour(alone, token.name)["night-v31"], colour(both, token.name)["night-v31"], "${token.name} night-v31 with Accent colours")
+        check(colour(both, "primary_variant")["v31"] != null && colour(both, "primary_variant")["night-v31"] != null) {
+            "primary_variant lost an entry: ${colour(both, "primary_variant")}"
+        }
+        check(colour(both, "primary_default")["v31"] != null && colour(both, "primary_default")["night-v31"] != null) { "primary_default lost an entry" }
+
+        // 3. With AMOLED black: refused with the clear message (whichever of the two runs first; the other side's
+        // check is covered by MaterialYouBackgroundsTest and the marker file).
+        val failure = org.junit.jupiter.api.Assertions.assertThrows(Throwable::class.java) {
+            patchInto(stockApk, allPatches, "backgrounds-amoled", setOf(name, "AMOLED black", "Patch settings"))
+        }
+        val causes = generateSequence<Throwable>(failure) { it.cause }.joinToString(" <- ") { it.message.orEmpty() }
+        check(BACKGROUNDS_AMOLED_CONFLICT in causes) { "AMOLED black + $name did not fail with the conflict message: $causes" }
     }
 
     private class ResEntry(val type: String, val name: String, val values: Map<String, String>)

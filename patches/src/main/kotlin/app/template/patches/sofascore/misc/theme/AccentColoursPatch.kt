@@ -8,19 +8,21 @@ import app.template.patches.shared.Constants.COMPATIBILITY_SOFASCORE
 import app.template.patches.shared.misc.theme.Accent
 import app.template.patches.shared.misc.theme.CLUB_COLOURS
 import app.template.patches.shared.misc.theme.accent
+import app.template.patches.shared.misc.theme.addColours
 import app.template.patches.shared.misc.theme.argb
 import app.template.patches.shared.misc.theme.deriveAccent
 import app.template.patches.shared.misc.theme.opaqueColor
 import app.template.patches.shared.misc.theme.parseHex
-import org.w3c.dom.Element
+import app.template.patches.shared.misc.theme.recolourFile
+import app.template.patches.shared.misc.theme.writeNewResource
 
 // Accent colours (2026-12-01, static only on 26.11.16, runtime NOT_RUN). Sofascore's palette is plain
 // `@color` tokens (values/colors.xml, night overrides in values-night/colors.xml) read by XML views and
 // by Compose (colorResource), so a resource-only change reaches both. The brand accent family is
 // `primary_default` (#374df5 day, #7a84ff night), its alpha variants (_0, _10, _40, _60), `primary_highlight`,
 // `accent_bg_primary_tonal` and the darker `primary_variant` (day #2c3ec4; its night value #272c32 is a
-// grey surface, not an accent, and stays). Left alone on purpose: the surfaces (surface_*, AMOLED black
-// owns them), away_primary* (the same blue, but it is the away team's colour), ad_label_text, the
+// grey surface, not an accent, and stays). Left alone on purpose: the surfaces (surface_*, "AMOLED black"
+// and "Material You backgrounds" own them), away_primary* (the same blue, but it is the away team's colour), ad_label_text, the
 // launcher background and every meaning colour (home green, live, error, rating, promotion, heatmap).
 // Club and custom colours write computed values; Material You adds values-v31 and values-night-v31
 // entries (system_accent1) and, for the alpha tokens, colour state lists with android:alpha.
@@ -100,38 +102,6 @@ internal fun AccentToken.dayValue(accent: Accent): String =
 internal fun AccentToken.nightValue(accent: Accent): String? =
     nightAlpha?.let { argb(it, accent.night).opaqueColor() }
 
-private fun ResourcePatchContext.recolourFile(path: String, values: Map<String, Pair<String, String?>>) {
-    // values: name -> (expected stock, new value; null only checks the stock value)
-    decode(path)
-    val remaining = values.keys.toMutableSet()
-    document(path).use { doc ->
-        val nodes = doc.getElementsByTagName("color")
-        for (index in 0 until nodes.length) {
-            val node = nodes.item(index) as? Element ?: continue
-            val name = node.getAttribute("name")
-            val (stock, replacement) = values[name] ?: continue
-            val current = node.textContent?.trim()
-            if (current == null || current.opaqueColor() != stock.opaqueColor()) {
-                throw PatchException("$path: $name is $current, expected $stock")
-            }
-            if (replacement != null) node.textContent = replacement
-            remaining -= name
-        }
-    }
-    if (remaining.isNotEmpty()) throw PatchException("$path: missing colors $remaining")
-}
-
-private const val XML_HEAD = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
-
-private fun ResourcePatchContext.writeNew(path: String, text: String) {
-    // Never overwrite a file the app has (the decoded copy may not exist on disk yet, so ask the APK too).
-    if (listDecodableFiles(path).isNotEmpty()) throw PatchException("$path already exists in the app")
-    val file = get(path)
-    if (file.exists()) throw PatchException("$path already exists")
-    file.parentFile?.mkdirs()
-    file.writeText(XML_HEAD + text)
-}
-
 /**
  * Day tone 600 is Material 3's primary and 700 the darker day variant. Night is tone 400, not M3's tone 80
  * (system_accent1_200): the label on the accent (`on_color_primary`, #fcfcfe) needs contrast too. With the
@@ -160,37 +130,12 @@ private fun ResourcePatchContext.materialYou() {
             if (token.nightStock != null) night[token.name] = system(MATERIAL_YOU_NIGHT_TONE)
         } else {
             // A <color> cannot carry an alpha on a reference; a colour state list can (API 23+).
-            writeNew("res/color-v31/${token.name}.xml", alphaList(600, token.dayAlpha))
-            token.nightAlpha?.let { writeNew("res/color-night-v31/${token.name}.xml", alphaList(MATERIAL_YOU_NIGHT_TONE, it)) }
+            writeNewResource("res/color-v31/${token.name}.xml", alphaList(600, token.dayAlpha))
+            token.nightAlpha?.let { writeNewResource("res/color-night-v31/${token.name}.xml", alphaList(MATERIAL_YOU_NIGHT_TONE, it)) }
         }
     }
     addColours("res/values-v31/colors.xml", day)
     addColours("res/values-night-v31/colors.xml", night)
-}
-
-/** Adds `<color>` entries to [path]: appended when the app already has that file (it does, with its m3 palette), else created. */
-private fun ResourcePatchContext.addColours(path: String, colours: Map<String, String>) {
-    if (colours.isEmpty()) return
-    if (listDecodableFiles(path).isEmpty()) {
-        writeNew(path, colours.entries.joinToString("\n", "<resources>\n", "\n</resources>\n") {
-            "    <color name=\"${it.key}\">${it.value}</color>"
-        })
-        return
-    }
-    decode(path)
-    document(path).use { doc ->
-        val root = doc.documentElement ?: throw PatchException("$path has no root element")
-        val present = doc.getElementsByTagName("color").let { nodes ->
-            (0 until nodes.length).map { (nodes.item(it) as Element).getAttribute("name") }.toSet()
-        }
-        colours.forEach { (name, value) ->
-            if (name in present) throw PatchException("$path: $name already has a value")
-            root.appendChild(doc.createElement("color").apply {
-                setAttribute("name", name)
-                textContent = value
-            })
-        }
-    }
 }
 
 @Suppress("unused")

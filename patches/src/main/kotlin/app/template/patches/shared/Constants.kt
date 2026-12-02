@@ -304,6 +304,26 @@ object Constants {
     // (the colour-state-list profile gradient inflated), no unreadable text, and the live reds stayed red. Not seen: the match
     // page, dialogs and bottom sheets, signed-in screens, a physical phone. Juventus at night is a neutral grey (#929292), so the
     // selected tab label looks much like the unselected ones; that is the cost of a black-and-white club colour.
+    // 2026-12-02 (verified on 26.11.23, static only, runtime NOT_RUN; no AppTarget change): "Material You backgrounds" (resource
+    // patch, off by default, no options, no fingerprints; Android 12+, everything in -v31 folders so Android 8-11 keeps the stock
+    // colours). Each surface token goes to the system neutral1 palette at the same CIE L* as stock, so every contrast stays what it
+    // is in the stock app whatever the wallpaper: day surface_0 #edf1f6 -> neutral1_50 (tone 95), surface_1 and surface_P #ffffff ->
+    // neutral1_10 (tone 99), surface_2 #80e5e9ef -> colour state list neutral1_100 (lStar 92.2, alpha 0.502); night surface_1
+    // #171c1f -> neutral1_900 (tone 10), surface_P and primary_variant (the dark toolbar) #272c32 -> state list neutral1_800
+    // (lStar 17.8). Every stock value (and the kept night surface_0 #000000 and surface_2 #80000000) is checked first.
+    // Combines with "Accent colours" (disjoint tokens; both append to values-v31 and values-night-v31, shared helper
+    // ResourceColours.kt); refused together with "AMOLED black" (a night-v31 entry outranks values-night): the CLI patcher ran
+    // them in the same order whatever the flag order (Manager's order untested), so the "AMOLED ran first" refusal is the one
+    // that fired (checked end to end); the other direction (a marker file check inside "AMOLED black") is a backup checked by reading the code only. Limits:
+    // the dark page stays black and white cannot carry a tint (day cards tone 99, the page/card gap is 4 L* instead of 5, a faint
+    // day tint); the tinted tokens keep their contrast exactly, but white cards at tone 99 lose about 2.4% of their contrast
+    // (no pair falls below 4.5:1), and that assumes the system palette has the nominal Material tones (true for AOSP; OEM
+    // palettes such as One UI may differ); share cards use surface_0, so shared images get the tint; hard-coded colours (drawables
+    // #edf1f6, #e5e9ef, #171c1f, white dialog/tab/widget backgrounds) stay; MDC default sheets and pickers may stay untinted;
+    // the optional neutral_highlight is not mapped; colour state lists used as background drawables and as theme colours
+    // (colorPrimary at night) are unverified on a device (inflate paths read the default colour, the accent state lists already
+    // ran on an emulator). aapt2 stock-vs-patched diff: only the surface entries change, no string value changes; the compiled
+    // state lists carry the framework lStar (0x01010647) and alpha attribute ids.
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",

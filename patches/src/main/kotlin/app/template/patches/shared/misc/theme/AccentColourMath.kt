@@ -80,6 +80,18 @@ internal fun contrast(a: Int, b: Int): Double {
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 }
 
+/** WCAG contrast ratio of two relative luminances. */
+internal fun contrastOfLuminance(a: Double, b: Double): Double = (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+/** CIE L* (0 to 100) of [rgb]; a one-to-one function of the luminance, so equal L* means equal contrast. */
+internal fun lStar(rgb: Int): Double = luminance(rgb).let { y ->
+    if (y > 216.0 / 24389.0) 116.0 * Math.cbrt(y) - 16.0 else y * 24389.0 / 27.0
+}
+
+/** The luminance of a grey with CIE L* [lStar] (the inverse of [lStar]). */
+internal fun luminanceOfLStar(lStar: Double): Double =
+    if (lStar > 8.0) ((lStar + 16.0) / 116.0).pow(3) else lStar / (24389.0 / 27.0)
+
 internal class Hsl(val h: Double, val s: Double, val l: Double)
 
 internal fun toHsl(rgb: Int): Hsl {
