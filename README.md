@@ -40,7 +40,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 [open an issue](https://github.com/heval99/Heval-Morphe-Patches/issues/new/choose).
 
 <!-- PATCHES_START EXPANDED -->
-> **[v3.3.0-dev.7](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0-dev.7)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**114** apps&nbsp;&nbsp;•&nbsp;&nbsp;**405** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-01
+> **[v3.3.0-dev.8](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0-dev.8)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**114** apps&nbsp;&nbsp;•&nbsp;&nbsp;**424** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-02
 
 🚫 ads&nbsp;&nbsp;🛡️ telemetry / tracking&nbsp;&nbsp;💎 premium / pro&nbsp;&nbsp;🔑 license check&nbsp;&nbsp;🔕 prompts / notifications&nbsp;&nbsp;🧪 experimental
 
@@ -61,13 +61,13 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/com.eurosport.png" width="20" height="20" alt=""> | **Eurosport** | 🚫 🛡️ 🧩 3 | `8.35.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.eurosport) |
 | <img src="assets/icons/eu.livesport.FlashScore_com.png" width="20" height="20" alt=""> | **Flashscore** | 🚫 🛡️ 🔕 🧩 17 | `26.11.6` | APKS | [Play](https://play.google.com/store/apps/details?id=eu.livesport.FlashScore_com) |
 | <img src="assets/icons/se.footballaddicts.livescore.png" width="20" height="20" alt=""> | **Forza Football** | 🚫 🛡️ 💎 🧩 5 | `6.15.10` | APKM | [Play](https://play.google.com/store/apps/details?id=se.footballaddicts.livescore) |
-| <img src="assets/icons/com.mobilefootie.wc2010.png" width="20" height="20" alt=""> | **FotMob** | 🚫 🛡️ 💎 🔕 🧩 24 | `242.18410.20261117` | APKM | [Play](https://play.google.com/store/apps/details?id=com.mobilefootie.wc2010) |
+| <img src="assets/icons/com.mobilefootie.wc2010.png" width="20" height="20" alt=""> | **FotMob** | 🚫 🛡️ 💎 🔕 🧩 31 | `243.18582.20261126` | APKM | [Play](https://play.google.com/store/apps/details?id=com.mobilefootie.wc2010) |
 | <img src="assets/icons/com.futbin.png" width="20" height="20" alt=""> | **Futbin** | 🚫 1 | `27.17` | APK | [Play](https://play.google.com/store/apps/details?id=com.futbin) |
 | <img src="assets/icons/lequipe.fr.png" width="20" height="20" alt=""> | **L'Équipe** | 🚫 🧪 1 | `10.72.0` | APKM | [Play](https://play.google.com/store/apps/details?id=lequipe.fr) |
 | <img src="assets/icons/com.livescore.png" width="20" height="20" alt=""> | **Livescore** | 🚫 🛡️ 🧩 3 | `10.5.1` | APK | [Play](https://play.google.com/store/apps/details?id=com.livescore) |
 | <img src="assets/icons/one.cricket.app.png" width="20" height="20" alt=""> | **OneCricket** | 🚫 1 | `26.10.01` | APKM | [Play](https://play.google.com/store/apps/details?id=one.cricket.app) |
 | <img src="assets/icons/de.motain.iliga.png" width="20" height="20" alt=""> | **OneFootball** | 🚫 🛡️ 🧩 3 | `15.152.0` | APKM | [Play](https://play.google.com/store/apps/details?id=de.motain.iliga) |
-| <img src="assets/icons/com.sofascore.results.png" width="20" height="20" alt=""> | **Sofascore** | 🚫 🛡️ 💎 🔕 🧩 35 | `26.11.16` | APKM | [Play](https://play.google.com/store/apps/details?id=com.sofascore.results) |
+| <img src="assets/icons/com.sofascore.results.png" width="20" height="20" alt=""> | **Sofascore** | 🚫 🛡️ 💎 🔕 🧩 40 | `26.11.23` | APKM | [Play](https://play.google.com/store/apps/details?id=com.sofascore.results) |
 | <img src="assets/icons/de.transfermarkt.v2.png" width="20" height="20" alt=""> | **Transfermarkt** | 🚫 🛡️ 2 | `4.4.0` | APKM | [Play](https://play.google.com/store/apps/details?id=de.transfermarkt.v2) |
 | <img src="assets/icons/com.yahoo.mobile.client.android.sportacular.png" width="20" height="20" alt=""> | **Yahoo Sports** | 🚫 🧩 2 | `12.29.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.yahoo.mobile.client.android.sportacular) |
 
@@ -102,7 +102,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 |:-:|---|---|---|:-:|:-:|
 | <img src="assets/icons/org.kman.AquaMail.png" width="20" height="20" alt=""> | **Aqua Mail** | 💎 1 | `2.8.2` | APKM | [Play](https://play.google.com/store/apps/details?id=org.kman.AquaMail) |
 | <img src="assets/icons/me.bluemail.mail.png" width="20" height="20" alt=""> | **BlueMail** | 🚫 1 | `2.2.440` | APKM | [Play](https://play.google.com/store/apps/details?id=me.bluemail.mail) |
-| <img src="https://img.shields.io/badge/-%20-2196F3?style=flat-square" height="14" alt=""> | **Eyecon** | 🚫 🛡️ 💎 🧩 4 | `4.2026.11.25.2040` | APKM | [Play](https://play.google.com/store/apps/details?id=com.eyecon.global) |
+| <img src="https://img.shields.io/badge/-%20-2196F3?style=flat-square" height="14" alt=""> | **Eyecon** | 🚫 🛡️ 💎 🔕 🧩 11 | `4.2026.11.25.2040` | APKM | [Play](https://play.google.com/store/apps/details?id=com.eyecon.global) |
 | <img src="assets/icons/eu.faircode.email.png" width="20" height="20" alt=""> | **FairEmail** | 💎 1 | `1.2342` | APK | [Play](https://play.google.com/store/apps/details?id=eu.faircode.email) |
 | <img src="assets/icons/com.mail.mobile.android.mail.png" width="20" height="20" alt=""> | **mail.com** | 🚫 🛡️ 🔕 🧩 4 | `9.21.2` | APKM | [Play](https://play.google.com/store/apps/details?id=com.mail.mobile.android.mail) |
 | <img src="assets/icons/com.truecaller.png" width="20" height="20" alt=""> | **Truecaller** | 🚫 🛡️ 💎 🔕 🧩 38 | `26.46.7` | APKM | [Play](https://play.google.com/store/apps/details?id=com.truecaller) |
@@ -194,7 +194,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/projekt.launcher.png" width="20" height="20" alt=""> | **Hyperion Launcher** | 💎 1 | `2.2.19` | APKM | [Play](https://play.google.com/store/apps/details?id=projekt.launcher) |
 | <img src="assets/icons/app.pinya.mango.png" width="20" height="20" alt=""> | **Mango Launcher** | 💎 🔑 2 | `1.72` | APKM | [Play](https://play.google.com/store/apps/details?id=app.pinya.mango) |
 | <img src="assets/icons/com.qqlabs.minimalistlauncher.png" width="20" height="20" alt=""> | **Minimalist Launcher** | 💎 1 | `2.0.1v242` | APKM | [Play](https://play.google.com/store/apps/details?id=com.qqlabs.minimalistlauncher) |
-| <img src="assets/icons/bitpit.launcher.png" width="20" height="20" alt=""> | **Niagara Launcher** | 🛡️ 💎 🧩 4 | `1.16.37` | APK | [Play](https://play.google.com/store/apps/details?id=bitpit.launcher) |
+| <img src="assets/icons/bitpit.launcher.png" width="20" height="20" alt=""> | **Niagara Launcher** | 🛡️ 💎 🧩 4 | `1.16.39` | APK | [Play](https://play.google.com/store/apps/details?id=bitpit.launcher) |
 | <img src="assets/icons/app.prolauncher.png" width="20" height="20" alt=""> | **Pro Launcher** | 💎 1 | `v2.4.5` | APKM | [Play](https://play.google.com/store/apps/details?id=app.prolauncher) |
 | <img src="https://img.shields.io/badge/-%20-2196F3?style=flat-square" height="14" alt=""> | **Smart Launcher** | 🛡️ 💎 🧩 5 | `6.6 build 029` | APKM | [Play](https://play.google.com/store/apps/details?id=ginlemon.flowerfree) |
 
@@ -223,7 +223,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
 | <img src="https://img.shields.io/badge/-%20-F5A623?style=flat-square" height="14" alt=""> | **My Talking Tom** | 🚫 🧩 3 | `26.5.4.9664` | APKM | [Play](https://play.google.com/store/apps/details?id=com.outfit7.mytalkingtomfree) |
-| <img src="https://img.shields.io/badge/-%20-F5A623?style=flat-square" height="14" alt=""> | **My Talking Tom 2** | 🚫 1 | `26.5.2.29411` | APKM | [Play](https://play.google.com/store/apps/details?id=com.outfit7.mytalkingtom2) |
+| <img src="https://img.shields.io/badge/-%20-F5A623?style=flat-square" height="14" alt=""> | **My Talking Tom 2** | 🚫 1 | `26.6.0.30070` | APKM | [Play](https://play.google.com/store/apps/details?id=com.outfit7.mytalkingtom2) |
 
 ### 🔍 Patch details
 
@@ -388,13 +388,14 @@ Verified on: `6.15.10`
 
 </details>
 <details>
-<summary><img src="assets/icons/com.mobilefootie.wc2010.png" width="16" height="16" alt=""> <b>FotMob</b> &nbsp;·&nbsp; 24 patches &nbsp;·&nbsp; <code>com.mobilefootie.wc2010</code></summary>
+<summary><img src="assets/icons/com.mobilefootie.wc2010.png" width="16" height="16" alt=""> <b>FotMob</b> &nbsp;·&nbsp; 31 patches &nbsp;·&nbsp; <code>com.mobilefootie.wc2010</code></summary>
 
-Verified on: `242.18410.20261117`
+Verified on: `243.18582.20261126`
 
 | Patch | What it does | Default |
 |---|---|:-:|
 | 🧩 **AMOLED black** | Makes the dark theme pure black on OLED screens, with a switch in Patch settings. | ➖ |
+| 🧩 **Accent colours** | Recolours the app's accent with your club's colours or a colour you choose. | ➖ |
 | 💎 **Disable FotMob+ promo popup** | Disables the FotMob+ promo popup. | ✅ |
 | 🚫 **Disable ads** | Turns off FotMob's ads, as for FotMob+ members. | ✅ |
 | 🔕 **Disable live match notification** | Turns off the ongoing live match notification. | ➖ |
@@ -408,14 +409,20 @@ Verified on: `242.18410.20261117`
 | 🧩 **Hide competitions** | Hides the competitions you pick in Patch settings from match lists, leagues and search. | ➖ |
 | 🧩 **Hide cookie banners** | Hides cookie banners on news articles opened in the app. | ➖ |
 | 🧩 **Hide countries** | Hides the countries you pick in Patch settings from match lists, leagues and search. | ➖ |
+| 🧩 **Hide main tabs** | Adds switches to hide tabs from the bottom bar. | ➖ |
+| 🧩 **Hide match tabs** | Adds switches to hide tabs on the match page. | ➖ |
+| 🔕 **Hide notification permission prompt** | Stops the app asking for notification permission. | ➖ |
+| 🧩 **Hide onboarding sheets** | Hides the welcome, onboarding and offer pop-ups. | ✅ |
 | 🧩 **Hide promo cards** | Hides the promotional cards FotMob shows in its lists. | ✅ |
 | 🧩 **Hide social and advertising rows** | Hides the social media and advertising rows on FotMob's Settings screen. | ✅ |
+| 🧩 **Keep screen on in matches** | Keeps the screen on while a match page is open. | ➖ |
 | 🧩 **Open articles in browser** | Opens news articles from other sites in your browser instead of inside the app. | ➖ |
 | 🧩 **Patch settings** | Adds a screen to turn supported features on or off. | ✅ |
 | 💎 **Show FotMob+ logo** | Shows the FotMob+ wordmark in the home header. | ✅ |
 | 🧩 **Slower live refresh** | Refreshes an open live match every 30 seconds instead of every 15. | ➖ |
 | 🧩 **Spoiler-free mode** | Hides live scores and goal alerts for matches and competitions you mark. | ✅ |
 | 🧩 **Spoof signature** | Fixes Google features that check the app's original signature. | ➖ |
+| 🧩 **Start on Following** | Opens FotMob on the Following tab. | ➖ |
 | 🧩 **Turn off animations** | Turns off animations in the app. | ➖ |
 | 🧩 **Use system font** | Uses the system font instead of the app's own font. | ➖ |
 
@@ -475,17 +482,20 @@ Verified on: `15.152.0`
 
 </details>
 <details>
-<summary><img src="assets/icons/com.sofascore.results.png" width="16" height="16" alt=""> <b>Sofascore</b> &nbsp;·&nbsp; 35 patches &nbsp;·&nbsp; <code>com.sofascore.results</code></summary>
+<summary><img src="assets/icons/com.sofascore.results.png" width="16" height="16" alt=""> <b>Sofascore</b> &nbsp;·&nbsp; 40 patches &nbsp;·&nbsp; <code>com.sofascore.results</code></summary>
 
-Verified on: `26.11.16`
+Verified on: `26.11.23`
 
 | Patch | What it does | Default |
 |---|---|:-:|
+| 🧩 **24-hour time** | Shows match times on a 24-hour clock whatever your phone is set to. | ➖ |
 | 🧩 **AMOLED black** | Makes the dark theme darker. | ➖ |
+| 🧩 **Accent colours** | Recolours the app's accent with your club's colours, Material You or a colour you choose. | ➖ |
 | 🧩 **Animation speed** | Adds switches to turn off or speed up animations. | ➖ |
 | 🔕 **Block marketing notifications** | Hides promo banners, pop-ups and promotional notifications. | ✅ |
 | 🧩 **Clean shared links** | Removes tracking codes from image-share text and highlight links. | ✅ |
 | 🧩 **Compact match lists** | Shortens the match rows in the player and manager lists. | ➖ |
+| 🧩 **Date order** | Adds a setting to show dates in the order you choose. | ➖ |
 | 🛡️ **Disable Facebook SDK** | Disables Facebook tracking. | ✅ |
 | 🚫 **Disable ads** | Removes all ads. | ✅ |
 | 🔕 **Disable rating prompts** | Disables the rating prompt. | ✅ |
@@ -509,11 +519,13 @@ Verified on: `26.11.16`
 | 🧩 **Hide promo sections** | Adds switches to hide promotional sections. | ➖ |
 | 🧩 **Hide sports** | Adds switches to hide sports you don't follow. | ➖ |
 | 🧩 **Keep screen on** | Keeps the screen on while a match page is open. | ➖ |
+| 🧩 **Open links in browser** | Opens links in your default browser instead of the in-app browser. | ➖ |
 | 🧩 **Patch settings** | Adds a screen to turn supported features on or off. | ✅ |
 | 🧩 **Skip tips** | Skips the one-time tips that point out features. | ✅ |
 | 🧩 **Slower widget refresh** | Refreshes home screen widgets every hour instead of every 30 minutes. | ➖ |
 | 🧩 **Spoiler-free mode** | Lets you hide scores for matches and competitions you mark, and goal alerts for matches you mark. | ✅ |
 | 🧩 **Spoof signature** | Needed for match notifications and Google sign-in. | ✅ |
+| 🧩 **Start sport** | Adds a setting to start the app on the sport you choose. | ➖ |
 | 🧩 **Turn off video autoplay** | Highlight videos wait for a tap instead of playing on their own. | ➖ |
 | 🧩 **Unlock developer options** | Opens the hidden developer menu without the password. | ➖ |
 
@@ -784,16 +796,23 @@ Verified on: `2.2.440`
 
 </details>
 <details>
-<summary><b>Eyecon</b> &nbsp;·&nbsp; 4 patches &nbsp;·&nbsp; <code>com.eyecon.global</code></summary>
+<summary><b>Eyecon</b> &nbsp;·&nbsp; 11 patches &nbsp;·&nbsp; <code>com.eyecon.global</code></summary>
 
 Verified on: `4.2026.11.25.2040`
 
 | Patch | What it does | Default |
 |---|---|:-:|
+| 🧩 **AMOLED black** | Makes the dark theme pure black on OLED screens. | ➖ |
 | 🚫 **Disable ads** | Removes ads. | ✅ |
+| 🧩 **Disable contact upload** | Stops the app from uploading your contact list to Eyecon's servers. | ➖ |
 | 🧩 **Disable nags** | Hides rating prompts and promo cards. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics and crash reporting. | ✅ |
+| 🔕 **Disable update prompts** | Stops Eyecon from asking you to update the app. | ✅ |
 | 💎 **Enable Premium** | Unlocks Premium features that are checked on the device. | ✅ |
+| 🧩 **Hide AI chat button** | Hides the AI chat button on the main screen. | ➖ |
+| 💎 **Hide ID+ tab** | Hides the ID+ tab in the bottom bar. | ➖ |
+| 🧩 **Hide SMS tab** | Hides the SMS tab in the bottom bar. | ➖ |
+| 🧩 **Hide Spam tab** | Hides the Spam tab in the bottom bar. | ➖ |
 
 </details>
 <details>
@@ -1444,7 +1463,7 @@ Verified on: `2.0.1v242`
 <details>
 <summary><img src="assets/icons/bitpit.launcher.png" width="16" height="16" alt=""> <b>Niagara Launcher</b> &nbsp;·&nbsp; 4 patches &nbsp;·&nbsp; <code>bitpit.launcher</code></summary>
 
-Verified on: `1.16.37`
+Verified on: `1.16.39`
 
 | Patch | What it does | Default |
 |---|---|:-:|
@@ -1688,7 +1707,7 @@ Verified on: `26.5.4.9664`
 <details>
 <summary><b>My Talking Tom 2</b> &nbsp;·&nbsp; 1 patch &nbsp;·&nbsp; <code>com.outfit7.mytalkingtom2</code></summary>
 
-Verified on: `26.5.2.29411`
+Verified on: `26.6.0.30070`
 
 | Patch | What it does | Default |
 |---|---|:-:|

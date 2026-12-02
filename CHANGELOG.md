@@ -1,3 +1,60 @@
+## 3.3.0-dev.8 (2026-12-02)
+
+> Pre-release on the dev channel. Changes since v3.3.0-dev.7. Stable users get these changes with the next stable release.
+
+### Eyecon · 4.2026.11.25.2040
+
+- **Eyecon - Added:** AMOLED black — Makes the dark theme pure black on OLED screens
+- **Eyecon - Added:** Disable contact upload — Stops the app from uploading your contact list to Eyecon's servers
+- **Eyecon - Added:** Disable update prompts — Stops Eyecon from asking you to update the app
+- **Eyecon - Added:** Hide AI chat button — Hides the AI chat button on the main screen
+- **Eyecon - Added:** Hide ID+ tab — Hides the ID+ tab in the bottom bar
+- **Eyecon - Added:** Hide SMS tab — Hides the SMS tab in the bottom bar
+- **Eyecon - Added:** Hide Spam tab — Hides the Spam tab in the bottom bar
+
+### FotMob · 243.18582.20261126
+
+**Compatibility:** `242.18410.20261117` → `243.18582.20261126`
+
+- **FotMob - Added:** Accent colours — Recolours the app's accent with your club's colours or a colour you choose
+- **FotMob - Added:** Hide main tabs — Adds switches to hide tabs from the bottom bar
+- **FotMob - Added:** Hide match tabs — Adds switches to hide tabs on the match page
+- **FotMob - Added:** Hide notification permission prompt — Stops the app asking for notification permission
+- **FotMob - Added:** Hide onboarding sheets — Hides the welcome, onboarding and offer pop-ups
+- **FotMob - Added:** Keep screen on in matches — Keeps the screen on while a match page is open
+- **FotMob - Added:** Start on Following — Opens FotMob on the Following tab
+- **FotMob - Improved:** Hide scores in the Facts tab, team widget and league bracket
+
+### My Talking Tom · 26.5.4.9664
+
+- **My Talking Tom - Fixed:** Updated My Talking Tom 2 to version 26.6.0.30070
+
+### My Talking Tom 2 · 26.6.0.30070
+
+**Compatibility:** `26.5.2.29411` → `26.6.0.30070`
+
+- **My Talking Tom 2 - Fixed:** Updated My Talking Tom 2 to version 26.6.0.30070
+
+### Sofascore · 26.11.23
+
+**Compatibility:** `26.11.16` → `26.11.23`
+
+- **Sofascore - Added:** 24-hour time — Shows match times on a 24-hour clock whatever your phone is set to
+- **Sofascore - Added:** Accent colours — Recolours the app's accent with your club's colours, Material You or a colour you choose
+- **Sofascore - Added:** Date order — Adds a setting to show dates in the order you choose
+- **Sofascore - Added:** Open links in browser — Opens links in your default browser instead of the in-app browser
+- **Sofascore - Added:** Start sport — Adds a setting to start the app on the sport you choose
+- **Sofascore - Improved:** Add Open links in browser and 24-hour time, hide more modules in Spoiler-free mode
+
+### Compatibility updates
+- **Niagara Launcher:** `1.16.37` → `1.16.39`
+
+### Download and verify
+
+[patches-3.3.0-dev.8.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.8/patches-3.3.0-dev.8.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.8/SHA256SUMS.txt) · [All changes since v3.3.0-dev.7](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.3.0-dev.7...v3.3.0-dev.8)
+
+Build provenance: `gh attestation verify patches-3.3.0-dev.8.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.3.0-dev.7 (2026-12-01)
 
 > Pre-release on the dev channel. Changes since v3.3.0-dev.6. Stable users get these changes with the next stable release.
