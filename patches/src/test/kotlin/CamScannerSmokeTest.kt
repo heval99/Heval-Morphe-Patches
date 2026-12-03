@@ -23,6 +23,7 @@ private val PATCHES = setOf(
     "Hide piracy warning",
     "Disable telemetry",
     "GmsCore support",
+    "Fix cloud sync",
 )
 
 private const val MAIN_ACTIVITY = "Lcom/intsig/camscanner/mainmenu/mainactivity/MainActivity;"
@@ -150,6 +151,17 @@ class CamScannerSmokeTest {
         initMethods.forEachIndexed { index, method ->
             assertReturnsInt(method, 0, "LogAgent.Init#$index", diagnostics)
         }
+
+        // Fix cloud sync: the SyncThread signature guard (found by its salt, like the patch) starts
+        // with const/4 v0, 0 + return v0, and the sync entry O00 still calls it unchanged.
+        val syncThread = klass("Lcom/intsig/camscanner/tsapp/sync/SyncThread;")
+        val guard = syncThread.methods.single {
+            it.returnType == "Z" && it.parameterTypes.isEmpty() && it.instructions().any { i -> i.stringOrNull() == "some_entrance_hide" }
+        }
+        assertForcedBoolean(guard, expected = false, label = "SyncThread signature guard", diagnostics = diagnostics)
+        val stockSync = patchedApkClasses(apk).first { it.type == syncThread.type }
+        val entry = { c: ClassDef -> c.method("O00", listOf("I", "I", "I", "J", "Ljava/lang/String;")).instructions().map { it.opcode } }
+        assertEquals(entry(stockSync), entry(syncThread), "SyncThread.O00 must stay stock\n$diagnostics")
 
         // GmsCore support (default, whole-app mode): the extension check starts the launcher's onCreate.
         assertTrue(GMS_EXTENSION_CLASS in byType, "gmscore extension not merged\n$diagnostics")

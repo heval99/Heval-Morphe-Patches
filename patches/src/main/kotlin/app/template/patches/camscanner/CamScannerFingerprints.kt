@@ -108,6 +108,18 @@ internal object PirateDialogFingerprint : Fingerprint(
     ),
 )
 
+/**
+ * SyncThread: private signing-certificate guard (R8-renamed, pinned by class, shape and its salt
+ * "some_entrance_hide"). It returns true (= skip the document sync) when the md5 of the installed
+ * signature plus the salt matches neither original-certificate hash.
+ */
+internal object SyncSignatureGuardFingerprint : Fingerprint(
+    definingClass = "Lcom/intsig/camscanner/tsapp/sync/SyncThread;",
+    returnType = "Z",
+    parameters = emptyList(),
+    strings = listOf("some_entrance_hide"),
+)
+
 /** PirateAppControl: the "not genuine" toast. */
 internal object PirateToastFingerprint : Fingerprint(
     definingClass = "Lcom/intsig/camscanner/business/PirateAppControl;",

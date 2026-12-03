@@ -6764,6 +6764,16 @@ object Constants {
     //                      URIs and the Firebase config is registered for com.intsig.camscanner
     //                      (no clone was built). No "Spoof signature" dependency; push through
     //                      MicroG RE (whole-app mode) was not runtime-tested.
+    //   Fix cloud sync (2026-12-03, issue #207): SyncThread has a private R8-renamed ()Z guard
+    //                      (pinned by class, shape and the salt "some_entrance_hide") that md5s the
+    //                      installed signature plus the salt and returns true (= skip the document
+    //                      sync, SyncThread.O00 returns early) unless it matches one of two
+    //                      original-certificate hashes; a re-signed build never syncs. The patch
+    //                      forces it false. Static analysis only: the sync request itself was not
+    //                      found to carry the signature. Runtime NOT_RUN: if the list is still empty
+    //                      after this patch, the server or native code may validate it too, which
+    //                      needs a logcat to tell. The duplicate guards in AccountUtil and
+    //                      CaptureModeMenuFactory only hide menu entrances and are left alone.
     // Smoke-tested, CLI without -f and decompiled. Runtime (2026-11-28, local emulator): no relogin
     // dialog after launch, Prestige shown in Me, email login screen opens; with GmsCore support
     // (whole-app mode) Sign in with Google opens MicroG RE's account picker (MicroG RE was installed, so the
