@@ -6923,6 +6923,24 @@ object Constants {
     //     findViewById(id/EIB_premium).setVisibility(8); it fails unless the method is not static, still
     //     loads the id (resolved from the resource table) and has a findViewById(int) call, a
     //     return-void and two free registers. Only users on that variant see the tab at all.
+    //   - 2026-12-03: a "Quiet caller ID notification" patch (new channel ids at IMPORTANCE_MIN for the three
+    //     foreground-service channels) was written and verified at bytecode level, then NOT shipped: every one of those
+    //     notifications is posted through startForeground, and Android 13 to 16 (NotificationManagerService, checked in
+    //     the AOSP source) raises a foreground-service notification from MIN to LOW unless the user locked the channel
+    //     importance, so the patch would report Applied and change nothing a user can see (rule 6).
+    //   - 2026-12-03: updated to 4.2026.11.30.1453 (versionCode 811, was 4.2026.11.25.2040 / 809). Signer
+    //     unchanged (CN=Yuval Samson). All 21 fingerprints are OK-unique on the real matcher; R8 renamed
+    //     classes only (the ad-free gate is now Ll7/l;->l(), the channel helper Lge/D0;->A), no anchor
+    //     changed. New in this build: the CloudX ad SDK (io.cloudx plus Vungle, Pangle, Moloco, Meta,
+    //     InMobi, DigitalTurbine and BidMachine adapters, MRAID/VAST activities; wrapper Lo7/r) and the
+    //     READ_BASIC_PHONE_STATE permission. CloudX banner / MREC / native views are created only from
+    //     the bid flow (the shared bid entry, found by its callers only, is skipped whenever the ad-free
+    //     gate answers true), so the forced gate in "Disable ads" stops CloudX loads and creation without
+    //     Enable Premium (static check of the callers of CloudX.createBanner/createMREC/
+    //     createNativeAdLoader). The SDK start at application start (CloudX.initialize, behind the remote
+    //     "cloudx_bidding_enabled" flag and an app key, like the Meta, Moloco and Google starts) is NOT
+    //     behind that gate and stays untouched, together with the CloudX SDK's own telemetry; not hooked.
+    //     Runtime NOT_RUN.
     //   - The app reports its signing-certificate hash to Eyecon's server when remote config enables
     //     it; the effect on a re-signed build is unknown. Runtime NOT_RUN.
     val COMPATIBILITY_EYECON = Compatibility(
@@ -6931,7 +6949,7 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x2196F3, // blue
         signatures = setOf("5e96ba4651af6183093d85ee5a9bbb4547446c40ff92f4be63fad1b21eb40778"), // CN=Yuval Samson, O=Eyecon Global Ltd
-        targets = listOf(AppTarget(version = "4.2026.11.25.2040", versionCode = 809))
+        targets = listOf(AppTarget(version = "4.2026.11.30.1453", versionCode = 811))
     )
 
     // Automatic Tag Editor 2.4.7 (versionCode 809), verified 2026-11-29 on the merged Play split set

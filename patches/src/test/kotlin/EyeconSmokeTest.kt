@@ -172,7 +172,7 @@ class EyeconSmokeTest {
 
         var patchedApkFile: File? = null
         val patched = applyPatches(
-            apk = apk, workDir = workDir, pkg = PKG, version = "4.2026.11.25.2040",
+            apk = apk, workDir = workDir, pkg = PKG, version = "4.2026.11.30.1453",
             patchNames = setOf(
                 "Enable Premium", "Disable ads", "Disable telemetry", "Disable nags",
                 "Disable contact upload", "Hide AI chat button", "Disable update prompts",
