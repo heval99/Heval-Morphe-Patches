@@ -2450,7 +2450,11 @@ object Constants {
         // "isRewardActivated" ()Z still two (obfuscated names rotated; the isShowAdsInApp body differs only
         // in branch polarity); LibreraSmokeTest passed, CLI patch without -f applied and the three changed
         // methods were disassembled (apkanalyzer). Not runtime-tested.
-        targets = listOf(AppTarget(version = "10.1.18", versionCode = 7688))
+        // 2026-12-03: updated to version 10.2.23 (versionCode 7796, Play, arm64 APK, same signer). Both fingerprints
+        // were renamed by R8 only (bodies identical): "no-ads old device" OK-unique on the real matcher, "isRewardActivated"
+        // two matches as designed (ADS copy + the copy inlined into AdsFragmentActivity). No new ad, billing or
+        // telemetry SDK (dexindex xrefs). Smoke test; runtime not run.
+        targets = listOf(AppTarget(version = "10.2.23", versionCode = 7796))
     )
 
     // Verified 2026-10-10 against com.alarmclock.xtreme.free 26.06.0 (versionCode 70004221) from
