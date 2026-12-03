@@ -3112,7 +3112,10 @@ object Constants {
         // 2026-11-16: updated to version 2.2.432 (versionCode 48659, same signer); smoke test + CLI verified.
         // 2026-11-20: updated to version 2.2.436 (versionCode 48765, same signer). Smoke test + CLI without -f + whole-APK method diff; runtime not run.
         // 2026-11-27: updated to version 2.2.440 (versionCode 48923, same signer). Smoke test + CLI without -f done; runtime not run.
-        targets = listOf(AppTarget(version = "2.2.440", versionCode = 48923))
+        // 2026-12-03: updated to version 2.2.448 (versionCode 49135, Play arm64 split bundle merged, same signer). The RN initialize
+        // fingerprint is OK-unique on the real matcher and every GMA overload count equals the smoke test's expectation (dexindex diff);
+        // no new ad SDK. Smoke test and CLI without -f verified (15 changed methods, all intended); runtime not run.
+        targets = listOf(AppTarget(version = "2.2.448", versionCode = 49135))
     )
 
     // Verified 2026-10-12 against com.truecaller 26.39.6 (versionCode 2639006, APKMirror bundle
