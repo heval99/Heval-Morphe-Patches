@@ -2753,7 +2753,11 @@ object Constants {
             // etc.) is gone, so the check now finds the parser structurally (the one no-arg method
             // returning List that does new-instance + <init> of the provider class; exactly one or the
             // patch fails). Smoke test (default, custom and blank options) + CLI without -f verified.
-            AppTarget(version = "17.0.3-261124", versionCode = 1700030),
+            // 2026-12-03: updated to version 17.2.0-261126 (versionCode 1700200, Play arm64 split bundle merged, same
+            // signer). dexindex vs 17.0.3: every anchor survives (R8 renames of the sign-in and provider classes
+            // only; the Spotify/Firebase library anchors are unchanged). No new ad, billing or analytics SDK beyond
+            // the Firebase already patched. All 10 fingerprints OK-unique on the real matcher; smoke test and CLI without -f (all four patches, plus Open in with custom options) verified; runtime not run.
+            AppTarget(version = "17.2.0-261126", versionCode = 1700200),
         )
     )
 
