@@ -3645,6 +3645,10 @@ object Constants {
     //   skips the call-log card "Identify WhatsApp Calls" (#153): the ()Z check holding
     //   "key_whats_app_in_call_log_notif_promo_last_time" plus SharedPreferences.getLong answers false.
     //   Runtime NOT_RUN.
+    // 2026-12-03: source-only runtime-control expansion for 26.46.7. All feature patches are selected
+    //   by default; disruptive choices remain runtime opt-in. Seven former unconditional/default-only
+    //   patches now have runtime gates. Target and signer retained; no new APK, signer, build,
+    //   smoke-test or device verification was performed.
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",

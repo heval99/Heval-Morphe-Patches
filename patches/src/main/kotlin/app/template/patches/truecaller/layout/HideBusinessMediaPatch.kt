@@ -31,7 +31,7 @@ val hideBusinessMediaPatch = truecallerControls.featurePatch(
         description = "Hides brand images, videos and campaign cards on business contacts.",
         category = TruecallerControlsCategory.CONTACTS,
     ),
-    default = false,
+    default = true,
 ) {
     // Validate both hook sites before the first edit.
     // The six fields are the constructor's leading parameters; 26.43.5 appended a contactId (Long),

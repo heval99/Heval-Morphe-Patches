@@ -19,7 +19,7 @@ val hideScamFeedPatch = truecallerControls.featurePatch(
         category = TruecallerControlsCategory.TABS,
         restartRequired = true,
     ),
-    default = false,
+    default = true,
 ) {
     ScamFeedFeatureFingerprint.method.hevalReturnEarly(FEATURE, false)
 }

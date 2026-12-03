@@ -13,7 +13,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
-import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
 import app.morphe.patcher.util.findFreeRegister
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
@@ -176,7 +176,7 @@ private fun MutableMethod.insertHevalGate(
  *     :heval_stock
  *     return p0
  * ```
- * @param type `Z`, `I` or `F` (a single-register primitive).
+ * @param type `Z`, `I`, `F` or a reference descriptor (a single-register primitive or reference).
  */
 fun MutableClass.addHevalValueHelper(
     featureId: String,
@@ -184,7 +184,8 @@ fun MutableClass.addHevalValueHelper(
     type: String,
     whenEnabled: (register: String) -> String,
 ): MethodReference {
-    if (type !in setOf("Z", "I", "F")) throw PatchException("Heval value helpers take Z, I or F, not $type")
+    val referenceType = type.startsWith("L") || type.startsWith("[")
+    if (!referenceType && type !in setOf("Z", "I", "F")) throw PatchException("Heval value helpers need a single-register type, not $type")
     val reference = ImmutableMethodReference(this.type, name, listOf(type), type)
     if (methods.any { it.name == name && it.returnType == type && it.parameterTypes.map(CharSequence::toString) == listOf(type) }) {
         return reference
@@ -195,7 +196,7 @@ fun MutableClass.addHevalValueHelper(
         AccessFlags.PRIVATE.value or AccessFlags.STATIC.value or AccessFlags.SYNTHETIC.value,
         null, null, MutableMethodImplementation(2),
     ).toMutable()
-    helper.addInstructionsChecked(0, "return p0")
+    helper.addInstructionsChecked(0, if (referenceType) "return-object p0" else "return p0")
     helper.addHevalGate(featureId) { v -> whenEnabled(v) }
     methods.add(helper)
     return reference
@@ -203,8 +204,9 @@ fun MutableClass.addHevalValueHelper(
 
 /**
  * Passes [register] through [helper] (a static `(T)T`, see [addHevalValueHelper]) right before
- * instruction [index]: `invoke-static/range {vR .. vR}, helper`, then `move-result vR`. Jumps to
- * [index] land on the call, so every path into the original instruction gets the helper's value.
+ * instruction [index]: `invoke-static/range {vR .. vR}, helper`, then `move-result vR` (or
+ * `move-result-object` for a reference). Jumps to [index] land on the call, so every path
+ * into the original instruction gets the helper's value.
  */
 fun MutableMethod.filterThroughHevalHelper(index: Int, register: Int, helper: MethodReference) {
     val code = implementation ?: throw PatchException("$definingClass->$name has no code")
@@ -214,11 +216,12 @@ fun MutableMethod.filterThroughHevalHelper(index: Int, register: Int, helper: Me
     if (getInstruction(index).opcode in UNSPLITTABLE_OPCODES) {
         throw PatchException("$definingClass->$name: cannot insert before ${getInstruction(index).opcode} at $index")
     }
-    addInstructionsAtControlFlowLabel(
+    val moveResult = if (helper.returnType.startsWith("L") || helper.returnType.startsWith("[")) "move-result-object" else "move-result"
+    addInstructionsAtControlFlowLabelChecked(
         index,
         """
             invoke-static/range { v$register .. v$register }, $helper
-            move-result v$register
+            $moveResult v$register
         """.trimIndent(),
     )
 }

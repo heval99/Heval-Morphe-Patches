@@ -76,7 +76,7 @@ internal val PROFILE_MENU_ROW_FEATURES: List<Pair<String, HevalFeature>> = listO
 val hideProfileMenuItemsPatch = bytecodePatch(
     name = "Hide profile menu items",
     description = "Adds switches to hide items in the profile menu.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_TRUECALLER)
 

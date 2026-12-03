@@ -2,9 +2,13 @@ package app.template.patches.truecaller.misc.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.template.patches.shared.Constants.COMPATIBILITY_TRUECALLER
+import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.addHevalValueHelper
+import app.template.patches.shared.hevalcontrols.featurePatch
+import app.template.patches.truecaller.controls.TruecallerControlsCategory
+import app.template.patches.truecaller.controls.truecallerControls
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -35,38 +39,41 @@ private const val VC_EVENTS_KEY = "biz_privacy_vc_events"
  * after the call (see overrideFallback). Fixed 2026-11-07: the first version wrote 0 into the shared
  * register, which also changed a later state value in mfi.c (`move/from16 v16, v8`).
  */
+private const val FEATURE = "truecaller.privacy_ad_campaign_analytics"
+
 @Suppress("unused")
-val turnOffAdCampaignAnalyticsPatch = bytecodePatch(
-    name = "Turn off Ad Campaign Analytics",
-    description = "Turns the \"Ad Campaign Analytics\" privacy toggle off by default. You can still " +
-        "turn it on in Settings > Privacy Center.",
-    default = false,
+val turnOffAdCampaignAnalyticsPatch = truecallerControls.featurePatch(
+    HevalFeature(
+        id = FEATURE,
+        name = "Turn off Ad Campaign Analytics",
+        description = "Turns the \"Ad Campaign Analytics\" privacy toggle off by default. You can still " +
+            "turn it on in Settings > Privacy Center; a saved choice wins.",
+        category = TruecallerControlsCategory.PRIVACY,
+        default = true,
+        restartRequired = false,
+    ),
 ) {
-    compatibleWith(COMPATIBILITY_TRUECALLER)
-
-    execute {
-        // Collect first: mutating classes while iterating them is not allowed.
-        val readers = mutableListOf<Pair<ClassDef, Method>>()
-        classDefForEach { classDef ->
-            classDef.methods.forEach { method ->
-                if (method.readsVcEventsDefault()) readers += classDef to method
-            }
+    // Collect first: mutating classes while iterating them is not allowed.
+    val readers = mutableListOf<Pair<ClassDef, Method>>()
+    classDefForEach { classDef ->
+        classDef.methods.forEach { method ->
+            if (method.readsVcEventsDefault()) readers += classDef to method
         }
-        if (readers.size != 3) throw PatchException(
-            "expected the three \"$VC_EVENTS_KEY\" getBoolean readers, found ${readers.size}: " +
-                readers.joinToString { (classDef, method) -> "${classDef.type}->${method.name}" },
-        )
+    }
+    if (readers.size != 3) throw PatchException(
+        "expected the three \"$VC_EVENTS_KEY\" getBoolean readers, found ${readers.size}: " +
+            readers.joinToString { (classDef, method) -> "${classDef.type}->${method.name}" },
+    )
 
-        for ((classDef, method) in readers) {
-            val mutable = mutableClassDefBy(classDef).methods.single {
-                it.name == method.name && it.returnType == method.returnType &&
-                    it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
-            }
-            try {
-                mutable.defaultVcEventsToOff("${classDef.type}->${method.name}")
-            } catch (e: PatchException) {
-                throw PatchException("${classDef.type}->${method.name}: ${e.message ?: "no detail"}", e)
-            }
+    for ((classDef, method) in readers) {
+        val mutable = mutableClassDefBy(classDef).methods.single {
+            it.name == method.name && it.returnType == method.returnType &&
+                it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
+        }
+        try {
+            mutable.defaultVcEventsToOff(mutableClassDefBy(classDef), "${classDef.type}->${method.name}")
+        } catch (e: PatchException) {
+            throw PatchException("${classDef.type}->${method.name}: ${e.message ?: "no detail"}", e)
         }
     }
 }
@@ -81,7 +88,7 @@ private fun Method.readsVcEventsDefault(): Boolean {
 }
 
 /** Passes `false` as the getBoolean fallback of the VC-events read in this method. */
-private fun MutableMethod.defaultVcEventsToOff(label: String) {
+private fun MutableMethod.defaultVcEventsToOff(owner: MutableClass, label: String) {
     val insns = instructions.toList()
     val keyIndex = insns.indexOfFirst { it.stringOrNull() == VC_EVENTS_KEY }
     if (keyIndex < 0) throw PatchException("$label: the \"$VC_EVENTS_KEY\" string is gone")
@@ -90,9 +97,11 @@ private fun MutableMethod.defaultVcEventsToOff(label: String) {
     // The read after the key load whose second register (settings, key, boolean) still holds it.
     val call = insns.vcEventsRead(keyIndex, keyRegister)
         ?: throw PatchException("$label: no getBoolean call reads v$keyRegister as its key after the load")
+    val helper = owner.addHevalValueHelper(FEATURE, "morpheAdCampaignDefault", "Z") { v ->
+        "const/4 $v, 0x0\nreturn $v"
+    }
     overrideFallback(call, "$label VC-events default") { v ->
-        val register = v.removePrefix("v").toInt()
-        "${if (register < 16) "const/4" else "const/16"} $v, 0x0"
+        "invoke-static/range { $v .. $v }, $helper\nmove-result $v"
     }
 }
 

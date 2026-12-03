@@ -19,7 +19,7 @@ val hideFamilyButtonPatch = truecallerControls.featurePatch(
         category = TruecallerControlsCategory.TABS,
         restartRequired = true,
     ),
-    default = false,
+    default = true,
 ) {
     // "featureFamilyProtect" is read inline at several sites (home screen, family status,
     // notification worker), so it is overridden in the toggle resolver itself.

@@ -118,9 +118,19 @@ private val TELEMETRY_TOGGLE_KEYS = listOf(
 
 /** Patch name, feature id, category and restartRequired of every Truecaller Heval Controls feature. */
 private val HEVAL_FEATURES = listOf(
+    Triple("Disable ads", "truecaller.disable_ads", "Promotions & nags" to true),
+    Triple("Enable Premium", "truecaller.enable_premium", "Promotions & nags" to true),
+    Triple("Disable telemetry", "truecaller.disable_telemetry", "Privacy" to true),
+    Triple("Disable contact upload", "truecaller.disable_contact_upload", "Privacy" to true),
+    Triple("Turn off Ad Campaign Analytics", "truecaller.privacy_ad_campaign_analytics", "Privacy" to false),
+    Triple("Hide Wear OS settings", "truecaller.hide_wear_os_settings", "Tabs & buttons" to false),
+    Triple("Use SMS for verification codes", "truecaller.use_sms_verification", "Privacy" to true),
     Triple("Hide promotions", HIDE_PROMOTIONS, "Promotions & nags" to true),
     Triple("Disable nags", DISABLE_NAGS, "Promotions & nags" to false),
     Triple("Disable auto-launch", DISABLE_AUTO_LAUNCH, "Promotions & nags" to false),
+    Triple("Disable Who viewed me", DISABLE_WHO_VIEWED_ME, "Privacy" to false),
+    Triple("Hide inbox cards", HIDE_INBOX_CARDS, "Promotions & nags" to false),
+    Triple("Tap call history to call", TAP_CALL_HISTORY, "Call log & search" to false),
     Triple("Disable update prompts", DISABLE_UPDATE_PROMPTS, "Promotions & nags" to false),
     Triple("Hide Assistant tab", HIDE_ASSISTANT_TAB, "Tabs & buttons" to true),
     Triple("Hide Scam feed", HIDE_SCAM_FEED, "Tabs & buttons" to true),
@@ -144,12 +154,10 @@ private val HEVAL_FEATURES = listOf(
     Triple("Hide poor network warning", HIDE_POOR_NETWORK_WARNING, "Call screen" to false),
 )
 
-// Controls that stay off in the app until the user turns them on (patch and registry default to
-// false).
-private val OPT_IN_FEATURES = listOf(
-    Triple("Disable Who viewed me", DISABLE_WHO_VIEWED_ME, "Privacy"),
-    Triple("Hide inbox cards", HIDE_INBOX_CARDS, "Promotions & nags"),
-    Triple("Tap call history to call", TAP_CALL_HISTORY, "Call log & search"),
+// Included in the APK by default, but keep disruptive or experimental behaviour opt-in.
+private val RUNTIME_OPT_IN_IDS = setOf(
+    SWAP_CALL_BUTTONS, TAP_CALL_HISTORY, HIDE_MESSAGES_TAB, RESTORE_CLASSIC_CALL_LOG, FIX_T9_SEARCH,
+    "truecaller.use_sms_verification",
 )
 
 // "Hide profile menu items" (#120): five switches in one patch, all off by default, no restart.
@@ -206,8 +214,27 @@ class TruecallerSmokeTest {
         return offsets.indexOf(target)
     }
 
+    private fun gatedInstructions(method: Method, featureId: String, label: String): List<Instruction> {
+        val stock = assertGate(method, featureId, label)
+        check(stock in 5 until method.instructions().size) { "$label has no stock path" }
+        return method.instructions().drop(4)
+    }
+
+    private fun assertRuntimeBoolean(method: Method, featureId: String, expected: Boolean, label: String) {
+        val body = gatedInstructions(method, featureId, label)
+        check(body[0].opcode == Opcode.CONST_4 && (body[0] as NarrowLiteralInstruction).narrowLiteral == (if (expected) 1 else 0)) {
+            "$label does not load the expected boolean"
+        }
+        check(body[1].opcode == Opcode.RETURN && (body[1] as OneRegisterInstruction).registerA == (body[0] as OneRegisterInstruction).registerA)
+    }
+
+    private fun assertRuntimeVoid(method: Method, label: String) {
+        val body = gatedInstructions(method, "truecaller.disable_telemetry", label)
+        check(body.first().opcode == Opcode.RETURN_VOID) { "$label does not return while telemetry is disabled" }
+    }
+
     private fun assertReturnsGold(method: Method, label: String) {
-        val insns = method.instructions()
+        val insns = gatedInstructions(method, "truecaller.enable_premium", label)
         val gold = insns.getOrNull(0)?.field()
         check(insns.getOrNull(0)?.opcode == Opcode.SGET_OBJECT && gold?.definingClass == PREMIUM_TIER_TYPE && gold.name == "GOLD") {
             "$label does not load PremiumTierType.GOLD first; got ${insns.getOrNull(0)?.opcode} $gold"
@@ -255,7 +282,7 @@ class TruecallerSmokeTest {
             (call as RegisterRangeInstruction).startRegister == register && call.registerCount == 1
         ) { "$label does not pass v$register through a ($type)$type helper; got ${call?.opcode} $ref" }
         val result = insns.getOrNull(at + 1)
-        check(result?.opcode == Opcode.MOVE_RESULT && (result as OneRegisterInstruction).registerA == register) {
+        check(result?.opcode == (if (type.startsWith("L") || type.startsWith("[")) Opcode.MOVE_RESULT_OBJECT else Opcode.MOVE_RESULT) && (result as OneRegisterInstruction).registerA == register) {
             "$label does not keep the helper's result in v$register; got ${result?.opcode}"
         }
         val helper = (byType[ref.definingClass] ?: error("${ref.definingClass} not found")).method(ref.name, listOf(type))
@@ -264,7 +291,7 @@ class TruecallerSmokeTest {
         val stock = assertGate(helper, featureId, helperLabel)
         val body = helper.instructions()
         val p0 = helper.implementation!!.registerCount - 1
-        check(stock == body.lastIndex && body[stock].opcode == Opcode.RETURN && (body[stock] as OneRegisterInstruction).registerA == p0) {
+        check(stock == body.lastIndex && body[stock].opcode == (if (type.startsWith("L") || type.startsWith("[")) Opcode.RETURN_OBJECT else Opcode.RETURN) && (body[stock] as OneRegisterInstruction).registerA == p0) {
             "$helperLabel does not return its argument unchanged while $featureId is off"
         }
         return body.subList(4, stock)
@@ -298,17 +325,11 @@ class TruecallerSmokeTest {
             check(strings.none { "Heval Controls" in it }) { "$type still shows \"Heval Controls\"" }
         }
 
-        // 2. The registry lists exactly the twenty converted features, with each patch's Manager name
-        // and description, default on, the opt-in controls (default off) and the five profile menu
-        // switches (default off). They are written in registration (patch execution) order, so the
-        // records are compared as a set.
+        // 2. The registry contains every converted feature, including opt-in runtime controls.
+        // Records are written in patch execution order, so compare them as a set.
         val expected = HEVAL_FEATURES.map { (name, id, rest) ->
             val patch = allPatches.single { p -> p.name == name && p.compatibility.orEmpty().any { it.packageName == PKG } }
-            // Swap call buttons registers off (owner 2026-11-23: a swap nobody asked for can cost a call).
-            HevalFeature(id, name, patch.description!!, rest.first, default = id != SWAP_CALL_BUTTONS, restartRequired = rest.second)
-        } + OPT_IN_FEATURES.map { (name, id, category) ->
-            val patch = allPatches.single { p -> p.name == name && p.compatibility.orEmpty().any { it.packageName == PKG } }
-            HevalFeature(id, name, patch.description!!, category, default = false)
+            HevalFeature(id, name, patch.description!!, rest.first, default = id !in RUNTIME_OPT_IN_IDS, restartRequired = rest.second)
         } + PROFILE_MENU_FEATURES + PRIVACY_FEATURES + SHOW_CALLER_NUMBER_CONTACTS + HevalFeature(
             "truecaller.hide_after_call_missed_contacts", "Also hide after-call for missed calls from contacts",
             "Also hides the after-call screen for missed calls from saved contacts.",
@@ -354,6 +375,29 @@ class TruecallerSmokeTest {
             (entry as RegisterRangeInstruction).startRegister == p1 && entry.registerCount == 1
         ) { "CategoriesFragment.onViewCreated does not call addRow(p1) after super.onViewCreated; got ${entry?.opcode} ${entry?.call()}" }
         check(insns.count { it.call()?.definingClass == TRUECALLER_CONTROLS_ENTRY } == 1) { "addRow is called more than once" }
+    }
+
+    @Test
+    fun `runtime controls and analytics privacy are included by default without an APK`() {
+        val allPatches = loadAllPatches(newestPatchBundle(repoRoot()))
+        // Cover the complete named Truecaller inventory, not just the patches already in the registry.
+        // The settings host and the two installation-time compatibility patches need no runtime switch.
+        val names = HEVAL_FEATURES.map { it.first } + listOf(
+            PROFILE_MENU_PATCH, "Privacy defaults", "Patch settings", "GmsCore support", "Spoof signature",
+        )
+        val truecallerPatches = allPatches.filter { p ->
+            p.name != null && p.compatibility.orEmpty().any { it.packageName == PKG }
+        }
+        val actualNames = truecallerPatches.mapNotNull { it.name }.toSet()
+        val expectedNames = names.toSet()
+        check(actualNames == expectedNames) {
+            "Truecaller patch inventory differs: unaccounted=${actualNames - expectedNames}, missing=${expectedNames - actualNames}"
+        }
+        for (name in names) {
+            val patch = truecallerPatches.single { it.name == name }
+            check(patch.default) { "$name is not selected by default" }
+        }
+        check(HEVAL_FEATURES.size + PROFILE_MENU_FEATURES.size + PRIVACY_FEATURES.size + 2 == 44)
     }
 
     @Test
@@ -450,7 +494,7 @@ class TruecallerSmokeTest {
         assertShowCallerNumber(classes, byType, apk)
         assertHideCallLogFilters(classes, byType)
         assertHideListItems(classes)
-        assertHideInboxCards(classes, allPatches)
+        assertHideInboxCards(classes)
         assertTapCallHistoryToCall(classes)
         assertSwapCallButtons(classes, byType)
         assertDisableCallButtonHaptics(classes, byType)
@@ -629,7 +673,7 @@ class TruecallerSmokeTest {
             it.returnType == "Z" && it.parameterTypes.isEmpty() &&
                 "isPremiumExpired" in it.strings() && "isInGracePeriod" !in it.strings()
         }
-        assertForcedBoolean(isPremium, expected = true, label = "${store.type}.${isPremium.name}() (isPremium)")
+        assertRuntimeBoolean(isPremium, "truecaller.enable_premium", expected = true, label = "${store.type}.${isPremium.name}() (isPremium)")
         val grace = store.methods.single { "isInGracePeriod" in it.strings() && it.returnType == "Z" }
         check(grace.instructions().first().opcode != Opcode.CONST_4) { "${store.type}.${grace.name}() (grace period) was changed" }
 
@@ -638,7 +682,7 @@ class TruecallerSmokeTest {
             m.returnType == "Z" && m.params() == listOf(PREMIUM_FEATURE_STATUS) && AccessFlags.STATIC.isSet(m.accessFlags) &&
                 m.instructions().any { it.opcode == Opcode.SGET_OBJECT && it.field()?.name == "INCLUDED" }
         }
-        assertForcedBoolean(gate, expected = true, label = "${gateClass.type}.${gate.name}(PremiumFeatureStatus)")
+        assertRuntimeBoolean(gate, "truecaller.enable_premium", expected = true, label = "${gateClass.type}.${gate.name}(PremiumFeatureStatus)")
 
         // 4. isFeatureAvailable(feature, refresh): true at once for the device-checked features;
         // CALL_ASSISTANT and FAMILY_SHARING (both only work through Truecaller's servers) return
@@ -648,7 +692,7 @@ class TruecallerSmokeTest {
             m.returnType == "Z" && m.params() == listOf(PREMIUM_FEATURE, "Z") && "disabledPremiumFeatures" in m.strings()
         }
         val featureLabel = "${featureClass.type}.${feature.name}(PremiumFeature, Z)"
-        val featureInsns = feature.instructions()
+        val featureInsns = gatedInstructions(feature, "truecaller.enable_premium", featureLabel)
         val featureP1 = feature.implementation!!.registerCount - 2 // this + feature + Z
         for ((index, constant) in listOf(0 to "CALL_ASSISTANT", 2 to "FAMILY_SHARING")) {
             val get = featureInsns.getOrNull(index)
@@ -686,23 +730,17 @@ class TruecallerSmokeTest {
         )
         val p1 = constructor.implementation!!.registerCount - 5 // this + 5 single-register parameters
         val insns = constructor.instructions()
-        val first = insns.getOrNull(0)
-        check(
-            first?.opcode == Opcode.CONST_16 && (first as OneRegisterInstruction).registerA == p1 &&
-                (first as NarrowLiteralInstruction).narrowLiteral == 1
-        ) { "${stateClass.type}.<init> does not start with const/16 p1, 0x1; got ${first?.opcode}" }
-        val second = insns.getOrNull(1)
-        check(
-            second?.opcode == Opcode.SGET_OBJECT && (second as OneRegisterInstruction).registerA == p1 + 1 &&
-                second.field()?.definingClass == PREMIUM_TIER_TYPE && second.field()?.name == "GOLD"
-        ) { "${stateClass.type}.<init> does not set p2 to GOLD second; got ${second?.opcode} ${second?.field()}" }
+        val flag = assertThroughValueHelper(insns, 0, p1, byType, "truecaller.enable_premium", "Z", "PremiumState flag")
+        check(flag[0].opcode == Opcode.CONST_4 && (flag[0] as NarrowLiteralInstruction).narrowLiteral == 1 && flag[1].opcode == Opcode.RETURN)
+        val tierPath = assertThroughValueHelper(insns, 2, p1 + 1, byType, "truecaller.enable_premium", PREMIUM_TIER_TYPE, "PremiumState tier")
+        check(tierPath[0].field()?.name == "GOLD" && tierPath[1].opcode == Opcode.RETURN_OBJECT)
 
         // 6. The subscription worker returns a fresh no-arg Result (Failure in this build) at once.
         val result = listOf("Success {mOutputData=", "Failure {mOutputData=").map { text ->
             classes.single { cls -> cls.methods.any { m -> m.name == "toString" && text in m.strings() } }
         }.first { cls -> cls.methods.any { it.name == "<init>" && it.parameterTypes.isEmpty() } }
         val doWork = (byType[SUBSCRIPTION_WORKER] ?: error("$SUBSCRIPTION_WORKER not found")).methods.single { it.name == "doWork" }
-        val work = doWork.instructions()
+        val work = gatedInstructions(doWork, "truecaller.enable_premium", "subscription worker")
         check(work.getOrNull(0)?.opcode == Opcode.NEW_INSTANCE &&
             ((work[0] as ReferenceInstruction).reference as TypeReference).type == result.type) {
             "doWork does not start with new-instance ${result.type}; got ${work.getOrNull(0)?.opcode}"
@@ -718,7 +756,7 @@ class TruecallerSmokeTest {
             m.returnType == "Ljava/lang/Object;" && m.parameterTypes.size == 2 &&
                 m.strings().containsAll(listOf("premiumHadPremiumBefore", "entitledCatalogItemIds"))
         }
-        val writerInsns = writer.instructions()
+        val writerInsns = gatedInstructions(writer, "truecaller.enable_premium", "premium status writer")
         val unit = writerInsns.getOrNull(0)
         check(unit?.opcode == Opcode.SGET_OBJECT && unit.field()?.definingClass == "Lkotlin/Unit;" &&
             unit.field()?.type == "Lkotlin/Unit;") {
@@ -756,12 +794,9 @@ class TruecallerSmokeTest {
         val premiumResult = chooserInsns[read + 1]
         check(premiumResult.opcode == Opcode.MOVE_RESULT) { "$chooserLabel: no move-result after isPremium; got ${premiumResult.opcode}" }
         val premiumRegister = (premiumResult as OneRegisterInstruction).registerA
-        val notPremium = chooserInsns.getOrNull(read + 2)
-        check(notPremium?.opcode == Opcode.CONST_16 && (notPremium as OneRegisterInstruction).registerA == premiumRegister &&
-            (notPremium as NarrowLiteralInstruction).narrowLiteral == 0) {
-            "$chooserLabel does not overwrite the isPremium result v$premiumRegister with false; got ${notPremium?.opcode}"
-        }
-        val decision = chooserInsns.getOrNull(read + 3)
+        val path = assertThroughValueHelper(chooserInsns, read + 2, premiumRegister, byType, "truecaller.enable_premium", "Z", chooserLabel)
+        check(path.isReturnZero()) { "$chooserLabel does not force false while enabled" }
+        val decision = chooserInsns.getOrNull(read + 4)
         check(decision?.opcode == Opcode.IF_EQZ && (decision as OneRegisterInstruction).registerA == premiumRegister) {
             "$chooserLabel: the isPremium branch does not follow the forced false; got ${decision?.opcode}"
         }
@@ -796,7 +831,7 @@ class TruecallerSmokeTest {
             for (bind in binds) {
                 val label = "${cls.type}.${bind.name}(${bind.params().joinToString()})"
                 val p0 = bind.implementation!!.registerCount - bind.params().sumOf { if (it == "J" || it == "D") 2 else 1 } - 1
-                val insns = bind.instructions()
+                val insns = gatedInstructions(bind, "truecaller.disable_ads", label)
                 val gone = insns.getOrNull(0)
                 check(gone?.opcode == Opcode.CONST_16 && (gone as OneRegisterInstruction).registerA == p0 + 1 &&
                     (gone as NarrowLiteralInstruction).narrowLiteral == 8) { "$label does not start with const/16 p1, 0x8" }
@@ -820,7 +855,7 @@ class TruecallerSmokeTest {
         val (gateClass, gate) = classes.singleMethod("interstitial ads check") { _, m ->
             m.returnType == "Z" && m.parameterTypes.isEmpty() && "featureInterstitialAd" in m.strings()
         }
-        assertForcedBoolean(gate, expected = false, label = "${gateClass.type}.${gate.name}() (featureInterstitialAd)")
+        assertRuntimeBoolean(gate, "truecaller.disable_ads", expected = false, label = "${gateClass.type}.${gate.name}() (featureInterstitialAd)")
 
         // Ads V2 placements: the (AdPlacement, continuation) check returns Boolean.FALSE at once, which
         // also drops the call log's "Upgrade for an ad-free experience" placeholder row.
@@ -828,7 +863,7 @@ class TruecallerSmokeTest {
             m.returnType == "Ljava/lang/Object;" && m.params().size == 2 && m.params().first() == AD_PLACEMENT &&
                 "featureAdsV2OnClList" in m.strings()
         }
-        val placementInsns = placement.instructions()
+        val placementInsns = gatedInstructions(placement, "truecaller.disable_ads", "Ads V2 placement")
         val no = placementInsns.getOrNull(0)
         check(no?.opcode == Opcode.SGET_OBJECT && no.field()?.definingClass == "Ljava/lang/Boolean;" && no.field()?.name == "FALSE" &&
             placementInsns.getOrNull(1)?.opcode == Opcode.RETURN_OBJECT &&
@@ -839,7 +874,7 @@ class TruecallerSmokeTest {
         val (allowedClass, allowed) = classes.singleMethod("ads allowed check") { _, m ->
             m.returnType == "Z" && m.parameterTypes.isEmpty() && m.strings().containsAll(listOf("qaForceAds", "adsDisabledUntil"))
         }
-        assertForcedBoolean(allowed, expected = false, label = "${allowedClass.type}.${allowed.name}() (ads allowed)")
+        assertRuntimeBoolean(allowed, "truecaller.disable_ads", expected = false, label = "${allowedClass.type}.${allowed.name}() (ads allowed)")
 
         // Only the app-open loading screen still finishes right after super.onCreate; the
         // interstitial activities, which deliver the pending action or reward, are untouched.
@@ -848,30 +883,33 @@ class TruecallerSmokeTest {
             "Lcom/truecaller/ads/interstitial/AdInterstitialActivity;" to false,
             "Lcom/truecaller/ads/adsrouter/ui/interstitial/AdRouterInterstitialActivity;" to false,
         )) {
-            val insns = require(type).method("onCreate", listOf("Landroid/os/Bundle;")).instructions()
+            val method = require(type).method("onCreate", listOf("Landroid/os/Bundle;"))
+            val insns = method.instructions()
             val superCall = insns.indexOfFirst { it.opcode == Opcode.INVOKE_SUPER && it.call()?.name == "onCreate" }
             check(superCall >= 0) { "$type.onCreate does not call super.onCreate" }
-            val finish = insns.getOrNull(superCall + 1)
+            if (finishes) assertGate(method, "truecaller.disable_ads", "$type.onCreate", at = superCall + 1)
+            val finishAt = superCall + (if (finishes) 5 else 1)
+            val finish = insns.getOrNull(finishAt)
             val finished = finish?.opcode == Opcode.INVOKE_VIRTUAL_RANGE && finish.call()?.name == "finish" &&
                 finish.call()?.definingClass == "Landroid/app/Activity;"
             check(finished == finishes) {
                 "$type.onCreate ${if (finishes) "does not finish()" else "still finishes"} right after super.onCreate; got ${finish?.opcode} ${finish?.call()}"
             }
             if (finishes) {
-                check(insns.getOrNull(superCall + 2)?.opcode == Opcode.RETURN_VOID) { "$type.onCreate does not return after finish()" }
+                check(insns.getOrNull(finishAt + 1)?.opcode == Opcode.RETURN_VOID) { "$type.onCreate does not return after finish()" }
             }
         }
     }
 
     private fun assertDisableTelemetry(classes: List<ClassDef>, byType: Map<String, ClassDef>) {
         val tracker = byType["Lcom/truecaller/analytics/technical/AppStartTracker;"] ?: error("AppStartTracker not found")
-        assertReturnsEarlyVoid(tracker.method("enableTracking", emptyList()), label = "AppStartTracker.enableTracking()")
+        assertRuntimeVoid(tracker.method("enableTracking", emptyList()), label = "AppStartTracker.enableTracking()")
 
         val cleverTap = classes.filter { "Lcom/truecaller/clevertap/CleverTapManager;" in it.interfaces }
         check(cleverTap.isNotEmpty()) { "no CleverTapManager implementation found" }
         for (cls in cleverTap) {
-            assertReturnsEarlyVoid(cls.method("push", listOf("Ljava/lang/String;")), label = "${cls.type}.push(String)")
-            assertReturnsEarlyVoid(
+            assertRuntimeVoid(cls.method("push", listOf("Ljava/lang/String;")), label = "${cls.type}.push(String)")
+            assertRuntimeVoid(
                 cls.method("push", listOf("Ljava/lang/String;", "Ljava/util/Map;")),
                 label = "${cls.type}.push(String, Map)",
             )
@@ -882,7 +920,7 @@ class TruecallerSmokeTest {
         for (cls in appsFlyer) {
             val starts = cls.methods.filter { it.name == "start" && it.params().firstOrNull() == "Landroid/content/Context;" }
             check(starts.any { it.params().size == 1 }) { "${cls.type} has no start(Context)" }
-            starts.forEach { assertReturnsEarlyVoid(it, label = "${cls.type}.start(${it.params().joinToString()})") }
+            starts.forEach { assertRuntimeVoid(it, label = "${cls.type}.start(${it.params().joinToString()})") }
         }
 
         // Every getBoolean("featureCleverTap", ...) read outside the QA menu is zeroed right after
@@ -917,14 +955,14 @@ class TruecallerSmokeTest {
         check(arbiters.size == 1) { "expected one Crashlytics data collection arbiter, found ${arbiters.map { it.type }}" }
         val getters = arbiters.single().methods.filter { it.returnType == "Z" && it.parameterTypes.isEmpty() && it.implementation != null }
         check(getters.isNotEmpty()) { "${arbiters.single().type} has no ()Z getter" }
-        getters.forEach { assertForcedBoolean(it, expected = false, label = "${arbiters.single().type}.${it.name}() (Crashlytics collection)") }
+        getters.forEach { assertRuntimeBoolean(it, "truecaller.disable_telemetry", expected = false, label = "${arbiters.single().type}.${it.name}() (Crashlytics collection)") }
 
         // Firebase Sessions: the manifest override getter returns Boolean.FALSE at once.
         val (sessionsClass, sessions) = classes.singleMethod("Firebase Sessions enabled override") { _, m ->
             m.returnType == "Ljava/lang/Boolean;" && m.parameterTypes.isEmpty() && "firebase_sessions_enabled" in m.strings() &&
                 m.instructions().any { it.call()?.definingClass == "Landroid/os/BaseBundle;" && it.call()?.name == "getBoolean" }
         }
-        val sessionsInsns = sessions.instructions()
+        val sessionsInsns = gatedInstructions(sessions, "truecaller.disable_telemetry", "Firebase Sessions")
         check(sessionsInsns.getOrNull(0)?.let { loadsBoolean("FALSE")(it, (it as? OneRegisterInstruction)?.registerA ?: -1) } == true &&
             sessionsInsns.getOrNull(1)?.opcode == Opcode.RETURN_OBJECT &&
             (sessionsInsns[1] as OneRegisterInstruction).registerA == (sessionsInsns[0] as OneRegisterInstruction).registerA
@@ -980,15 +1018,10 @@ class TruecallerSmokeTest {
                 is RegisterRangeInstruction -> invoke.startRegister + 2
                 else -> error("$label: getBoolean is not a register invoke (${invoke.opcode})")
             }
-            val zero = insns[call - 1]
-            check(zero is NarrowLiteralInstruction && (zero.opcode == Opcode.CONST_4 || zero.opcode == Opcode.CONST_16) &&
-                (zero as OneRegisterInstruction).registerA == register && zero.narrowLiteral == 0
-            ) {
-                "$label: the getBoolean fallback is not set to 0 in v$register; " +
-                    "got ${zero.opcode} ${(zero as? NarrowLiteralInstruction)?.narrowLiteral}"
-            }
-            // The shared fallback register is saved before and restored after the read.
-            val save = insns[call - 2].takeIf {
+            val path = assertThroughValueHelper(insns, call - 2, register, classes.associateBy { it.type },
+                "truecaller.privacy_ad_campaign_analytics", "Z", label)
+            check(path.isReturnZero()) { "$label does not default to false while enabled" }
+            val save = insns[call - 3].takeIf {
                 it.opcode == Opcode.MOVE_16 && (it as TwoRegisterInstruction).registerB == register
             } as TwoRegisterInstruction?
             val result = (insns[call + 1] as? OneRegisterInstruction)?.registerA?.takeIf { insns[call + 1].opcode == Opcode.MOVE_RESULT }
@@ -1102,12 +1135,13 @@ class TruecallerSmokeTest {
                 val call = insns[use].call()
                 if (call == null || !isRead(call) || insns[use].arguments()?.getOrNull(1) != register) continue
                 val label = "${cls.type}.${method.name} ($key read)"
-                val result = insns.getOrNull(use + 1)
-                check(result?.opcode == Opcode.MOVE_RESULT || result?.opcode == Opcode.MOVE_RESULT_OBJECT) { "$label has no move-result" }
-                val next = insns.getOrNull(use + 2)
-                check(next != null && isForced(next, (result as OneRegisterInstruction).registerA)) {
-                    "$label is not forced after its move-result; got ${next?.opcode}"
-                }
+                val result = checkNotNull(insns.getOrNull(use + 1))
+                check(result.opcode == Opcode.MOVE_RESULT || result.opcode == Opcode.MOVE_RESULT_OBJECT) { "$label has no move-result" }
+                val type = if (result.opcode == Opcode.MOVE_RESULT_OBJECT) "Ljava/lang/Boolean;" else "Z"
+                val path = assertThroughValueHelper(insns, use + 2, (result as OneRegisterInstruction).registerA,
+                    classes.associateBy { it.type }, "truecaller.disable_telemetry", type, label)
+                check(path.size == 2 && isForced(path[0], (path[0] as OneRegisterInstruction).registerA) &&
+                    path[1].opcode == (if (type == "Z") Opcode.RETURN else Opcode.RETURN_OBJECT)) { "$label is not forced while enabled" }
                 forced++
             }
         }
@@ -1439,8 +1473,7 @@ class TruecallerSmokeTest {
         check(flags.size >= 3) { "${stateClass.type}.toString reads only $flags" }
         val (premium, watch) = flags.take(2) // isPremiumItemVisible, isWatchItemVisible
 
-        // "Hide Wear OS settings" stores const/16 0; "Hide Premium tab" (a Heval Controls feature)
-        // passes the stored value through a (Z)Z helper that answers false while it is on.
+        // Both switches pass the stored value through a (Z)Z helper that answers false while on.
         val byType = classes.associateBy { it.type }
         val constructors = stateClass.methods.filter { it.name == "<init>" && it.implementation != null }
         check(constructors.isNotEmpty()) { "${stateClass.type} has no constructor" }
@@ -1448,19 +1481,14 @@ class TruecallerSmokeTest {
             val label = "${stateClass.type}.<init>(${constructor.params().joinToString()})"
             val insns = constructor.instructions()
             val stores = insns.indices.filter { insns[it].opcode == Opcode.IPUT_BOOLEAN && insns[it].field()?.definingClass == stateClass.type }
-            val zeroed = stores.filter { index ->
-                val store = insns[index] as TwoRegisterInstruction
-                val previous = insns.getOrNull(index - 1)
-                previous?.opcode == Opcode.CONST_16 && (previous as OneRegisterInstruction).registerA == store.registerA &&
-                    (previous as NarrowLiteralInstruction).narrowLiteral == 0
-            }.map { insns[it].field()!!.name }.toSet()
-            check(zeroed == setOf(watch)) { "$label zeroes $zeroed, expected $watch" }
-            val gated = stores.filter { insns[it].field()!!.name == premium }
-            check(gated.isNotEmpty()) { "$label never stores $premium" }
-            for (index in gated) {
-                val register = (insns[index] as TwoRegisterInstruction).registerA
-                val path = assertThroughValueHelper(insns, index - 2, register, byType, HIDE_PREMIUM_TAB, "Z", "$label ($premium)")
-                check(path.isReturnZero()) { "$label: the $premium helper does not answer false while Hide Premium tab is on" }
+            for ((flag, id) in listOf(premium to HIDE_PREMIUM_TAB, watch to "truecaller.hide_wear_os_settings")) {
+                val gated = stores.filter { insns[it].field()!!.name == flag }
+                check(gated.isNotEmpty()) { "$label never stores $flag" }
+                for (index in gated) {
+                    val register = (insns[index] as TwoRegisterInstruction).registerA
+                    val path = assertThroughValueHelper(insns, index - 2, register, byType, id, "Z", "$label ($flag)")
+                    check(path.isReturnZero()) { "$label: the $flag helper does not answer false while enabled" }
+                }
             }
         }
     }
@@ -1780,8 +1808,7 @@ class TruecallerSmokeTest {
             "featureInvalidProfileNotification" to 0,
             "featureWhoViewedMe" to 0,
         ) + TELEMETRY_TOGGLE_KEYS.associateWith { 0 }
-        // The overrides of Heval Controls features apply only while their feature is on; the rest
-        // (Disable ads, Disable contact upload, Disable telemetry) are unconditional.
+        // Every override applies only while its feature is on.
         val gates = mapOf(
             "featureFamilyProtect" to HIDE_FAMILY_BUTTON,
             "featureCallLogRevamp" to RESTORE_CLASSIC_CALL_LOG,
@@ -1802,7 +1829,12 @@ class TruecallerSmokeTest {
             "featureGoldPremiumGift", "featureVerifiedBusinessAwareness", "featureBizPriorityCallAwareness",
         ).associateWith { HIDE_PROMOTIONS } + listOf(
             "featureShowACSAllIncoming", "featureShowACSAllOutgoing",
-        ).associateWith { HIDE_AFTER_CALL_CONTACTS }
+        ).associateWith { HIDE_AFTER_CALL_CONTACTS } + listOf(
+            "featureAdsOptimisationOnListView", "featureAdsRestrictCampaignProcessing", "featureConfigManagementSystem",
+            "featureEnableOfflineAds", "featureAdsOnOfferHub",
+        ).associateWith { "truecaller.disable_ads" } + listOf(
+            "featureCallAssistantNumberSync", "featureContactEditorNameSuggestion",
+        ).associateWith { "truecaller.disable_contact_upload" } + TELEMETRY_TOGGLE_KEYS.associateWith { "truecaller.disable_telemetry" }
         for ((cls, resolver) in resolvers) assertOverrideBlocks(cls, resolver, expected, gates)
         // The Firebase experiment and the SharedPreferences toggles are each read through some resolver.
         assertResolverReads(classes, resolvers, expected.keys)
@@ -2319,23 +2351,18 @@ class TruecallerSmokeTest {
     }
 
     private fun assertUseSmsVerification(classes: List<ClassDef>) {
-        // The selection branch now loads SMS where it loaded GOOGLE and returns it. Located by its
-        // check-cast to OtpSmsApi right before, since the GOOGLE read the patch anchored on is gone.
-        val selections = classes.methodsWhere { _, m ->
-            m.returnType == "Ljava/lang/Object;" && m.parameterTypes.isEmpty() &&
-                m.instructions().windowed(3).any { (cast, sms, ret) ->
-                    cast.opcode == Opcode.CHECK_CAST &&
-                        ((cast as ReferenceInstruction).reference as TypeReference).type == OTP_SMS_API &&
-                        sms.opcode == Opcode.SGET_OBJECT && sms.field()?.definingClass == OTP_SMS_API && sms.field()?.name == "SMS" &&
-                        ret.opcode == Opcode.RETURN_OBJECT &&
-                        (ret as OneRegisterInstruction).registerA == (sms as OneRegisterInstruction).registerA
-                }
+        val id = "truecaller.use_sms_verification"
+        val (_, method) = classes.singleMethod("OTP SMS selection") { _, m ->
+            m.returnType == "Ljava/lang/Object;" && m.parameterTypes.isEmpty() && id in m.strings() &&
+                m.instructions().any { it.field()?.definingClass == OTP_SMS_API && it.field()?.name == "GOOGLE" }
         }
-        check(selections.size == 1) { "expected one OtpSmsApi selection returning SMS, found ${selections.map { (c, m) -> "${c.type}.${m.name}" }}" }
-        val (cls, method) = selections.single()
-        check(method.instructions().none { it.opcode == Opcode.SGET_OBJECT && it.field()?.definingClass == OTP_SMS_API && it.field()?.name == "GOOGLE" }) {
-            "${cls.type}.${method.name} still compares with OtpSmsApi.GOOGLE"
-        }
+        val insns = method.instructions()
+        val at = insns.indexOfFirst { it.stringOrNull() == id }
+        val stock = assertGate(method, id, "OTP selection", at = at)
+        check(stock == at + 6 && insns[stock].field()?.name == "GOOGLE") { "SMS switch lost the stock GOOGLE read" }
+        check(insns[at + 4].opcode == Opcode.SGET_OBJECT && insns[at + 4].field()?.name == "SMS" &&
+            insns[at + 5].opcode == Opcode.RETURN_OBJECT) { "SMS switch does not return SMS while on" }
+
     }
 
     private fun assertFixT9ContactSearch(classes: List<ClassDef>, byType: Map<String, ClassDef>) {
@@ -2559,7 +2586,7 @@ class TruecallerSmokeTest {
         }
     }
 
-    private fun assertHideInboxCards(classes: List<ClassDef>, allPatches: Set<Patch>) {
+    private fun assertHideInboxCards(classes: List<ClassDef>) {
         // "Hide inbox cards": the Messages inbox builder (found by its banner keys and the BannerItem
         // filter calls, as the patch does) checks ArrayList.isEmpty() on the filtered banner list
         // right before the card carousel (spacer, item keyed 1111111, spacer). The skip gate sits
@@ -2571,10 +2598,6 @@ class TruecallerSmokeTest {
                 "filteringMessagesBanner" in strings && m.instructions().any { it.call()?.definingClass == BANNER_ITEM }
         }
         val label = "${cls.type}.${builder.name} (inbox cards)"
-        for (name in listOf("Hide inbox cards", "Disable Who viewed me")) {
-            val patch = allPatches.single { p -> p.name == name && p.compatibility.orEmpty().any { it.packageName == PKG } }
-            check(!patch.default) { "$name is selected by default" }
-        }
         val insns = builder.instructions()
         val isEmpty = insns.indices.filter {
             insns[it].call()?.let { c -> c.definingClass == "Ljava/util/ArrayList;" && c.name == "isEmpty" } == true
@@ -2630,7 +2653,7 @@ class TruecallerSmokeTest {
 
     private fun assertHideProfileMenuItems(classes: List<ClassDef>, byType: Map<String, ClassDef>, allPatches: Set<Patch>, apk: File) {
         val patch = allPatches.single { p -> p.name == PROFILE_MENU_PATCH && p.compatibility.orEmpty().any { it.packageName == PKG } }
-        check(!patch.default) { "$PROFILE_MENU_PATCH is selected by default" }
+        check(patch.default) { "$PROFILE_MENU_PATCH is not selected by default" }
         fun isEnabledCall(insn: Instruction?, register: Int) = insn?.call()?.let {
             it.definingClass == HEVAL_SETTINGS_CLASS && it.name == "isEnabled"
         } == true && insn.arguments() == listOf(register)
@@ -2775,23 +2798,20 @@ class TruecallerSmokeTest {
     }
 
     private fun assertDisableContactUpload(classes: List<ClassDef>) {
-        // 1. Both saved-mobile-number queries (chat contact discovery, contacts' Premium status) pass
-        // the selection ending in " AND 0" to ContentResolver.query; no method keeps the stock one.
-        check(classes.methodsWhere { _, m -> MOBILE_NUMBERS_SELECTION in m.strings() }.isEmpty()) {
-            "a method still queries with the stock mobile number selection"
-        }
-        val emptied = classes.methodsWhere { _, m -> "$MOBILE_NUMBERS_SELECTION AND 0" in m.strings() }
-        check(emptied.size == 2) { "expected 2 emptied mobile number queries, found ${emptied.map { (c, m) -> "${c.type}.${m.name}" }}" }
-        for ((cls, method) in emptied) {
+        val readers = classes.methodsWhere { _, m -> MOBILE_NUMBERS_SELECTION in m.strings() }
+        check(readers.size == 2) { "expected both stock mobile number queries" }
+        val byType = classes.associateBy { it.type }
+        for ((cls, method) in readers) {
             val label = "${cls.type}.${method.name} (mobile number query)"
             val insns = method.instructions()
-            val selections = insns.indices.filter { insns[it].stringOrNull() == "$MOBILE_NUMBERS_SELECTION AND 0" }
-            check(selections.size == 1) { "$label loads the emptied selection ${selections.size} times" }
-            val register = (insns[selections.single()] as OneRegisterInstruction).registerA
-            val query = insns.drop(selections.single() + 1).firstOrNull { it.arguments()?.contains(register) == true }
+            val index = insns.indexOfFirst { it.stringOrNull() == MOBILE_NUMBERS_SELECTION }
+            val register = (insns[index] as OneRegisterInstruction).registerA
+            val path = assertThroughValueHelper(insns, index + 1, register, byType,
+                "truecaller.disable_contact_upload", "Ljava/lang/String;", label)
+            check(path[0].stringOrNull() == "$MOBILE_NUMBERS_SELECTION AND 0" && path[1].opcode == Opcode.RETURN_OBJECT)
+            val query = insns.drop(index + 3).firstOrNull { it.arguments()?.contains(register) == true }
             check(query?.call()?.definingClass == "Landroid/content/ContentResolver;" && query.call()?.name == "query" &&
-                query.arguments()?.getOrNull(3) == register
-            ) { "$label does not pass the emptied selection to ContentResolver.query; got ${query?.opcode} ${query?.call()}" }
+                query.arguments()?.getOrNull(3) == register) { "$label does not pass the selection to query" }
         }
 
         // 2. and 3. "featureCallAssistantNumberSync" and "featureContactEditorNameSuggestion" are

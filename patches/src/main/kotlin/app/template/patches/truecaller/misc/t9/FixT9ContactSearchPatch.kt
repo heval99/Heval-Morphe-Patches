@@ -32,7 +32,7 @@ private const val FEATURE = "truecaller.fix_t9_search"
 // ExistingWorkPolicy.REPLACE ("Standalone_RefreshT9MappingWorker"), so repeated launches replace the
 // pending job instead of stacking runs. One side effect: a full RebuildAll that an old-settings
 // migration or the QA menu just queued (and an in-progress run) is replaced by the incremental job;
-// acceptable for an opt-in patch, and the incremental job still indexes every unmapped contact.
+// acceptable for an opt-in runtime switch, and the incremental job still indexes every unmapped contact.
 // A Heval Controls feature: the copy enqueues only while it is on, and it runs once per launch,
 // hence the restart.
 @Suppress("unused")
@@ -42,9 +42,10 @@ val fixT9ContactSearchPatch = truecallerControls.featurePatch(
         name = "Fix T9 contact search",
         description = "Fixes T9 search not finding new contacts.",
         category = TruecallerControlsCategory.CALL_LOG,
+        default = false,
         restartRequired = true,
     ),
-    default = false,
+    default = true,
 ) {
     // 1. The RebuildAll helper: exactly one static (Context)V method with both strings.
     val matches = RefreshT9MappingFingerprint.matchAllOrNull().orEmpty()

@@ -19,7 +19,7 @@ val hidePremiumTabPatch = truecallerControls.featurePatch(
         category = TruecallerControlsCategory.TABS,
         restartRequired = true,
     ),
-    default = false,
+    default = true,
 ) {
     // Links that open the Premium tab (upsell buttons) then leave the current tab selected:
     // selecting a tab that is not in the bar does nothing.
