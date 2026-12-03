@@ -1,3 +1,120 @@
+## 3.3.0-dev.9 (2026-12-03)
+
+> Pre-release on the dev channel. Changes since v3.3.0-dev.8. Stable users get these changes with the next stable release.
+
+In this release: 18 new patches for existing apps, 16 apps with patch changes, 8 compatibility updates, 2 removed patches.
+
+### Add Music · 9.8
+
+**Compatibility:** `9.7` → `9.8`
+
+- **Add Music - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### BlueMail · 2.2.448
+
+**Compatibility:** `2.2.440` → `2.2.448`
+
+- **BlueMail - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### CamScanner · 7.29.6.2611250000
+
+- **CamScanner - Added:** Fix cloud sync — Lets the file list sync in a re-signed app
+
+### DRTV · 4.40.5
+
+**Compatibility:** `4.40.4` → `4.40.5`
+
+- **DRTV - Added:** Disable ads — Removes the promo banners on the front and sports pages
+
+### Eyecon · 4.2026.11.30.1453
+
+**Compatibility:** `4.2026.11.25.2040` → `4.2026.11.30.1453`
+
+- **Eyecon - Added:** Hide Premium tab — Hides the Premium tab in the bottom bar
+
+### FishBuddy · 11.0.158
+
+**Compatibility:** `11.0.156` → `11.0.158`
+
+- **FishBuddy - Added:** Disable telemetry — Disables analytics, session recording and crash reporting
+
+### Fishing Points · 4.8.2
+
+- **Fishing Points - Added:** GmsCore support — Makes Google sign-in and Google services work. Requires MicroG RE. Needed to show the map
+- **Fishing Points - Added:** Spoof signature — Fixes place search and other Google services in the patched app
+
+### Flashscore · 26.12.1
+
+**Compatibility:** `26.11.6` → `26.12.1`
+
+- **Flashscore - Added:** Enable Premium — Makes the app treat you as a Flashscore Plus subscriber
+- **Flashscore - Fixed:** Make Spoiler-free mode and Hide competitions work on All Games and LIVE
+
+### Mango Launcher · 1.74
+
+**Compatibility:** `1.72` → `1.74`
+
+- **Mango Launcher - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### Monefy · 1.23.4
+
+**Compatibility:** `1.23.2` → `1.23.4`
+
+- **Monefy - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### MyFitnessPal · 26.47.0
+
+**Compatibility:** `26.46.0` → `26.47.0`
+
+- **MyFitnessPal - Added:** Disable telemetry — Turns off analytics, crash reporting and attribution
+- **MyFitnessPal - Removed:** Disable Datadog telemetry
+
+### NotiAlarm · 1.3.44
+
+**Compatibility:** `1.3.40` → `1.3.44`
+
+- **NotiAlarm - Added:** Disable ads — Removes ads
+- **NotiAlarm - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### Pocket Color Wheel · 3.27
+
+**Compatibility:** `3.26` → `3.27`
+
+- **Pocket Color Wheel - Added:** Disable telemetry — Turns off analytics
+
+### SmartWOD Timer · 1.48.3
+
+**Compatibility:** `1.47.1` → `1.48.3`
+
+- **SmartWOD Timer - Added:** Disable telemetry — Turns off analytics and crash reporting
+- **SmartWOD Timer - Removed:** Enable Premium
+
+### Sofascore · 26.11.23
+
+- **Sofascore - Added:** Material You backgrounds — Tints the backgrounds with your wallpaper colours on Android 12+
+
+### Structured · 4.1.0
+
+**Compatibility:** `3.9.6` → `4.1.0`
+
+- **Structured - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### Compatibility updates
+- **FairEmail:** `1.2342` → `1.2343`
+- **Firefox:** `161.0` → `161.0.1`
+- **Librera:** `10.1.18` → `10.2.23`
+- **mail.com:** `9.21.2` → `9.22.1`
+- **Niagara Launcher:** `1.16.39` → `1.16.40`
+- **Shazam:** `17.0.3-261124` → `17.2.0-261126`
+- **The Guardian:** `6.242.23548` → `6.243.23599`
+- **The Wall Street Journal:** `15.13.0.44249` → `15.14.0.44975`
+
+### Download and verify
+
+[patches-3.3.0-dev.9.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.9/patches-3.3.0-dev.9.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.9/SHA256SUMS.txt) · [All changes since v3.3.0-dev.8](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.3.0-dev.8...v3.3.0-dev.9)
+
+Build provenance: `gh attestation verify patches-3.3.0-dev.9.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.3.0-dev.8 (2026-12-02)
 
 > Pre-release on the dev channel. Changes since v3.3.0-dev.7. Stable users get these changes with the next stable release.
