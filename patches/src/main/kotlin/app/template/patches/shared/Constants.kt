@@ -5949,9 +5949,19 @@ object Constants {
         appIconColor = 0xFD001E,
         signatures = setOf("0f5de4c316dc42f22ed62dd9b442b19902005e005c169cf146180a03998d3743"), // CN=DR TV, O=DR TV
         // 2026-12-03: updated to version 4.40.5 (versionCode 440500, Play merged, same signer). All 8 fingerprints OK-unique on the real
-        // matcher, the inline NPAW/skip-button bodies are identical. Smoke test (fresh) and CLI without -f verified; whole-APK method diff: 8 changed methods, all intended; runtime not run. Not covered: the
-        // Smart AdServer ad SDK (banner items via SasActions.getBanner, SASConfiguration.configure in MainApplication.onCreate); the
-        // entitlement code is DR's server-side account/offer model.
+        // matcher, the inline NPAW/skip-button bodies are identical. Smoke test (fresh) and CLI without -f verified; whole-APK method diff: 8 changed methods, all intended; runtime not run.
+        // 2026-12-03 Disable ads (new, bytecode only, runtime not run): the only ad surface is a Smart AdServer banner row, the
+        // 'DRX11' page-entry template (front and sports pages; its click handler only opens DR's own pages, so the banners look like
+        // DR's own promos and sign-in nags, inferred from code, not seen at runtime). Anchors, both OK-unique on the real matcher and
+        // kept by R8: DRX11ViewHolder.registerViewItems()V (patch takes the app's own catch path first: binding = null, itemView GONE,
+        // return, so the layout is never inflated and populate() never loads) and SASConfiguration.configure(Context, int) (returns at
+        // entry; the 3-arg overload delegates to it). Step 2 is only safe with step 1: an unconfigured SDK throws on loadAd, and
+        // populate() is the only loadAd caller in the APK (uncapped scan). The sports path still inflates the banner view itself
+        // (AppLargeListHolderFactory / DRX11LegacyViewHolderFactory); the SAS view constructors and lifecycle callbacks read no
+        // state configure() writes (static scan). Whole-APK method diff: exactly 2 changed methods. Side effect (sports path only):
+        // the hidden inner holder reports an empty entry at adapter position -1, so the analytics row position of that page can be
+        // off by one (no functional impact). A blank margin may remain on some pages (runtime not run). Not covered: the entitlement
+        // code is DR's server-side account/offer model.
         targets = listOf(AppTarget(version = "4.40.5", versionCode = 440500))
     )
 
