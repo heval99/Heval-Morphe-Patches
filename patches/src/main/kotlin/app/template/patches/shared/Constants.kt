@@ -1438,6 +1438,10 @@ object Constants {
     // same signer). User.hasPremium() bytecode is identical to 11.0.137 (roles HashMap "premium" read).
     // The app ships as a split bundle (APKM), not a universal APK.
     // 2026-11-28: updated to 11.0.156 (110156), Play, same signer; anchors unchanged (FingerprintProbe OK-unique), smoke-tested and CLI without -f; runtime NOT_RUN.
+    // 2026-12-03: updated to 11.0.158 (110158), Play, same signer; User.hasPremium()Z identical to 11.0.156 (dexindex similarity 1.0,
+    // class and method names are not obfuscated). OK-unique on the real matcher; smoke test and CLI without -f verified (one changed method); runtime not run. Not covered: the app
+    // still carries Firebase Analytics/Crashlytics and Adjust (no Disable telemetry patch yet). The only com.google.android.gms.ads code
+    // is the advertising-ID client those SDKs use; no ad-serving SDK (no MobileAds, no ca-app-pub id) was found.
     val COMPATIBILITY_FISHBUDDY = Compatibility(
         name = "FishBuddy",
         packageName = "no.fishbuddy_playground.app",
@@ -1445,7 +1449,7 @@ object Constants {
         appIconColor = 0x0288D1,
         signatures = setOf("dad0c2bd5066aeaf984967fd562e98ec7b4cced799ec9aab2a256d930eff389a"), // Google Play app signing key
         targets = listOf(
-            AppTarget(version = "11.0.156", versionCode = 110156)
+            AppTarget(version = "11.0.158", versionCode = 110158)
         )
     )
 

@@ -23,7 +23,7 @@ class FishBuddySmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "11.0.156",
+            version = "11.0.158",
             patchNames = setOf("Enable Premium"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
