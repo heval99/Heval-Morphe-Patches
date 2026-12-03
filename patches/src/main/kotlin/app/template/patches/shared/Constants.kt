@@ -5777,7 +5777,17 @@ object Constants {
         // 2026-12-03: Disable telemetry added (forceFirebaseManifestSwitches): the unshrunk Firebase Analytics (+ad id), Crashlytics
         // (arbiter log line present), Sessions and Performance (ConfigurationConstants flags) SDKs are all bundled and read as off.
         // Remote Config / ABT (shared analytics connector), Play Integrity, Play Billing and isPremiumUser are not touched.
-        // Not covered: the next-generation Google Ads SDK (no Disable ads patch).
+        // 2026-12-03: Disable ads added. Ads are only Google's next-generation Mobile Ads SDK (+ UMP) through the developer's wrapper
+        // com.soosu.nextgen.admobnative (all names kept); no mediation adapters are bundled (the "com.google.ads.mediation.*" strings
+        // are the SDK's adapter-name registry). Every surface (splash and foreground app-open, detail interstitial, native alert ad,
+        // exit banner) is gated by AdmobConsentManager.getCanRequestAds (ow2.a()/b(), AppApplication.d()), and the SDK is only
+        // initialized from ow2.c() when it is true. The patch makes getCanRequestAds return false and gatherConsent (suspend,
+        // resolves to Boolean) return Boolean.FALSE at once, so the SDK is never initialized, no ad loads and the UMP consent form is
+        // not shown (the user-opened privacy options form is untouched). Every other MobileAds static the wrapper calls
+        // (setUserMutedApp, setRequestConfiguration) is only reached after initialize, so none can throw. Side effects: the consent
+        // answer reads false for the whole session (analytics event field), MainActivity runs the instant consent coroutine on each
+        // resume, and FullAlertActivity sends one UMP consent-info request (no form) per alert. Both anchors OK-unique on the real
+        // matcher; bytecode checked by a whole-APK method diff (2 changed methods); runtime NOT_RUN.
         targets = listOf(AppTarget(version = "1.3.44", versionCode = 350103251))
     )
 
