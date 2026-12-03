@@ -5741,15 +5741,28 @@ object Constants {
         // 2026-11-27: updated to version 9.7 (versionCode 123, Google Play arm64 merged, same signer). AddMusicSmokeTest + CLI patch run (no -f) done; bytecode only.
         // 2026-12-03: updated to version 9.8 (versionCode 124, Google Play arm64 merged, same signer). The patch has no Fingerprint objects
         // (shape lookups in execute): the CLI applied Enable Premium on 9.8 (-f, only because the target was still 9.7; 2 classes), the
-        // entitlement manager body is identical (R8 rename only). Smoke test (fresh, 2026-12-03) + CLI without -f + whole-APK method diff verified; runtime not run. Not covered: the
-        // next-generation Google Ads SDK (ads_mobile_sdk).
+        // entitlement manager body is identical (R8 rename only). Smoke test (fresh, 2026-12-03) + CLI without -f + whole-APK method diff verified; runtime not run. Ads: see the Disable ads
+        // note below.
         // 2026-12-03: added Disable telemetry (forceFirebaseManifestSwitches: Analytics deactivated TRUE + ad id FALSE, Crashlytics getter false,
         // Sessions override FALSE, Performance off). R8 stripped the Crashlytics log line, so the arbiter's synchronized isAutomaticDataCollectionEnabled()
         // is found by its shape (CrashlyticsDataCollectionFingerprint, OK-unique on the real matcher, 1 match). Remote Config, Messaging and
         // Qonversion (the Premium entitlement source and its attribution) are left alone. AppMetrica (Yandex) is left alone: the app never calls
         // AppMetrica.activate or the Varioqub config API; the 19 call sites are the AppMetrica library itself, its Varioqub adapter and the Yandex Mobile
-        // Ads reporter (yads, AppMetrica.activateReporter), i.e. an ads-SDK internal, so it belongs to a Disable ads patch (not built). AddMusicSmokeTest asserts
+        // Ads reporter (yads, AppMetrica.activateReporter), i.e. an ads-SDK internal, so it is covered by the Disable ads patch below (Yandex never starts). AddMusicSmokeTest asserts
         // the forced reads register-matched (fresh run passed); CLI without -f + whole-APK method diff verified; runtime not run.
+        // 2026-12-03: added Disable ads (owner decision: includes the rewarded ads, like Mp3Tagger). Google's next-gen SDK is R8-renamed and started
+        // by one merged Runnable (found by the "APPLICATION_ID missing from the manifest" text; return-void goes in front of the exact
+        // "com.google.android.gms.ads.APPLICATION_ID" read, so MobileAds.initialize and the app's own "initialized" flag never run; the only writer of
+        // that flag). Every preload/show reads that flag, and the loads that do not (banner, native, the preload runnables) go through the static
+        // (Context, Runnable)V "run when ready" queue, which the patch ends (shape: static, AtomicBoolean + ArrayList in its class, "context" string),
+        // so nothing is parked in a list that nothing drains. Yandex Mobile Ads keeps its names: YandexAds.initialize, the manifest provider's
+        // onCreate (returns true) and RewardedAdLoader.loadAd(AdRequest, listener) end at once (both init listeners are empty). The suspend loadAd overload
+        // has no app caller. All five fingerprints OK-unique on the real matcher. AddMusicSmokeTest (fresh) asserts each cut; CLI without -f and the
+        // whole-APK method diff change exactly those 5 methods (also together with Enable Premium + Disable telemetry); runtime not run.
+        // Side effects: a free user without Enable Premium never gets a rewarded ad. The rewarded check (V4/p.a) reports "not available", so the
+        // callers take their own no-ad branch (the audio picker raises NO_AD_OPEN_PURCHASE_ACTIVITY, which opens the purchase screen) and the
+        // reward callback is not called with true; a few screens have their own fallback (e.g. DenoisePreview "ad_vanished_fallback"), not
+        // checked per screen. Banner slots keep their reserved height but stay empty. The UMP consent form is not an ad and is left alone.
         targets = listOf(AppTarget(version = "9.8", versionCode = 124))
     )
 
