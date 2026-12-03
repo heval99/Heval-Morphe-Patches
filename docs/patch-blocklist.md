@@ -137,7 +137,7 @@ The owner asked to drop any Danish app that is not worth it; the rule applied to
 
 ## Known fingerprint drift (re-anchor later, app stays supported)
 
-- OsmAnd (`net.osmand`) 5.5.2 deferred, stays on 5.4.11 (2026-11-27): the Google Play build is heavily R8-shrunk (no `net.osmand.plus.inapp` package, 3 dex). No unobfuscated 5.5.2 build is available yet (APKPure's newest is 5.4.11). Re-checked 2026-11-29: unchanged, still deferred on 5.4.11.
+- OsmAnd (`net.osmand`) 5.5.2 deferred, stays on 5.4.11 (2026-11-27): the Google Play build is heavily R8-shrunk (no `net.osmand.plus.inapp` package, 3 dex). No unobfuscated 5.5.2 build is available yet (APKPure's newest is 5.4.11). Re-checked 2026-11-29: unchanged, still deferred on 5.4.11. 2026-12-03: 5.5.3 (Play) is fully R8-obfuscated and every Enable Premium anchor is gone; owner decision: OsmAnd is ignored from future updates (kept on 5.4.11, left out of the update scout via `ignored_packages` in `.claude/tools/update_sources.json`).
 - SmartWOD Timer (`net.smartwod.timer`) 1.48.1 deferred, stays on 1.47.1 (2026-11-27): Google Mobile Ads and the React Native IAP module are R8-renamed, so both Disable ads and Enable Premium need new anchors. Re-checked 2026-11-29: Play listing now 1.48.2; still deferred, stays on 1.47.1.
 
 Re-anchored and bytecode-verified on 2026-09-18 (removed from this table):
