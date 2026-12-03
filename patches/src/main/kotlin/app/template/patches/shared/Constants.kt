@@ -5901,7 +5901,11 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xFD001E,
         signatures = setOf("0f5de4c316dc42f22ed62dd9b442b19902005e005c169cf146180a03998d3743"), // CN=DR TV, O=DR TV
-        targets = listOf(AppTarget(version = "4.40.4", versionCode = 440400))
+        // 2026-12-03: updated to version 4.40.5 (versionCode 440500, Play merged, same signer). All 8 fingerprints OK-unique on the real
+        // matcher, the inline NPAW/skip-button bodies are identical. Smoke test (fresh) and CLI without -f verified; whole-APK method diff: 8 changed methods, all intended; runtime not run. Not covered: the
+        // Smart AdServer ad SDK (banner items via SasActions.getBanner, SASConfiguration.configure in MainApplication.onCreate); the
+        // entitlement code is DR's server-side account/offer model.
+        targets = listOf(AppTarget(version = "4.40.5", versionCode = 440500))
     )
 
     // Verified 2026-10-29 against com.viaplay.android 26.42.1 (versionCode 2642010, user-supplied
