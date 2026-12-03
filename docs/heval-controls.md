@@ -56,7 +56,7 @@ HushMessenger analysis, is kept outside the repo; this page is the developer gui
 | Part | Path | Role |
 |---|---|---|
 | Extension | `extensions/hevalcontrols/` | Builds `extensions/hevalcontrols.mpe`: the init provider and the settings screen, plus the bundled core. |
-| Core library | `extensions/hevalcontrols/core/` | Plain Android library (not an extension, because it is nested; same rule as `extensions/smartwod/stub`). Holds the engine, the registry codec and the crash-guard logic, with JVM unit tests. |
+| Core library | `extensions/hevalcontrols/core/` | Plain Android library (not an extension, because it is nested; the settings plugin includes it but does not turn it into an extension). Holds the engine, the registry codec and the crash-guard logic, with JVM unit tests. |
 | Patch helpers | `patches/src/main/kotlin/app/template/patches/shared/hevalcontrols/` | `hevalControlsPatch(...)` (the host patch), `featurePatch(...)`, `HevalFeature`, the registry encoder and the gate helpers. |
 
 Java classes (package `app.template.extension.hevalcontrols`):

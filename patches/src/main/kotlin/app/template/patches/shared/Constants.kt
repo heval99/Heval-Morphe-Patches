@@ -3057,6 +3057,8 @@ object Constants {
         targets = listOf(AppTarget(version = "5.4.4.19080", versionCode = 19080))
     )
 
+    // Superseded 2026-12-03: the hooks and the "Enable Premium" description below are the 1.46.9 state;
+    // 1.48.3 ships Disable ads (RN module surface) + Disable telemetry only, see the target notes.
     // Verified 2026-10-12 against net.smartwod.timer 1.46.9 (versionCode 10000399, APKMirror
     // bundle merged, all four ABIs). React Native + Hermes; no PairIP or packer. Ads are Google
     // Mobile Ads 23.6.0 only, driven from JS through react-native-google-mobile-ads. "Disable
@@ -3087,7 +3089,26 @@ object Constants {
         // Play signer), both patches apply unchanged; smoke + CLI without -f. Its newer GMA has one
         // AppOpenAd.load overload instead of three (the patch already neuters every overload; only
         // the smoke test's expected count changed).
-        targets = listOf(AppTarget(version = "1.47.1", versionCode = 10000403))
+        // 2026-12-03: "Disable ads" re-anchored for 1.48.3 (versionCode 10000419, same signer),
+        // where R8 renames the Google Mobile Ads SDK classes (MobileAds statics, AdLoader,
+        // InterstitialAd, ... lose their com.google.android.gms.ads names). The patch now hooks
+        // the react-native-google-mobile-ads module surface (io.invertase.googlemobileads, kept
+        // for RN reflection): initialize(Promise) resolves, the shared full-screen module's
+        // load() sends the library's own "error" ad event and show() rejects, native load()
+        // rejects, banner requestAd() returns, and the MobileAds-forwarding setters settle.
+        // 2026-12-03: target moved to 1.48.3. Enable Premium (and its smartwod extension) was
+        // dropped: 1.48.3 replaced react-native-iap with RevenueCat, so the old anchor has no
+        // successor. The RevenueCat entitlement investigation was stopped by the safety filter and
+        // not completed; the owner (2026-12-03, "you decide") chose to ship 1.48.3 with Disable ads
+        // + Disable telemetry only, so the billing path is untouched because the work was not
+        // finished, not because that is a design choice. Smoke test (fresh, 2026-12-03) + CLI
+        // without -f + whole-APK method diff verified; runtime not run. New "Disable telemetry":
+        // Firebase Analytics (+ ad ID), Crashlytics and Sessions are forced off through the shared
+        // Firebase switches (library strings as anchors; the io.invertase analytics/crashlytics RN
+        // modules sit on those SDKs, so their promises still resolve; the RN Crashlytics
+        // sendUnsentReports() returns early so queued reports are never uploaded); Firebase Performance is not
+        // bundled; RevenueCat's own reporting is the billing path and is left alone. Runtime NOT run.
+        targets = listOf(AppTarget(version = "1.48.3", versionCode = 10000419))
     )
 
     // Verified 2026-10-12 against me.bluemail.mail 2.2.408 (versionCode 47587, APKMirror bundle

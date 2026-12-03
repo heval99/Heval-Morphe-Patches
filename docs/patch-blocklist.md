@@ -138,7 +138,6 @@ The owner asked to drop any Danish app that is not worth it; the rule applied to
 ## Known fingerprint drift (re-anchor later, app stays supported)
 
 - OsmAnd (`net.osmand`) 5.5.2 deferred, stays on 5.4.11 (2026-11-27): the Google Play build is heavily R8-shrunk (no `net.osmand.plus.inapp` package, 3 dex). No unobfuscated 5.5.2 build is available yet (APKPure's newest is 5.4.11). Re-checked 2026-11-29: unchanged, still deferred on 5.4.11. 2026-12-03: 5.5.3 (Play) is fully R8-obfuscated and every Enable Premium anchor is gone; owner decision: OsmAnd is ignored from future updates (kept on 5.4.11, left out of the update scout via `ignored_packages` in `.claude/tools/update_sources.json`).
-- SmartWOD Timer (`net.smartwod.timer`) 1.48.1 deferred, stays on 1.47.1 (2026-11-27): Google Mobile Ads and the React Native IAP module are R8-renamed, so both Disable ads and Enable Premium need new anchors. Re-checked 2026-11-29: Play listing now 1.48.2; still deferred, stays on 1.47.1.
 
 Re-anchored and bytecode-verified on 2026-09-18 (removed from this table):
 - FotMob 237.17536.20260911 (storage-agnostic getter search)
@@ -157,6 +156,8 @@ Version bumps, anchors unchanged (bump-only, 2026-11-29; smoke + CLI without -f 
 - FishBuddy 11.0.156
 - Mango Launcher 1.72
 - Taskito 26.11.2 (Play listing developer now "Studio Zeli"; same CN=Jay Rambhia signer; date-style version scheme)
+
+SmartWOD Timer (`net.smartwod.timer`) updated to 1.48.3 (2026-12-03; 1.48.1/1.48.2 had been deferred on 1.47.1 because Google Mobile Ads and the React Native IAP module were R8-renamed): Disable ads re-anchored on the RN google-mobile-ads module and a new Disable telemetry (Firebase switches + RN Crashlytics sendUnsentReports); smoke test + CLI without -f + whole-APK method diff verified, runtime NOT_RUN. **Enable Premium dropped, not completed:** 1.48.3 replaced react-native-iap with RevenueCat, so the old anchor has no successor; the RevenueCat entitlement investigation was stopped by the safety filter and not finished, and the owner (2026-12-03, "you decide") chose to ship 1.48.3 with Disable ads + Disable telemetry only. The billing path is untouched because the work was not done, not by design.
 
 Truecaller 26.46.7 (2026-11-29) re-anchored: Hide business media (R8 narrowed a parameter), Show caller number in call log (method became final), Hide important senders (extra isEmpty guard), Tap call history to call (selection branch inverted). Disable nags also hides the "Identify WhatsApp Calls" call-log card (#153).
 
