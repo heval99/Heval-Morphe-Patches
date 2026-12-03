@@ -5524,7 +5524,15 @@ object Constants {
         // MangoSmokeTest passes. APK from Play via gplay (1.64 was APKPure); smoke test, CLI 2.1.1 without -f and a 3-method whole-APK diff done; not run on a device.
         // 2026-11-25: updated to 1.71 (versionCode 71, same signer, Play via gplay arm64). No patch code changed (the Enable Premium constructor and writer shapes were not diffed between versions; the smoke test covers them): the billing client is still found by "billing_cached_is_pro" + "billing_had_pro" (unique in 1.70 and 1.71), LicenseClient.checkLicense unchanged. MangoSmokeTest passes, CLI 2.1.1 without -f applied both patches (2 changed classes); disassembly of the patched APK shows const/4 1 after the Set.contains result, a Boolean.TRUE store after the Boolean.valueOf write into the Pro flow, and checkLicense starting with return-void. Not run on a device.
         // 2026-11-28: updated to 1.72 (72), Play, same signer; string anchors unchanged (FingerprintProbe OK-unique), smoke-tested and CLI without -f; runtime NOT_RUN. R8 renamed the billing class; the patch finds it by the "billing_cached_is_pro" + "billing_had_pro" strings, so no code change.
-        targets = listOf(AppTarget(version = "1.72", versionCode = 72))
+        // 2026-12-03: updated to version 1.74 (versionCode 74, Play arm64 merged, same signer). R8 renamed the billing class
+        // (ve0 -> dj0); the string anchors are unchanged and the billing-client fingerprint is OK-unique on the real matcher; the
+        // shape-found premium steps and LicenseClient.checkLicense are unchanged. Smoke test (fresh, 2026-12-03) + CLI without -f + whole-APK method diff verified; runtime not run.
+        // 2026-12-03: added Disable telemetry (forceFirebaseManifestSwitches: Analytics deactivated flag TRUE + ad id FALSE, Crashlytics
+        // arbiter getter false, Sessions local override FALSE; Performance is not bundled and the helper fails if it appears). Anchors are the
+        // Firebase library keys ("firebase_analytics_collection_deactivated" etc. and the "Crashlytics automatic data collection " log).
+        // No AppsFlyer/Adjust/Sentry; Remote Config, Installations and Play Billing are untouched, so the Pro flow does not depend on it.
+        // MangoSmokeTest asserts the forced reads register-matched (fresh run passed); CLI without -f + whole-APK method diff verified; runtime not run.
+        targets = listOf(AppTarget(version = "1.74", versionCode = 74))
     )
 
     // Verified 2026-10-27 against ie.rte.news 10.0.2 (versionCode 440, APKPure XAPK merged with
