@@ -4059,7 +4059,10 @@ object Constants {
         // patch has no Fingerprint objects, so WsjSmokeTest and a CLI run (no -f) are the evidence;
         // bytecode only. Step 1 needed a fix: SectionAdPlacementStrategyContract.getAdSlotConfigList
         // gained a leading String sectionId, so it is now matched by its (I, Z, model) tail.
-        targets = listOf(AppTarget(version = "15.13.0.44249", versionCode = 710044249))
+        // 2026-12-03: updated to version 15.14.0.44975 (versionCode 710044975, Play, same signer). Disable ads has no
+        // Fingerprint objects and every step is mandatory and loud; only Urban Airship (push) was upgraded, no new ad SDK.
+        // Smoke test and CLI without -f verified (17 classes, 38 changed methods, all intended ad targets); runtime not run.
+        targets = listOf(AppTarget(version = "15.14.0.44975", versionCode = 710044975))
     )
 
     // Verified 2026-10-14 against me.piebridge.brevent 4.2.31.1 (versionCode 539, APKPure).
