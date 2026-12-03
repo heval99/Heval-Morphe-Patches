@@ -1195,7 +1195,12 @@ object Constants {
         // Inc.) and its v3 block also carries the old MyFitnessPal LLC cert (rotation lineage), so both are
         // listed. Smoke test passes, no anchor changes. APK from Play. apksigner lineage confirms Signer #1 e2f39185 then #2 e391b849.
         // Smoke test, CLI 2.1.1 without -f and a 3-method whole-APK diff done; not run on a device.
-        targets = listOf(AppTarget(version = "26.46.0", versionCode = 51691))
+        // 2026-12-03: updated to 26.47.0 (versionCode 51732, same signer cert). 26.47.0 removed the Datadog
+        // SDK entirely (no com/datadog classes, no datadog strings), so the Disable Datadog telemetry patch
+        // was dropped. Enable Premium+ anchors (Entitlement/Tier companion parsers) are unchanged and
+        // OK-unique on the real matcher. Runtime not run. Gap: the app still has Braze, Amplitude, Firebase
+        // Crashlytics, AppsFlyer and Google Mobile Ads; no patch covers them yet.
+        targets = listOf(AppTarget(version = "26.47.0", versionCode = 51732))
     )
 
     // Verified 2026-09-18 against club.boxbox.android 5.4.9 (versionCode 251, the current
