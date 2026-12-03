@@ -5419,7 +5419,15 @@ object Constants {
         // 2026-11-03: updated to 3.9.6 build 30537 (versionCode 30533 -> 30537, Play arm64 build
         // via gplaydl, same Play signer), both patches apply unchanged; smoke + CLI without -f.
         // 2026-11-03 emulator: patched cold starts reach MainActivity (stock stops at the PairIP licence screen), no crash.
-        targets = listOf(AppTarget(version = "3.9.6", versionCode = 30537))
+        // 2026-12-03: updated to version 4.1.0 (versionCode 41040, Play arm64 merged, same signer). The entitlement method is unchanged
+        // (R8 rename and state-class rename only; OK-unique on the real matcher), the inline "pro" finder and LicenseClient.checkLicense
+        // are unchanged. Firebase Analytics is new in 4.1.0. Smoke test (fresh, 2026-12-03) + CLI without -f + whole-APK method diff verified; runtime not run.
+        // 2026-12-03: Disable telemetry added (4.1.0). Firebase Analytics via forceFirebaseManifestSwitches (no Crashlytics/Sessions/
+        // Performance in the build); PostHog ("posthog-java" 6.6.2, host us.i.posthog.com): the two void(ArrayList) uploads (/batch
+        // events and /s/ replay snapshots) in the class holding the "/batch" string return early, the flags and remote-config
+        // reads are kept; Sentry: SentryAndroid.init (found by "Fatal error during SentryAndroid.init(...)") returns early, the one
+        // entry for both SentryInitProvider and Application.onCreate, no manifest edit. RevenueCat and FCM untouched.
+        targets = listOf(AppTarget(version = "4.1.0", versionCode = 41040))
     )
 
     // Current verified target: see `targets` below (2.4.5). History: first verified 2026-10-27 against com.twodoor.bookly 2.4.2 (versionCode 505, APKPure XAPK merged with
