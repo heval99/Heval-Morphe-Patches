@@ -1748,6 +1748,11 @@ object Constants {
     // 2026-11-13: updated to version 1.2341 (versionCode 2341, same signer, cert SHA-256 unchanged);
     // Enable Pro anchor (ActivityBilling.isPro(Context)) re-verified by the smoke test and a CLI run without -f.
     // 2026-11-27: updated to version 1.2342 (versionCode 2342, same signer, cert SHA-256 unchanged); smoke test and CLI without -f verified.
+    // 2026-12-03: updated to version 1.2343 (versionCode 2343, GitHub release, same signer, cert SHA-256 unchanged).
+    // ActivityBilling.isPro(Context) is unchanged (dexindex similarity 1.0). The real matcher found it unique on the Google Play
+    // build of this version (R8-minified, bundles the Play Billing client, same signer); the verified GitHub release build passed
+    // the smoke test and a CLI run without -f (one changed method). The patch forces the getter, so the billing client rewriting
+    // the "pro" pref does not matter. Runtime not run.
     val COMPATIBILITY_FAIREMAIL = Compatibility(
         name = "FairEmail",
         packageName = "eu.faircode.email",
@@ -1755,7 +1760,7 @@ object Constants {
         appIconColor = 0x2196F3,
         signatures = setOf("e02067249f5a350e0ec703fe9df4dd682e0291a09f0c2e041050bbe7c064f5c9"), // O=FairCode
         targets = listOf(
-            AppTarget(version = "1.2342", versionCode = 2342)
+            AppTarget(version = "1.2343", versionCode = 2343)
         )
     )
 
