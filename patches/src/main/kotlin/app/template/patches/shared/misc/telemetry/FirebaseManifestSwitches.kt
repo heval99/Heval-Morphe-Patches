@@ -139,6 +139,8 @@ private fun Method.label() = "$definingClass->$name"
  * - [performance]: the ConfigResolver reader that references both the deactivated and the enabled
  *   flag (getIsPerformanceCollectionEnabled with the deactivated check inlined) returns
  *   Boolean.FALSE, the value it returns when "firebase_performance_collection_deactivated" is true.
+ *   When the deactivated check sits in a separate ()Boolean reader that the enabled reader calls
+ *   (Monefy), that enabled reader is the one patched.
  */
 internal fun BytecodePatchContext.forceFirebaseManifestSwitches(
     app: String,
@@ -314,9 +316,30 @@ private fun BytecodePatchContext.forcePerformanceOff(app: String) {
         parameters = listOf(),
         custom = { method, _ -> method.references(deactivated) && method.references(enabled) },
     ).matchAllOrNull().orEmpty().ifEmpty {
-        // The unshrunk SDK (Listonic): getIsPerformanceCollectionEnabled calls
+        // Monefy 1.23.4: R8 kept the deactivated check in its own ()Boolean reader of the ConfigResolver
+        // and the enabled reader (getIsPerformanceCollectionEnabled) calls it, so only the enabled flag
+        // is referenced there: the ()Boolean method referencing the enabled flag that calls a
+        // ()Boolean method of its class referencing the deactivated flag.
+        Fingerprint(
+            returnType = BOOLEAN,
+            parameters = listOf(),
+            custom = { method, classDef ->
+                method.references(enabled) && !method.references(deactivated) &&
+                    classDef.methods.any { reader ->
+                        reader.returnType == BOOLEAN && reader.parameters.isEmpty() && reader.references(deactivated) &&
+                            method.implementation?.instructions?.any { insn ->
+                                val call = insn.call()
+                                call != null && call.definingClass == reader.definingClass && call.name == reader.name &&
+                                    call.returnType == BOOLEAN && call.parameterTypes.isEmpty()
+                            } == true
+                    }
+            },
+        ).matchAllOrNull().orEmpty()
+    }.ifEmpty {
+        // Last resort, the unshrunk SDK (NotiAlarm, Listonic): getIsPerformanceCollectionEnabled calls
         // getIsPerformanceCollectionDeactivated instead of reading the flag itself, so only the
-        // enabled flag is referenced. Same method, same FALSE answer, found by its kept name.
+        // enabled flag is referenced. Same method, same FALSE answer, found by its kept name. The
+        // shape tried just before usually catches these builds first.
         Fingerprint(
             definingClass = "Lcom/google/firebase/perf/config/ConfigResolver;",
             name = "getIsPerformanceCollectionEnabled",
@@ -327,7 +350,8 @@ private fun BytecodePatchContext.forcePerformanceOff(app: String) {
     }
     if (readers.size != 1) {
         throw PatchException(
-            "Disable telemetry ($app): expected one Performance collection reader, either one method using both $deactivated and $enabled, " +
+            "Disable telemetry ($app): expected one Performance collection reader: one method using both $deactivated and $enabled, " +
+                "or one ()Boolean method using $enabled that calls a ()Boolean method of its class using $deactivated, " +
                 "or (unshrunk SDK) ConfigResolver.getIsPerformanceCollectionEnabled(), " +
                 "found ${readers.map { it.method.label() }}",
         )

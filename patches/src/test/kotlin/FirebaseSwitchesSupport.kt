@@ -169,6 +169,22 @@ fun assertFirebaseSwitchesForced(
             method.returnType == BOOLEAN_TYPE && method.parameterTypes.isEmpty() &&
                 method.references(deactivated) && method.references(enabled)
         }.ifEmpty {
+            // Monefy: the enabled reader (references only the enabled flag) calls the separate
+            // ()Boolean deactivated reader of its class.
+            classes.flatMap { cls ->
+                val deactivatedReaders = cls.methods.filter {
+                    it.returnType == BOOLEAN_TYPE && it.parameterTypes.isEmpty() && it.references(deactivated)
+                }
+                cls.methods.filter { method ->
+                    method.returnType == BOOLEAN_TYPE && method.parameterTypes.isEmpty() &&
+                        method.references(enabled) && !method.references(deactivated) &&
+                        method.instructions().any { insn ->
+                            val call = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                            call != null && deactivatedReaders.any { it.name == call.name && it.definingClass == call.definingClass }
+                        }
+                }
+            }
+        }.ifEmpty {
             // The unshrunk SDK (Listonic, NotiAlarm): the patch's fallback, the kept-name ConfigResolver reader.
             classes.filter { it.type == "Lcom/google/firebase/perf/config/ConfigResolver;" }.flatMap { it.methods }.filter { method ->
                 method.name == "getIsPerformanceCollectionEnabled" && method.returnType == BOOLEAN_TYPE &&

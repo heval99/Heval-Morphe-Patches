@@ -1863,7 +1863,14 @@ object Constants {
         // Source changed from APKPure (armeabi-v7a only) to the Google Play arm64 build.
         // 2026-11-29: updated to 1.23.2 (2232), Play arm64-v8a, same signer; anchors unchanged (dexindex diff: the master
         // check and subscription getter were renamed by R8, all still 1 match), smoke-tested and CLI without -f; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "1.23.2", versionCode = 2232))
+        // 2026-12-03: updated to 1.23.4 (2234), owner-supplied XAPK merged (arm64-v8a), same signer. R8 renamed the master check (o -> t) and the
+        // subscription getter (pt -> lu); the three premium fingerprints are OK-unique on the real matcher (1 match each). No ad SDK is bundled
+        // (only the GMS-internal AdvertisingIdClient), so there is no Disable ads. Disable telemetry added: Firebase Analytics, Sessions and
+        // Performance forced off through the shared manifest-switch helper (no Crashlytics; the Performance reader here is ConfigResolver.j(), which
+        // calls the separate deactivated reader, so the helper gained that shape), plus an early return of SentryAndroid.init anchored on its
+        // "Fatal error during SentryAndroid.init(...)" log string (only SentryInitProvider calls it; the app's own Sentry.capture* calls hit the
+        // no-op hub). Smoke test and CLI without -f passed on 1.23.4 (whole-APK method diff = the 3 premium methods + 5 telemetry methods); runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "1.23.4", versionCode = 2234))
     )
 
     // Verified 2026-09-18 against Flashscore 26.9.2 (versionCode 517) supplied from
