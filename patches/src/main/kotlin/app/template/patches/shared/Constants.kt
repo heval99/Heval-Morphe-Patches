@@ -1198,8 +1198,19 @@ object Constants {
         // 2026-12-03: updated to 26.47.0 (versionCode 51732, same signer cert). 26.47.0 removed the Datadog
         // SDK entirely (no com/datadog classes, no datadog strings), so the Disable Datadog telemetry patch
         // was dropped. Enable Premium+ anchors (Entitlement/Tier companion parsers) are unchanged and
-        // OK-unique on the real matcher. Runtime not run. Gap: the app still has Braze, Amplitude, Firebase
-        // Crashlytics, AppsFlyer and Google Mobile Ads; no patch covers them yet.
+        // OK-unique on the real matcher. Runtime not run.
+        // 2026-12-03: new Disable telemetry on 26.47.0. Firebase Analytics/ad ID, Sessions, Performance and the
+        // Crashlytics arbiter (library key strings; the arbiter getter is the ()Z call after the registrar
+        // lambda's monitor-enter, its log line is stripped), Amplitude (Amplitude.process, "Logged event with
+        // type: "), the Facebook SDK event funnel ("KillSwitch is enabled..." string) and every concrete
+        // AppsFlyerLib start, logEvent, setCustomerIdAndLogSession, logSession, logAdRevenue and
+        // updateServerUninstallToken override (9 methods, found by superclass; deep link calls untouched, so
+        // OneLink deep-link resolution after the patch is UNTESTED at runtime). Left alone: Braze (renamed, no stable API anchor; its custom events are in-app message
+        // triggers and its pipeline carries campaign delivery, so analytics is not cleanly separable) and
+        // Firebase Remote Config / Installations / Messaging, Split feature flags. Ads (not patched): Google
+        // Mobile Ads with Fyber, Vungle, Amazon APS and IMA mediation, no UMP.
+        // Verified 2026-12-03 on 26.47.0: fresh smoke test, CLI without -f accepted, 19-method whole-APK diff
+        // (2 entitlement parsers + 8 Disable telemetry methods outside AppsFlyer + 9 AppsFlyer) equals the expected set. Runtime NOT_RUN.
         targets = listOf(AppTarget(version = "26.47.0", versionCode = 51732))
     )
 
