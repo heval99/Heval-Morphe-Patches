@@ -1125,6 +1125,56 @@ class FlashscoreSmokeTest {
         )
         assertEquals(2, binderInsns.count { it.callsSpoiler("maskRow") || it.callsSpoiler("unmaskRow") }, "extra SpoilerFree calls in the binder")
 
+        // The "new updater" gate (found by the call the patch put in it): SpoilerFree.legacyListsWanted()
+        // at entry, true returns false (legacy lists), false falls to the unchanged stock body.
+        val gateSites = appClasses.flatMap { c -> c.methods.map { c to it } }.filter { (_, m) ->
+            m.implementation != null && m.instructions().any { it.callsSpoiler("legacyListsWanted") }
+        }
+        assertEquals(1, gateSites.size, "expected one method calling legacyListsWanted, found ${gateSites.map { "${it.first.type}->${it.second.name}" }}")
+        val gate = gateSites.single().second
+        val gateInsns = gate.instructions()
+        assertTrue(
+            gate.returnType == "Z" && gate.params() == listOf("I") && AccessFlags.PUBLIC.isSet(gate.accessFlags) &&
+                AccessFlags.FINAL.isSet(gate.accessFlags) && !AccessFlags.STATIC.isSet(gate.accessFlags),
+            "the new updater gate is not a public final (I)Z instance method",
+        )
+        val wantedCall = gateInsns[0]
+        assertTrue(
+            wantedCall.opcode == Opcode.INVOKE_STATIC && wantedCall.callsSpoiler("legacyListsWanted") &&
+                (wantedCall as FiveRegisterInstruction).registerCount == 0 &&
+                ((wantedCall as ReferenceInstruction).reference as MethodReference).let { it.returnType == "Z" && it.parameterTypes.isEmpty() },
+            "legacyListsWanted()Z is not the gate's first instruction",
+        )
+        val wantedResult = gateInsns[1] as OneRegisterInstruction
+        val gateLocal = wantedResult.registerA
+        val gateRegs = gate.implementation!!.registerCount
+        assertTrue(
+            gateInsns[1].opcode == Opcode.MOVE_RESULT && gateLocal < gateRegs - 2,
+            "the gate hook result is not in a local register (v$gateLocal of $gateRegs registers, 2 ins)",
+        )
+        assertTrue(
+            gateInsns[2].opcode == Opcode.IF_EQZ && (gateInsns[2] as OneRegisterInstruction).registerA == gateLocal &&
+                gateInsns.indexOfInstruction(gateInsns.branchTarget(2)) == 5,
+            "the gate hook does not branch to the stock body at instruction 5",
+        )
+        assertTrue(
+            gateInsns[3].opcode == Opcode.CONST_4 && (gateInsns[3] as NarrowLiteralInstruction).narrowLiteral == 0 &&
+                (gateInsns[3] as OneRegisterInstruction).registerA == gateLocal &&
+                gateInsns[4].opcode == Opcode.RETURN && (gateInsns[4] as OneRegisterInstruction).registerA == gateLocal,
+            "the gate hook does not return false (const/4 v$gateLocal 0; return v$gateLocal)",
+        )
+        // Behind the label the stock body is unchanged: same opcodes, registers and references.
+        val stockGate = originalClasses(apk).single { it.type == gate.definingClass }.methods.single {
+            it.name == gate.name && it.params() == gate.params() && it.returnType == gate.returnType
+        }
+        assertEquals(stockGate.implementation!!.registerCount, gateRegs, "the gate's register count changed")
+        fun Instruction.shape() = Triple(
+            opcode, (this as? OneRegisterInstruction)?.registerA, (this as? ReferenceInstruction)?.reference?.toString(),
+        )
+        val stockShape = stockGate.instructions().map { it.shape() }
+        assertEquals(stockShape, gateInsns.drop(5).map { it.shape() }, "the gate's stock body changed behind the hook")
+        assertEquals(1, gateInsns.count { it.callsSpoiler("legacyListsWanted") })
+
         fun classByToString(prefix: String) = appClasses.filter { c ->
             c.methods.any { it.name == "toString" && it.implementation != null && it.strings().any { s -> s.startsWith(prefix) } }
         }.also { assertEquals(1, it.size, "classes with toString \"$prefix\": ${it.map { c -> c.type }}") }.single()

@@ -2062,6 +2062,16 @@ object Constants {
     // 2026-11-14 emulator run (it saved "1_8bP2bXmH" as its own label because the feed's NAME, mhc.b, is empty for
     // list leagues): NAME_PART_1 · NAME_PART_2 (mhc.h · mhc.j, the header's prefix and name), resolved via the
     // feed-key enum's constant ordinals (ohc) and the holder's key switch (o9c.a); the toast shows NAME_PART_2.
+    // 2026-12-03 (26.11.6, issue #214; no AppTarget change; smoke test + real matcher OK-unique; runtime NOT_RUN):
+    // All Games and LIVE use the Compose "new updater" lists (eventlist.* fragments), which the row binder hook never
+    // reaches, so the long press and the masks did nothing there. Spoiler-free mode and Hide competitions now route
+    // every sport to the legacy lists by making the new-updater gate (public final (I)Z; shape: Boolean.FALSE,
+    // an Intrinsics call, Boolean.TRUE, ArrayList.contains x2, List.contains; stock s7h.a) return false at entry through
+    // SpoilerFree.legacyListsWanted. Stock logic: built-in sport AND NOT in the remote list
+    // NEW_UPDATER_DISABLED_SPORT_IDS (the two debug keys default to off and only the debug-options setters write
+    // them; read statically, not on a device). Takes effect on the next app start or sport
+    // change. Unverified: that the legacy lists render for every sport, the o45 navigation event, team and
+    // competition pages (Compose rows).
     val COMPATIBILITY_FLASHSCORE = Compatibility(
         name = "Flashscore",
         packageName = "eu.livesport.FlashScore_com",

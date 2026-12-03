@@ -251,6 +251,20 @@ public final class SpoilerFree {
     }
 
     /**
+     * Patched at the start of the app's "new updater" gate (sport id -> Compose match lists): true makes
+     * the gate answer false, so the match lists are the legacy View lists whose rows carry the row hook.
+     * Wanted while spoiler-free mode or "Hide competitions" is on. A failure answers false (stock).
+     */
+    public static boolean legacyListsWanted() {
+        try {
+            return longPressWanted();
+        } catch (Throwable failure) {
+            Log.w(TAG, "legacyListsWanted failed: " + failure.getClass().getName());
+            return false;
+        }
+    }
+
+    /**
      * The feature a row hook failure is reported under: spoiler-free mode's list surface when its
      * master switch is on, else "Hide competitions" (the only other feature that hooks the rows).
      */
