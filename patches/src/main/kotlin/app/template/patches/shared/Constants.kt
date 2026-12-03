@@ -5008,7 +5008,11 @@ object Constants {
         // Side effect: every CrashTrackingConfig now reads off, so the About screen's crash-report switch
         // always shows off and snaps back if turned on. Smoke test (real matcher) green; CLI without -f, all
         // 5 patches Applied; changed sites checked with apkanalyzer; not run on a device.
-        targets = listOf(AppTarget(version = "9.21.2", versionCode = 405222))
+        // 2026-12-03: updated to version 9.22.1 (versionCode 405224, Play arm64 merged, same signer). All 9 fingerprints OK-unique on the
+        // real matcher; smoke test (fresh) and CLI without -f verified; whole-APK method diff: 17 changed methods (ads 11, rating 1,
+        // upsell 1, telemetry 4), all intended; runtime not run. The ad-free entitlement (Play Billing, not investigated whether it is
+        // also checked server-side) is left alone on purpose.
+        targets = listOf(AppTarget(version = "9.22.1", versionCode = 405224))
     )
 
     // Updated 2026-10-23 to com.eurosport 8.34.1 (versionCode 113929; replaces 8.33.0 /
