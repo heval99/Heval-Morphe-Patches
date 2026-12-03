@@ -4426,13 +4426,19 @@ object Constants {
     // 2026-11-25: updated to version 6.242.23548 (versionCode 23548; Play download via gplaydl,
     // arm64 merge, same signer 4965429e...). GuardianSmokeTest passes (no separate old-vs-new dexindex diff was run; only obfuscated names rotated);
     // CLI (no -f) applies all 3 patches + Spoof signature. Emulator not run.
+    // 2026-12-03: updated to version 6.243.23599 (versionCode 23599, same signer cert 4965429e...).
+    // FingerprintProbe: all ten guardian fingerprints OK-unique (R8 renames only; PushReceivedBeacon
+    // body changed but is still unique). Disable article limit step 2 re-anchored: GetMeteringStateImpl
+    // gained a List parameter, (String, ContinuationImpl) -> (String, ArrayList, ContinuationImpl), so
+    // its shape check is now String first, continuation last, two or more parameters (GetMeterApiState
+    // stays two). GuardianSmokeTest passes. Runtime NOT run.
     val COMPATIBILITY_GUARDIAN = Compatibility(
         name = "The Guardian",
         packageName = "com.guardian",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x052962, // Guardian navy.
         signatures = setOf("4965429ead99251c84c2d557d4e6f36c7bc3b35c1ea18e1996bcca13e55a9e7d"), // CN=Android, O=Guardian News and Media
-        targets = listOf(AppTarget(version = "6.242.23548", versionCode = 23548))
+        targets = listOf(AppTarget(version = "6.243.23599", versionCode = 23599))
     )
 
     // Updated 2026-10-23 to com.yahoo.mobile.client.android.sportacular 12.26.1 (versionCode
