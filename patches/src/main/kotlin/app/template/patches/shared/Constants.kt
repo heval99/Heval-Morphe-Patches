@@ -1211,6 +1211,22 @@ object Constants {
         // Mobile Ads with Fyber, Vungle, Amazon APS and IMA mediation, no UMP.
         // Verified 2026-12-03 on 26.47.0: fresh smoke test, CLI without -f accepted, 19-method whole-APK diff
         // (2 entitlement parsers + 8 Disable telemetry methods outside AppsFlyer + 9 AppsFlyer) equals the expected set. Runtime NOT_RUN.
+        // 2026-12-03: new Disable ads on 26.47.0. R8 renamed most of the Google Mobile Ads classes, so the
+        // shared GMA load hooks do not fit; instead the app's own ad gate is forced. Every ad decision asks the
+        // local entitlement check `hasFeature(Feature.AdFree)` (shape: returns Boolean, takes the queryenvoy
+        // Feature enum, compares the lookup with Entitlement.Entitled via if-ne; the sibling check compares with
+        // Hidden). It is moved into a static helper that answers true for Feature.AdFree and runs the stock lookup
+        // for every other feature (the check method has no free register for an inline test). Second, the Flow
+        // collector that maps the server feature map to the ad-free Boolean (anchor: emit() reading
+        // Feature.AdFree then Entitlement.Entitled, unique) emits true on its not-entitled branch; that state
+        // feeds the MfpActivity banner gate, the ad view models and the food editor banner. Works without
+        // Enable Premium+: only the ad gate (and its upsell entry points) reads as ad-free, no other feature
+        // check or server state changes. Both fingerprints OK-unique on the real matcher. Left alone:
+        // MobileAds.initialize (classic GMA loads without it), the AdView load calls (they sit behind the gate;
+        // not run on a device), Entitlement.Hidden visibility. Known residual: the ad-free flow is a stateIn
+        // with an initial false, so a cold start may attempt one ad before the feature map first arrives.
+        // Verified 2026-12-03: fresh smoke test (all three patches together), CLI without -f (alone and combined),
+        // whole-APK method diff alone = 3 entries (the check, the new helper, the collector's emit). Runtime NOT_RUN.
         targets = listOf(AppTarget(version = "26.47.0", versionCode = 51732))
     )
 
