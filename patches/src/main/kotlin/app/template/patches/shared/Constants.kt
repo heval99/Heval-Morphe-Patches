@@ -2343,13 +2343,17 @@ object Constants {
     // 2026-10-12 APK-finder audit: only distributed as a split bundle (APKMirror BUNDLE /
     // APKPure-Uptodown XAPK), so apkFileType is APKM; any "universal APK" note below is outdated.
     // 2026-10-14: Disable ads also neutralises the other MobileAds statics (rule 9).
+    // 2026-12-03: updated to version 3.27 (versionCode 58, Play split set merged; signer is Play app signing, same
+    // cert hash as before). The patch has no Fingerprint objects: every GMA library class and method it hooks is
+    // unchanged by dexindex diff, and the smoke test passed on 3.27. No new ad, telemetry or billing SDK; Firebase,
+    // Google Analytics and UMP were already there and are still not patched. Runtime not run.
     val COMPATIBILITY_PCW = Compatibility(
         name = "Pocket Color Wheel",
         packageName = "com.pocketcolorwheel.PCW",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x9C27B0,
         signatures = setOf("fb2ba2a7e820705bd774b02f9c34b36a51bb6d0ebdbc81ff2d67b97ad39fd46c"), // Google Play app signing key
-        targets = listOf(AppTarget(version = "3.26", versionCode = 57))
+        targets = listOf(AppTarget(version = "3.27", versionCode = 58))
     )
 
     // Checked 2026-11-13 against com.camerasideas.trimmer 1.722.1225 (versionCode 1225, Google

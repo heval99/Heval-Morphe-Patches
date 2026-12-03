@@ -25,7 +25,7 @@ class PcwSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "3.26",
+            version = "3.27",
             patchNames = setOf("Disable ads"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
