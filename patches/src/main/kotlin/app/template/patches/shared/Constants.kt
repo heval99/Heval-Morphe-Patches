@@ -5334,9 +5334,13 @@ object Constants {
             // 2026-11-25: updated to version 161.0 (Play arm64 build, versionCode 2016197111, Mozilla
             // Release Engineering signer a78b62a5...9b04). Only the arm64 code was seen; the x86_64 code
             // was not checked, so it is not declared.
+            // 2026-12-03: updated to version 161.0.1 (Play arm64 build, versionCode 2016199487, same signer). All seven patches
+            // apply (the Fenix code is not obfuscated: the patches find targets by name or shape; only the DNS filter uses Fingerprint
+            // objects, the four shared GeckoView API fingerprints in shared/misc/dns); smoke test and CLI without -f verified; whole-APK
+            // method diff: 43 changed methods + 1 added helper, all intended; runtime not run.
             AppTarget(
-                version = "161.0",
-                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 2016197111),
+                version = "161.0.1",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 2016199487),
             )
         )
     )
