@@ -4633,7 +4633,8 @@ object Constants {
         // 2026-11-11: updated to 1.16.36 (versionCode 1642): all fingerprints unique on the real matcher; smoke test passed.
         // 2026-11-20: updated to version 1.16.37 (versionCode 1643, same signer). Smoke test + CLI without -f + whole-APK method diff; runtime not run.
         // 2026-12-02: updated to version 1.16.39 (versionCode 1645, same signer, Play universal APK). The 6 Fingerprint objects are unique on the real matcher (FingerprintProbe); the class-scoped widget stack-full fingerprint and the numbers-tile handler/manager/builder (found by shape inside the patches) are covered by NiagaraSmokeTest, not by the probe. Smoke test + CLI without -f + decompile check; runtime not run.
-        targets = listOf(AppTarget(version = "1.16.39", versionCode = 1645))
+        // 2026-12-03: updated to version 1.16.40 (versionCode 1646, same CN=Peter Huber signer; APK from the developer's GitHub release, Play still listed 1.16.39). R8 renamed most targets but the shape fingerprints still match. Enable Premium re-anchored: the account record constructor changed (4 params now), so the patch anchors on the static JWT parse method (strings "pro", "flg", "eml", "sid") and reads the flags class from its invoke-direct <init>(Z,Z,Z)V call. NiagaraSmokeTest asserts the flags constructor starts with const/4 p1/p2 = 1 and is otherwise stock. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "1.16.40", versionCode = 1646))
     )
 
     // Verified 2026-10-15 against mark.via.gp 7.3.3 (versionCode 20260823, single universal
