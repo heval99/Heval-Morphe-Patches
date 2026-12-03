@@ -33,8 +33,8 @@ class NotialarmSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.3.40",
-            patchNames = setOf("Disable license check", "Enable Premium"),
+            version = "1.3.44",
+            patchNames = setOf("Disable license check", "Enable Premium", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val byType = classes.associateBy { it.type }
@@ -60,5 +60,9 @@ class NotialarmSmokeTest {
             stock.hasString(PREMIUM_KEY),
             "the stock AppPreference.isPremiumUser() does not read \"$PREMIUM_KEY\"",
         )
+
+        // 3. Disable telemetry: Analytics (deactivated TRUE, ad id FALSE, register-matched), the
+        // Crashlytics arbiter getter, Sessions and Performance are forced off.
+        assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = true, sessions = true, performance = true)
     }
 }

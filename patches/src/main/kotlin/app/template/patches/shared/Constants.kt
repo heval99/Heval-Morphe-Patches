@@ -5696,7 +5696,13 @@ object Constants {
         // 2026-11-27: updated to version 1.3.37 (versionCode 350103244). Smoke test passed; CLI without -f applied every patch. Runtime not run. 1.3.35 dropped.
         // 2026-11-29: updated to 1.3.40 (350103247), Play arm64-v8a, same signer; anchors unchanged (dexindex diff), smoke-tested
         // and CLI without -f; runtime NOT_RUN. 1.3.37 dropped.
-        targets = listOf(AppTarget(version = "1.3.40", versionCode = 350103247))
+        // 2026-12-03: updated to version 1.3.44 (versionCode 350103251, Play arm64 merged, same signer). IsPremiumUserFingerprint
+        // OK-unique on the real matcher; LicenseClient.checkLicense unchanged. Smoke test (fresh, 2026-12-03) + CLI without -f + whole-APK method diff verified; runtime not run.
+        // 2026-12-03: Disable telemetry added (forceFirebaseManifestSwitches): the unshrunk Firebase Analytics (+ad id), Crashlytics
+        // (arbiter log line present), Sessions and Performance (ConfigurationConstants flags) SDKs are all bundled and read as off.
+        // Remote Config / ABT (shared analytics connector), Play Integrity, Play Billing and isPremiumUser are not touched.
+        // Not covered: the next-generation Google Ads SDK (no Disable ads patch).
+        targets = listOf(AppTarget(version = "1.3.44", versionCode = 350103251))
     )
 
     // 2026-11-07 (#133): EX File Manager 1.6.2 (versionCode 51), Play arm64 via gplaydl. The Play
