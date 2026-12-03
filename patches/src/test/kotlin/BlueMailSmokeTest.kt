@@ -30,7 +30,7 @@ class BlueMailSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "2.2.448",
-            patchNames = setOf("Disable ads"),
+            patchNames = setOf("Disable ads", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
@@ -100,5 +100,15 @@ class BlueMailSmokeTest {
                 )
             }
         }
+
+        // 4. Disable telemetry: Firebase Analytics, Crashlytics, Sessions and Performance read as off. The
+        //    helper finds each reader by the SDK's key strings and method shape, as the patch does.
+        assertFirebaseSwitchesForced(
+            classes,
+            analytics = true,
+            crashlytics = true,
+            sessions = true,
+            performance = true,
+        )
     }
 }

@@ -3141,6 +3141,11 @@ object Constants {
         // 2026-12-03: updated to version 2.2.448 (versionCode 49135, Play arm64 split bundle merged, same signer). The RN initialize
         // fingerprint is OK-unique on the real matcher and every GMA overload count equals the smoke test's expectation (dexindex diff);
         // no new ad SDK. Smoke test and CLI without -f verified (15 changed methods, all intended); runtime not run.
+        // 2026-12-03: added Disable telemetry: Firebase Analytics + ad id, Crashlytics, Sessions and Performance forced off in the SDK
+        // readers (forceFirebaseManifestSwitches, anchored on manifest-flag strings). No RN analytics/crashlytics module is bundled
+        // (io.invertase.firebase has only the app preferences), so no Promise hooks; no other analytics SDK strings; mail sync/push untouched.
+        // Smoke test (fresh) and CLI without -f verified; whole-APK method diff: 20 changed methods (15 ads, 5 telemetry), all
+        // intended; runtime not run.
         targets = listOf(AppTarget(version = "2.2.448", versionCode = 49135))
     )
 
