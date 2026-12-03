@@ -58,8 +58,8 @@ class AddMusicSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "9.7",
-            patchNames = setOf("Enable Premium"),
+            version = "9.8",
+            patchNames = setOf("Enable Premium", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val diagnostics = "emitted classes=${classes.size}"
@@ -108,6 +108,19 @@ class AddMusicSmokeTest {
             seed is NarrowLiteralInstruction && seed.opcode == Opcode.CONST_4 && seed.narrowLiteral == 1 &&
                 (seed as OneRegisterInstruction).registerA == register,
             "$APP.onCreate()V does not seed $PREMIUM_KEY true; got ${seed.opcode}",
+        )
+
+        // 4. Disable telemetry: Analytics (deactivated TRUE, ad id FALSE, register-matched), the Crashlytics
+        // getter (found by shape, its log line is stripped), Sessions and Performance are forced off.
+        // Qonversion, Remote Config and Messaging are left alone.
+        val crashlyticsGetter = classes.flatMap { it.methods }.single { method ->
+            AccessFlags.DECLARED_SYNCHRONIZED.isSet(method.accessFlags) && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                method.returnType == "Z" && method.parameterTypes.isEmpty() && method.implementation != null &&
+                method.strings().contains("FirebaseCrashlytics") && method.calls("Landroid/util/Log;", "isLoggable")
+        }
+        assertFirebaseSwitchesForced(
+            classes, analytics = true, crashlytics = true, sessions = true, performance = true,
+            crashlyticsGetter = crashlyticsGetter,
         )
     }
 }

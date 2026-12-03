@@ -5639,7 +5639,18 @@ object Constants {
         appIconColor = 0xE94122, // The adaptive icon's background colour (ic_launcher_background).
         signatures = setOf("f84527d66a38d0b79dc2a329d9d351bd28fae6efb58d5862a28d08f5c973f3cd"), // CN=Android, O=Google Inc. (Play app-signing key)
         // 2026-11-27: updated to version 9.7 (versionCode 123, Google Play arm64 merged, same signer). AddMusicSmokeTest + CLI patch run (no -f) done; bytecode only.
-        targets = listOf(AppTarget(version = "9.7", versionCode = 123))
+        // 2026-12-03: updated to version 9.8 (versionCode 124, Google Play arm64 merged, same signer). The patch has no Fingerprint objects
+        // (shape lookups in execute): the CLI applied Enable Premium on 9.8 (-f, only because the target was still 9.7; 2 classes), the
+        // entitlement manager body is identical (R8 rename only). Smoke test (fresh, 2026-12-03) + CLI without -f + whole-APK method diff verified; runtime not run. Not covered: the
+        // next-generation Google Ads SDK (ads_mobile_sdk).
+        // 2026-12-03: added Disable telemetry (forceFirebaseManifestSwitches: Analytics deactivated TRUE + ad id FALSE, Crashlytics getter false,
+        // Sessions override FALSE, Performance off). R8 stripped the Crashlytics log line, so the arbiter's synchronized isAutomaticDataCollectionEnabled()
+        // is found by its shape (CrashlyticsDataCollectionFingerprint, OK-unique on the real matcher, 1 match). Remote Config, Messaging and
+        // Qonversion (the Premium entitlement source and its attribution) are left alone. AppMetrica (Yandex) is left alone: the app never calls
+        // AppMetrica.activate or the Varioqub config API; the 19 call sites are the AppMetrica library itself, its Varioqub adapter and the Yandex Mobile
+        // Ads reporter (yads, AppMetrica.activateReporter), i.e. an ads-SDK internal, so it belongs to a Disable ads patch (not built). AddMusicSmokeTest asserts
+        // the forced reads register-matched (fresh run passed); CLI without -f + whole-APK method diff verified; runtime not run.
+        targets = listOf(AppTarget(version = "9.8", versionCode = 124))
     )
 
     // Verified 2026-11-05 against com.soosu.notialarm 1.3.29 (versionCode 350103236; Google Play
