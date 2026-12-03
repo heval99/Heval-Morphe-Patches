@@ -13,6 +13,7 @@ import app.template.patches.flashscore.misc.news.HIDE_NEWS
 import app.template.patches.flashscore.misc.notifications.BLOCK_MARKETING_NOTIFICATIONS
 import app.template.patches.flashscore.misc.polls.HIDE_MATCH_POLLS
 import app.template.patches.flashscore.misc.theme.AMOLED_BLACK
+import app.template.patches.flashscore.premium.subscriptionKeyField
 import app.template.patches.flashscore.shared.findEnumConstantField
 import app.template.patches.flashscore.spoiler.CONFIG_EVENT_ID
 import app.template.patches.flashscore.spoiler.CONFIG_TO_STRING
@@ -36,7 +37,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.util.ReferenceUtil
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -54,7 +57,6 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 private const val PKG = "eu.livesport.FlashScore_com"
 private const val SDK = "Lcom/google/android/libraries/ads/mobile/sdk/"
-private const val ADVERT_ZONE = "Leu/livesport/core/ui/adverts/AdvertZone;"
 private const val APPSFLYER_LIB = "Lcom/appsflyer/AppsFlyerLib;"
 private const val APPTENTIVE = "Lapptentive/com/android/feedback/Apptentive;"
 private const val FIAM_DISPLAY = "Lcom/google/firebase/inappmessaging/FirebaseInAppMessagingDisplay;"
@@ -93,8 +95,9 @@ private val FLASHSCORE_PATCHES = setOf(
     "Block marketing popups",
     "Disable ads",
     "Disable rating prompts",
-    "Disable telemetry",
     "Disable update prompts",
+    "Enable Premium",
+    "Disable telemetry",
     "Hide betting content",
     "Hide match polls",
     "Hide news",
@@ -217,6 +220,18 @@ class FlashscoreSmokeTest {
         return forced to gate
     }
 
+    /** Opcode, registers, reference, literal and branch offset of an instruction: the stock-body comparison key. */
+    private fun Instruction.shape(): String = buildString {
+        append(opcode)
+        (this@shape as? OneRegisterInstruction)?.let { append(" A=${it.registerA}") }
+        (this@shape as? TwoRegisterInstruction)?.let { append(" B=${it.registerB}") }
+        (this@shape as? ThreeRegisterInstruction)?.let { append(" C=${it.registerC}") }
+        if (this@shape is FiveRegisterInstruction || this@shape is RegisterRangeInstruction) append(" args=${argumentRegisters()}")
+        (this@shape as? NarrowLiteralInstruction)?.let { append(" lit=${it.narrowLiteral}") }
+        (this@shape as? OffsetInstruction)?.let { append(" off=${it.codeOffset}") }
+        (this@shape as? ReferenceInstruction)?.let { append(" ref=${ReferenceUtil.getReferenceString(it.reference)}") }
+    }
+
     private fun List<Instruction>.indexOfInstruction(instruction: Instruction?): Int? =
         indexOfFirst { it === instruction }.takeIf { it >= 0 }
 
@@ -309,7 +324,7 @@ class FlashscoreSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.11.6",
+            version = "26.12.1",
             patchNames = FLASHSCORE_PATCHES,
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -348,7 +363,11 @@ class FlashscoreSmokeTest {
         )
 
         // AdvertZone's load entry point hides the slot, runs the (I)V collapse helper and returns.
-        val advertZone = klass(ADVERT_ZONE)
+        val advertZone = classes.single { cls ->
+            cls.methods.any {
+                it.returnType == "V" && it.parameterTypes.isEmpty() && it.hasStringStartingWith("Unsupported ad provider: ")
+            }
+        }
         val zoneLoad = advertZone.methods.single {
             it.returnType == "V" && it.parameterTypes.isEmpty() && it.hasStringStartingWith("Unsupported ad provider: ")
         }
@@ -369,7 +388,7 @@ class FlashscoreSmokeTest {
         )
         val collapseCall = (zoneInsns.getOrNull(3) as? ReferenceInstruction)?.reference as? MethodReference
         assertTrue(
-            collapseCall?.definingClass == ADVERT_ZONE && collapseCall.name == collapse.name,
+            collapseCall?.definingClass == advertZone.type && collapseCall.name == collapse.name,
             "AdvertZone.${zoneLoad.name}() does not call ${collapse.name}(I); got $collapseCall\n$diagnostics"
         )
         assertTrue(
@@ -480,9 +499,14 @@ class FlashscoreSmokeTest {
 
         // Disable rating prompts: the settings getBool answers false for the two rating keys.
         val getBool = classes.flatMap { it.methods }.single {
-            it.returnType == "Z" && it.hasStringStartingWith("Undefined default value for ") &&
+            it.returnType == "Z" && it.params().size == 1 && !AccessFlags.STATIC.isSet(it.accessFlags) &&
                 it.hasStringContaining(" using getBool!")
         }
+        // v0 and v1 are scratch locals: they must not alias the parameters (this + the key = 2 ins).
+        assertTrue(
+            getBool.implementation!!.registerCount - 2 >= 2,
+            "${getBool.definingClass}.${getBool.name} has fewer than 2 locals: ${getBool.implementation!!.registerCount} registers\n$diagnostics"
+        )
         val getBoolInsns = getBool.instructions()
         val nameCall = (getBoolInsns.firstOrNull() as? ReferenceInstruction)?.reference as? MethodReference
         assertTrue(
@@ -559,13 +583,97 @@ class FlashscoreSmokeTest {
             label = "InAppStrip parser ${stripParse.definingClass}.${stripParse.name}", diagnostics
         )
 
-        // Disable update prompts: the SOFT/HARD dialog method returns before building the dialog.
-        val updateDialog = classes.flatMap { it.methods }.single {
-            it.returnType == "V" && it.hasStringStartingWith("last_notify_") && it.calls("Landroid/app/Dialog;", "show")
-        }
-        assertReturnsEarlyVoid(updateDialog, label = "update dialog ${updateDialog.definingClass}.${updateDialog.name}", diagnostics)
-
         val original = originalClasses(apk).associateBy { it.type }
+
+        // Disable ads, step 5: Meta Audience Network's provider onCreate()Z answers true at index 0 and
+        // the stock body (getContext, the dynamic loader start, ...) follows unchanged.
+        val metaProvider = klass("Lcom/facebook/ads/AudienceNetworkContentProvider;")
+        val metaOnCreate = metaProvider.methods.single { it.name == "onCreate" && it.parameterTypes.isEmpty() }
+        val metaInsns = metaOnCreate.instructions()
+        val metaLocal = (metaInsns[0] as OneRegisterInstruction).registerA
+        assertTrue(
+            metaInsns[0].opcode == Opcode.CONST_4 && (metaInsns[0] as NarrowLiteralInstruction).narrowLiteral == 1 &&
+                metaInsns[1].opcode == Opcode.RETURN && (metaInsns[1] as OneRegisterInstruction).registerA == metaLocal &&
+                metaLocal < metaOnCreate.implementation!!.registerCount - metaOnCreate.parameterTypes.size - 1,
+            "${metaProvider.type}.onCreate does not return true first (const/4 ${metaInsns[0].opcode}, v$metaLocal)\n$diagnostics"
+        )
+        val metaStock = original.getValue(metaProvider.type).methods.single {
+            it.name == "onCreate" && it.parameterTypes.isEmpty()
+        }.instructions()
+        assertEquals(metaStock.map { it.shape() }, metaInsns.drop(2).map { it.shape() }, "Meta provider stock body changed")
+        assertTrue(
+            metaStock.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "initialize" },
+            "the Meta provider's stock onCreate no longer starts the SDK; recheck the hook"
+        )
+
+        // Disable update prompts: the Play in-app update manager's getAppUpdateInfo() (the only
+        // ()Task method with the "requestUpdateInfo(%s)" log) returns a failed Task at index 0, so the
+        // success-only listener never runs; the stock body stays behind it.
+        val taskType = "Lcom/google/android/gms/tasks/Task;"
+        fun List<ClassDef>.updateInfoMethods() = flatMap { cls ->
+            cls.methods.filter {
+                it.returnType == taskType && it.parameterTypes.isEmpty() && it.implementation != null &&
+                    it.hasStringContaining("requestUpdateInfo(%s)")
+            }
+        }
+        val updateInfo = classes.updateInfoMethods().single()
+        val updateInsns = updateInfo.instructions()
+        val taskLocal = (updateInsns[0] as OneRegisterInstruction).registerA
+        fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
+        assertTrue(
+            updateInsns[0].opcode == Opcode.NEW_INSTANCE &&
+                ((updateInsns[0] as ReferenceInstruction).reference as TypeReference).type == "Ljava/lang/Exception;" &&
+                updateInsns[1].opcode == Opcode.INVOKE_DIRECT && updateInsns[1].call()?.name == "<init>" &&
+                updateInsns[1].call()?.definingClass == "Ljava/lang/Exception;" &&
+                updateInsns[1].argumentRegisters() == listOf(taskLocal) &&
+                updateInsns[2].opcode == Opcode.INVOKE_STATIC && updateInsns[2].call()?.definingClass == "Lcom/google/android/gms/tasks/Tasks;" &&
+                updateInsns[2].call()?.name == "forException" && updateInsns[2].argumentRegisters() == listOf(taskLocal) &&
+                updateInsns[3].opcode == Opcode.MOVE_RESULT_OBJECT && (updateInsns[3] as OneRegisterInstruction).registerA == taskLocal &&
+                updateInsns[4].opcode == Opcode.RETURN_OBJECT && (updateInsns[4] as OneRegisterInstruction).registerA == taskLocal &&
+                taskLocal < updateInfo.implementation!!.registerCount - 1,
+            "${updateInfo.definingClass}.${updateInfo.name}() does not return Tasks.forException first: ${updateInsns.take(5).map { it.opcode }}\n$diagnostics"
+        )
+        val updateStock = original.getValue(updateInfo.definingClass).methods.single {
+            it.name == updateInfo.name && it.parameterTypes.isEmpty() && it.returnType == taskType
+        }.instructions()
+        assertEquals(updateStock.map { it.shape() }, updateInsns.drop(5).map { it.shape() }, "getAppUpdateInfo stock body changed")
+        assertEquals(1, original.values.toList().updateInfoMethods().size, "the stock APK has more than one getAppUpdateInfo shape match")
+
+        // Enable Premium: the only (Z, Continuation)Object method that loads the HAS_ACTIVE_SUBSCRIPTION
+        // key constant starts with `const/4 p1, 1`; its stock body is unchanged and the stock code already
+        // keeps the flag in the continuation (iput-boolean p1) and reads it back on resume.
+        val subscriptionEnum = classes.single { cls ->
+            cls.methods.any { it.name == "<clinit>" && "HAS_ACTIVE_SUBSCRIPTION" in it.strings() }
+        }
+        val subscriptionKey = subscriptionKeyField(
+            subscriptionEnum.type, subscriptionEnum.methods.single { it.name == "<clinit>" }.instructions(),
+        ) ?: error("no static field for HAS_ACTIVE_SUBSCRIPTION\n$diagnostics")
+        fun List<ClassDef>.subscriptionWriters() = flatMap { cls ->
+            cls.methods.filter { m ->
+                m.returnType == "Ljava/lang/Object;" && m.parameterTypes.size == 2 && m.parameterTypes[0].toString() == "Z" &&
+                    !AccessFlags.STATIC.isSet(m.accessFlags) && m.implementation != null &&
+                    m.instructions().any { it.opcode == Opcode.SGET_OBJECT && (it as ReferenceInstruction).reference == subscriptionKey }
+            }
+        }
+        val writer = classes.subscriptionWriters().single()
+        val writerInsns = writer.instructions()
+        // this, the Z flag and the continuation are the last three registers.
+        val flagRegister = writer.implementation!!.registerCount - 2
+        assertTrue(
+            writerInsns[0].opcode == Opcode.CONST_4 && (writerInsns[0] as NarrowLiteralInstruction).narrowLiteral == 1 &&
+                (writerInsns[0] as OneRegisterInstruction).registerA == flagRegister,
+            "${writer.definingClass}.${writer.name} does not start with const/4 p1(v$flagRegister), 1: ${writerInsns[0].opcode}\n$diagnostics"
+        )
+        val writerStock = original.getValue(writer.definingClass).methods.single {
+            it.name == writer.name && it.parameterTypes == writer.parameterTypes && it.returnType == writer.returnType
+        }.instructions()
+        assertEquals(writerStock.map { it.shape() }, writerInsns.drop(1).map { it.shape() }, "subscription writer stock body changed")
+        assertTrue(
+            writerStock.any { it.opcode == Opcode.IPUT_BOOLEAN && (it as OneRegisterInstruction).registerA == flagRegister } &&
+                writerStock.any { it.opcode == Opcode.IGET_BOOLEAN },
+            "the stock writer no longer saves and restores the flag through its continuation; recheck the hook"
+        )
+        assertEquals(1, original.values.toList().subscriptionWriters().size, "the stock APK has more than one subscription writer")
 
         // Disable ads + Hide betting content: the remote-config value's get() returns the result of
         // a chain of override helpers, one per patch (in patch order, which is not pinned): each
@@ -849,18 +957,19 @@ class FlashscoreSmokeTest {
             "no single league tab-id enum with an ODDS constant: ${leagueTabEnum.map { it.type }}\n$diagnostics"
         )
 
-        // League summary: the params' constructor loads false right before every isAgeVerified
-        // store, so the outright (Winner Odds) widget is never created.
+        // League summary: the params' constructor loads false right before every
+        // isGamblingContentEnabled store (isAgeVerified up to 26.11.6), so the outright (Winner
+        // Odds) widget is never created.
         val summaryParams = classes.singleOrNull { cls ->
             cls.methods.any {
                 it.name == "toString" &&
                     it.hasStringStartingWith("LeagueDetailSummaryScreenParams(tournamentId=") &&
-                    ", isAgeVerified=" in it.strings()
+                    ", isGamblingContentEnabled=" in it.strings()
             }
         } ?: error("no single LeagueDetailSummaryScreenParams class\n$diagnostics")
         val summaryToString = summaryParams.methods.single { it.name == "toString" }.instructions()
         val ageLabel = summaryToString.indexOfFirst {
-            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == ", isAgeVerified="
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == ", isGamblingContentEnabled="
         }
         val ageVerified = summaryToString.drop(ageLabel + 1).first { it.opcode == Opcode.IGET_BOOLEAN }
             .let { (it as ReferenceInstruction).reference as FieldReference }
@@ -885,7 +994,7 @@ class FlashscoreSmokeTest {
                         callRef.name == AGE_VERIFIED_HELPER &&
                         result?.opcode == Opcode.MOVE_RESULT && (result as OneRegisterInstruction).registerA == register,
                     "${summaryParams.type}.<init> does not pass v$register through $AGE_VERIFIED_HELPER right before storing " +
-                        "isAgeVerified; the previous instructions are ${call?.opcode}, ${result?.opcode}\n$diagnostics"
+                        "isGamblingContentEnabled; the previous instructions are ${call?.opcode}, ${result?.opcode}\n$diagnostics"
                 )
             }
         }

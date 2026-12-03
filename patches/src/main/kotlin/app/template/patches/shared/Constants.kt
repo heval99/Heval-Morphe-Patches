@@ -2066,12 +2066,44 @@ object Constants {
     // All Games and LIVE use the Compose "new updater" lists (eventlist.* fragments), which the row binder hook never
     // reaches, so the long press and the masks did nothing there. Spoiler-free mode and Hide competitions now route
     // every sport to the legacy lists by making the new-updater gate (public final (I)Z; shape: Boolean.FALSE,
-    // an Intrinsics call, Boolean.TRUE, ArrayList.contains x2, List.contains; stock s7h.a) return false at entry through
+    // an Intrinsics call, Boolean.TRUE, ArrayList.contains x2, List.contains; stock s7h.a in 26.11.6, qeh.a in 26.12.1) return false at entry through
     // SpoilerFree.legacyListsWanted. Stock logic: built-in sport AND NOT in the remote list
     // NEW_UPDATER_DISABLED_SPORT_IDS (the two debug keys default to off and only the debug-options setters write
     // them; read statically, not on a device). Takes effect on the next app start or sport
     // change. Unverified: that the legacy lists render for every sport, the o45 navigation event, team and
     // competition pages (Compose rows).
+    // 2026-12-03: updated to version 26.12.1 (versionCode 530, same signer; FlashscoreSmokeTest + real matcher;
+    // runtime NOT_RUN). Re-anchored: Disable ads' AdvertZone load (the class moved to eu/livesport/ads; found by
+    // "Unsupported ad provider: " alone, no package pin; the interstitial unit-id getter is still the manager's
+    // only ()String and its load entry still checks its length; the new klb.a()Z gate is true only with a
+    // non-empty variant id and no baseline, and is left alone); Hide betting content's league summary flag (the
+    // toString label is now ", isGamblingContentEnabled=", same field; true creates the Winner Odds widget, the
+    // forced false hides it, as isAgeVerified did); Disable rating prompts' getBool (the old method split: the
+    // public final instance (key)Z that logs " using getBool!" is hooked, the static "Undefined default value for "
+    // helper is not; it is also the only caller of that helper and of Sh4.getBoolean for the settings keys).
+    // Disable update prompts: the old SOFT/HARD dialog anchors are gone in 26.12.1 (strings
+    // "unssupported_version_reporter" and "last_notify_"); the remaining SOFT_DIALOG_TRIGGER is the remote
+    // marketing dialog covered by Block marketing popups.
+    // 2026-12-03 (26.12.1, three new items; smoke test + real matcher; runtime NOT_RUN):
+    //   - Disable ads step 5: the manifest-declared Meta Audience Network provider
+    //     (com.facebook.ads.AudienceNetworkContentProvider, kept name, new in 26.12.1) onCreate()Z returns true
+    //     at index 0 so the SDK is not started at process start. The Vungle provider is not touched.
+    //   - Disable update prompts (new, replaces the removed one): the app now uses the Play in-app update API.
+    //     EventListActivity.onCreate/onResume call the update manager's getAppUpdateInfo() (lys.a in 26.12.1) and
+    //     attach only a success listener that starts an IMMEDIATE or FLEXIBLE flow. Anchor: the ()Task method
+    //     with a "requestUpdateInfo(%s)" CONTAINS string (the same text is in a void Runnable, ruled out by the
+    //     return type). It returns Tasks.forException(new Exception()) at index 0, so no listener runs.
+    //   - Enable Premium (new, Flashscore Plus): the app stores the Play purchase check ('flashscore_plus' or
+    //     a debug flag) under the DataStore key HAS_ACTIVE_SUBSCRIPTION (enum fyn; found by that string in its
+    //     <clinit>). The only (Z, Continuation)Object method that loads the key constant (h9l.b) gets
+    //     `const/4 p1, 0x1` at index 0, so every write stores true; readers include the ads-enabled interface
+    //     (ads on only without a subscription), Ldtm and Lhha. Unverified: the only proven effect is ads off
+    //     (it overlaps Disable ads) and possibly hidden Plus offers; other Plus benefits, the Lso/DI banner
+    //     route and whether the paywall screens react are not checked; the analytics user property now reports
+    //     true. Server-side Plus content (if any) stays locked. Precondition: the hook only forces writes; h9l.a
+    //     writes after the Play purchases query (or the debug flag), so if that query never answers on a device
+    //     (no Play Store) the flag may never be written; not checked on a device. All fingerprints OK-unique on
+    //     the real matcher (FingerprintProbe: flashscore.ads, .misc.update, .premium).
     val COMPATIBILITY_FLASHSCORE = Compatibility(
         name = "Flashscore",
         packageName = "eu.livesport.FlashScore_com",
@@ -2082,7 +2114,7 @@ object Constants {
         appIconColor = 0x1E88E5,
         signatures = setOf("2c8830db33069e1beb410e5f37ea0949b4c5852fde108c6e3895738e07226550"), // CN=Pavel Cvetler, O=LiveSport s.r.o.
         targets = listOf(
-            AppTarget(version = "26.11.6", versionCode = 527, description = FLASHSCORE_SOURCE_NOTE),
+            AppTarget(version = "26.12.1", versionCode = 530, description = FLASHSCORE_SOURCE_NOTE),
         )
     )
 

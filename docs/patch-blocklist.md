@@ -14,7 +14,7 @@ not the story.
 
 | App | Package | Why |
 |---|---|---|
-| Flashscore (premium) | `eu.livesport.FlashScore_com` | No Play Billing client at all. The app carries an `ENTITLEMENT_TOKEN` validated server-side (`/api/v2/android/validate_subscription_v2`); premium content comes from their API. The "Disable ads", telemetry, rating, marketing popup and update prompt patches ship; premium stays server-side. |
+| Flashscore (premium) | `eu.livesport.FlashScore_com` | Checked 2026-12-03 on 26.12.1 (static, runtime NOT_RUN). Premium is client-side now: the app has its own Play Billing wrapper (product `flashscore_plus`, "Flashscore Plus"), and `HAS_ACTIVE_SUBSCRIPTION` is written to a DataStore from the queried Play purchases. It turns ads off (ads enabled = `!hasSubscription && ADS_ENABLED` remote flag && ...). "Enable Premium" forces that write true. The only proven effect is ads off (overlaps "Disable ads"); other Plus benefits are unverified. No server validation was found in the app's own code (`validate_subscription` is AppsFlyer's). Before 26.12.1 (26.11.6) there was no Play Billing wrapper. The "Disable ads", telemetry, rating, marketing popup and update prompt patches ship. |
 | Carrot Weather | `com.grailr.carrotweather` | Subscription validated by `verifySubscriptionWithGoogle` before entitlements apply. |
 | EasyExpense | `com.easyexpense` | React Native + Hermes bytecode; RevenueCat with trusted entitlements. Research-grade, not worth it. |
 | TOD TV | `com.todtv.tod` | Irdeto OTT DRM + Widevine and IP-based region locking; React Native + Hermes. Content decrypts only when the server issues a license; nothing client-side to flip. |
@@ -199,7 +199,12 @@ Truecaller 26.46.7 (2026-11-29) re-anchored: Hide business media (R8 narrowed a 
 - **FairEmail + Gmail OAuth**: tokens come from `AccountManager`, and Google only issues them
   to packages signed with the OAuth client's registered certificates. A re-signed patched build
   cannot get them — use an app password for Gmail accounts. The pro patch itself works.
-- **Flashscore premium**: server-side entitlement (see above).
+- **Flashscore** (26.12.1, checked 2026-12-03, static only; runtime NOT_RUN):
+  - Premium: client-side DataStore flag (see the row above). Ads off is the only proven effect.
+  - Update prompts: 26.12.1 removed the old unsupported-version dialog (`update_required`, `unssupported_version_reporter`, `last_notify_`) and added the Play in-app update API (IMMEDIATE and FLEXIBLE, no remote-config gate). "Disable update prompts" now makes `getAppUpdateInfo` return a failed Task.
+  - Disable ads: a new step stops the Meta Audience Network ContentProvider from auto-initialising. The build also bundles Pangle, ByteDance APM and the TikTok SDK behind Google Mobile Ads mediation. These do not start under Disable ads, because the app never initialises GMA once the ad zone and interstitial hooks fire. The TikTok SDK has no initializer. A route through about 31 creators of one merged lambda to the banner provider is not fully traced.
+  - Spoiler-free and Hide competitions (#214): All Games and LIVE use Compose "new updater" lists (`eventlist.*` fragments) behind a per-sport gate (`s7h.a` in 26.11.6, `qeh.a` in 26.12.1: built-in sport AND NOT in remote `NEW_UPDATER_DISABLED_SPORT_IDS`). Spoiler-free (default ON, so every default install) and Hide competitions force the gate false, so the legacy lists are used. The row binder hook covers those. Legacy lists are unverified at runtime; team and competition pages may still use Compose rows.
+  - Open finding, not caused by 26.12.1: "Force edge-to-edge" inserts its colour before a branch target in the `Lxz6;` / `Lb07;` setNavigationBarColor helpers, so it applies only on the else path. Default off.
 - **BoxBox** (5.4.17): the widget "PRO" labels still show with the ads and premium patches applied.
 - **Easy Launcher** (`easy.launcher`, 1.10.28): the Braze SDK still initialises. There is no premium patch because the paywall is dead code.
 - **FotMob+** (238.17794): Enable FotMob+ also unlocks the exclusive app icons. The membership screen still says "No active subscriptions"; active membership display and early access are server-side or nonexistent.
