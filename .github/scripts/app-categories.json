@@ -191,7 +191,8 @@
       "emoji": "🎮",
       "packages": [
         "com.outfit7.mytalkingtomfree",
-        "com.outfit7.mytalkingtom2"
+        "com.outfit7.mytalkingtom2",
+        "com.yarakids.game_learning_kids"
       ]
     }
   ]
