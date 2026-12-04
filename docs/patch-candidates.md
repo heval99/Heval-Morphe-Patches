@@ -77,6 +77,8 @@ Addict, Windy, Hermit, Calimoto, Nova Launcher, Sleep as Android, MiXplorer.
   - online-server games: training/economy state is server-authoritative (the same wall
   the UFM 27 mod hit; see `apks/games/UFM 27/MODDING-NOTES.md`). Skip the whole category.
   Sorare was checked on its own merits 2026-11-23: it is a Trusted Web Activity shell, see the blocklist.
+- ElevenLabs Reader (`io.elevenlabs.readerapp`) - **Ignored 2026-12-04**: no ad SDK, premium and TTS credits are server-side, telemetry-only apart from a post-session paywall nag; see blocklist.
+- Readest (`com.bilingify.readest`) - **Ignored 2026-12-04**: premium is server-side, telemetry-only (posthog-js); no APK downloaded; see blocklist.
 
 ## Queued by owner (2026-10-11)
 
