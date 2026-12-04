@@ -1,3 +1,20 @@
+## 3.3.0-dev.11 (2026-12-04)
+
+> Pre-release on the dev channel. Changes since v3.3.0-dev.10. Stable users get these changes with the next stable release.
+
+### New apps
+- **Yara Kids:** `44` · Disable ads, Disable telemetry, Enable Premium
+
+### CamScanner · 7.29.6.2611250000
+
+- **CamScanner - Fixed:** Stop the launch crash from Disable telemetry
+
+### Download and verify
+
+[patches-3.3.0-dev.11.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.11/patches-3.3.0-dev.11.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.11/SHA256SUMS.txt) · [All changes since v3.3.0-dev.10](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.3.0-dev.10...v3.3.0-dev.11)
+
+Build provenance: `gh attestation verify patches-3.3.0-dev.11.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.3.0-dev.10 (2026-12-04)
 
 > Pre-release on the dev channel. Changes since v3.3.0-dev.9. Stable users get these changes with the next stable release.
