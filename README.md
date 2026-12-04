@@ -40,7 +40,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 [open an issue](https://github.com/heval99/Heval-Morphe-Patches/issues/new/choose).
 
 <!-- PATCHES_START EXPANDED -->
-> **[v3.3.0-dev.9](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0-dev.9)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**114** apps&nbsp;&nbsp;•&nbsp;&nbsp;**440** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-03
+> **[v3.3.0-dev.10](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0-dev.10)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**114** apps&nbsp;&nbsp;•&nbsp;&nbsp;**442** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-04
 
 🚫 ads&nbsp;&nbsp;🛡️ telemetry / tracking&nbsp;&nbsp;💎 premium / pro&nbsp;&nbsp;🔑 license check&nbsp;&nbsp;🔕 prompts / notifications&nbsp;&nbsp;🧪 experimental
 
@@ -125,7 +125,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
-| <img src="https://img.shields.io/badge/-%20-E94122?style=flat-square" height="14" alt=""> | **Add Music** | 🛡️ 💎 2 | `9.8` | APKM | [Play](https://play.google.com/store/apps/details?id=kgs.com.addmusictovideos) |
+| <img src="https://img.shields.io/badge/-%20-E94122?style=flat-square" height="14" alt=""> | **Add Music** | 🚫 🛡️ 💎 3 | `9.8` | APKM | [Play](https://play.google.com/store/apps/details?id=kgs.com.addmusictovideos) |
 | <img src="assets/icons/dk.dr.webplayer.png" width="20" height="20" alt=""> | **DRTV** | 🚫 🛡️ 🧩 4 | `4.40.5` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.dr.webplayer) |
 | <img src="assets/icons/app.expert.player.png" width="20" height="20" alt=""> | **TV Smarters Player Expert** | 🚫 💎 2 | `11.6.3` | APKM | [Play](https://play.google.com/store/apps/details?id=app.expert.player) |
 | <img src="assets/icons/com.viaplay.android.png" width="20" height="20" alt=""> | **Viaplay** | 🚫 🛡️ 🧪 2 | `26.47.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.viaplay.android) |
@@ -147,7 +147,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/dk.bold.png" width="20" height="20" alt=""> | **Bold** | 🚫 1 | `6.5.2` | APKS | [Play](https://play.google.com/store/apps/details?id=dk.bold) |
 | <img src="assets/icons/com.hevy.png" width="20" height="20" alt=""> | **Hevy** | 🛡️ 💎 2 | `3.3.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.hevy) |
 | <img src="assets/icons/cc.dreamspark.intervaltimer.png" width="20" height="20" alt=""> | **Interval Timer** | 🚫 🛡️ 2 | `2.3.31` | APK | [Play](https://play.google.com/store/apps/details?id=cc.dreamspark.intervaltimer) |
-| <img src="assets/icons/com.myfitnesspal.android.png" width="20" height="20" alt=""> | **MyFitnessPal** | 🛡️ 💎 2 | `26.47.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.myfitnesspal.android) |
+| <img src="assets/icons/com.myfitnesspal.android.png" width="20" height="20" alt=""> | **MyFitnessPal** | 🚫 🛡️ 💎 3 | `26.47.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.myfitnesspal.android) |
 | <img src="assets/icons/net.smartwod.timer.png" width="20" height="20" alt=""> | **SmartWOD Timer** | 🚫 🛡️ 2 | `1.48.3` | APKM | [Play](https://play.google.com/store/apps/details?id=net.smartwod.timer) |
 
 #### 🗺️ Maps, weather & outdoors <sub>5 apps</sub>
@@ -997,12 +997,13 @@ Verified on: `10.5.8`
 #### 📺 Video & TV
 
 <details>
-<summary><b>Add Music</b> &nbsp;·&nbsp; 2 patches &nbsp;·&nbsp; <code>kgs.com.addmusictovideos</code></summary>
+<summary><b>Add Music</b> &nbsp;·&nbsp; 3 patches &nbsp;·&nbsp; <code>kgs.com.addmusictovideos</code></summary>
 
 Verified on: `9.8`
 
 | Patch | What it does | Default |
 |---|---|:-:|
+| 🚫 **Disable ads** | Removes ads. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics and crash reporting. | ✅ |
 | 💎 **Enable Premium** | Unlocks the premium features. | ✅ |
 
@@ -1134,12 +1135,13 @@ Verified on: `2.3.31`
 
 </details>
 <details>
-<summary><img src="assets/icons/com.myfitnesspal.android.png" width="16" height="16" alt=""> <b>MyFitnessPal</b> &nbsp;·&nbsp; 2 patches &nbsp;·&nbsp; <code>com.myfitnesspal.android</code></summary>
+<summary><img src="assets/icons/com.myfitnesspal.android.png" width="16" height="16" alt=""> <b>MyFitnessPal</b> &nbsp;·&nbsp; 3 patches &nbsp;·&nbsp; <code>com.myfitnesspal.android</code></summary>
 
 Verified on: `26.47.0`
 
 | Patch | What it does | Default |
 |---|---|:-:|
+| 🚫 **Disable ads** | Removes ads. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics, crash reporting and attribution. | ✅ |
 | 💎 **Enable Premium+** | Unlocks Premium+ features. | ✅ |
 

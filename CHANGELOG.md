@@ -1,3 +1,21 @@
+## 3.3.0-dev.10 (2026-12-04)
+
+> Pre-release on the dev channel. Changes since v3.3.0-dev.9. Stable users get these changes with the next stable release.
+
+### Add Music · 9.8
+
+- **Add Music - Added:** Disable ads — Removes ads
+
+### MyFitnessPal · 26.47.0
+
+- **MyFitnessPal - Added:** Disable ads — Removes ads
+
+### Download and verify
+
+[patches-3.3.0-dev.10.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.10/patches-3.3.0-dev.10.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.10/SHA256SUMS.txt) · [All changes since v3.3.0-dev.9](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.3.0-dev.9...v3.3.0-dev.10)
+
+Build provenance: `gh attestation verify patches-3.3.0-dev.10.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.3.0-dev.9 (2026-12-03)
 
 > Pre-release on the dev channel. Changes since v3.3.0-dev.8. Stable users get these changes with the next stable release.
