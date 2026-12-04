@@ -6800,6 +6800,11 @@ object Constants {
     //                      Oo08(Context)V; the internal pirate state is left alone so editing keeps
     //                      its local fallback.
     //   Disable telemetry:  LogAgent.Init overloads, CamScanner's own log agent.
+    //                      2026-12-04 (issue #204): LogAgent.record(JSONObject) also returns early.
+    //                      Without an agent it throws on every event, and the What's New dialog path
+    //                      (NewFeaturesRemindControl -> LogAgent.pageView on the main looper) did not
+    //                      catch it: uncaught crash after launch for a signed-out user (reporter's
+    //                      CustomExceptionHandler log, 7.29.6). Static analysis, runtime NOT_RUN.
     //   GmsCore support (2026-11-28, off by default): the app signs in with the legacy Google
     //                      sign-in (id token to CamScanner's server), which Play services ties to
     //                      the original certificate. Anchors: MainActivity.onCreate (manifest

@@ -151,6 +151,12 @@ class CamScannerSmokeTest {
         initMethods.forEachIndexed { index, method ->
             assertReturnsInt(method, 0, "LogAgent.Init#$index", diagnostics)
         }
+        // Without an agent record() used to throw, which crashed the What's New dialog path (issue #204).
+        assertReturnsEarlyVoid(
+            method("Lcom/intsig/logagent/LogAgent;", "record", listOf("Lorg/json/JSONObject;")),
+            "LogAgent.record",
+            diagnostics,
+        )
 
         // Fix cloud sync: the SyncThread signature guard (found by its salt, like the patch) starts
         // with const/4 v0, 0 + return v0, and the sync entry O00 still calls it unchanged.
