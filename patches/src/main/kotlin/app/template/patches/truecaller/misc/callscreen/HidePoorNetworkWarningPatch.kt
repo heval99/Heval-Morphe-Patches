@@ -47,7 +47,7 @@ val hidePoorNetworkWarningPatch = truecallerControls.featurePatch(
         description = "Hides the \"Your network is poor\" tooltip on the in-call screen.",
         category = TruecallerControlsCategory.CALL_SCREEN,
     ),
-    default = false,
+    default = true,
 ) {
     // 1. The tooltip mapping method: the only one that reads Type.SIGNAL.
     val candidates = mutableListOf<Pair<ClassDef, Method>>()

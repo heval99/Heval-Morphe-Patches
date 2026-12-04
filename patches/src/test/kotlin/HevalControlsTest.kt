@@ -567,6 +567,26 @@ class HevalControlsTest {
         assertThrows<PatchException> { site.filterThroughHevalHelper(1, 3, forceFalse) }
     }
 
+    @Test
+    fun referenceValueHelperPreservesStockObjectAndUsesObjectResult() {
+        val cls = MutableClass(
+            ImmutableClassDef("Lcom/example/Feed;", AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, null),
+        )
+        val type = "Ljava/lang/String;"
+        val ref = cls.addHevalValueHelper("demo.text", "morpheText", type) { v ->
+            "const-string $v, \"replacement\"\nreturn-object $v"
+        }
+        val helper = cls.methods.single { it.name == "morpheText" }
+        val body = helper.implementation!!.instructions.toList()
+        assertEquals(Opcode.RETURN_OBJECT, body.last().opcode)
+        assertEquals(body.last(), branchTarget(helper, 3))
+        assertEquals(1, (body.last() as OneRegisterInstruction).registerA)
+        val site = method(type, registers = 2, ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1))
+        site.filterThroughHevalHelper(0, 1, ref)
+        assertEquals(listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
+            site.implementation!!.instructions.map { it.opcode })
+    }
+
     /** `invoke-static {}, Lcom/example/Feed;->f()<returnType>`. */
     private fun invoke(returnType: String) = ImmutableInstruction35c(
         Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0,

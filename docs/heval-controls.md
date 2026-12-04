@@ -289,20 +289,40 @@ The usual rules still apply (AGENTS.md):
 
 ## Truecaller features
 
-Truecaller 26.42.5 (2026-11-03). Every converted switch defaults on; its Manager patch keeps its
-name, description and default. The switches marked "off" (the profile menu rows, Hide inbox cards, Tap call history to call, and since
-2026-11-23 Swap call answer and decline buttons) start off. A shipped id is never renamed.
+Truecaller 26.46.7 (2026-12-03, source-only proposal): all feature patches are selected in Manager by default,
+so their switches are available after patching. This does not require every switch to start on.
+Disable Who viewed me and Hide inbox cards now start on, like the other requested hide switches.
+Hide Messages tab, Restore classic call log, Fix T9 contact search, Tap call history to call,
+Swap call answer and decline buttons and the five profile menu switches start off. This preserves
+Messages and the new call log, avoids unexpected indexing and call actions, and leaves profile rows
+visible until chosen. The missed-call and saved-contact-number sub-switches also stay off.
+A registered-default change only reaches users with no saved choice for that switch; "Reset all to
+defaults" applies it, and a choice saved earlier stays. A shipped id is never renamed.
 
-Default review (owner 2026-11-23, "update recommended default settings"; quick-hide actions must be off by
-default): `truecaller.swap_call_buttons` now registers off, because swapped buttons nobody asked for can cost a
-declined or answered call (its Manager default was already off). A registered-default change only reaches users
-with no saved choice for that switch; "Reset all to defaults" applies it, and a choice saved earlier stays.
+The seven formerly unconditional/default-only patches now have runtime switches too. The full
+named inventory is 38 patches: 35 feature patches with 44 expected switches (including dependent
+switches), the Patch settings host and two installation-level compatibility patches. Ad Campaign Analytics
+changes only the native preference fallback; a saved Privacy Center choice still wins. Use SMS for
+verification codes starts off. Ads, telemetry, contact upload and local Premium checks start on as
+before and require a restart to rebuild cached state and SDKs. Switching these off restores their
+stock code paths, not necessarily stock data or previously skipped jobs; server-controlled results
+and other enabled patches still apply. Turning off privacy protections can allow data sharing.
+GmsCore support and Spoof signature remain installation-level compatibility patches, not switches.
+Root Mount retains the existing settings-screen limitation described in [Known limits and next steps](#known-limits-and-next-steps).
+No APK, build, smoke test or device verification was performed for this expansion.
 
 | Feature id | Patch | Restart | Gated sites |
 |---|---|---|---|
+| `truecaller.disable_ads` | Disable ads | yes | bind and placement entry gates, app-open gate, toggle overrides |
+| `truecaller.disable_telemetry` | Disable telemetry | yes | SDK and reporter entry gates, preference/config value helpers, toggle overrides |
+| `truecaller.disable_contact_upload` | Disable contact upload | yes | mobile-number query selection helper, toggle overrides |
+| `truecaller.enable_premium` | Enable Premium | yes | tier, local status, worker and writer entry gates; state and chooser helpers |
+| `truecaller.hide_wear_os_settings` | Hide Wear OS settings | no | Settings `isWatchItemVisible` store (value helper) |
+| `truecaller.use_sms_verification` | Use SMS for verification codes (off) | yes | selection branch gate before the GOOGLE read |
+| `truecaller.privacy_ad_campaign_analytics` | Turn off Ad Campaign Analytics | no | three native fallback reads, saved choice wins |
 | `truecaller.hide_promotions` | Hide promotions | yes | toggle overrides, referral context gate at index 0 (answers false), FeedbackItemView.DisplaySource shouldShowShare / shouldShowInviteFriends at index 0 (answer false, 2026-11-16) |
 | `truecaller.disable_nags` | Disable nags | no | toggle overrides, the caller ID banner check, and the three cooldown reads of the missed-call and Do Not Disturb call-log promo cards (extension `NagPromos`); description: hides default app, permission, survey and profile reminders and the call log promo cards |
-| `truecaller.disable_who_viewed_me` | Disable Who viewed me (off) | no | toggle override |
+| `truecaller.disable_who_viewed_me` | Disable Who viewed me | no | toggle override |
 | `truecaller.disable_auto_launch` | Disable auto-launch | no | toggle override |
 | `truecaller.disable_update_prompts` | Disable update prompts | no | gates at index 0 |
 | `truecaller.hide_assistant_tab` | Hide Assistant tab | yes | gate at index 0 (answers false) |
@@ -310,18 +330,18 @@ with no saved choice for that switch; "Reset all to defaults" applies it, and a 
 | `truecaller.hide_blocking_tab` | Hide Blocking tab | yes | its tabs helper (stock path) |
 | `truecaller.hide_family_button` | Hide family button | yes | toggle override |
 | `truecaller.show_caller_number` | Show caller number in call log | no | its subtitle helper (stock path) |
-| `truecaller.fix_t9_search` | Fix T9 contact search | yes | its refresh helper (stock path) |
+| `truecaller.fix_t9_search` | Fix T9 contact search (off) | yes | its refresh helper (stock path) |
 | `truecaller.hide_after_call_contacts` | Hide after-call screen for contacts | no | toggle overrides, the seven phonebook config getters, and the saved-contact tests of the after-call rules also accept a number Android's contacts lookup finds (needs the Contacts permission), plus an entry hook in the after-call rules that answers false for a saved contact (missed calls only with the next switch); the two `*PbMissed` config getters answer DO_NOTHING only with the next switch too |
 | `truecaller.hide_after_call_missed_contacts` | Also hide after-call for missed calls from contacts (off by default; depends on `truecaller.hide_after_call_contacts`) | no | read by the entry hook of the after-call rules and by the two `*PbMissed` config getters (default-dialer full-screen path) |
 | `truecaller.hide_business_media` | Hide business media | no | toggle overrides, screen entry gate, media helper |
-| `truecaller.hide_messages_tab` | Hide Messages tab | yes | its tabs helper, default tab getter, selectTab, bar helper |
+| `truecaller.hide_messages_tab` | Hide Messages tab (off) | yes | its tabs helper, default tab getter, selectTab, bar helper |
 | `truecaller.hide_premium_tab` | Hide Premium tab | yes | its tabs helper, Settings `isPremiumItemVisible` store (value helper) |
-| `truecaller.restore_classic_call_log` | Restore classic call log | yes | toggle override, swipe guard (value helper) |
+| `truecaller.restore_classic_call_log` | Restore classic call log (off) | yes | toggle override, swipe guard (value helper) |
 | `truecaller.hide_call_log_filters` | Hide call log filters | yes | filter row composable and filter setter (index 0) |
 | `truecaller.hide_frequent_contacts` | Hide frequently called contacts | no | LazyColumn item skip |
 | `truecaller.hide_important_senders` | Hide important senders | no | LazyColumn item skip |
 | `truecaller.hide_surveys` | Hide surveys | no | survey eligibility check at index 0 (answers false; covers details view, block and after-call surveys, 2026-11-18) |
-| `truecaller.hide_inbox_cards` | Hide inbox cards (off) | no | carousel skip in the Messages inbox builder |
+| `truecaller.hide_inbox_cards` | Hide inbox cards | no | carousel skip in the Messages inbox builder |
 | `truecaller.tap_call_history_to_call` | Tap call history to call (off) | no | ItemClick case of the call log event dispatcher (gate before the selection branch) |
 | `truecaller.disable_call_button_haptics` | Disable call button haptics | no | haptic dispatch skips, drag progress (value helper) |
 | `truecaller.swap_call_buttons` | Swap call answer and decline buttons (off) | no | offsets and call style check (value helpers), notification layouts |
@@ -331,7 +351,7 @@ with no saved choice for that switch; "Reset all to defaults" applies it, and a 
 | `truecaller.hide_profile_connect` | Hide profile menu items (off) | no | MenuItemUiState isVisible store (row helper), empty-group drop |
 | `truecaller.hide_profile_help` | Hide profile menu items (off) | no | MenuItemUiState isVisible store (row helper), empty-group drop |
 
-The five profile menu switches (#120) come from one opt-in patch, "Hide profile menu items", and
+The five profile menu switches (#120) come from one default-selected patch, "Hide profile menu items", and
 start off, so the menu (the screen the profile picture opens) is stock until the user hides a row.
 The menu builds its rows each time it opens, so a change shows the next time it opens. Each row
 switch makes the row's MenuItemUiState invisible, which the menu already filters out; while any of
@@ -342,9 +362,9 @@ state, which draws nothing. The Settings screen's Wear OS row is still "Hide Wea
 Added 2026-11-08 (Truecaller 26.43.5, smoke test only): Hide promotions also makes the per-context
 referral gate answer false, so no referral entry point shows (most of its keys are read from
 server-written SharedPreferences, which toggle overrides cannot reach). Disable nags also covers the
-invalid-profile reminder ("featureInvalidProfileNotification"). Disable Who viewed me is opt-in and
-starts off: it reads "featureWhoViewedMe" as off, which stops the app reporting your views of other
-profiles and removes the feature; "No profile view notifications" only silences the notification.
+invalid-profile reminder ("featureInvalidProfileNotification"). Disable Who viewed me now starts on:
+it reads "featureWhoViewedMe" as off, which stops the app reporting your views of other profiles
+and removes the feature; "No profile view notifications" only silences the notification.
 
 Added 2026-11-26 (Truecaller 26.45.5, smoke test and CLI only; no new switch): Disable nags also hides the
 Settings banner "Set Truecaller as your default caller ID app" (#166) by making the banner picker's
@@ -352,8 +372,8 @@ default caller ID check answer false, so the other banners show as stock; Hide p
 "featureVerifiedBusinessAwareness" and "featureBizPriorityCallAwareness" as off, which removes the
 "Introducing Verified Business Caller ID" announcement sheet and its call log card (#153).
 
-Hide inbox cards (#150, 2026-11-12, Truecaller 26.44.6, smoke test and CLI only) is opt-in and
-starts off, category Promotions & nags, no restart. The Messages inbox is a Compose list whose
+Hide inbox cards (#150, 2026-11-12, Truecaller 26.44.6, smoke test and CLI only) now
+starts on, category Promotions & nags, no restart. The Messages inbox is a Compose list whose
 builder emits the fraud onboarding, override category and "filtering messages" banners, then one
 card carousel (BannerItem objects of 11 types), then the sync state and mark-all-as-read banners
 and the conversations. The carousel sits behind an `ArrayList.isEmpty()` check on the banner list
@@ -368,7 +388,7 @@ prompt, but the notification-permission card and the spam protection warnings ar
 The switch is read each time the list rebuilds. `skipLazyListItem` is not used because the item
 key is an Integer.
 
-Tap call history to call (#158, 2026-11-14, Truecaller 26.44.6, smoke test and CLI only) is opt-in
+Tap call history to call (#158, 2026-11-14, Truecaller 26.44.6, smoke test and CLI only) is runtime opt-in
 and starts off, category Call log & search, no restart. The revamped call log sends every row event
 (ItemClick, LongClick, DeleteClick, PrimaryActionClick, AvatarClick) to one R8-merged Function1
 dispatcher. In its ItemClick case the view model's selection check (true ends the case) runs
@@ -386,8 +406,7 @@ class asks `SwapCallButtons.layout(int)` in `extensions/truecaller` for each lay
 id (found by name at runtime, because the patcher assigns new resource ids when it encodes) while
 the feature is on, the stock id while it is off.
 
-Not converted: Disable ads, Disable telemetry, Disable contact upload, Enable Premium, GmsCore
-support, Spoof signature, Hide Wear OS settings and Use SMS for verification codes.
+Not runtime-convertible here: GmsCore support and Spoof signature (installation-level compatibility).
 
 ## Sofascore features
 

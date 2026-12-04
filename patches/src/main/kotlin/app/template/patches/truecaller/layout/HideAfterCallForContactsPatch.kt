@@ -38,7 +38,7 @@ val hideAfterCallForContactsPatch = truecallerControls.featurePatch(
         description = "Hides the after-call screen for saved contacts.",
         category = TruecallerControlsCategory.CONTACTS,
     ),
-    default = false,
+    default = true,
 ) {
     // Resolve every hook site before the first edit: a failure leaves the feature neither half-applied nor listed.
     val numberFields = toStringFields(HistoryEventToStringFingerprint.method, HISTORY_EVENT)
