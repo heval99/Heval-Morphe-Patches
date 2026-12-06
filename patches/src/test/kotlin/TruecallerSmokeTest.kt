@@ -419,6 +419,7 @@ class TruecallerSmokeTest {
             ),
             allPatches = allPatches,
         )
+        assertMountHost(classes, "com.truecaller.ui.FeedbackFormActivity")
         val byType = classes.associateBy { it.type }
 
         assertHevalControls(byType, allPatches)

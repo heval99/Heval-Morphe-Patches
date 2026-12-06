@@ -59,6 +59,7 @@ class Scores365SmokeTest {
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
+        assertMountHost(classes, "com.facebook.CustomTabMainActivity")
         val byType = classes.associateBy { it.type }
 
         assertDisableAds(classes)

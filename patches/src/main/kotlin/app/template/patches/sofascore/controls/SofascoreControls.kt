@@ -85,6 +85,7 @@ private val sofascoreControlsEntryPatch = bytecodePatch(
 internal val sofascoreControls = hevalControlsPatch(
     COMPATIBILITY_SOFASCORE,
     dependencies = setOf(sofascoreControlsEntryPatch),
+    mountHost = "com.facebook.CustomTabMainActivity",
 )
 
 // Expose the host patch, so Manager lists "Patch settings".

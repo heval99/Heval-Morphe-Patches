@@ -175,6 +175,7 @@ class FotMobSmokeTest {
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
+        assertMountHost(classes, "com.facebook.CustomTabMainActivity")
         val stock = originalClasses(apk)
 
         // The manager is R8-renamed every release, so find it the same way the patch does:

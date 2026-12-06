@@ -182,17 +182,19 @@ Writes use `commit()`, so a restart or a crash cannot lose them. Crash-guard rec
    entry point) makes every converted patch fail loudly, not only the host.
 
 3. **Add an entry point.** This is per app. A menu-row hook calls
-   `HevalControlsActivity.open(Context)` through
-   `invoke-static {pX}, Lapp/template/extension/hevalcontrols/ui/HevalControlsActivity;->open(Landroid/content/Context;)V`
-   (or starts the activity by class name). The activity is `exported="false"`, so only the app
-   itself can open it. Pass the unnamed entry-point patch to the host,
-   `hevalControlsPatch(COMPATIBILITY_X, dependencies = setOf(entryPatch))`, so the entry is always
-   part of "Patch settings". Truecaller's entry (`truecaller/controls/TruecallerControls.kt` and
-   `HevalControlsEntry` in `extensions/truecaller`) adds a row styled like Help right after it on
-   the main Settings screen. An entry must first check that the activity is registered
-   (`PackageManager.getActivityInfo` for the component; `NameNotFoundException` means a Root Mount
-   install with the stock manifest) and show nothing otherwise. If starting the activity fails, it
-   logs and shows a short toast.
+   `HevalControlsActivity.canOpen(Context)` and, when it returns true,
+   `HevalControlsActivity.open(Context)` (or starts the activity by class name). The activity is
+   `exported="false"`, so only the app itself can open it. Pass the unnamed entry-point patch to the
+   host, `hevalControlsPatch(COMPATIBILITY_X, dependencies = setOf(entryPatch))`, so the entry is
+   always part of "Patch settings". Truecaller's entry (`truecaller/controls/TruecallerControls.kt`
+   and `HevalControlsEntry` in `extensions/truecaller`) adds a row styled like Help right after it
+   on the main Settings screen.
+   When the activity is not registered (Root Mount), pass the app's stock non-exported host with
+   `mountHost = "com.example.app.SomeStockActivity"`. The patch validates that activity (not
+   exported, no filter, opaque theme, standard launch mode) and adds an `instantiateActivity`
+   override to the manifest's `AppComponentFactory`; `canOpen` then returns true on API 28+ and
+   `open` starts the host with the private action. Without a host or on API 26/27, the entry must
+   stay hidden. If starting the screen fails, it logs and shows a short toast.
 
 4. **Smoke test.** Assert that the extension classes are in the emitted dex, that the
    `Registry.encoded()` string equals `HevalRegistryCodec.encode(...)` of the expected features,
@@ -1136,7 +1138,8 @@ The limits are stated in the UI, too. Safe mode cannot help when:
 - it is a native crash on Android 10 or older;
 - the app was installed with Root Mount: `InitProvider` is not registered there, so the crash
   guard is never armed and no start records are written. A safe mode saved earlier is still
-  honoured by the lazily started engine.
+  honoured by the lazily started engine. Opening the screen through the mount host does not change
+  this: the factory hook deliberately does not arm the guard.
 
 ## Settings screen
 
@@ -1271,7 +1274,7 @@ with lists. The Kotlin encoder test and the Java decoder test both read them.
 | What | Command | What it covers |
 |---|---|---|
 | Core JVM unit tests | `.\gradlew :extensions:hevalcontrols:core:testDebugUnitTest` | Registry decode and versioning, defaults, toggle and persistence on a fake store, pause, safe mode, fail-open, dependencies, restart-pending, unknown ids, crash-guard counting and resume. `HevalSettingsListTest`: list picks, pause, safe mode, dependencies, reset, seen options (persistence, bounds, background batch) and seeds. |
-| Patch-side tests | `.\gradlew :patches:buildAndroid :patches:cleanTest :patches:test --tests "HevalControls*" --no-build-cache` | `HevalControlsTest` covers the encoder against both fixtures, that switch records keep eight fields, feature and list validation, the manifest components, the gate helpers and that the Truecaller host is available on every installer (Root Mount included). `HevalControlsPatcherTest` runs a test-only host, a switch and a list feature through the real patcher on `apks/nativecamera/base.apk` (skipped without it). |
+| Patch-side tests | `.claude\tools\run.ps1 resource_guard.py gradle -- :patches:buildAndroid :patches:test --tests "HevalControls*"` | `HevalControlsTest` covers the encoder against both fixtures, that switch records keep eight fields, feature and list validation, the manifest components, the gate helpers and that the Truecaller host is available on every installer (Root Mount included). `HevalControlsPatcherTest` runs a test-only host, a switch and a list feature through the real patcher on `apks/nativecamera/base.apk` (skipped without it); the six app smoke tests assert the factory override and the per-app mount host. |
 | UI JVM unit tests | `.\gradlew :extensions:hevalcontrols:testDebugUnitTest` | `CalmModeTest`: Calm is not applied when the profile store is full or the backup fails, and a repeated tap keeps the first baseline. `ImageRefreshTest`: a failing refresh keeps the stale image, redirects only to https. |
 | Lint | `.\gradlew :extensions:hevalcontrols:core:lintRelease :extensions:hevalcontrols:lintRelease` | Checks API levels against minSdk 23. |
 
@@ -1288,8 +1291,11 @@ patch-side tests; the APK-based ones skip there) and the other extension tests. 
   registered (the patch still adds them; mount ignores them). The patched dex runs, so the
   features work: the first hook starts the engine lazily through
   `ActivityThread.currentApplication()`, answering the registered defaults until the Application
-  exists and the saved choices after that. What is lost: the settings screen (the entry row is
-  not shown, so every feature stays at its default), the crash guard and the safe-mode toast.
+  exists and the saved choices after that. The screen is reachable on API 28+ through the app's
+  stock non-exported host (`mountHost` in `hevalControlsPatch`): the factory override swaps the
+  host's class name for the screen only when the private action matches. Apps without an
+  `AppComponentFactory`, and Sofascore on API 26/27, keep the row hidden. What is still lost: the
+  crash guard and the safe-mode toast (`InitProvider` never runs); the engine itself stays lazy.
   Because the feature patches depend on the host, the host stays available on Root Mount;
   making it unavailable would remove every converted patch there.
 - **Restart-required features are informational.** `isEnabled` returns the current choice. The

@@ -451,6 +451,7 @@ class SofascoreSmokeTest {
             onPatchedApk = { patchedApkFile = File(workDir, "kept-chelsea.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
             options = mapOf("Accent colours" to mapOf("scheme" to "Chelsea")),
         )
+        assertMountHost(classes, "com.facebook.CustomTabMainActivity")
         val byType = classes.associateBy { it.type }
         val diagnostics = "emitted classes=${classes.size}"
 
