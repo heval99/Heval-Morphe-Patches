@@ -2801,14 +2801,14 @@ object Constants {
     // ("apple_music_classical_tooltip_dismissed") box false, and the home card source returns an empty list
     // before new-instance AppleMusicClassicalAnnouncement. The targeted upsell's highlightsCard and
     // playerUpNext texts are parsed but read nowhere in this build. Smoke test asserts every hook (and fails
-    // without the patch). Device (Nothing Phone 2a, Android 16, Manager 2.11.0-dev.2, with the other four
-    // Shazam patches, bytecode of the installed APK checked): the Library card and the sheet banner are gone
-    // (both were on screen before), the Recents row and its tiles work, previews play without the offer, a
-    // classical song page opens without the Classical sheet, no Classical home card, no crash or VerifyError.
-    // The preview offer and the Classical sheet had already been shown on that device, and the stock app
-    // also waits after that (a year, or for good once the sheet is closed), so their absence there does not
-    // prove the patch on its own; the smoke test and the installed bytecode do. Not tested: Apple Music
-    // connected (none of these is shown then anyway).
+    // without the patch). Device A/B on cleared app data (Nothing Phone 2a, Android 16, Manager 2.11.0-dev.2,
+    // with the other four Shazam patches, same steps, signed out): the 3.3.0 build shows the Library card,
+    // the sheet banner, the preview offer on the first preview, the Classical sheet on a classical song
+    // page (search), the Classical tooltip on reopening it, and the Classical home card after a real
+    // classical Shazam; the patched build shows none of them (the Library slot gets Shazam's own sign-in
+    // card, the home slot the quick tile card), and its installed bytecode carries all hooks. The tooltip
+    // only follows a closed Classical sheet, so on the patched build its own forced false is covered by the
+    // smoke test only. No crash or VerifyError. Not tested: Apple Music connected (none of these is shown).
     val COMPATIBILITY_SHAZAM = Compatibility(
         name = "Shazam",
         packageName = "com.shazam.android",
