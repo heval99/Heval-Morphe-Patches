@@ -473,9 +473,12 @@ colour state lists, 2026-12-01), but that only gives a fixed set per configurati
 Patch settings row and no registry entry: like AMOLED black it is build-time only, and its choice (a club, Material You
 or a colour) is baked into the colour resources, so there is nothing for a runtime row to switch.
 
-"Material You backgrounds" (2026-12-02) is the same kind of patch (plain `resourcePatch`, default off, no options, no
-Patch settings row, build-time only): it maps the surface colours to the system neutral palette on Android 12+ at the stock
-lightness. It combines with "Accent colours" and is refused together with "AMOLED black", because both set the dark surfaces.
+"Material You backgrounds" (2026-12-02) is the same kind of patch (plain `resourcePatch`, default off, one option
+`darkStyle`, no Patch settings row, build-time only): it maps the surface colours to the system neutral palette on Android
+12+. Light mode keeps the stock lightness. Dark mode has two looks (2026-12-05): "Tinted page" (default: page and toolbar
+`system_neutral1_900`, cards and page-selector pills `system_neutral2_800`, sheets `system_neutral2_700`) or "Black page" (page stays
+`#000000`, cards `neutral1_900`, toolbar and sheets `neutral1_800`, stock lightness). It combines with "Accent colours"
+and is refused together with "AMOLED black", because both set the dark surfaces.
 
 Sofascore row titles changed on 2026-11-11 (ids and Manager patch names unchanged): "Hidden countries" and
 "Hidden competitions" are "Hide countries" and "Hide competitions", "Turn off animations" is "No animations",

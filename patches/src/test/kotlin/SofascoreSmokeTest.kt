@@ -17,8 +17,12 @@ import app.morphe.patcher.patch.Patch
 import app.template.patches.sofascore.misc.theme.ACCENT_TOKENS
 import app.template.patches.sofascore.misc.theme.AMOLED_BLACK
 import app.template.patches.sofascore.misc.theme.BACKGROUNDS_AMOLED_CONFLICT
+import app.template.patches.sofascore.misc.theme.DARK_STYLE_BLACK
+import app.template.patches.sofascore.misc.theme.DARK_STYLE_TINTED
 import app.template.patches.sofascore.misc.theme.DAY_SURFACES
-import app.template.patches.sofascore.misc.theme.NIGHT_SURFACES
+import app.template.patches.sofascore.misc.theme.NIGHT_SURFACES_TINTED
+import app.template.patches.sofascore.misc.theme.nightKept
+import app.template.patches.sofascore.misc.theme.nightSurfaces
 import app.template.patches.sofascore.misc.theme.SCHEME_MATERIAL_YOU
 import app.template.patches.shared.misc.theme.CLUB_COLOURS
 import app.template.patches.shared.misc.theme.accent
@@ -1054,10 +1058,42 @@ class SofascoreSmokeTest {
         fun eq(expected: Any?, actual: Any?, message: String) = org.junit.jupiter.api.Assertions.assertEquals(expected, actual, message)
         val stock = resourceEntries(stockApk)
         val name = "Material You backgrounds"
-        val surfaceNames = (DAY_SURFACES + NIGHT_SURFACES).map { it.name }.toSet()
         val accentNames = ACCENT_TOKENS.map { it.name }.toSet()
 
-        // 1. Alone: exactly the surface tokens change; every stock configuration keeps its stock value and the
+        // 0. Both "Dark style" values (2026-12-05): "Black page" keeps the page and surface_2 stock, "Tinted page"
+        // (the default) maps the page to neutral1_900, cards and pills to neutral2_800, sheets to neutral2_700 and
+        // the toolbar to neutral1_900.
+        for (style in listOf(DARK_STYLE_BLACK, DARK_STYLE_TINTED)) {
+            val night = nightSurfaces(style)
+            val (styleApk, styleDir) = patchInto(stockApk, allPatches, "backgrounds-${style.replace(' ', '-')}", setOf(name),
+                mapOf(name to mapOf("darkStyle" to style)))
+            val styled = resourceEntries(styleApk)
+            fun value(entries: Map<String, ResEntry>, token: String) = entries.values.single { it.type == "color" && it.name == token }.values
+            eq((DAY_SURFACES + night).map { it.name }.toSet(),
+                stock.filter { (id, e) -> styled[id]?.values != e.values }.values.filter { it.type == "color" }.map { it.name }.toSet(), "colors that changed ($style)")
+            for (token in night) {
+                val v = value(styled, token.name)["night-v31"] ?: error("${token.name} has no night-v31 entry ($style): ${value(styled, token.name)}")
+                if (token.needsStateList) {
+                    check("res/color-night-v31/${token.name}.xml" in v) { "${token.name} night-v31 is not its colour state list ($style): $v" }
+                    val text = styleDir.walkTopDown().single { it.invariantSeparatorsPath.endsWith("/res/color-night-v31/${token.name}.xml") }.readText()
+                    check("@android:color/system_neutral${token.palette}_${token.step}" in text) { "${token.name} ($style): wrong colour in $text" }
+                } else check(v.startsWith("@0x0106")) { "${token.name} night-v31 is not a framework reference ($style): $v" }
+                for ((config, stockValue) in value(stock, token.name)) eq(stockValue, value(styled, token.name)[config], "${token.name} $config stays stock ($style)")
+            }
+            // The marker the AMOLED black patch looks for exists in both styles.
+            check(styleDir.walkTopDown().any { it.invariantSeparatorsPath.endsWith("/res/color-night-v31/surface_P.xml") }) { "AMOLED marker missing ($style)" }
+            // The two untouched night tokens have no night-v31 entry.
+            for (kept in nightKept(style).keys) eq(null, value(styled, kept)["night-v31"], "$kept has no night-v31 entry ($style)")
+            if (style == DARK_STYLE_TINTED) {
+                // The Letterboxd-like mapping, token by token: page and toolbar neutral1_900, cards/pills neutral2_800,
+                // sheets neutral2_700.
+                eq(listOf("surface_0" to "system_neutral1_900", "surface_1" to "system_neutral2_800", "surface_P" to "system_neutral2_700", "primary_variant" to "system_neutral1_900"),
+                    night.map { it.name to "system_neutral${it.palette}_${it.step}" }, "tinted night mapping")
+            }
+        }
+        val surfaceNames = (DAY_SURFACES + NIGHT_SURFACES_TINTED).map { it.name }.toSet()
+
+        // 1. Alone (default style "Tinted page"): exactly the surface tokens change; every stock configuration keeps its stock value and the
         // new v31 / night-v31 entries are added. The string table is identical (rule 12).
         val (aloneApk, aloneDir) = patchInto(stockApk, allPatches, "backgrounds", setOf(name))
         val alone = resourceEntries(aloneApk)
@@ -1071,23 +1107,22 @@ class SofascoreSmokeTest {
             if (token.needsStateList) check("res/color-v31/${token.name}.xml" in v31) { "${token.name} v31 is not its colour state list: $v31" }
             else check(v31.startsWith("@0x0106")) { "${token.name} v31 is not a framework reference: $v31" }
         }
-        for (token in NIGHT_SURFACES) {
+        for (token in NIGHT_SURFACES_TINTED) {
             for ((config, value) in colour(stock, token.name)) eq(value, colour(alone, token.name)[config], "${token.name} $config stays stock")
             val v31 = colour(alone, token.name)["night-v31"] ?: error("${token.name} has no night-v31 entry: ${colour(alone, token.name)}")
             if (token.needsStateList) check("res/color-night-v31/${token.name}.xml" in v31) { "${token.name} night-v31 is not its colour state list: $v31" }
             else check(v31.startsWith("@0x0106")) { "${token.name} night-v31 is not a framework reference: $v31" }
         }
-        // The kept night values (page background, scrim) and every day config of the night-only token are untouched.
-        eq(null, colour(alone, "surface_0")["night-v31"], "surface_0 has no night-v31 entry")
+        // The kept night value (scrim) and every day config of the night-only token are untouched.
         eq(null, colour(alone, "surface_2")["night-v31"], "surface_2 has no night-v31 entry")
         eq(null, colour(alone, "primary_variant")["v31"], "primary_variant has no day v31 entry (Accent colours owns it)")
         // The generated colour state lists carry the L* (decoded copies under the work directory).
         fun decoded(relative: String) = aloneDir.walkTopDown().singleOrNull { it.invariantSeparatorsPath.endsWith("/res/$relative") }?.readText()
             ?: error("res/$relative was not written under $aloneDir")
-        for (token in (DAY_SURFACES + NIGHT_SURFACES).filter { it.needsStateList }) {
+        for (token in (DAY_SURFACES + NIGHT_SURFACES_TINTED).filter { it.needsStateList }) {
             val text = decoded("color${if (token.night) "-night" else ""}-v31/${token.name}.xml")
-            check("android:lStar=\"%.1f\"".format(java.util.Locale.ROOT, token.lStar) in text) { "${token.name}: no lStar in $text" }
-            check("@android:color/system_neutral1_${token.step}" in text) { "${token.name}: wrong colour in $text" }
+            if (token.lStar != null) check("android:lStar=\"%.1f\"".format(java.util.Locale.ROOT, token.lStar) in text) { "${token.name}: no lStar in $text" }
+            check("@android:color/system_neutral${token.palette}_${token.step}" in text) { "${token.name}: wrong colour in $text" }
         }
         check("android:alpha=\"0.502\"" in decoded("color-v31/surface_2.xml")) { "surface_2 lost its alpha" }
 
@@ -1099,7 +1134,7 @@ class SofascoreSmokeTest {
         eq(surfaceNames + accentNames, stock.filter { (id, e) -> both[id]?.values != e.values }.values.filter { it.type == "color" }.map { it.name }.toSet(), "colors that changed (backgrounds + Accent colours)")
         check(stock.filter { (id, e) -> e.type == "string" && both[id]?.values != e.values }.isEmpty()) { "string values changed (backgrounds + Accent colours)" }
         for (token in DAY_SURFACES) eq(colour(alone, token.name)["v31"], colour(both, token.name)["v31"], "${token.name} v31 with Accent colours")
-        for (token in NIGHT_SURFACES) eq(colour(alone, token.name)["night-v31"], colour(both, token.name)["night-v31"], "${token.name} night-v31 with Accent colours")
+        for (token in NIGHT_SURFACES_TINTED) eq(colour(alone, token.name)["night-v31"], colour(both, token.name)["night-v31"], "${token.name} night-v31 with Accent colours")
         check(colour(both, "primary_variant")["v31"] != null && colour(both, "primary_variant")["night-v31"] != null) {
             "primary_variant lost an entry: ${colour(both, "primary_variant")}"
         }
