@@ -1,6 +1,7 @@
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -9,6 +10,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -34,6 +36,7 @@ private const val SPOTIFY_LOGIN_DIALOG = "Lcom/spotify/sdk/android/auth/webview/
 private const val SPOTIFY_BROWSER_LOGIN = "Lapp/template/extension/shazam/SpotifyBrowserLoginPatch;"
 private const val SPOTIFY_REDIRECT_RECEIVER = "Lapp/template/extension/shazam/SpotifyRedirectReceiverActivity;"
 private const val SPLASH_ACTIVITY = "Lcom/shazam/android/activities/SplashActivity;"
+private const val APPLE_MUSIC_UPSELL_CARD_TO_STRING = "AppleMusicUpsellCardItem(title="
 private const val SIGNATURE_SHA1 = "b804e188301813b5d8d47d0bb2280607c16fd8b6"
 
 class ShazamSmokeTest {
@@ -54,7 +57,9 @@ class ShazamSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "17.2.0-261126",
-            patchNames = setOf("Disable telemetry", "Open in Morphe YouTube apps", "Spoof signature", "GmsCore support"),
+            patchNames = setOf(
+                "Disable telemetry", "Open in Morphe YouTube apps", "Spoof signature", "GmsCore support", "Hide promotions",
+            ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
     }
@@ -99,7 +104,7 @@ class ShazamSmokeTest {
     }
 
     @Test
-    fun `Shazam patches neuter telemetry, remap Open in YouTube providers, spoof the signature and add GmsCore support`() {
+    fun `Shazam patches neuter telemetry, remap Open in YouTube providers, spoof the signature, add GmsCore support and hide promotions`() {
         val classes = loadClasses()
         val byType = classes.associateBy { it.type }
 
@@ -337,6 +342,35 @@ class ShazamSmokeTest {
         val target = (branch as OffsetInstruction).codeOffset
         val earlyReturnUnits = silentInsns.take(3).sumOf { it.codeUnits }
         check(target == earlyReturnUnits) { "$silentLabel: if-eqz p3 jumps $target code units, expected $earlyReturnUnits" }
+
+        // --- Hide promotions ---
+
+        // The Apple Music card (R8-renamed, found like the patch by its toString prefix) is built in
+        // one place, the Library card use case, which now returns null just before building it.
+        val upsellCard = classes.single { cls ->
+            cls.methods.any { m -> m.instructions().any { it.stringOrNull()?.startsWith(APPLE_MUSIC_UPSELL_CARD_TO_STRING) == true } }
+        }.type
+        val upsellSites = classes.flatMap { cls -> cls.methods.map { cls to it } }.filter { (_, m) ->
+            m.instructions().any { it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == upsellCard }
+        }
+        check(upsellSites.size == 1) { "expected one method building $upsellCard, found ${upsellSites.map { (c, m) -> "${c.type}.${m.name}" }}" }
+        val (upsellClass, upsellMethod) = upsellSites.single()
+        val upsellLabel = "${upsellClass.type}.${upsellMethod.name} (Apple Music card use case)"
+        val upsellInsns = upsellMethod.instructions()
+        check(upsellInsns.any { it.stringOrNull() == "my_shazam_am_upsell_dismissed" }) { "$upsellLabel no longer reads the dismissed key" }
+        val newCard = upsellInsns.indexOfFirst {
+            it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == upsellCard
+        }
+        val nullConst = upsellInsns.getOrNull(newCard - 2)
+        val nullReturn = upsellInsns.getOrNull(newCard - 1)
+        val cardRegister = (upsellInsns[newCard] as OneRegisterInstruction).registerA
+        check(
+            nullConst?.opcode == Opcode.CONST_16 && (nullConst as OneRegisterInstruction).registerA == cardRegister &&
+                (nullConst as NarrowLiteralInstruction).narrowLiteral == 0
+        ) { "$upsellLabel: expected const/16 v$cardRegister, 0x0 before new-instance; got ${nullConst?.opcode}" }
+        check(nullReturn?.opcode == Opcode.RETURN_OBJECT && (nullReturn as OneRegisterInstruction).registerA == cardRegister) {
+            "$upsellLabel: expected return-object v$cardRegister before new-instance; got ${nullReturn?.opcode}"
+        }
 
         // --- Spoof signature ---
 

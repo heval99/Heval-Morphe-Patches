@@ -2789,6 +2789,16 @@ object Constants {
     // 2026-11-28 (#48 follow-up): Manager handed one option the package twice on two lines; a value
     // that repeats one package across spaces or line breaks (no-break spaces included) now counts as
     // that package, and different values are rejected naming both (ShazamPackageOptionTest).
+    // 2026-12-06: "Hide promotions" on 17.2.0-261126 hides the "Try Apple Music free for 1 month" card that
+    // the Library tab puts first in Recent Shazams. The card (AppleMusicUpsellCardItem, R8 a10) is found by
+    // its toString prefix and is built in one place only: the card use case (in a class that reads the
+    // "my_shazam_am_upsell_dismissed" pref), which now returns null just before new-instance. Both callers
+    // (the Recents row and its item provider) already treat null as "no card" and put the latest Shazam
+    // first, as after the card's close button. Smoke test asserts the early null return (and fails without
+    // the patch). Device (Nothing Phone 2a, Android 16, Manager 2.11.0-dev.2, with the other four Shazam
+    // patches): the card is gone, the latest Shazam takes its place, the row still shows six tracks, the
+    // first two tiles open the right tracks, no crash or VerifyError in logcat. Not tested: an account with
+    // Apple Music connected (the card is not shown there anyway).
     val COMPATIBILITY_SHAZAM = Compatibility(
         name = "Shazam",
         packageName = "com.shazam.android",
