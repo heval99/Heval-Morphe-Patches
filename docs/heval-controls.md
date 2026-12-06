@@ -192,9 +192,11 @@ Writes use `commit()`, so a restart or a crash cannot lose them. Crash-guard rec
    When the activity is not registered (Root Mount), pass the app's stock non-exported host with
    `mountHost = "com.example.app.SomeStockActivity"`. The patch validates that activity (not
    exported, no filter, opaque theme, standard launch mode) and adds an `instantiateActivity`
-   override to the manifest's `AppComponentFactory`; `canOpen` then returns true on API 28+ and
-   `open` starts the host with the private action. Without a host or on API 26/27, the entry must
-   stay hidden. If starting the screen fails, it logs and shows a short toast.
+   override to the manifest's `AppComponentFactory`; `canOpen` then returns true once that factory
+   has armed the hook (API 28+, factory present in the manifest) and the host still resolves through
+   `PackageManager`, and `open` starts the host with the private action. Without a host, or on
+   API 26/27, the entry must stay hidden. If starting the screen fails, it logs and shows a short
+   toast.
 
 4. **Smoke test.** Assert that the extension classes are in the emitted dex, that the
    `Registry.encoded()` string equals `HevalRegistryCodec.encode(...)` of the expected features,
