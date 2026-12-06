@@ -1,3 +1,26 @@
+## 3.4.0-dev.1 (2026-12-06)
+
+> Pre-release on the dev channel. Changes since v3.3.0. Stable users get these changes with the next stable release.
+
+### AdGuard (Android TV) · 4.16.1
+
+**Compatibility:** `4.16.1 (build 42421001)` → `4.16.1 (build 42421002)`
+
+- **AdGuard (Android TV) - Improved:** Support the Android TV build of 4.16.1
+
+### Sofascore · 26.11.23
+
+- **Sofascore - Improved:** Add a tinted Material You dark style
+
+### Shared patches
+- **Fixed:** Open Patch settings on Root Mount installs
+
+### Download and verify
+
+[patches-3.4.0-dev.1.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.1/patches-3.4.0-dev.1.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.1/SHA256SUMS.txt) · [All changes since v3.3.0](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.3.0...v3.4.0-dev.1)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.1.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.3.0 (2026-12-04)
 
 In this release: 10 new apps, 59 new patches for existing apps, 24 apps with patch changes, 27 compatibility updates, 1 removed app, 2 removed patches.
