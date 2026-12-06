@@ -15,6 +15,10 @@ import com.android.tools.smali.dexlib2.Opcode
  *   PaidLicense       LN0/i$n
  *   LicenseDuration   LN0/i$l$a
  *   Backend supporter LN0/f
+ *
+ * The Android TV build of the same version (versionCode 42421002, issue #221) is a separate R8 run:
+ * PlusManager LE0/b, PaidLicense LH0/g$n, LicenseDuration LH0/g$l$a. Every fingerprint below still
+ * matches it OK-unique, because they are string and shape anchors, not class names.
  */
 
 /** The PlusManager implementation class. */
@@ -83,17 +87,4 @@ internal val PaidLicenseCtor = Fingerprint(
 internal val LifetimeDuration = Fingerprint(
     name = "toString",
     filters = listOf(string("Lifetime")),
-)
-
-/**
- * PlusManager.activateLicenseKey(String): one String parameter, void, backend re-verification via
- * INVOKE_INTERFACE. Optional: the patch still applies if the build lacks it.
- */
-internal val ActivateLicenseKey = Fingerprint(
-    classFingerprint = PlusManagerClass,
-    returnType = "V",
-    filters = listOf(opcode(Opcode.INVOKE_INTERFACE)),
-    custom = { method, _ ->
-        method.parameterTypes.size == 1 && method.parameterTypes[0] == "Ljava/lang/String;"
-    },
 )

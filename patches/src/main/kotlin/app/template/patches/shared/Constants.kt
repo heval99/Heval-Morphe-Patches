@@ -3,6 +3,7 @@ package app.template.patches.shared
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.FormFactor
 import app.morphe.patcher.patch.SupportedAbi
 
 object Constants {
@@ -6770,13 +6771,37 @@ object Constants {
     // No ad SDK (it is an ad blocker) and no third-party telemetry SDK classes (the package scan
     // found no Firebase, AppsFlyer, Crashlytics, Braze, Segment, Adjust, Amplitude or Mixpanel
     // classes), so this app ships the premium patch only.
+    //
+    // 2026-12-06 (issue #221): AdGuard also publishes an Android TV build of the same version
+    // (4.16.1, versionCode 42421002, same package, same signer, https://agrd.io/tvapk). It is a
+    // separate R8 run - PlusManager LE0/b, PaidLicense LH0/g$n, LicenseDuration LH0/g$l$a - and the
+    // FingerprintProbe reports every AdGuard fingerprint OK-unique on it; activateLicenseKey is
+    // absent there, which the patch now resolves by shape instead of an optional Fingerprint.
+    // The TV APK carries its own versionCode and the patcher refuses two AppTargets with the same
+    // version string, so it is declared as its own Compatibility with formFactor TV (the patcher
+    // models a second form factor of one package this way); the phone entry stays MOBILE.
+    // Smoke-tested on both fixtures (AdGuardSmokeTest, AdGuardTvSmokeTest) plus a CLI run without
+    // -f on the TV APK; runtime NOT_RUN (no TV device or TV AVD).
     val COMPATIBILITY_ADGUARD = Compatibility(
         name = "AdGuard",
         packageName = "com.adguard.android",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x68BC71, // AdGuard green
         signatures = setOf("bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7"),
-        targets = listOf(AppTarget(version = "4.16.1", versionCode = 42421001))
+        targets = listOf(AppTarget(version = "4.16.1", versionCode = 42421001)),
+        formFactor = FormFactor.MOBILE,
+    )
+
+    // The Android TV build of the same release (issue #221). Same package and signer, own
+    // versionCode; the "Enable Premium" patch is compatible with both entries.
+    val COMPATIBILITY_ADGUARD_TV = Compatibility(
+        name = "AdGuard (Android TV)",
+        packageName = "com.adguard.android",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x68BC71, // AdGuard green
+        signatures = setOf("bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7"),
+        targets = listOf(AppTarget(version = "4.16.1", versionCode = 42421002)),
+        formFactor = FormFactor.TV,
     )
 
     // Verified 2026-11-28 against com.intsig.camscanner 7.29.6.2611250000 (versionCode 72961),
