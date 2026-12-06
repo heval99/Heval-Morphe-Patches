@@ -2789,16 +2789,26 @@ object Constants {
     // 2026-11-28 (#48 follow-up): Manager handed one option the package twice on two lines; a value
     // that repeats one package across spaces or line breaks (no-break spaces included) now counts as
     // that package, and different values are rejected naming both (ShazamPackageOptionTest).
-    // 2026-12-06: "Hide promotions" on 17.2.0-261126 hides the "Try Apple Music free for 1 month" card that
-    // the Library tab puts first in Recent Shazams. The card (AppleMusicUpsellCardItem, R8 a10) is found by
-    // its toString prefix and is built in one place only: the card use case (in a class that reads the
-    // "my_shazam_am_upsell_dismissed" pref), which now returns null just before new-instance. Both callers
-    // (the Recents row and its item provider) already treat null as "no card" and put the latest Shazam
-    // first, as after the card's close button. Smoke test asserts the early null return (and fails without
-    // the patch). Device (Nothing Phone 2a, Android 16, Manager 2.11.0-dev.2, with the other four Shazam
-    // patches): the card is gone, the latest Shazam takes its place, the row still shows six tracks, the
-    // first two tiles open the right tracks, no crash or VerifyError in logcat. Not tested: an account with
-    // Apple Music connected (the card is not shown there anyway).
+    // 2026-12-06: "Hide promotions" on 17.2.0-261126 hides the Apple Music and Apple Music Classical offers.
+    // Each hook is found by a stable string (data class toString prefix or SharedPreferences key) and must
+    // match exactly once. (1) Library card AppleMusicUpsellCardItem (R8 a10): its only builder, the card use
+    // case next to "my_shazam_am_upsell_dismissed", returns null before new-instance; both callers already
+    // put the latest Shazam first on null. (2) Full-screen preview offer (PreviewUpsellActivity, text from
+    // the server's targeted upsell): its eligibility check (keys "preview_upsell_*") boxes false. (3) "Open
+    // song in" sheet banner: the sheet state constructor (BottomSheetDefaultStreamingProviderSelectorUiModel)
+    // gets null for its AppleMusicUpsellUiModel; the app buttons are untouched. (4) Apple Music Classical:
+    // the song page sheet check ("apple_music_classical_upsell_dismissed_post_release") and the tooltip check
+    // ("apple_music_classical_tooltip_dismissed") box false, and the home card source returns an empty list
+    // before new-instance AppleMusicClassicalAnnouncement. The targeted upsell's highlightsCard and
+    // playerUpNext texts are parsed but read nowhere in this build. Smoke test asserts every hook (and fails
+    // without the patch). Device (Nothing Phone 2a, Android 16, Manager 2.11.0-dev.2, with the other four
+    // Shazam patches, bytecode of the installed APK checked): the Library card and the sheet banner are gone
+    // (both were on screen before), the Recents row and its tiles work, previews play without the offer, a
+    // classical song page opens without the Classical sheet, no Classical home card, no crash or VerifyError.
+    // The preview offer and the Classical sheet had already been shown on that device, and the stock app
+    // also waits after that (a year, or for good once the sheet is closed), so their absence there does not
+    // prove the patch on its own; the smoke test and the installed bytecode do. Not tested: Apple Music
+    // connected (none of these is shown then anyway).
     val COMPATIBILITY_SHAZAM = Compatibility(
         name = "Shazam",
         packageName = "com.shazam.android",

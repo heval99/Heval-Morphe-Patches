@@ -39,6 +39,28 @@ private const val SPLASH_ACTIVITY = "Lcom/shazam/android/activities/SplashActivi
 private const val APPLE_MUSIC_UPSELL_CARD_TO_STRING = "AppleMusicUpsellCardItem(title="
 private const val SIGNATURE_SHA1 = "b804e188301813b5d8d47d0bb2280607c16fd8b6"
 
+private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.isBooleanValueOf() =
+    opcode == Opcode.INVOKE_STATIC &&
+        ((this as ReferenceInstruction).reference as MethodReference).let { it.definingClass == "Ljava/lang/Boolean;" && it.name == "valueOf" }
+
+/** The instruction before the Boolean.valueOf at [boxIndex] loads 0 into its argument, and no branch jumps past it. */
+private fun assertBoxesFalse(insns: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>, boxIndex: Int, label: String) {
+    val boxRegister = (insns[boxIndex] as FiveRegisterInstruction).registerC
+    val forced = insns.getOrNull(boxIndex - 1)
+    check(
+        forced?.opcode == Opcode.CONST_16 && (forced as OneRegisterInstruction).registerA == boxRegister &&
+            (forced as NarrowLiteralInstruction).narrowLiteral == 0
+    ) { "$label: expected const/16 v$boxRegister, 0x0 before Boolean.valueOf; got ${forced?.opcode}" }
+    val boxOffset = insns.take(boxIndex).sumOf { it.codeUnits }
+    var offset = 0
+    insns.forEach { insn ->
+        if (insn is OffsetInstruction && (insn.opcode.name.startsWith("IF") || insn.opcode.name.startsWith("GOTO"))) {
+            check(offset + insn.codeOffset != boxOffset) { "$label: a branch skips the forced false" }
+        }
+        offset += insn.codeUnits
+    }
+}
+
 class ShazamSmokeTest {
 
     @TempDir
@@ -371,6 +393,87 @@ class ShazamSmokeTest {
         check(nullReturn?.opcode == Opcode.RETURN_OBJECT && (nullReturn as OneRegisterInstruction).registerA == cardRegister) {
             "$upsellLabel: expected return-object v$cardRegister before new-instance; got ${nullReturn?.opcode}"
         }
+
+        // The full-screen preview offer: its eligibility check (found like the patch by the preview count
+        // key and SharedPreferences.getInt) boxes a constant false.
+        val previewChecks = classes.flatMap { cls -> cls.methods.map { cls to it } }.filter { (_, m) ->
+            val insns = m.instructions()
+            insns.any { it.stringOrNull() == "preview_upsell_times_pressed_preview" } &&
+                insns.any { it.stringOrNull() == "preview_upsell_last_displayed_timestamp" } &&
+                insns.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "getInt" }
+        }
+        check(previewChecks.size == 1) { "expected one preview offer check, found ${previewChecks.map { (c, m) -> "${c.type}.${m.name}" }}" }
+        val (previewClass, previewMethod) = previewChecks.single()
+        val previewLabel = "${previewClass.type}.${previewMethod.name} (preview offer check)"
+        val previewInsns = previewMethod.instructions()
+        val countRead = previewInsns.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "getInt" }
+        val box = previewInsns.withIndex().single { (i, insn) ->
+            i > countRead && insn.opcode == Opcode.INVOKE_STATIC &&
+                ((insn as ReferenceInstruction).reference as MethodReference).let {
+                    it.definingClass == "Ljava/lang/Boolean;" && it.name == "valueOf"
+                }
+        }
+        assertBoxesFalse(previewInsns, box.index, previewLabel)
+
+        // The Apple Music Classical sheet and tooltip checks: the Boolean.valueOf right after their key
+        // (one SharedPreferences read, no other string in between) boxes a constant false.
+        for (key in listOf("apple_music_classical_upsell_dismissed_post_release", "apple_music_classical_tooltip_dismissed")) {
+            val sites = classes.flatMap { cls -> cls.methods.map { cls to it } }.mapNotNull { (cls, m) ->
+                val insns = m.instructions()
+                val keyIndex = insns.indexOfFirst { it.stringOrNull() == key }
+                if (keyIndex < 0) return@mapNotNull null
+                val boxIndex = (keyIndex + 1 until insns.size).firstOrNull { insns[it].isBooleanValueOf() } ?: return@mapNotNull null
+                val between = insns.subList(keyIndex + 1, boxIndex)
+                val reads = between.count {
+                    ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == "Landroid/content/SharedPreferences;"
+                }
+                // The forced constant itself sits between the read and the call now.
+                if (reads == 1 && between.none { it.stringOrNull() != null }) Triple(cls, m, boxIndex) else null
+            }
+            check(sites.size == 1) { "expected one check boxing \"$key\", found ${sites.map { (c, m, _) -> "${c.type}.${m.name}" }}" }
+            val (cls, m, boxIndex) = sites.single()
+            assertBoxesFalse(m.instructions(), boxIndex, "${cls.type}.${m.name} ($key check)")
+        }
+
+        // The "Open song in" sheet state: its constructor clears the Apple Music banner parameter first.
+        val bannerType = classes.single { cls ->
+            cls.methods.any { m -> m.instructions().any { it.stringOrNull()?.startsWith("AppleMusicUpsellUiModel(text=") == true } }
+        }.type
+        val sheetState = classes.single { cls ->
+            cls.methods.any { m ->
+                m.name == "toString" &&
+                    m.instructions().any { it.stringOrNull()?.startsWith("BottomSheetDefaultStreamingProviderSelectorUiModel(") == true }
+            }
+        }
+        val stateInit = sheetState.methods.single { it.name == "<init>" && it.parameterTypes.any { t -> t.toString() == bannerType } }
+        val stateParams = stateInit.parameterTypes.map { it.toString() }
+        val paramRegisters = 1 + stateParams.sumOf { if (it == "J" || it == "D") 2 else 1 }
+        val bannerRegister = stateInit.implementation!!.registerCount - paramRegisters + 1 +
+            stateParams.take(stateParams.indexOf(bannerType)).sumOf { if (it == "J" || it == "D") 2 else 1 }
+        val clear = stateInit.instructions().firstOrNull()
+        check(
+            clear?.opcode == Opcode.CONST_16 && (clear as OneRegisterInstruction).registerA == bannerRegister &&
+                (clear as NarrowLiteralInstruction).narrowLiteral == 0
+        ) { "${sheetState.type}.<init>: expected const/16 v$bannerRegister, 0x0 first; got ${clear?.opcode}" }
+
+        // The Apple Music Classical home card: its only builder returns an empty list just before it.
+        val classicalCard = classes.single { cls ->
+            cls.methods.any { m -> m.instructions().any { it.stringOrNull()?.startsWith("AppleMusicClassicalAnnouncement(title=") == true } }
+        }.type
+        val classicalSites = classes.filter { it.type != classicalCard }.flatMap { cls -> cls.methods.map { cls to it } }.filter { (_, m) ->
+            m.instructions().any { it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == classicalCard }
+        }
+        check(classicalSites.size == 1) { "expected one method building $classicalCard, found ${classicalSites.map { (c, m) -> "${c.type}.${m.name}" }}" }
+        val classicalInsns = classicalSites.single().second.instructions()
+        val newClassical = classicalInsns.indexOfFirst {
+            it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == classicalCard
+        }
+        val emptyCall = (classicalInsns.getOrNull(newClassical - 3) as? ReferenceInstruction)?.reference as? MethodReference
+        check(
+            emptyCall?.definingClass == "Ljava/util/Collections;" && emptyCall.name == "emptyList" &&
+                classicalInsns[newClassical - 2].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                classicalInsns[newClassical - 1].opcode == Opcode.RETURN_OBJECT
+        ) { "${classicalSites.single().first.type}: expected return Collections.emptyList() before new-instance $classicalCard" }
 
         // --- Spoof signature ---
 
