@@ -1,6 +1,7 @@
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -23,7 +24,7 @@ class AdGuardSmokeTest {
         val root = repoRoot()
         val apk = File(root, "apks/adguard/base.apk")
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
-        assertAdGuardPremium(root, workDir, apk, ADGUARD_PHONE_VERSION_CODE)
+        assertAdGuardPremium(root, workDir, apk, ADGUARD_PHONE_VERSION_CODE, expectActivateLicenseKey = true)
     }
 }
 
@@ -33,7 +34,13 @@ class AdGuardSmokeTest {
  * class, method or field - every check finds its target by the shape and strings the patch itself
  * relies on.
  */
-internal fun assertAdGuardPremium(root: File, workDir: File, apk: File, versionCode: Int) {
+internal fun assertAdGuardPremium(
+    root: File,
+    workDir: File,
+    apk: File,
+    versionCode: Int,
+    expectActivateLicenseKey: Boolean,
+) {
     val classes = applyPatches(
         apk = apk,
         workDir = workDir,
@@ -107,12 +114,14 @@ internal fun assertAdGuardPremium(root: File, workDir: File, apk: File, versionC
             method.definingClass == helperClass &&
             method.instructions().any { it.opcode == Opcode.INVOKE_INTERFACE }
     }
-    assertTrue(
-        activate.size <= 1,
-        "expected at most one String-argument void method in PlusManager; found ${activate.size} " +
-            "($diagnostics)",
+    // The phone build has exactly one and the TV build none, so a build that silently loses the
+    // method (a rename of the shape) fails here instead of passing on an empty match.
+    assertEquals(
+        if (expectActivateLicenseKey) 1 else 0,
+        activate.size,
+        "unexpected number of activateLicenseKey-shaped methods in PlusManager ($diagnostics)",
     )
-    activate.firstOrNull()?.let { method ->
+    activate.forEach { method ->
         assertTrue(
             method.instructions().firstOrNull()?.opcode == Opcode.RETURN_VOID,
             "activateLicenseKey was not made to return early ($diagnostics)",

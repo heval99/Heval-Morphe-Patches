@@ -651,5 +651,3 @@ fun assertMountHost(
     )
     assertEquals(host, (first?.reference as? StringReference)?.string)
 }
-
-
