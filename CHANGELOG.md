@@ -1,3 +1,17 @@
+## 3.4.0-dev.2 (2026-12-07)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.1. Stable users get these changes with the next stable release.
+
+### Shazam · 17.2.0-261126
+
+- **Shazam - Added:** Hide promotions — Hides the Apple Music and Apple Music Classical offers
+
+### Download and verify
+
+[patches-3.4.0-dev.2.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.2/patches-3.4.0-dev.2.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.2/SHA256SUMS.txt) · [All changes since v3.4.0-dev.1](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.1...v3.4.0-dev.2)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.2.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.4.0-dev.1 (2026-12-06)
 
 > Pre-release on the dev channel. Changes since v3.3.0. Stable users get these changes with the next stable release.
