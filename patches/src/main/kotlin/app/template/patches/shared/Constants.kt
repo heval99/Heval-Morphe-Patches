@@ -2789,6 +2789,26 @@ object Constants {
     // 2026-11-28 (#48 follow-up): Manager handed one option the package twice on two lines; a value
     // that repeats one package across spaces or line breaks (no-break spaces included) now counts as
     // that package, and different values are rejected naming both (ShazamPackageOptionTest).
+    // 2026-12-06: "Hide promotions" on 17.2.0-261126 hides the Apple Music and Apple Music Classical offers.
+    // Each hook is found by a stable string (data class toString prefix or SharedPreferences key) and must
+    // match exactly once. (1) Library card AppleMusicUpsellCardItem (R8 a10): its only builder, the card use
+    // case next to "my_shazam_am_upsell_dismissed", returns null before new-instance; both callers already
+    // put the latest Shazam first on null. (2) Full-screen preview offer (PreviewUpsellActivity, text from
+    // the server's targeted upsell): its eligibility check (keys "preview_upsell_*") boxes false. (3) "Open
+    // song in" sheet banner: the sheet state constructor (BottomSheetDefaultStreamingProviderSelectorUiModel)
+    // gets null for its AppleMusicUpsellUiModel; the app buttons are untouched. (4) Apple Music Classical:
+    // the song page sheet check ("apple_music_classical_upsell_dismissed_post_release") and the tooltip check
+    // ("apple_music_classical_tooltip_dismissed") box false, and the home card source returns an empty list
+    // before new-instance AppleMusicClassicalAnnouncement. The targeted upsell's highlightsCard and
+    // playerUpNext texts are parsed but read nowhere in this build. Smoke test asserts every hook (and fails
+    // without the patch). Device A/B on cleared app data (Nothing Phone 2a, Android 16, Manager 2.11.0-dev.2,
+    // with the other four Shazam patches, same steps, signed out): the 3.3.0 build shows the Library card,
+    // the sheet banner, the preview offer on the first preview, the Classical sheet on a classical song
+    // page (search), the Classical tooltip on reopening it, and the Classical home card after a real
+    // classical Shazam; the patched build shows none of them (the Library slot gets Shazam's own sign-in
+    // card, the home slot the quick tile card), and its installed bytecode carries all hooks. The tooltip
+    // only follows a closed Classical sheet, so on the patched build its own forced false is covered by the
+    // smoke test only. No crash or VerifyError. Not tested: Apple Music connected (none of these is shown).
     val COMPATIBILITY_SHAZAM = Compatibility(
         name = "Shazam",
         packageName = "com.shazam.android",
