@@ -1,3 +1,17 @@
+## 3.4.0-dev.3 (2026-12-07)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.2. Stable users get these changes with the next stable release.
+
+### Firefox Focus · 161.0
+
+- **Firefox Focus - Improved:** Add Cookie-Editor to add-on support
+
+### Download and verify
+
+[patches-3.4.0-dev.3.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.3/patches-3.4.0-dev.3.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.3/SHA256SUMS.txt) · [All changes since v3.4.0-dev.2](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.2...v3.4.0-dev.3)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.3.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.4.0-dev.2 (2026-12-07)
 
 > Pre-release on the dev channel. Changes since v3.4.0-dev.1. Stable users get these changes with the next stable release.
