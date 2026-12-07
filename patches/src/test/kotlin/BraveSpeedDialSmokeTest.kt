@@ -52,7 +52,7 @@ class BraveSpeedDialSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.brave.browser",
-            version = "1.100.59",
+            version = "1.100.62",
             patchNames = setOf("Bookmark speed dial"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

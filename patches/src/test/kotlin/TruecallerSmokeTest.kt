@@ -376,7 +376,7 @@ class TruecallerSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.46.7",
+            version = "26.47.6",
             patchNames = setOf(
                 "Enable Premium",
                 "Disable ads",

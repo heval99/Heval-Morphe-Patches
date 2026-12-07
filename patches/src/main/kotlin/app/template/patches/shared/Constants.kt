@@ -1590,7 +1590,9 @@ object Constants {
             // 2026-11-22: updated to 1.100.58 (versionCode 430005804, APKMirror arm64-v8a bundle merged, same signer); BraveSmokeTest passes.
             // 2026-11-27: updated to 1.100.59 (versionCode 430005904, same signer, Play split merge base + chrome + on_demand + config.en).
             // Brave/BravePortA/BravePortB/Userscripts smoke tests and the CLI without -f verified; not run on a device.
-            AppTarget(version = "1.100.59"),
+            // 2026-12-07: updated to 1.100.62 (Play arm64 split merge, same signer). BraveSmokeTest,
+            // the five focused Brave smoke tests and the CLI without -f verified; runtime NOT_RUN.
+            AppTarget(version = "1.100.62"),
         )
     )
 
@@ -1727,7 +1729,9 @@ object Constants {
                 // patches, Userscripts and the older ones verified by the four Brave smoke tests and the CLI without -f; not run on a device.
                 // Combined run: all 18 Brave patches enabled at once (incl. Brave Origin) apply in one CLI run without -f, no conflicts.
                 // Brave Origin and Turn off Brave News share BraveNewsPolicyFingerprint (News forces true in finalize); BraveNewsOriginSmokeTest.
-                version = "1.100.59",
+                // 2026-12-07: updated to 1.100.62 together with the stable entry; all six Brave
+                // smoke tests and the combined CLI without -f verified; runtime NOT_RUN.
+                version = "1.100.62",
                 isExperimental = true,
             ),
         )
@@ -3872,7 +3876,10 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0087FF,
         signatures = setOf("7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae"), // CN=truecaller
-        targets = listOf(AppTarget(version = "26.46.7", versionCode = 2646007))
+        // 2026-12-07: updated to 26.47.6 (2647006, Play arm64 split, same signer). The
+        // important-senders guard now reaches the field through move-object; TruecallerSmokeTest
+        // and CLI without -f verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "26.47.6", versionCode = 2647006))
     )
 
     // Verified 2026-10-13 against com.hevy 3.1.16 (versionCode 3325935, XAPK base + arm64 + en +
@@ -5925,7 +5932,10 @@ object Constants {
         // same CN=Jay Rambhia signer; the Play listing now shows developer "Studio Zeli" and the
         // version scheme changed to date-style). Real matcher: both fingerprints OK-unique, nothing
         // re-anchored; smoke test and CLI without -f. Runtime not run.
-        targets = listOf(AppTarget(version = "26.11.2", versionCode = 261102))
+        // 2026-12-07: updated to 26.12.2 (261202, Play arm64, same signer). 26.12.2 moved the
+        // Premium tab into the tab factory; Hide Premium tab now forces the feature guard false.
+        // TaskitoSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "26.12.2", versionCode = 261202))
     )
 
     // Verified 2026-10-28 against com.gmail.jmartindev.timetune 5.6.3 (versionCode 584, APKPure
