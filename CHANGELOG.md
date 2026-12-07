@@ -1,3 +1,49 @@
+## 3.4.0-dev.4 (2026-12-07)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.3. Stable users get these changes with the next stable release.
+
+In this release: 1 new patch for an existing app, 1 app with patch changes, 22 compatibility updates.
+
+### Automatic Tag Editor · 2.4.8
+
+**Compatibility:** `2.4.7` → `2.4.8`
+
+- **Automatic Tag Editor - Added:** Disable signature check — Stops the "not an original version" launch block
+
+### Compatibility updates
+- **BlueMail:** `2.2.448` → `2.2.450`
+- **BoxBox:** `5.4.19` → `5.4.21`
+- **Brave Browser:** `1.100.59` → `1.100.62`
+- **CamScanner:** `7.29.6.2611250000` → `7.30.5.2611260000`
+- **CREX:** `26.11.08` → `26.12.01`
+- **EasyNotes:** `1.3.66.1117` → `1.3.67.1118`
+- **Futbin:** `27.17` → `27.18`
+- **Hyperion Launcher:** `2.2.19` → `2.2.20`
+- **L'Équipe:** `10.72.0` → `10.73.0`
+- **Listonic:** `9.25.2` → `9.26.0`
+- **Monefy:** `1.23.4` → `1.23.6`
+- **My Talking Tom 2:** `26.6.0.30070` → `26.6.1.30742`
+- **OneFootball:** `15.152.0` → `15.153.1`
+- **Simple Radio:** `6.3.1` → `6.3.2`
+- **Smart Launcher:** `6.6 build 029` → `6.6 build 030`
+- **Structured:** `4.1.0 (build 41040)` → `4.1.0 (build 41041)`
+- **Taskito:** `26.11.2` → `26.12.2`
+- **Transfermarkt:** `4.4.0` → `4.4.1`
+- **Truecaller:** `26.46.7` → `26.47.6`
+- **TV 2 Nyheder:** `2026.11-10189:RELEASE` → `2026.12-10190:RELEASE`
+- **Wink:** `3.21.5` → `3.22.5`
+- **Yara Kids:** `44` → `47`
+
+### Other changes
+- **Improved:** Update 20 apps to their latest verified versions
+- **Improved:** Update Brave, Truecaller and Taskito to latest verified versions
+
+### Download and verify
+
+[patches-3.4.0-dev.4.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.4/patches-3.4.0-dev.4.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.4/SHA256SUMS.txt) · [All changes since v3.4.0-dev.3](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.3...v3.4.0-dev.4)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.4.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.4.0-dev.3 (2026-12-07)
 
 > Pre-release on the dev channel. Changes since v3.4.0-dev.2. Stable users get these changes with the next stable release.
