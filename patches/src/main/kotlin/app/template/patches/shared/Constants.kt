@@ -3905,6 +3905,19 @@ object Constants {
     //   skips the call-log card "Identify WhatsApp Calls" (#153): the ()Z check holding
     //   "key_whats_app_in_call_log_notif_promo_last_time" plus SharedPreferences.getLong answers false.
     //   Runtime NOT_RUN.
+    // 2026-12-08 (#208, 26.47.6): new opt-in "Show Truecaller name for saved contacts" (default off,
+    //   call screen). The call UI's caller-info model (CallUICallerInfo, found by its toString prefix
+    //   "CallUICallerInfo(normalisedNumber=") keeps the Truecaller name as altName, but the phonebook
+    //   factory (the only (xa9)b59 method that builds the (fu4, String, String, Z, Z, ntn) model, g49.a)
+    //   passes null for it. A new (fu4, String, String, Z, Z, ntn, String) constructor on that model
+    //   carries the altName into the base altName slot; the caller-info block shows the number, then the
+    //   altName, then the name. The factory calls the extension ShowAltName.altName(altName, savedName),
+    //   which answers null while the switch is off or the names are blank/equal. The b680.e composable is
+    //   also used by a details view, so the altName may appear wherever it shows the same model; that is
+    //   not separately tested. The caller-ID popup and the call log use other paths. The altName lives in
+    //   base b59.e, and v49.equals/hashCode stay stock (base-agnostic): a later altName-only update may be
+    //   conflated by the state flow; the initial display is the covered path. Verified: bytecode only
+    //   (smoke test + CLI without -f); runtime NOT_RUN.
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",
