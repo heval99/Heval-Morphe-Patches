@@ -27,7 +27,7 @@ val hideCallLogFiltersPatch = truecallerControls.featurePatch(
         category = TruecallerControlsCategory.CALL_LOG,
         restartRequired = true,
     ),
-    default = false,
+    default = true,
 ) {
     // 1. The filter row composable returns before it starts its restart group, so it emits
     // nothing and the callers' groups stay balanced. Pinned, the row is gone; in scrollable mode

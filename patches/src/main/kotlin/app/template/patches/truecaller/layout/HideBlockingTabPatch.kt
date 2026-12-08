@@ -19,7 +19,7 @@ val hideBlockingTabPatch = truecallerControls.featurePatch(
         category = TruecallerControlsCategory.TABS,
         restartRequired = true,
     ),
-    default = false,
+    default = true,
 ) {
     // Family Protect members get FAMILY_PROTECTION_CONFIG in the same slot, also labelled
     // "Blocking". With "Hide Scam feed" the Scam Feed slot falls back to these tabs, so it

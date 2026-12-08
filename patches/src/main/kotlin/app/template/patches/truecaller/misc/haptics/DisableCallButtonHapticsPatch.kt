@@ -55,7 +55,7 @@ val disableCallButtonHapticsPatch = truecallerControls.featurePatch(
         description = "Stops the vibration when you answer or decline a call.",
         category = TruecallerControlsCategory.CALL_SCREEN,
     ),
-    default = false,
+    default = true,
 ) {
     // 1. The haptic played when a call is answered or declined. Every call UI action handler
     // dispatches a haptic event (new HapticEvent(CallUIHaptic.X), then a void dispatch call)

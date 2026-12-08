@@ -170,10 +170,10 @@ val swapCallButtonsPatch = truecallerControls.featurePatch(
         description = "Puts the answer button on the left and the decline button on the right for incoming calls.",
         category = TruecallerControlsCategory.CALL_SCREEN,
         // Off by default (owner 2026-11-23): swapped buttons nobody asked for can cost a declined or
-        // answered call. Reaches only users with no saved choice; the Manager default is off too.
+        // answered call. Include the hook by default, but keep the runtime behaviour opt-in.
         default = false,
     ),
-    default = false,
+    default = true,
     dependencies = setOf(swapCallNotificationButtonsResourcePatch),
 ) {
     classDefBy(SWAP_LAYOUTS)
