@@ -325,6 +325,24 @@ object Constants {
     // (colorPrimary at night) are unverified on a device (inflate paths read the default colour, the accent state lists already
     // ran on an emulator). aapt2 stock-vs-patched diff: only the surface entries change, no string value changes; the compiled
     // state lists carry the framework lStar (0x01010647) and alpha attribute ids.
+    // 2026-12-05 (issue #205, static only, runtime NOT_RUN): "Material You backgrounds" gained the "Dark style"
+    // option: "Tinted page" (default) maps the page/toolbar to neutral1_900, cards and pills to neutral2_800 and
+    // sheets to neutral2_700; "Black page" keeps the page and surface_2 stock, cards neutral1_900 and the toolbar
+    // neutral1_800. Neither combines with "AMOLED black".
+    // 2026-12-08 (issue #205, static only, runtime NOT_RUN): the favourites widget follows the same dark style.
+    // The layout body and header now use new widget_background / widget_header_background colours (stock
+    // surface_1 / primary_default; "Tinted page" accent2_800, "Black page" neutral1_900 / neutral1_800), and the
+    // header text/icons use a qualified widget_header_foreground: stock surface_1 below Android 12 (dark on the
+    // stock light night header) and on-primary neutral1_10 in night-v31 (white on the accent header). A darker
+    // night-v31 widget_header_button drawable keeps the refresh chip text readable. The date drawable gets a
+    // night-v31 variant (accent2_700 / neutral1_700); its text is stock n_lv_1 (near-white), not the red event-row
+    // date. The Material You backgrounds bytecode part removes the provider's two setBackgroundColor calls
+    // (body/header) and the header colour calls (five setColorFilter, updated-time setTextColor, progress
+    // setIndeterminateTintList); the widget_stale badge and its stock surface_1 text stay. The body call's
+    // conditional 65% alpha is not kept (the XML body is opaque). SofascoreSmokeTest checks both styles, the
+    // qualified foreground, the header chip, the date drawable, the stale text and the single remaining
+    // setBackgroundColor call; CLI 2.1.1 without -f applied "Disable ads" + "Material You backgrounds" and
+    // dexindex showed the expected removals.
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",
