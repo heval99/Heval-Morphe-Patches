@@ -101,6 +101,7 @@ private const val HIDE_SURVEYS = "truecaller.hide_surveys"
 private const val HIDE_IMPORTANT_SENDERS = "truecaller.hide_important_senders"
 private const val DISABLE_CALL_HAPTICS = "truecaller.disable_call_button_haptics"
 private const val HIDE_POOR_NETWORK_WARNING = "truecaller.hide_poor_network_warning"
+private const val SHOW_ALT_NAME = "truecaller.show_alt_name_saved_contacts"
 private const val SWAP_CALL_BUTTONS = "truecaller.swap_call_buttons"
 private const val SWAP_CALL_LAYOUTS = "Lapp/template/extension/truecaller/SwapCallButtons;"
 private const val DISABLE_WHO_VIEWED_ME = "truecaller.disable_who_viewed_me"
@@ -150,6 +151,7 @@ private val OPT_IN_FEATURES = listOf(
     Triple("Disable Who viewed me", DISABLE_WHO_VIEWED_ME, "Privacy"),
     Triple("Hide inbox cards", HIDE_INBOX_CARDS, "Promotions & nags"),
     Triple("Tap call history to call", TAP_CALL_HISTORY, "Call log & search"),
+    Triple("Show Truecaller name for saved contacts", SHOW_ALT_NAME, "Call screen"),
 )
 
 // "Hide profile menu items" (#120): five switches in one patch, all off by default, no restart.
@@ -409,6 +411,7 @@ class TruecallerSmokeTest {
                 "Swap call answer and decline buttons",
                 "Disable call button haptics",
                 "Hide poor network warning",
+                "Show Truecaller name for saved contacts",
                 "Disable Who viewed me",
                 "Hide inbox cards",
                 "Tap call history to call",
@@ -456,6 +459,7 @@ class TruecallerSmokeTest {
         assertSwapCallButtons(classes, byType)
         assertDisableCallButtonHaptics(classes, byType)
         assertHidePoorNetworkWarning(classes, apk)
+        assertShowAltName(classes, byType)
         assertHideProfileMenuItems(classes, byType, allPatches, apk)
         // onGetCredential tests isAvailableOnDevice(int) in this build, so the routing applies.
         // The contact editor's account type sites keep "com.google" (#187); assertContactEditorKeepsGoogleAccountType
@@ -2804,6 +2808,85 @@ class TruecallerSmokeTest {
                 }
             }.isNotEmpty()) { "no method reads $key through the toggle resolver" }
         }
+    }
+
+    private fun assertShowAltName(classes: List<ClassDef>, byType: Map<String, ClassDef>) {
+        // 1. The extension class is merged.
+        val extension = "Lapp/template/extension/truecaller/ShowAltName;"
+        check(extension in byType) { "the ShowAltName extension class is not merged" }
+
+        // 2. The caller-info model's toString names altName and profileName.
+        val (infoClass, infoToString) = classes.singleMethod("CallUICallerInfo.toString") { _, m ->
+            m.name == "toString" && m.parameterTypes.isEmpty() &&
+                m.strings().any { it.startsWith("CallUICallerInfo(normalisedNumber=") }
+        }
+        val infoFields = toStringFields(infoToString, infoClass.type) { byType[it] }.groupBy({ it.first }, { it.second })
+        fun infoField(name: String, type: String): FieldReference {
+            val fields = infoFields[name].orEmpty().distinctBy { "${it.name}:${it.type}" }
+            check(fields.size == 1 && fields.single().type == type) {
+                "${infoClass.type}.toString prints $name from $fields, expected one $type"
+            }
+            return fields.single()
+        }
+        val altName = infoField("altName", "Ljava/lang/String;")
+        val profileName = infoField("profileName", "Ljava/lang/String;")
+
+        // 3. The factory builds the phonebook model with the new 7-parameter constructor and passes
+        //    ShowAltName.altName(altName, profileName).
+        val (factoryClass, factory) = classes.singleMethod("phonebook contact factory") { _, m ->
+            m.returnType == "Lb59;" && m.params() == listOf("Lxa9;")
+        }
+        val factoryLabel = "${factoryClass.type}.${factory.name}"
+        val insns = factory.instructions()
+        val helperCalls = insns.withIndex().filter { (_, insn) ->
+            insn.call()?.let {
+                it.definingClass == extension && it.name == "altName" &&
+                    it.params() == listOf("Ljava/lang/String;", "Ljava/lang/String;") && it.returnType == "Ljava/lang/String;"
+            } == true
+        }
+        check(helperCalls.size == 1) { "$factoryLabel calls ShowAltName.altName ${helperCalls.size} times" }
+        val helperIndex = helperCalls.single().index
+        val altRead = insns.getOrNull(helperIndex - 2)
+        val nameRead = insns.getOrNull(helperIndex - 1)
+        check(altRead?.opcode == Opcode.IGET_OBJECT && altRead.field()?.let { it.definingClass == infoClass.type && it.name == altName.name } == true) {
+            "$factoryLabel does not read ${infoClass.type}.${altName.name} before ShowAltName.altName"
+        }
+        check(nameRead?.opcode == Opcode.IGET_OBJECT && nameRead.field()?.let { it.definingClass == infoClass.type && it.name == profileName.name } == true) {
+            "$factoryLabel does not read ${infoClass.type}.${profileName.name} before ShowAltName.altName"
+        }
+        val construction = insns.getOrNull(helperIndex + 2) ?: error("$factoryLabel has no instruction after ShowAltName.altName")
+        check(construction.opcode == Opcode.INVOKE_DIRECT_RANGE) { "$factoryLabel does not build the phonebook model after ShowAltName.altName" }
+        val constructorRef = construction.call()!!
+        val contactClass = byType[constructorRef.definingClass] ?: error("${constructorRef.definingClass} not found")
+        check(contactClass.superclass == "Lb59;") { "${contactClass.type} does not extend Lb59;" }
+        val newParams = listOf("Lfu4;", "Ljava/lang/String;", "Ljava/lang/String;", "Z", "Z", "Lntn;", "Ljava/lang/String;")
+        check(constructorRef.params() == newParams) { "$factoryLabel builds ${contactClass.type} with ${constructorRef.params()}, expected $newParams" }
+        check((construction as RegisterRangeInstruction).startRegister == 4 && construction.registerCount == 8) {
+            "$factoryLabel does not pass the new constructor the eight registers"
+        }
+
+        // 4. The new constructor carries the 7th parameter (p7) into the base altName slot instead of null.
+        val constructor = contactClass.methods.single { it.name == "<init>" && it.params() == newParams }
+        val cInsns = constructor.instructions()
+        val superCall = cInsns.withIndex().single { (_, insn) ->
+            insn.call()?.let {
+                it.definingClass == "Lb59;" && it.name == "<init>" &&
+                    it.params() == listOf("Lfu4;", "Ljava/lang/String;", "Ljava/lang/String;", "Z", "Ljava/lang/String;", "Z", "Ljava/lang/Integer;", "I", "Z")
+            } == true
+        }
+        val superIndex = superCall.index
+        val superRange = superCall.value as RegisterRangeInstruction
+        val altNameSlot = superRange.startRegister + 5
+        val expectedParameterRegister = constructor.implementation!!.registerCount - 1
+        val slotWrite = cInsns.subList(0, superIndex).lastOrNull {
+            if (it.opcode != Opcode.MOVE_OBJECT_FROM16) return@lastOrNull false
+            val move = it as TwoRegisterInstruction
+            move.registerA == altNameSlot && move.registerB == expectedParameterRegister
+        }
+        check(slotWrite != null) { "${contactClass.type}.<init> does not pass p7 (v17) as the base altName" }
+        check(cInsns.subList(0, superIndex).none {
+            it.opcode == Opcode.CONST_4 && (it as OneRegisterInstruction).registerA == altNameSlot
+        }) { "${contactClass.type}.<init> still clears the altName slot" }
     }
 
     private fun assertShowCallerNumber(classes: List<ClassDef>, byType: Map<String, ClassDef>, apk: File) {
