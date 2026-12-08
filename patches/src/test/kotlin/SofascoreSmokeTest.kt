@@ -8,6 +8,7 @@ import app.template.patches.sofascore.controls.SOFASCORE_HOUR_FORMAT
 import app.template.patches.sofascore.controls.SOFASCORE_SCREEN_CALM
 import app.template.patches.sofascore.controls.SOFASCORE_SHARE_LINKS
 import app.template.patches.sofascore.layout.HIDE_AI_INSIGHTS
+import app.template.patches.sofascore.misc.font.SOFASCORE_FONT_FILES
 import app.template.patches.sofascore.misc.links.OPEN_LINKS_IN_BROWSER
 import app.template.patches.sofascore.misc.lists.COMPACT_MATCH_LISTS
 import app.template.patches.sofascore.misc.screen.KEEP_SCREEN_ON
@@ -172,6 +173,7 @@ private val SOFASCORE_PATCHES = setOf(
     "Spoof signature",
     "Turn off video autoplay",
     "Unlock developer options",
+    "Use custom font",
 )
 
 private val AD_SDK_PROVIDERS = listOf(
@@ -444,6 +446,12 @@ class SofascoreSmokeTest {
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
         var patchedApkFile: File? = null
+        val customFont = File(workDir, "custom-font.ttf")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("res/font/roboto_medium_numbers.ttf")
+                ?: error("stock font res/font/roboto_medium_numbers.ttf not found")
+            zip.getInputStream(entry).use { input -> customFont.outputStream().use { input.copyTo(it) } }
+        }
         val allPatches = loadAllPatches(newestPatchBundle(root))
         val classes = applyPatches(
             apk = apk,
@@ -453,8 +461,19 @@ class SofascoreSmokeTest {
             patchNames = SOFASCORE_PATCHES,
             allPatches = allPatches,
             onPatchedApk = { patchedApkFile = File(workDir, "kept-chelsea.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
-            options = mapOf("Accent colours" to mapOf("scheme" to "Chelsea")),
+            options = mapOf(
+                "Accent colours" to mapOf("scheme" to "Chelsea"),
+                "Use custom font" to mapOf("fontFile" to customFont.absolutePath),
+            ),
         )
+        val fontBytes = customFont.readBytes()
+        ZipFile(patchedApkFile ?: error("patched APK missing")).use { zip ->
+            for (path in SOFASCORE_FONT_FILES) {
+                val entry = zip.getEntry(path) ?: error("$path missing from patched APK")
+                val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                check(bytes.contentEquals(fontBytes)) { "$path was not replaced with the custom font" }
+            }
+        }
         assertMountHost(classes, "com.facebook.CustomTabMainActivity")
         val byType = classes.associateBy { it.type }
         val diagnostics = "emitted classes=${classes.size}"

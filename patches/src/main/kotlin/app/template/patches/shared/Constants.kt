@@ -325,6 +325,13 @@ object Constants {
     // (colorPrimary at night) are unverified on a device (inflate paths read the default colour, the accent state lists already
     // ran on an emulator). aapt2 stock-vs-patched diff: only the surface entries change, no string value changes; the compiled
     // state lists carry the framework lStar (0x01010647) and alpha attribute ids.
+    // 2026-12-08 (issue #213, static only, runtime NOT_RUN): new opt-in "Use custom font" (filePathOption
+    // fontFile, .ttf/.otf, required): replaces all nine res/font files (optimistic_vf, roboto_medium_numbers,
+    // sofascore_mono_regular and the six sofascore_sans weights/widths) with the chosen font bytes. Every XML
+    // style and Compose Typeface.create load reads these resources, so one file covers the app's own text
+    // (system/emoji fallbacks are not changed); bold, condensed and score digits use the same file.
+    // SofascoreSmokeTest (a stock TTF as the custom file; all nine emitted fonts equal it) and CLI without -f;
+    // runtime NOT_RUN.
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",
