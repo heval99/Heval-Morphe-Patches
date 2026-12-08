@@ -1,3 +1,24 @@
+## 3.4.0-dev.5 (2026-12-08)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.4. Stable users get these changes with the next stable release.
+
+### Sofascore · 26.11.23
+
+- **Sofascore - Added:** Hide Ticket Tracker — Hides the Ticket Tracker page from Favorites
+- **Sofascore - Added:** Use custom font — Replaces Sofascore's font resources with a TTF or OTF file you choose
+- **Sofascore - Improved:** Theme the favourites widget with Material You
+- **Sofascore - Improved:** Add opt-in custom font
+
+### Truecaller · 26.47.6
+
+- **Truecaller - Added:** Show Truecaller name for saved contacts — Shows the Truecaller name alongside your saved contact's name on the call screen
+
+### Download and verify
+
+[patches-3.4.0-dev.5.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.5/patches-3.4.0-dev.5.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.5/SHA256SUMS.txt) · [All changes since v3.4.0-dev.4](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.4...v3.4.0-dev.5)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.5.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.4.0-dev.4 (2026-12-07)
 
 > Pre-release on the dev channel. Changes since v3.4.0-dev.3. Stable users get these changes with the next stable release.
