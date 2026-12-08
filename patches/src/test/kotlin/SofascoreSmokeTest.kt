@@ -8,6 +8,7 @@ import app.template.patches.sofascore.controls.SOFASCORE_HOUR_FORMAT
 import app.template.patches.sofascore.controls.SOFASCORE_SCREEN_CALM
 import app.template.patches.sofascore.controls.SOFASCORE_SHARE_LINKS
 import app.template.patches.sofascore.layout.HIDE_AI_INSIGHTS
+import app.template.patches.sofascore.layout.HIDE_TICKET_TRACKER
 import app.template.patches.sofascore.misc.links.OPEN_LINKS_IN_BROWSER
 import app.template.patches.sofascore.misc.lists.COMPACT_MATCH_LISTS
 import app.template.patches.sofascore.misc.screen.KEEP_SCREEN_ON
@@ -157,6 +158,7 @@ private val SOFASCORE_PATCHES = setOf(
     "Hide countries",
     "Hide gambling warning pop-up",
     "Hide main tabs",
+    "Hide Ticket Tracker",
     "Hide match chat",
     "Hide match tabs",
     "Hide promo pop-ups",
@@ -216,6 +218,7 @@ private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     HIDDEN_COUNTRIES +
     HIDDEN_COMPETITIONS +
     HIDE_MATCH_CHAT +
+    HIDE_TICKET_TRACKER +
     MAIN_TAB_FEATURES +
     SPOILER_FEATURES +
     AMOLED_BLACK +
@@ -2582,5 +2585,36 @@ class SofascoreSmokeTest {
                     .let { it?.definingClass == "Landroidx/work/PeriodicWorkRequest\$Builder;" && it.name == "<init>" }
         ) { "the widget interval hook is malformed: ${wInsns.subList(hook - 1, hook + 3).map { it.opcode }}" }
         check(wInsns.count { it.call()?.name == "widgetRefreshMinutes" } == 1) { "widgetRefreshMinutes is called more than once" }
+
+        // Hide Ticket Tracker: FavoritesRootFragment's tab builder passes the tab list through
+        // filterFavoriteTabs before the pager adapter stores it, so the tab and its page go
+        // together while the switch is on.
+        val favorites = require("Lcom/sofascore/results/main/favorites/FavoritesRootFragment;")
+        val favoritesBuilder = favorites.methods.single { m ->
+            m.returnType == "V" && m.params().isEmpty() && m.instructions().any { insn ->
+                insn.call()?.let { it.definingClass == SOFASCORE_CONTROLS && it.name == "filterFavoriteTabs" } == true
+            }
+        }
+        val favoritesInsns = favoritesBuilder.instructions()
+        val filterIndex = favoritesInsns.indexOfFirst {
+            it.call()?.let { call -> call.definingClass == SOFASCORE_CONTROLS && call.name == "filterFavoriteTabs" } == true
+        }
+        check(filterIndex >= 0) { "the favorites tab builder does not call filterFavoriteTabs\n$diagnostics" }
+        val filterCall = favoritesInsns[filterIndex] as RegisterRangeInstruction
+        val filteredRegister = filterCall.startRegister
+        check(
+            filterCall.opcode == Opcode.INVOKE_STATIC_RANGE && filterCall.registerCount == 1 &&
+                favoritesInsns[filterIndex + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                (favoritesInsns[filterIndex + 1] as OneRegisterInstruction).registerA == filteredRegister
+        ) { "the favorites filter is malformed: ${favoritesInsns.subList(filterIndex, filterIndex + 2).map { it.opcode }}" }
+        val pagerCall = favoritesInsns.indexOfFirst { insn ->
+            insn.opcode == Opcode.INVOKE_VIRTUAL &&
+                insn.call()?.let { call ->
+                    call.returnType == "V" && call.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/List;")
+                } == true
+        }
+        check(pagerCall == filterIndex + 2) {
+            "the favorites filter is not immediately before the pager call (filter=$filterIndex, pager=$pagerCall)"
+        }
     }
 }

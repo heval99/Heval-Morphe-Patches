@@ -653,6 +653,16 @@ object Constants {
             // (real matcher) asserts the gate and that the stock method has none. Spain only: other countries
             // get inline footers. INFERRED, unresolved: the dialog's static flag q means once per process
             // in the code, but the reporter sees it per match.
+            // 2026-12-08 (issue #226, static only, runtime NOT_RUN): new opt-in "Hide Ticket Tracker"
+            // (sofascore.hide_ticket_tracker, default off, restart required). FavoritesRootFragment's
+            // tab builder passes its ArrayList (enum EVENTS, TICKET_TRACKER, TEAMS, COMPETITIONS,
+            // ATHLETES) through SofascoreControls.filterFavoriteTabs before the pager adapter stores
+            // it; the adapter builds both the tab strip and the pages from that list, so the pro
+            // Ticket Tracker page and its tab disappear together. The enum is found by its <clinit>
+            // names, the adapter call by shape, and the filter returns the list unchanged while the
+            // switch is off. SofascoreSmokeTest (hook order) and FavoriteTabsTest (pure rule) pass;
+            // CLI 2.1.1 without -f applied both selected patches and dexindex compare showed only the
+            // two inserted instructions in a0()V.
             AppTarget(
                 version = "26.11.23",
                 versionCode = 261123002
