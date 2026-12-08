@@ -11,6 +11,7 @@ import app.template.patches.shared.misc.theme.opaqueColor
 import app.template.patches.shared.misc.theme.parseHex
 import app.template.patches.shared.misc.theme.recolourFile
 import app.template.patches.shared.misc.theme.writeNewResource
+import org.w3c.dom.Element
 import java.util.Locale
 
 // Material You backgrounds (2026-12-02, static only on 26.11.23, runtime NOT_RUN). Opt-in, resource only, no
@@ -34,15 +35,40 @@ import java.util.Locale
 //        live red at about 3.2:1 (tone 30 was about 2.2:1); see the numbers in the 2026-12-05 report. Light mode is unchanged.
 // primary_variant also colours the night sport-picker pill (u9m.a) and a few Compose headers, so they follow the toolbar.
 // Not touched: meaning colours, text colours, the legacy sofa*/k_* greys, the unused surface_1_0/_35/_40, the
-// optional neutral_highlight, hard-coded colours in drawables and widgets.
+// optional neutral_highlight, and hard-coded colours in other drawables and widgets (the widget body, header and
+// date chip are themed by applyWidgetTheme below).
 // AMOLED black rewrites the same night surface tokens in values-night, which a night-v31 entry outranks on Android
 // 12+, so the two patches are refused together, in either order, with one clear message. "Accent colours" is
 // independent (disjoint tokens) and combines; both append to values-v31 and values-night-v31 (ResourceColours.kt).
+// 2026-12-08 (issue #205, static only, runtime NOT_RUN): the widget follows the dark style. The widget layout now
+// points its body and header at two new colours and its header text/icons at widget_header_foreground (stock
+// surface_1 below Android 12, on-primary white in night-v31), the header chip gets a darker night-v31 drawable,
+// and the date drawable gets a night-v31 variant. The user-facing bytecode part removes the provider's two
+// setBackgroundColor calls (body/header) and the header colour calls that would override the
+// qualified foreground; the widget_stale badge and its stock surface_1 text stay. "Tinted page": body and header
+// accent2_800, date chip accent2_700; the date pill's text is stock n_lv_1 (near-white). "Black page":
+// neutral1_900 / neutral1_800 / neutral1_700. The body call's conditional 65% alpha is not kept, so the XML body
+// colour is opaque. Live scores keep their stock colours.
 
 private const val DAY_COLORS = "res/values/colors.xml"
 private const val NIGHT_COLORS = "res/values-night/colors.xml"
 private const val DAY_V31 = "res/values-v31/colors.xml"
 private const val NIGHT_V31 = "res/values-night-v31/colors.xml"
+
+private const val WIDGET_LAYOUT = "res/layout/widget_favorites.xml"
+private const val WIDGET_DATE_DRAWABLE = "res/drawable-night-v31/widget_date_background.xml"
+private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
+
+/** Header actions whose stock tint is surface_1; the themed header needs the on-primary white. */
+private val WIDGET_HEADER_ICONS = setOf(
+    "widget_delete", "widget_notification", "widget_settings", "widget_refresh", "widget_wordmark", "widget_progress",
+)
+private const val WIDGET_HEADER_BUTTON = "res/drawable-night-v31/widget_header_button.xml"
+
+/** New colour resources the widget layout uses; the stock values keep it unchanged below Android 12 and in light mode. */
+internal const val WIDGET_BACKGROUND = "widget_background"
+internal const val WIDGET_HEADER_BACKGROUND = "widget_header_background"
+internal const val WIDGET_HEADER_FOREGROUND = "widget_header_foreground"
 
 /** Written only by this patch: the AMOLED black patch looks for it to refuse the combination. */
 internal const val BACKGROUNDS_MARKER = "res/color-night-v31/surface_P.xml"
@@ -145,27 +171,133 @@ private fun ResourcePatchContext.checkStock(night: List<SurfaceToken>, kept: Map
     recolourFile(NIGHT_COLORS, night.associate { it.name to (it.stock to null) } + kept.mapValues { it.value to null })
 }
 
-private val darkStyleOption = stringOption(
+private fun Element.idName(): String? {
+    val value = getAttributeNS(ANDROID_NS, "id").ifEmpty { getAttribute("android:id") }
+    return value.takeIf { it.isNotEmpty() }?.substringAfterLast('/')
+}
+
+/**
+ * The widget follows the same dark style (issue #205). In "Tinted page" the body and header take accent2_800 and
+ * the date chip accent2_700; "Black page" uses the neutral ladder so it stays consistent with the app's surfaces.
+ * The layout now points at two new colours whose stock values are surface_1 / primary_default, and the date drawable
+ * gets a night-v31 variant. Below Android 12 the stock widget colours stay; in light v31 the body follows the patched
+ * surface_1 tint, while the header keeps primary_default.
+ */
+private fun ResourcePatchContext.applyWidgetTheme(darkStyle: String) {
+    val (background, header, date) = if (darkStyle == DARK_STYLE_TINTED) {
+        Triple("@android:color/system_accent2_800", "@android:color/system_accent2_800", "@android:color/system_accent2_700")
+    } else {
+        Triple("@android:color/system_neutral1_900", "@android:color/system_neutral1_800", "@android:color/system_neutral1_700")
+    }
+
+    addColours(
+        DAY_COLORS,
+        mapOf(
+            WIDGET_BACKGROUND to "@color/surface_1",
+            WIDGET_HEADER_BACKGROUND to "@color/primary_default",
+            WIDGET_HEADER_FOREGROUND to "@color/surface_1",
+        ),
+    )
+    // The stock header is primary_default (light in night below 12), so the stock surface_1
+    // foreground stays dark there; only the v31 night accent header needs the on-primary white.
+    addColours(NIGHT_COLORS, mapOf(WIDGET_HEADER_FOREGROUND to "@color/surface_1"))
+    addColours(
+        NIGHT_V31,
+        mapOf(
+            WIDGET_BACKGROUND to background,
+            WIDGET_HEADER_BACKGROUND to header,
+            WIDGET_HEADER_FOREGROUND to "@android:color/system_neutral1_10",
+        ),
+    )
+
+    decode(WIDGET_LAYOUT)
+    document(WIDGET_LAYOUT).use { doc ->
+        val root = doc.documentElement ?: throw PatchException("$WIDGET_LAYOUT has no root element")
+        if (root.tagName != "LinearLayout") throw PatchException("$WIDGET_LAYOUT root is ${root.tagName}, expected LinearLayout")
+        root.setAttributeNS(ANDROID_NS, "android:background", "@color/$WIDGET_BACKGROUND")
+        val elements = doc.getElementsByTagName("*")
+        val all = (0 until elements.length).mapNotNull { elements.item(it) as? Element }
+        val headers = all.filter { it.idName() == "widget_header" }
+        val headerView = headers.singleOrNull()
+            ?: throw PatchException("$WIDGET_LAYOUT: expected one widget_header, found ${headers.size}")
+        headerView.setAttributeNS(ANDROID_NS, "android:background", "@color/$WIDGET_HEADER_BACKGROUND")
+
+        // The stock header action tints are surface_1 (white on the stock primary header, dark in the
+        // themed night card). Point every header action at the stock on-primary white so it stays
+        // visible on accent2_800. The logo's own tint is not surface_1 and is left alone.
+        val headerIcons = all.filter { it.idName() in WIDGET_HEADER_ICONS }
+        if (headerIcons.map { it.idName() }.toSet() != WIDGET_HEADER_ICONS) {
+            throw PatchException(
+                "$WIDGET_LAYOUT: header icons are ${headerIcons.map { it.idName() }}, expected $WIDGET_HEADER_ICONS",
+            )
+        }
+        for (icon in headerIcons) {
+            val attribute = if (icon.idName() == "widget_progress") "indeterminateTint" else "tint"
+            val tint = icon.getAttributeNS(ANDROID_NS, attribute).ifEmpty { icon.getAttribute("android:$attribute") }
+            if (!tint.contains("surface_1") && !tint.contains("7f0605b5", ignoreCase = true)) {
+                throw PatchException("$WIDGET_LAYOUT: ${icon.idName()} $attribute is \"$tint\", expected surface_1")
+            }
+            icon.setAttributeNS(ANDROID_NS, "android:$attribute", "@color/$WIDGET_HEADER_FOREGROUND")
+        }
+
+        // The updated-time text is normally set by the provider; the bytecode dependency removes that
+        // call, so the layout supplies the qualified foreground instead.
+        val updatedTime = all.filter { it.idName() == "widget_updated_time" }.singleOrNull()
+            ?: throw PatchException("$WIDGET_LAYOUT: expected one widget_updated_time")
+        updatedTime.setAttributeNS(ANDROID_NS, "android:textColor", "@color/$WIDGET_HEADER_FOREGROUND")
+    }
+
+    writeNewResource(
+        WIDGET_DATE_DRAWABLE,
+        """
+            <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+                <corners android:radius="16.0dp" />
+                <solid android:color="$date" />
+            </shape>
+        """.trimIndent(),
+    )
+
+    // The stock header chip is 18% white, which is fine for the stock dark foreground below 12 but
+    // leaves white text at only ~4:1 on the accent header. A slightly dark v31-night chip keeps the
+    // white foreground comfortably readable.
+    writeNewResource(
+        WIDGET_HEADER_BUTTON,
+        """
+            <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#40ffffff">
+                <item>
+                    <shape android:shape="rectangle">
+                        <corners android:radius="14.0dp" />
+                        <solid android:color="#33000000" />
+                    </shape>
+                </item>
+            </ripple>
+        """.trimIndent(),
+    )
+}
+
+/** Set by the user-facing bytecode patch's option before the resource dependency runs. */
+internal var selectedDarkStyle = DARK_STYLE_TINTED
+
+internal val darkStyleOption = stringOption(
     key = "darkStyle",
     default = DARK_STYLE_TINTED,
     values = mapOf(DARK_STYLE_TINTED to DARK_STYLE_TINTED, DARK_STYLE_BLACK to DARK_STYLE_BLACK),
     title = "Dark style",
     description = "In dark mode, tint the page, cards and top bar with your wallpaper colours, or keep the page pure black.",
     required = true,
-) { it != null } // Checked in execute (nightSurfaces) so an unknown value fails loudly instead of falling back.
+) { value ->
+    if (value != null) selectedDarkStyle = value
+    value != null
+} // The resource dependency reads selectedDarkStyle; an unknown value still fails in nightSurfaces.
 
 @Suppress("unused")
-val materialYouBackgroundsPatch = resourcePatch(
-    name = BACKGROUNDS_NAME,
-    description = "Tints the backgrounds with your wallpaper colours on Android 12+.",
-    default = false,
+val materialYouBackgroundsResourcesPatch = resourcePatch(
+    description = "Writes the Material You surface, widget and date resources.",
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 
-    darkStyleOption()
-
     execute {
-        val darkStyle = darkStyleOption.value?.trim().orEmpty().ifEmpty { DARK_STYLE_TINTED }
+        val darkStyle = selectedDarkStyle
         val night = nightSurfaces(darkStyle)
 
         // Every stock value is checked first (a palette rework fails the patch instead of tinting something else).
@@ -176,5 +308,7 @@ val materialYouBackgroundsPatch = resourcePatch(
         for (token in DAY_SURFACES + night) {
             if (token.needsStateList) writeNewResource(token.stateListPath(), token.stateList())
         }
+
+        applyWidgetTheme(darkStyle)
     }
 }
