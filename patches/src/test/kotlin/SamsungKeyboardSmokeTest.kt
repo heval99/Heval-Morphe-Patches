@@ -140,6 +140,7 @@ class SamsungKeyboardSmokeTest {
             patchNames = ALL_PATCHES,
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
+        assertMountHost(classes, "com.samsung.android.honeyboard.settings.aboutsamsungkeyboard.OpenSourceLicensesActivity")
         val byType = classes.associateBy { it.type }
         // The app's own classes: those the stock APK already had (the extension and its stand-ins are new).
         val stock = patchedApkClasses(apk).mapTo(HashSet()) { it.type }

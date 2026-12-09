@@ -8,6 +8,8 @@ import app.template.patches.sofascore.controls.SOFASCORE_HOUR_FORMAT
 import app.template.patches.sofascore.controls.SOFASCORE_SCREEN_CALM
 import app.template.patches.sofascore.controls.SOFASCORE_SHARE_LINKS
 import app.template.patches.sofascore.layout.HIDE_AI_INSIGHTS
+import app.template.patches.sofascore.layout.HIDE_TICKET_TRACKER
+import app.template.patches.sofascore.misc.font.SOFASCORE_FONT_FILES
 import app.template.patches.sofascore.misc.links.OPEN_LINKS_IN_BROWSER
 import app.template.patches.sofascore.misc.lists.COMPACT_MATCH_LISTS
 import app.template.patches.sofascore.misc.screen.KEEP_SCREEN_ON
@@ -17,8 +19,15 @@ import app.morphe.patcher.patch.Patch
 import app.template.patches.sofascore.misc.theme.ACCENT_TOKENS
 import app.template.patches.sofascore.misc.theme.AMOLED_BLACK
 import app.template.patches.sofascore.misc.theme.BACKGROUNDS_AMOLED_CONFLICT
+import app.template.patches.sofascore.misc.theme.DARK_STYLE_BLACK
+import app.template.patches.sofascore.misc.theme.DARK_STYLE_TINTED
 import app.template.patches.sofascore.misc.theme.DAY_SURFACES
-import app.template.patches.sofascore.misc.theme.NIGHT_SURFACES
+import app.template.patches.sofascore.misc.theme.NIGHT_SURFACES_TINTED
+import app.template.patches.sofascore.misc.theme.WIDGET_BACKGROUND
+import app.template.patches.sofascore.misc.theme.WIDGET_HEADER_BACKGROUND
+import app.template.patches.sofascore.misc.theme.WIDGET_HEADER_FOREGROUND
+import app.template.patches.sofascore.misc.theme.nightKept
+import app.template.patches.sofascore.misc.theme.nightSurfaces
 import app.template.patches.sofascore.misc.theme.SCHEME_MATERIAL_YOU
 import app.template.patches.shared.misc.theme.CLUB_COLOURS
 import app.template.patches.shared.misc.theme.accent
@@ -153,6 +162,7 @@ private val SOFASCORE_PATCHES = setOf(
     "Hide countries",
     "Hide gambling warning pop-up",
     "Hide main tabs",
+    "Hide Ticket Tracker",
     "Hide match chat",
     "Hide match tabs",
     "Hide promo pop-ups",
@@ -168,6 +178,7 @@ private val SOFASCORE_PATCHES = setOf(
     "Spoof signature",
     "Turn off video autoplay",
     "Unlock developer options",
+    "Use custom font",
 )
 
 private val AD_SDK_PROVIDERS = listOf(
@@ -212,6 +223,7 @@ private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     HIDDEN_COUNTRIES +
     HIDDEN_COMPETITIONS +
     HIDE_MATCH_CHAT +
+    HIDE_TICKET_TRACKER +
     MAIN_TAB_FEATURES +
     SPOILER_FEATURES +
     AMOLED_BLACK +
@@ -440,6 +452,12 @@ class SofascoreSmokeTest {
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
         var patchedApkFile: File? = null
+        val customFont = File(workDir, "custom-font.ttf")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("res/font/roboto_medium_numbers.ttf")
+                ?: error("stock font res/font/roboto_medium_numbers.ttf not found")
+            zip.getInputStream(entry).use { input -> customFont.outputStream().use { input.copyTo(it) } }
+        }
         val allPatches = loadAllPatches(newestPatchBundle(root))
         val classes = applyPatches(
             apk = apk,
@@ -449,8 +467,20 @@ class SofascoreSmokeTest {
             patchNames = SOFASCORE_PATCHES,
             allPatches = allPatches,
             onPatchedApk = { patchedApkFile = File(workDir, "kept-chelsea.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
-            options = mapOf("Accent colours" to mapOf("scheme" to "Chelsea")),
+            options = mapOf(
+                "Accent colours" to mapOf("scheme" to "Chelsea"),
+                "Use custom font" to mapOf("fontFile" to customFont.absolutePath),
+            ),
         )
+        val fontBytes = customFont.readBytes()
+        ZipFile(patchedApkFile ?: error("patched APK missing")).use { zip ->
+            for (path in SOFASCORE_FONT_FILES) {
+                val entry = zip.getEntry(path) ?: error("$path missing from patched APK")
+                val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                check(bytes.contentEquals(fontBytes)) { "$path was not replaced with the custom font" }
+            }
+        }
+        assertMountHost(classes, "com.facebook.CustomTabMainActivity")
         val byType = classes.associateBy { it.type }
         val diagnostics = "emitted classes=${classes.size}"
 
@@ -1053,16 +1083,95 @@ class SofascoreSmokeTest {
         fun eq(expected: Any?, actual: Any?, message: String) = org.junit.jupiter.api.Assertions.assertEquals(expected, actual, message)
         val stock = resourceEntries(stockApk)
         val name = "Material You backgrounds"
-        val surfaceNames = (DAY_SURFACES + NIGHT_SURFACES).map { it.name }.toSet()
         val accentNames = ACCENT_TOKENS.map { it.name }.toSet()
 
-        // 1. Alone: exactly the surface tokens change; every stock configuration keeps its stock value and the
+        // 0. Both "Dark style" values (2026-12-05): "Black page" keeps the page and surface_2 stock, "Tinted page"
+        // (the default) maps the page to neutral1_900, cards and pills to neutral2_800, sheets to neutral2_700 and
+        // the toolbar to neutral1_900.
+        for (style in listOf(DARK_STYLE_BLACK, DARK_STYLE_TINTED)) {
+            val night = nightSurfaces(style)
+            val (styleApk, styleDir) = patchInto(stockApk, allPatches, "backgrounds-${style.replace(' ', '-')}", setOf(name),
+                mapOf(name to mapOf("darkStyle" to style)))
+            val styled = resourceEntries(styleApk)
+            fun value(entries: Map<String, ResEntry>, token: String) = entries.values.single { it.type == "color" && it.name == token }.values
+            eq((DAY_SURFACES + night).map { it.name }.toSet(),
+                stock.filter { (id, e) -> styled[id]?.values != e.values }.values.filter { it.type == "color" }.map { it.name }.toSet(), "colors that changed ($style)")
+            for (token in night) {
+                val v = value(styled, token.name)["night-v31"] ?: error("${token.name} has no night-v31 entry ($style): ${value(styled, token.name)}")
+                if (token.needsStateList) {
+                    check("res/color-night-v31/${token.name}.xml" in v) { "${token.name} night-v31 is not its colour state list ($style): $v" }
+                    val text = styleDir.walkTopDown().single { it.invariantSeparatorsPath.endsWith("/res/color-night-v31/${token.name}.xml") }.readText()
+                    check("@android:color/system_neutral${token.palette}_${token.step}" in text) { "${token.name} ($style): wrong colour in $text" }
+                } else check(v.startsWith("@0x0106")) { "${token.name} night-v31 is not a framework reference ($style): $v" }
+                for ((config, stockValue) in value(stock, token.name)) eq(stockValue, value(styled, token.name)[config], "${token.name} $config stays stock ($style)")
+            }
+            // The marker the AMOLED black patch looks for exists in both styles.
+            check(styleDir.walkTopDown().any { it.invariantSeparatorsPath.endsWith("/res/color-night-v31/surface_P.xml") }) { "AMOLED marker missing ($style)" }
+            // The two untouched night tokens have no night-v31 entry.
+            for (kept in nightKept(style).keys) eq(null, value(styled, kept)["night-v31"], "$kept has no night-v31 entry ($style)")
+            // The widget follows the dark style: accent2 in "Tinted page", the neutral ladder in "Black page".
+            val widgetNight = styleDir.walkTopDown().singleOrNull {
+                it.invariantSeparatorsPath.endsWith("/res/values-night-v31/colors.xml")
+            }?.readText() ?: error("values-night-v31/colors.xml was not written ($style)")
+            val (widgetBackground, widgetHeader, widgetDate) = if (style == DARK_STYLE_TINTED) {
+                Triple("system_accent2_800", "system_accent2_800", "system_accent2_700")
+            } else {
+                Triple("system_neutral1_900", "system_neutral1_800", "system_neutral1_700")
+            }
+            check("<color name=\"$WIDGET_BACKGROUND\">@android:color/$widgetBackground</color>" in widgetNight) {
+                "$WIDGET_BACKGROUND is not $widgetBackground ($style): $widgetNight"
+            }
+            check("<color name=\"$WIDGET_HEADER_BACKGROUND\">@android:color/$widgetHeader</color>" in widgetNight) {
+                "$WIDGET_HEADER_BACKGROUND is not $widgetHeader ($style): $widgetNight"
+            }
+            check("<color name=\"$WIDGET_HEADER_FOREGROUND\">@android:color/system_neutral1_10</color>" in widgetNight) {
+                "$WIDGET_HEADER_FOREGROUND is not the on-primary white ($style): $widgetNight"
+            }
+            val widgetDateXml = styleDir.walkTopDown().singleOrNull {
+                it.invariantSeparatorsPath.endsWith("/res/drawable-night-v31/widget_date_background.xml")
+            }?.readText() ?: error("widget date drawable was not written ($style)")
+            check("@android:color/$widgetDate" in widgetDateXml) { "widget date is not $widgetDate ($style): $widgetDateXml" }
+            val stockWidget = styleDir.walkTopDown().singleOrNull {
+                it.invariantSeparatorsPath.endsWith("/res/values/colors.xml")
+            }?.readText() ?: error("values/colors.xml was not decoded ($style)")
+            check("<color name=\"$WIDGET_BACKGROUND\">@color/surface_1</color>" in stockWidget) {
+                "$WIDGET_BACKGROUND stock value missing ($style): $stockWidget"
+            }
+            check("<color name=\"$WIDGET_HEADER_BACKGROUND\">@color/primary_default</color>" in stockWidget) {
+                "$WIDGET_HEADER_BACKGROUND stock value missing ($style): $stockWidget"
+            }
+            check("<color name=\"$WIDGET_HEADER_FOREGROUND\">@color/surface_1</color>" in stockWidget) {
+                "$WIDGET_HEADER_FOREGROUND stock value missing ($style): $stockWidget"
+            }
+            val stockNight = styleDir.walkTopDown().singleOrNull {
+                it.invariantSeparatorsPath.endsWith("/res/values-night/colors.xml")
+            }?.readText() ?: error("values-night/colors.xml was not decoded ($style)")
+            check("<color name=\"$WIDGET_HEADER_FOREGROUND\">@color/surface_1</color>" in stockNight) {
+                "$WIDGET_HEADER_FOREGROUND below-v31 night is not surface_1 ($style): $stockNight"
+            }
+            val headerButton = styleDir.walkTopDown().singleOrNull {
+                it.invariantSeparatorsPath.endsWith("/res/drawable-night-v31/widget_header_button.xml")
+            }?.readText() ?: error("widget header button drawable was not written ($style)")
+            check("#33000000" in headerButton) { "widget header button is not the dark v31 chip ($style): $headerButton" }
+            if (style == DARK_STYLE_TINTED) {
+                // The Letterboxd-like mapping, token by token: page and toolbar neutral1_900, cards/pills neutral2_800,
+                // sheets neutral2_700.
+                eq(listOf("surface_0" to "system_neutral1_900", "surface_1" to "system_neutral2_800", "surface_P" to "system_neutral2_700", "primary_variant" to "system_neutral1_900"),
+                    night.map { it.name to "system_neutral${it.palette}_${it.step}" }, "tinted night mapping")
+            }
+        }
+        val surfaceNames = (DAY_SURFACES + NIGHT_SURFACES_TINTED).map { it.name }.toSet()
+
+        // 1. Alone (default style "Tinted page"): exactly the surface tokens change; every stock configuration keeps its stock value and the
         // new v31 / night-v31 entries are added. The string table is identical (rule 12).
         val (aloneApk, aloneDir) = patchInto(stockApk, allPatches, "backgrounds", setOf(name))
         val alone = resourceEntries(aloneApk)
         eq(surfaceNames, stock.filter { (id, e) -> alone[id]?.values != e.values }.values.filter { it.type == "color" }.map { it.name }.toSet(), "colors that changed (Material You backgrounds)")
         check(stock.filter { (id, e) -> e.type == "string" && alone[id]?.values != e.values }.isEmpty()) { "string values changed (Material You backgrounds)" }
-        check(alone.keys == stock.keys) { "resource ids differ: ${(alone.keys - stock.keys).take(5)} / ${(stock.keys - alone.keys).take(5)}" }
+        val added = (alone.keys - stock.keys).map { alone.getValue(it).name }.toSet()
+        val removed = (stock.keys - alone.keys).map { stock.getValue(it).name }.toSet()
+        check(added == setOf(WIDGET_BACKGROUND, WIDGET_HEADER_BACKGROUND, WIDGET_HEADER_FOREGROUND)) { "added colors: $added" }
+        check(removed.isEmpty()) { "removed resource ids: $removed" }
         fun colour(entries: Map<String, ResEntry>, token: String) = entries.values.single { it.type == "color" && it.name == token }.values
         for (token in DAY_SURFACES) {
             for ((config, value) in colour(stock, token.name)) eq(value, colour(alone, token.name)[config], "${token.name} $config stays stock")
@@ -1070,25 +1179,102 @@ class SofascoreSmokeTest {
             if (token.needsStateList) check("res/color-v31/${token.name}.xml" in v31) { "${token.name} v31 is not its colour state list: $v31" }
             else check(v31.startsWith("@0x0106")) { "${token.name} v31 is not a framework reference: $v31" }
         }
-        for (token in NIGHT_SURFACES) {
+        for (token in NIGHT_SURFACES_TINTED) {
             for ((config, value) in colour(stock, token.name)) eq(value, colour(alone, token.name)[config], "${token.name} $config stays stock")
             val v31 = colour(alone, token.name)["night-v31"] ?: error("${token.name} has no night-v31 entry: ${colour(alone, token.name)}")
             if (token.needsStateList) check("res/color-night-v31/${token.name}.xml" in v31) { "${token.name} night-v31 is not its colour state list: $v31" }
             else check(v31.startsWith("@0x0106")) { "${token.name} night-v31 is not a framework reference: $v31" }
         }
-        // The kept night values (page background, scrim) and every day config of the night-only token are untouched.
-        eq(null, colour(alone, "surface_0")["night-v31"], "surface_0 has no night-v31 entry")
+        // The kept night value (scrim) and every day config of the night-only token are untouched.
         eq(null, colour(alone, "surface_2")["night-v31"], "surface_2 has no night-v31 entry")
         eq(null, colour(alone, "primary_variant")["v31"], "primary_variant has no day v31 entry (Accent colours owns it)")
         // The generated colour state lists carry the L* (decoded copies under the work directory).
         fun decoded(relative: String) = aloneDir.walkTopDown().singleOrNull { it.invariantSeparatorsPath.endsWith("/res/$relative") }?.readText()
             ?: error("res/$relative was not written under $aloneDir")
-        for (token in (DAY_SURFACES + NIGHT_SURFACES).filter { it.needsStateList }) {
+        for (token in (DAY_SURFACES + NIGHT_SURFACES_TINTED).filter { it.needsStateList }) {
             val text = decoded("color${if (token.night) "-night" else ""}-v31/${token.name}.xml")
-            check("android:lStar=\"%.1f\"".format(java.util.Locale.ROOT, token.lStar) in text) { "${token.name}: no lStar in $text" }
-            check("@android:color/system_neutral1_${token.step}" in text) { "${token.name}: wrong colour in $text" }
+            if (token.lStar != null) check("android:lStar=\"%.1f\"".format(java.util.Locale.ROOT, token.lStar) in text) { "${token.name}: no lStar in $text" }
+            check("@android:color/system_neutral${token.palette}_${token.step}" in text) { "${token.name}: wrong colour in $text" }
         }
         check("android:alpha=\"0.502\"" in decoded("color-v31/surface_2.xml")) { "surface_2 lost its alpha" }
+
+        // The widget layout points at the two new colours; the date drawable only has a night-v31 variant.
+        val widgetLayout = decoded("layout/widget_favorites.xml")
+        check("@color/$WIDGET_BACKGROUND" in widgetLayout) { "widget body background missing: $widgetLayout" }
+        check("@color/$WIDGET_HEADER_BACKGROUND" in widgetLayout) { "widget header background missing: $widgetLayout" }
+        check("@color/$WIDGET_HEADER_FOREGROUND" in widgetLayout) { "widget header actions do not use the qualified foreground: $widgetLayout" }
+        check("@color/surface_1" !in widgetLayout) { "widget header actions still use surface_1: $widgetLayout" }
+        val widgetDate = decoded("drawable-night-v31/widget_date_background.xml")
+        check("@android:color/system_accent2_700" in widgetDate) { "widget date is not accent2_700: $widgetDate" }
+
+        // The provider's body/header setBackgroundColor calls are gone; the widget_stale badge keeps its own.
+        // 2131559393 is layout/widget_favorites on 26.11.23.
+        val widgetProvider = originalClasses(aloneApk).flatMap { it.methods }.singleOrNull { method ->
+            method.returnType == "Landroid/widget/RemoteViews;" &&
+                method.instructions().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == 2131559393 }
+        } ?: error("widget_favorites provider not found in the patched dex")
+        fun Method.setIntCallViews(methodName: String): List<Int?> {
+            val insns = instructions()
+            return insns.withIndex().mapNotNull { (index, insn) ->
+                val call = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+                if (insn.opcode != Opcode.INVOKE_VIRTUAL || call.definingClass != "Landroid/widget/RemoteViews;" ||
+                    call.name != "setInt" ||
+                    call.parameterTypes.map(CharSequence::toString) != listOf("I", "Ljava/lang/String;", "I")
+                ) return@mapNotNull null
+                val registers = insn as FiveRegisterInstruction
+                val name = (index - 1 downTo maxOf(0, index - 12)).firstNotNullOfOrNull { i ->
+                    val previous = insns[i]
+                    if (previous.opcode == Opcode.CONST_STRING && (previous as OneRegisterInstruction).registerA == registers.registerE) {
+                        ((previous as ReferenceInstruction).reference as? StringReference)?.string
+                    } else null
+                }
+                if (name != methodName) return@mapNotNull null
+                (index - 1 downTo maxOf(0, index - 24)).firstNotNullOfOrNull { i ->
+                    val previous = insns[i]
+                    val literal = (previous as? NarrowLiteralInstruction)?.narrowLiteral
+                    if (literal != null && (previous as OneRegisterInstruction).registerA == registers.registerD) literal
+                    else null
+                }
+            }
+        }
+        fun Method.colorStateListCallViews(methodName: String): List<Int?> {
+            val insns = instructions()
+            return insns.withIndex().mapNotNull { (index, insn) ->
+                val call = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+                if (insn.opcode != Opcode.INVOKE_VIRTUAL || call.definingClass != "Landroid/widget/RemoteViews;" ||
+                    call.name != "setColorStateList" ||
+                    call.parameterTypes.map(CharSequence::toString) !=
+                    listOf("I", "Ljava/lang/String;", "Landroid/content/res/ColorStateList;")
+                ) return@mapNotNull null
+                val registers = insn as FiveRegisterInstruction
+                val name = (index - 1 downTo maxOf(0, index - 12)).firstNotNullOfOrNull { i ->
+                    val previous = insns[i]
+                    if (previous.opcode == Opcode.CONST_STRING && (previous as OneRegisterInstruction).registerA == registers.registerE) {
+                        ((previous as ReferenceInstruction).reference as? StringReference)?.string
+                    } else null
+                }
+                if (name != methodName) return@mapNotNull null
+                (index - 1 downTo maxOf(0, index - 24)).firstNotNullOfOrNull { i ->
+                    val previous = insns[i]
+                    val literal = (previous as? NarrowLiteralInstruction)?.narrowLiteral
+                    if (literal != null && (previous as OneRegisterInstruction).registerA == registers.registerD) literal
+                    else null
+                }
+            }
+        }
+        // 2131365334 is id/widget_stale; the body/header calls are the ones removed.
+        val remainingBackgrounds = widgetProvider.setIntCallViews("setBackgroundColor")
+        check(remainingBackgrounds == listOf(2131365334)) {
+            "expected only the widget_stale background call (2131365334), got $remainingBackgrounds"
+        }
+        check(widgetProvider.instructions().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == 2131101109 }) {
+            "the widget provider lost the stock surface_1 used by the stale text"
+        }
+        val filterViews = widgetProvider.setIntCallViews("setColorFilter")
+        check(filterViews.size == 2) { "expected only the two logo setColorFilter calls, found $filterViews" }
+        check(widgetProvider.colorStateListCallViews("setIndeterminateTintList").isEmpty()) {
+            "the progress setIndeterminateTintList call is still present"
+        }
 
         // 2. With "Accent colours" (Material You): both apply, the token sets are disjoint except primary_variant,
         // which Accent owns by day (v31) and this patch by night (night-v31), and every entry of both is there.
@@ -1098,11 +1284,14 @@ class SofascoreSmokeTest {
         eq(surfaceNames + accentNames, stock.filter { (id, e) -> both[id]?.values != e.values }.values.filter { it.type == "color" }.map { it.name }.toSet(), "colors that changed (backgrounds + Accent colours)")
         check(stock.filter { (id, e) -> e.type == "string" && both[id]?.values != e.values }.isEmpty()) { "string values changed (backgrounds + Accent colours)" }
         for (token in DAY_SURFACES) eq(colour(alone, token.name)["v31"], colour(both, token.name)["v31"], "${token.name} v31 with Accent colours")
-        for (token in NIGHT_SURFACES) eq(colour(alone, token.name)["night-v31"], colour(both, token.name)["night-v31"], "${token.name} night-v31 with Accent colours")
+        for (token in NIGHT_SURFACES_TINTED) eq(colour(alone, token.name)["night-v31"], colour(both, token.name)["night-v31"], "${token.name} night-v31 with Accent colours")
         check(colour(both, "primary_variant")["v31"] != null && colour(both, "primary_variant")["night-v31"] != null) {
             "primary_variant lost an entry: ${colour(both, "primary_variant")}"
         }
         check(colour(both, "primary_default")["v31"] != null && colour(both, "primary_default")["night-v31"] != null) { "primary_default lost an entry" }
+        for (token in listOf(WIDGET_BACKGROUND, WIDGET_HEADER_BACKGROUND, WIDGET_HEADER_FOREGROUND)) {
+            eq(colour(alone, token)["night-v31"], colour(both, token)["night-v31"], "$token night-v31 with Accent colours")
+        }
 
         // 3. With AMOLED black: refused with the clear message (whichever of the two runs first; the other side's
         // check is covered by MaterialYouBackgroundsTest and the marker file).
@@ -2546,5 +2735,36 @@ class SofascoreSmokeTest {
                     .let { it?.definingClass == "Landroidx/work/PeriodicWorkRequest\$Builder;" && it.name == "<init>" }
         ) { "the widget interval hook is malformed: ${wInsns.subList(hook - 1, hook + 3).map { it.opcode }}" }
         check(wInsns.count { it.call()?.name == "widgetRefreshMinutes" } == 1) { "widgetRefreshMinutes is called more than once" }
+
+        // Hide Ticket Tracker: FavoritesRootFragment's tab builder passes the tab list through
+        // filterFavoriteTabs before the pager adapter stores it, so the tab and its page go
+        // together while the switch is on.
+        val favorites = require("Lcom/sofascore/results/main/favorites/FavoritesRootFragment;")
+        val favoritesBuilder = favorites.methods.single { m ->
+            m.returnType == "V" && m.params().isEmpty() && m.instructions().any { insn ->
+                insn.call()?.let { it.definingClass == SOFASCORE_CONTROLS && it.name == "filterFavoriteTabs" } == true
+            }
+        }
+        val favoritesInsns = favoritesBuilder.instructions()
+        val filterIndex = favoritesInsns.indexOfFirst {
+            it.call()?.let { call -> call.definingClass == SOFASCORE_CONTROLS && call.name == "filterFavoriteTabs" } == true
+        }
+        check(filterIndex >= 0) { "the favorites tab builder does not call filterFavoriteTabs\n$diagnostics" }
+        val filterCall = favoritesInsns[filterIndex] as RegisterRangeInstruction
+        val filteredRegister = filterCall.startRegister
+        check(
+            filterCall.opcode == Opcode.INVOKE_STATIC_RANGE && filterCall.registerCount == 1 &&
+                favoritesInsns[filterIndex + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                (favoritesInsns[filterIndex + 1] as OneRegisterInstruction).registerA == filteredRegister
+        ) { "the favorites filter is malformed: ${favoritesInsns.subList(filterIndex, filterIndex + 2).map { it.opcode }}" }
+        val pagerCall = favoritesInsns.indexOfFirst { insn ->
+            insn.opcode == Opcode.INVOKE_VIRTUAL &&
+                insn.call()?.let { call ->
+                    call.returnType == "V" && call.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/List;")
+                } == true
+        }
+        check(pagerCall == filterIndex + 2) {
+            "the favorites filter is not immediately before the pager call (filter=$filterIndex, pager=$pagerCall)"
+        }
     }
 }

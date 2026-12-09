@@ -112,6 +112,17 @@ class FirefoxFocusAddonsSmokeTest {
         for (helper in listOf("AddonsManager;", "GeckoViewDialog;", "AddonsMenu;", "AddonsMenu\$Api;")) {
             classDef("$EXTENSION_PACKAGE$helper")
         }
+        val addonsManagerStrings = classDef("${EXTENSION_PACKAGE}AddonsManager;").methods
+            .flatMap { it.instructions() }
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? StringReference }
+            .map { it.string }
+            .toSet()
+        for (value in listOf(
+            "{c3c10168-4186-445c-9c5b-63f12b8e2c87}", "Cookie-Editor", "cookie-editor",
+            "interface/options/options.html",
+        )) {
+            assertTrue(value in addonsManagerStrings, "AddonsManager does not contain $value")
+        }
         // The compile-only stubs are not merged over Focus's own classes.
         val unit = classDef("Lkotlin/Unit;")
         assertTrue(unit.methods.count() > 1, "kotlin.Unit looks like the extension stub")

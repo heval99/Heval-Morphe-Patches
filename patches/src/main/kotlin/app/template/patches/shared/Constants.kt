@@ -3,6 +3,7 @@ package app.template.patches.shared
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.FormFactor
 import app.morphe.patcher.patch.SupportedAbi
 
 object Constants {
@@ -324,6 +325,31 @@ object Constants {
     // (colorPrimary at night) are unverified on a device (inflate paths read the default colour, the accent state lists already
     // ran on an emulator). aapt2 stock-vs-patched diff: only the surface entries change, no string value changes; the compiled
     // state lists carry the framework lStar (0x01010647) and alpha attribute ids.
+    // 2026-12-05 (issue #205, static only, runtime NOT_RUN): "Material You backgrounds" gained the "Dark style"
+    // option: "Tinted page" (default) maps the page/toolbar to neutral1_900, cards and pills to neutral2_800 and
+    // sheets to neutral2_700; "Black page" keeps the page and surface_2 stock, cards neutral1_900 and the toolbar
+    // neutral1_800. Neither combines with "AMOLED black".
+    // 2026-12-08 (issue #205, static only, runtime NOT_RUN): the favourites widget follows the same dark style.
+    // The layout body and header now use new widget_background / widget_header_background colours (stock
+    // surface_1 / primary_default; "Tinted page" accent2_800, "Black page" neutral1_900 / neutral1_800), and the
+    // header text/icons use a qualified widget_header_foreground: stock surface_1 below Android 12 (dark on the
+    // stock light night header) and on-primary neutral1_10 in night-v31 (white on the accent header). A darker
+    // night-v31 widget_header_button drawable keeps the refresh chip text readable. The date drawable gets a
+    // night-v31 variant (accent2_700 / neutral1_700); its text is stock n_lv_1 (near-white), not the red event-row
+    // date. The Material You backgrounds bytecode part removes the provider's two setBackgroundColor calls
+    // (body/header) and the header colour calls (five setColorFilter, updated-time setTextColor, progress
+    // setIndeterminateTintList); the widget_stale badge and its stock surface_1 text stay. The body call's
+    // conditional 65% alpha is not kept (the XML body is opaque). SofascoreSmokeTest checks both styles, the
+    // qualified foreground, the header chip, the date drawable, the stale text and the single remaining
+    // setBackgroundColor call; CLI 2.1.1 without -f applied "Disable ads" + "Material You backgrounds" and
+    // dexindex showed the expected removals.
+    // 2026-12-08 (issue #213, static only, runtime NOT_RUN): new opt-in "Use custom font" (filePathOption
+    // fontFile, .ttf/.otf, required): replaces all nine res/font files (optimistic_vf, roboto_medium_numbers,
+    // sofascore_mono_regular and the six sofascore_sans weights/widths) with the chosen font bytes. Every XML
+    // style and Compose Typeface.create load reads these resources, so one file covers the app's own text
+    // (system/emoji fallbacks are not changed); bold, condensed and score digits use the same file.
+    // SofascoreSmokeTest (a stock TTF as the custom file; all nine emitted fonts equal it) and CLI without -f;
+    // runtime NOT_RUN.
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",
@@ -652,6 +678,16 @@ object Constants {
             // (real matcher) asserts the gate and that the stock method has none. Spain only: other countries
             // get inline footers. INFERRED, unresolved: the dialog's static flag q means once per process
             // in the code, but the reporter sees it per match.
+            // 2026-12-08 (issue #226, static only, runtime NOT_RUN): new opt-in "Hide Ticket Tracker"
+            // (sofascore.hide_ticket_tracker, default off, restart required). FavoritesRootFragment's
+            // tab builder passes its ArrayList (enum EVENTS, TICKET_TRACKER, TEAMS, COMPETITIONS,
+            // ATHLETES) through SofascoreControls.filterFavoriteTabs before the pager adapter stores
+            // it; the adapter builds both the tab strip and the pages from that list, so the pro
+            // Ticket Tracker page and its tab disappear together. The enum is found by its <clinit>
+            // names, the adapter call by shape, and the filter returns the list unchanged while the
+            // switch is off. SofascoreSmokeTest (hook order) and FavoriteTabsTest (pure rule) pass;
+            // CLI 2.1.1 without -f applied both selected patches and dexindex compare showed only the
+            // two inserted instructions in a0()V.
             AppTarget(
                 version = "26.11.23",
                 versionCode = 261123002
@@ -1293,7 +1329,9 @@ object Constants {
         signatures = setOf("ea97f13707620039a2c9d8ab8f3122304e1dedb58ea87b131845e0b14b8d7518"), // Google Play app signing key
         targets = listOf(
             // 2026-11-16: updated to version 5.4.19 (versionCode 263, same signer); smoke test + CLI verified.
-            AppTarget(version = "5.4.19", versionCode = 263)
+            // 2026-12-07: updated to 5.4.21 (265, Play arm64-v8a, same signer). BoxBoxSmokeTest passed;
+            // CLI without -f applied Disable ads, Disable telemetry and Enable Premium; runtime NOT_RUN.
+            AppTarget(version = "5.4.21", versionCode = 265)
         )
     )
 
@@ -1587,7 +1625,9 @@ object Constants {
             // 2026-11-22: updated to 1.100.58 (versionCode 430005804, APKMirror arm64-v8a bundle merged, same signer); BraveSmokeTest passes.
             // 2026-11-27: updated to 1.100.59 (versionCode 430005904, same signer, Play split merge base + chrome + on_demand + config.en).
             // Brave/BravePortA/BravePortB/Userscripts smoke tests and the CLI without -f verified; not run on a device.
-            AppTarget(version = "1.100.59"),
+            // 2026-12-07: updated to 1.100.62 (Play arm64 split merge, same signer). BraveSmokeTest,
+            // the five focused Brave smoke tests and the CLI without -f verified; runtime NOT_RUN.
+            AppTarget(version = "1.100.62"),
         )
     )
 
@@ -1724,7 +1764,9 @@ object Constants {
                 // patches, Userscripts and the older ones verified by the four Brave smoke tests and the CLI without -f; not run on a device.
                 // Combined run: all 18 Brave patches enabled at once (incl. Brave Origin) apply in one CLI run without -f, no conflicts.
                 // Brave Origin and Turn off Brave News share BraveNewsPolicyFingerprint (News forces true in finalize); BraveNewsOriginSmokeTest.
-                version = "1.100.59",
+                // 2026-12-07: updated to 1.100.62 together with the stable entry; all six Brave
+                // smoke tests and the combined CLI without -f verified; runtime NOT_RUN.
+                version = "1.100.62",
                 isExperimental = true,
             ),
         )
@@ -1771,9 +1813,11 @@ object Constants {
             // 2026-10-25: updated to version 1.3.64.0929 (versionCode 10570; APKPure XAPK merged,
             // same signer); EasyNotesSmokeTest passes on patcher 2.0.0; anchors unchanged.
             // 2026-11-22: updated to 1.3.66.1117 (versionCode 10573, same signer); EasyNotesSmokeTest passes, anchors unchanged. APK from Play via gplay; smoke test, CLI 2.1.1 without -f and a 3-method whole-APK diff done; not run on a device.
+            // 2026-12-07: updated to 1.3.67.1118 (10574, Play arm64-v8a, same signer). EasyNotesSmokeTest passed;
+            // CLI without -f applied Disable ads and Enable Premium; runtime NOT_RUN.
             AppTarget(
-                version = "1.3.66.1117",
-                versionCode = 10573
+                version = "1.3.67.1118",
+                versionCode = 10574
             )
         )
     )
@@ -1886,7 +1930,9 @@ object Constants {
         // calls the separate deactivated reader, so the helper gained that shape), plus an early return of SentryAndroid.init anchored on its
         // "Fatal error during SentryAndroid.init(...)" log string (only SentryInitProvider calls it; the app's own Sentry.capture* calls hit the
         // no-op hub). Smoke test and CLI without -f passed on 1.23.4 (whole-APK method diff = the 3 premium methods + 5 telemetry methods); runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "1.23.4", versionCode = 2234))
+        // 2026-12-07: updated to 1.23.6 (2237, Play arm64-v8a, same signer). MonefySmokeTest passed on 1.23.6;
+        // CLI without -f applied Enable Premium and Disable telemetry (10 classes changed); runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "1.23.6", versionCode = 2237))
     )
 
     // Verified 2026-09-18 against Flashscore 26.9.2 (versionCode 517) supplied from
@@ -2271,7 +2317,9 @@ object Constants {
             // split bundle merged; signer CN=Appsolute OU=SD, cert SHA-256 5099231f...56ab, matches).
             // Disable ads, Disable telemetry and Hide betting content apply with no patch code change (smoke test plus a per-class stock-vs-patched apkanalyzer diff of the 45 changed classes);
             // 15.151.0 dropped (latest verified version only). Runtime NOT_RUN.
-            AppTarget(version = "15.152.0", versionCode = 1045068677)
+            // 2026-12-07: updated to 15.153.1 (1045087335, Play arm64-v8a, same signer). OneFootballSmokeTest passed;
+            // CLI without -f applied Disable ads, Disable telemetry and Hide betting content; runtime NOT_RUN.
+            AppTarget(version = "15.153.1", versionCode = 1045087335)
         )
     )
 
@@ -2388,7 +2436,10 @@ object Constants {
         // 2026-11-18: updated to version 27.14 (versionCode 7014, same O=FUTBIN signer).
         // 2026-11-22: updated to version 27.15 (versionCode 7015, same signer). Smoke test passed; CLI 2.1.1 without -f applied every patch; whole-APK method diff: only the intended methods changed. Runtime not run.
         // 2026-11-25: updated to version 27.17 (versionCode 7017, Play via gplaydl, same signer). no patch code changed (only R8 names rotated, anchors are strings and shapes); smoke test passed; CLI 2.1.1 without -f applied Disable ads. Runtime not run.
-        targets = listOf(AppTarget(version = "27.17", versionCode = 7017))
+        // 2026-12-07: updated to 27.18 (7018, Play arm64-v8a, same signer). 27.18 moved the Nimbus in-feed
+        // anchor into the request builder and replaced the Anzu premium branch with AnzuAds.isInitialized();
+        // both fingerprints were re-anchored. FutbinSmokeTest passed; CLI without -f applied Disable ads; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "27.18", versionCode = 7018))
     )
 
     // Verified 2026-09-27 against com.pocketcolorwheel.PCW 3.26 (versionCode 57,
@@ -2672,7 +2723,8 @@ object Constants {
         appIconColor = 0xFF6D00,
         signatures = setOf("e9dc74df7439ad7a73c7cb916b7dd5697281e0a3f6bfac93208ec7bd9f70725a"), // OU=Streema
         // 2026-11-11: updated to 6.3.1 (versionCode 901): all fingerprints unique on the real matcher; smoke test passed.
-        targets = listOf(AppTarget(version = "6.3.1", versionCode = 901))
+        // 2026-12-07: updated to 6.3.2 (908, Play arm64-v8a, same signer). SimpleRadioSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "6.3.2", versionCode = 908))
     )
 
     // Verified 2026-09-29 against com.Project100Pi.themusicplayer 3.2.0.0_release_2
@@ -2788,6 +2840,26 @@ object Constants {
     // 2026-11-28 (#48 follow-up): Manager handed one option the package twice on two lines; a value
     // that repeats one package across spaces or line breaks (no-break spaces included) now counts as
     // that package, and different values are rejected naming both (ShazamPackageOptionTest).
+    // 2026-12-06: "Hide promotions" on 17.2.0-261126 hides the Apple Music and Apple Music Classical offers.
+    // Each hook is found by a stable string (data class toString prefix or SharedPreferences key) and must
+    // match exactly once. (1) Library card AppleMusicUpsellCardItem (R8 a10): its only builder, the card use
+    // case next to "my_shazam_am_upsell_dismissed", returns null before new-instance; both callers already
+    // put the latest Shazam first on null. (2) Full-screen preview offer (PreviewUpsellActivity, text from
+    // the server's targeted upsell): its eligibility check (keys "preview_upsell_*") boxes false. (3) "Open
+    // song in" sheet banner: the sheet state constructor (BottomSheetDefaultStreamingProviderSelectorUiModel)
+    // gets null for its AppleMusicUpsellUiModel; the app buttons are untouched. (4) Apple Music Classical:
+    // the song page sheet check ("apple_music_classical_upsell_dismissed_post_release") and the tooltip check
+    // ("apple_music_classical_tooltip_dismissed") box false, and the home card source returns an empty list
+    // before new-instance AppleMusicClassicalAnnouncement. The targeted upsell's highlightsCard and
+    // playerUpNext texts are parsed but read nowhere in this build. Smoke test asserts every hook (and fails
+    // without the patch). Device A/B on cleared app data (Nothing Phone 2a, Android 16, Manager 2.11.0-dev.2,
+    // with the other four Shazam patches, same steps, signed out): the 3.3.0 build shows the Library card,
+    // the sheet banner, the preview offer on the first preview, the Classical sheet on a classical song
+    // page (search), the Classical tooltip on reopening it, and the Classical home card after a real
+    // classical Shazam; the patched build shows none of them (the Library slot gets Shazam's own sign-in
+    // card, the home slot the quick tile card), and its installed bytecode carries all hooks. The tooltip
+    // only follows a closed Classical sheet, so on the patched build its own forced false is covered by the
+    // smoke test only. No crash or VerifyError. Not tested: Apple Music connected (none of these is shown).
     val COMPATIBILITY_SHAZAM = Compatibility(
         name = "Shazam",
         packageName = "com.shazam.android",
@@ -3196,7 +3268,8 @@ object Constants {
         // (io.invertase.firebase has only the app preferences), so no Promise hooks; no other analytics SDK strings; mail sync/push untouched.
         // Smoke test (fresh) and CLI without -f verified; whole-APK method diff: 20 changed methods (15 ads, 5 telemetry), all
         // intended; runtime not run.
-        targets = listOf(AppTarget(version = "2.2.448", versionCode = 49135))
+        // 2026-12-07: updated to 2.2.450 (49225, Play arm64-v8a, same signer). BlueMailSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "2.2.450", versionCode = 49225))
     )
 
     // Verified 2026-10-12 against com.truecaller 26.39.6 (versionCode 2639006, APKMirror bundle
@@ -3832,13 +3905,29 @@ object Constants {
     //   skips the call-log card "Identify WhatsApp Calls" (#153): the ()Z check holding
     //   "key_whats_app_in_call_log_notif_promo_last_time" plus SharedPreferences.getLong answers false.
     //   Runtime NOT_RUN.
+    // 2026-12-08 (#208, 26.47.6): new opt-in "Show Truecaller name for saved contacts" (default off,
+    //   call screen). The call UI's caller-info model (CallUICallerInfo, found by its toString prefix
+    //   "CallUICallerInfo(normalisedNumber=") keeps the Truecaller name as altName, but the phonebook
+    //   factory (the only (xa9)b59 method that builds the (fu4, String, String, Z, Z, ntn) model, g49.a)
+    //   passes null for it. A new (fu4, String, String, Z, Z, ntn, String) constructor on that model
+    //   carries the altName into the base altName slot; the caller-info block shows the number, then the
+    //   altName, then the name. The factory calls the extension ShowAltName.altName(altName, savedName),
+    //   which answers null while the switch is off or the names are blank/equal. The b680.e composable is
+    //   also used by a details view, so the altName may appear wherever it shows the same model; that is
+    //   not separately tested. The caller-ID popup and the call log use other paths. The altName lives in
+    //   base b59.e, and v49.equals/hashCode stay stock (base-agnostic): a later altName-only update may be
+    //   conflated by the state flow; the initial display is the covered path. Verified: bytecode only
+    //   (smoke test + CLI without -f); runtime NOT_RUN.
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0087FF,
         signatures = setOf("7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae"), // CN=truecaller
-        targets = listOf(AppTarget(version = "26.46.7", versionCode = 2646007))
+        // 2026-12-07: updated to 26.47.6 (2647006, Play arm64 split, same signer). The
+        // important-senders guard now reaches the field through move-object; TruecallerSmokeTest
+        // and CLI without -f verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "26.47.6", versionCode = 2647006))
     )
 
     // Verified 2026-10-13 against com.hevy 3.1.16 (versionCode 3325935, XAPK base + arm64 + en +
@@ -4032,7 +4121,8 @@ object Constants {
         // now neutered too. Smoke test + CLI without -f + whole-APK method diff of the real APK; runtime not run.
         // 2026-11-22: updated to 26.11.07 (versionCode 682, APKPure because Play only has 26.11.04, same signer). Smoke test passes, no anchor changes. Smoke test, CLI 2.1.1 without -f and a 23-method whole-APK diff done; not run on a device.
         // 2026-11-25: updated to version 26.11.08 (versionCode 684, Play arm64 via gplaydl, same signer). Smoke test and CLI without -f; not run on a device.
-        targets = listOf(AppTarget(version = "26.11.08", versionCode = 684))
+        // 2026-12-07: updated to 26.12.01 (685, Play arm64-v8a, same signer). CrexSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "26.12.01", versionCode = 685))
     )
 
     // Added 2026-10-14 on owner request ("the ads mess with the UI"). Verified
@@ -4365,7 +4455,8 @@ object Constants {
         signatures = setOf("b83ad17c73dc062be4dc188f2b91e7f7632f69f85f962616e6866effe43bf603"), // O=projekt
         // 2026-11-18: updated to version 2.2.17 (versionCode 20217, same signer).
         // 2026-11-20: updated to version 2.2.19 (versionCode 20219, same signer). Smoke test + CLI without -f + whole-APK method diff; runtime not run.
-        targets = listOf(AppTarget(version = "2.2.19", versionCode = 20219))
+        // 2026-12-07: updated to 2.2.20 (20220, Play arm64-v8a, same signer). The reset filter was broadened to the new boolean setter; HyperionSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "2.2.20", versionCode = 20220))
     )
 
     // Checked 2026-11-21 against ginlemon.flowerfree 6.6 build 026 (versionCode 660260; Play arm64
@@ -4426,7 +4517,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x2196F3, // Smart Launcher's blue
         signatures = setOf("dbc3effb13da2f7447a07f29b9e9c605e301d001196301897a1656c75b22de60"), // CN=vincenzo colucci
-        targets = listOf(AppTarget(version = "6.6 build 029", versionCode = 660290))
+        // 2026-12-07: updated to 6.6 build 030 (660300, Play arm64-v8a, same signer). SmartLauncherSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "6.6 build 030", versionCode = 660300))
     )
 
     // Written 2026-10-15/16 against com.guardian 6.238.23405 (versionCode 23405), the STABLE
@@ -5187,7 +5279,8 @@ object Constants {
         appIconColor = 0x0A1E32,
         signatures = setOf("6d9f086b1df6eb441304d1d114c674185c985bc46fafcb045211db6172bd6e59"), // CN=Xavier Debbasch, O=Airweb
         // 2026-11-22: updated to 10.72.0 (versionCode 1627, same signer); LequipeSmokeTest passes, anchors unchanged. APK from Play; smoke test, CLI 2.1.1 without -f and a 25-method whole-APK diff (GMA ads classes) done; not run on a device.
-        targets = listOf(AppTarget(version = "10.72.0", versionCode = 1627, isExperimental = true))
+        // 2026-12-07: updated to 10.73.0 (1631, Play arm64-v8a, same signer). LequipeSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "10.73.0", versionCode = 1631, isExperimental = true))
     )
 
     // Written 2026-10-17 against de.transfermarkt.v2 4.3.2 (versionCode 2075, Play bundle merged).
@@ -5234,7 +5327,8 @@ object Constants {
         // SystemWebViewClient / Ionic ServerClient by shape; Disable telemetry anchors IdfaPlugin.getInfo by class + name + one
         // parameter + the "aaid"/"trackingLimited" strings and reads the callback type and success() from the original body.
         // Smoke test passed; CLI without -f applied both patches. Runtime not run. 4.3.3 dropped.
-        targets = listOf(AppTarget(version = "4.4.0", versionCode = 2080))
+        // 2026-12-07: updated to 4.4.1 (2081, Play arm64-v8a, same signer). TransfermarktSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "4.4.1", versionCode = 2081))
     )
 
     // Written 2026-10-18 against org.mozilla.focus 158.0 (versionCode 402802337 for both the
@@ -5511,7 +5605,8 @@ object Constants {
         // events and /s/ replay snapshots) in the class holding the "/batch" string return early, the flags and remote-config
         // reads are kept; Sentry: SentryAndroid.init (found by "Fatal error during SentryAndroid.init(...)") returns early, the one
         // entry for both SentryInitProvider and Application.onCreate, no manifest edit. RevenueCat and FCM untouched.
-        targets = listOf(AppTarget(version = "4.1.0", versionCode = 41040))
+        // 2026-12-07: updated to 4.1.0 (41041, Play arm64-v8a, same signer). StructuredSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "4.1.0", versionCode = 41041))
     )
 
     // Current verified target: see `targets` below (2.4.5). History: first verified 2026-10-27 against com.twodoor.bookly 2.4.2 (versionCode 505, APKPure XAPK merged with
@@ -5885,7 +5980,10 @@ object Constants {
         // same CN=Jay Rambhia signer; the Play listing now shows developer "Studio Zeli" and the
         // version scheme changed to date-style). Real matcher: both fingerprints OK-unique, nothing
         // re-anchored; smoke test and CLI without -f. Runtime not run.
-        targets = listOf(AppTarget(version = "26.11.2", versionCode = 261102))
+        // 2026-12-07: updated to 26.12.2 (261202, Play arm64, same signer). 26.12.2 moved the
+        // Premium tab into the tab factory; Hide Premium tab now forces the feature guard false.
+        // TaskitoSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "26.12.2", versionCode = 261202))
     )
 
     // Verified 2026-10-28 against com.gmail.jmartindev.timetune 5.6.3 (versionCode 584, APKPure
@@ -6334,7 +6432,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xE30613, // TV 2 red.
         signatures = setOf("ed472cfc59a2e354adafd9198e72ab1ada44ce088d77c5d0b58fbe8c233ee819"), // O=TV 2
-        targets = listOf(AppTarget(version = "2026.11-10189:RELEASE", versionCode = 10189))
+        // 2026-12-07: updated to 2026.12-10190:RELEASE (10190, Play arm64-v8a, same signer). Tv2NyhederSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "2026.12-10190:RELEASE", versionCode = 10190))
     )
 
     // Verified 2026-11-08 against dk.tv2.tv2play 2026.10-1 (versionCode 90851, Google Play
@@ -6665,7 +6764,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xE8472C,
         signatures = setOf("a466547928e013613e4d99bb06743c45a45bc4dfdeb51aee8974e9d99a859d9b"), // CN=Listonic
-        targets = listOf(AppTarget(version = "9.25.2", versionCode = 240092502))
+        // 2026-12-07: updated to 9.26.0 (240092600, Play arm64-v8a, same signer). AdProviderRegistry.initializeEager is optional now; the lock/banner hooks still block ads. ListonicSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "9.26.0", versionCode = 240092600))
     )
 
     // 2026-11-26 (GitHub #180): My Talking Tom 26.5.4.9664 (merged Play splits, arm64; signer
@@ -6751,7 +6851,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xF5A623,
         signatures = setOf("45307b7ee00c3bd28f9c30b01a5bb446ba569bd3993831db8c053edb2227e7ce"), // O=Outfit7 Limited
-        targets = listOf(AppTarget(version = "26.6.0.30070", versionCode = 202606000))
+        // 2026-12-07: updated to 26.6.1.30742 (202606010, Play arm64-v8a, same signer). MyTalkingTom2SmokeTest and CLI without -f verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "26.6.1.30742", versionCode = 202606010))
     )
 
     // Verified 2026-11-28 against com.adguard.android 4.16.1 (versionCode 42421001), the official
@@ -6770,13 +6871,37 @@ object Constants {
     // No ad SDK (it is an ad blocker) and no third-party telemetry SDK classes (the package scan
     // found no Firebase, AppsFlyer, Crashlytics, Braze, Segment, Adjust, Amplitude or Mixpanel
     // classes), so this app ships the premium patch only.
+    //
+    // 2026-12-06 (issue #221): AdGuard also publishes an Android TV build of the same version
+    // (4.16.1, versionCode 42421002, same package, same signer, https://agrd.io/tvapk). It is a
+    // separate R8 run - PlusManager LE0/b, PaidLicense LH0/g$n, LicenseDuration LH0/g$l$a - and the
+    // FingerprintProbe reports every AdGuard fingerprint OK-unique on it; activateLicenseKey is
+    // absent there, which the patch now resolves by shape instead of an optional Fingerprint.
+    // The TV APK carries its own versionCode and the patcher refuses two AppTargets with the same
+    // version string, so it is declared as its own Compatibility with formFactor TV (the patcher
+    // models a second form factor of one package this way); the phone entry stays MOBILE.
+    // Smoke-tested on both fixtures (AdGuardSmokeTest, AdGuardTvSmokeTest) plus a CLI run without
+    // -f on the TV APK; runtime NOT_RUN (no TV device or TV AVD).
     val COMPATIBILITY_ADGUARD = Compatibility(
         name = "AdGuard",
         packageName = "com.adguard.android",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x68BC71, // AdGuard green
         signatures = setOf("bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7"),
-        targets = listOf(AppTarget(version = "4.16.1", versionCode = 42421001))
+        targets = listOf(AppTarget(version = "4.16.1", versionCode = 42421001)),
+        formFactor = FormFactor.MOBILE,
+    )
+
+    // The Android TV build of the same release (issue #221). Same package and signer, own
+    // versionCode; the "Enable Premium" patch is compatible with both entries.
+    val COMPATIBILITY_ADGUARD_TV = Compatibility(
+        name = "AdGuard (Android TV)",
+        packageName = "com.adguard.android",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x68BC71, // AdGuard green
+        signatures = setOf("bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7"),
+        targets = listOf(AppTarget(version = "4.16.1", versionCode = 42421002)),
+        formFactor = FormFactor.TV,
     )
 
     // Verified 2026-11-28 against com.intsig.camscanner 7.29.6.2611250000 (versionCode 72961),
@@ -6838,7 +6963,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x19BCAA, // CamScanner teal
         signatures = setOf("7fb4c4f789b7258fc63d300a8e94f393a6a8ec2f29d86dd0cafd1f36347ea23f"),
-        targets = listOf(AppTarget(version = "7.29.6.2611250000", versionCode = 72961))
+        // 2026-12-07: updated to 7.30.5.2611260000 (73051, Play arm64-v8a, same signer). The cloud-sync guard shape is unchanged; CamScannerSmokeTest, sign-in-only smoke and CLI without -f verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "7.30.5.2611260000", versionCode = 73051))
     )
 
     // Verified 2026-11-28 against com.meitu.wink 3.21.5 (versionCode 32105, merged Play split
@@ -6857,7 +6983,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xF48FB1, // Meitu pink
         signatures = setOf("5fff7312661f889266713284367684b0356f63ef52a7ed00200dbad5c6244652"),
-        targets = listOf(AppTarget(version = "3.21.5", versionCode = 32105))
+        // 2026-12-07: updated to 3.22.5 (32205, Play arm64-v8a, same signer). WinkSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "3.22.5", versionCode = 32205))
     )
 
     // Verified 2026-11-29 against com.eyecon.global 4.2026.11.25.2040 (versionCode 809), an
@@ -7015,7 +7142,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xFF9800, // orange
         signatures = setOf("ee24c6d923bf841b6dd480a8ee82cf006ddae6ca9c259fca6ef8de6803e0ed2d"), // CN=Android, O=Google Inc. (Play app-signing key, first-use pinned)
-        targets = listOf(AppTarget(version = "44", versionCode = 44))
+        // 2026-12-07: updated to 47 (47, Play arm64-v8a, same signer). The interstitial loader is now instance OooO0Oo(Context); all six premium readers are forced true. YaraKidsSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "47", versionCode = 47))
     )
 
     // Automatic Tag Editor 2.4.7 (versionCode 809), verified 2026-11-29 on the merged Play split set
@@ -7057,7 +7185,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xE91E63, // pink
         signatures = setOf("538fbf04f304c4a9a6dc48638bcab88620e445c3be2b1d671bb3228fb04ff6d8"), // O=fillobotto
-        targets = listOf(AppTarget(version = "2.4.7", versionCode = 809))
+        // 2026-12-07: updated to 2.4.8 (810, Play arm64-v8a, same signer). The native helpers.Auth.isOriginal launch check is bypassed by "Disable signature check" (issue #224); Mp3TaggerSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "2.4.8", versionCode = 810))
     )
 
     // Verified 2026-11-29 on Flat Equalizer - Bass Booster 6.3.5.8 (versionCode 355, merged Play split

@@ -184,6 +184,7 @@ private val scores365ControlsEntryPatch = bytecodePatch(
 internal val scores365Controls = hevalControlsPatch(
     COMPATIBILITY_365SCORES,
     dependencies = setOf(scores365ControlsEntryPatch),
+    mountHost = "com.facebook.CustomTabMainActivity",
 )
 
 // Expose the host patch, so Manager lists "Patch settings".

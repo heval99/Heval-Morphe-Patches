@@ -48,6 +48,8 @@ final class AddonsManager {
             new Known("firefox@tampermonkey.net", "Tampermonkey", "tampermonkey", null),
             // No options_ui: every setting lives in the browser action popup, so open that.
             new Known("addon@darkreader.org", "Dark Reader", "darkreader", "ui/popup/index.html"),
+            // Cookie-Editor's main UI is its browser action popup; options_ui is the fallback.
+            new Known("{c3c10168-4186-445c-9c5b-63f12b8e2c87}", "Cookie-Editor", "cookie-editor", "interface/options/options.html"),
     };
 
     /** Ids of installs started here; their install prompt is allowed without a second dialog. */

@@ -330,6 +330,7 @@ class FlashscoreSmokeTest {
         )
         val byType = classes.associateBy { it.type }
         val diagnostics = "emitted classes=${classes.size}"
+        assertMountHost(classes, "com.facebook.CustomTabMainActivity")
 
         fun klass(type: String) = byType[type] ?: error("$type not found in emitted dexes\n$diagnostics")
 

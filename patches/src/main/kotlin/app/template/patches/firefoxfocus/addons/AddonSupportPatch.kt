@@ -15,7 +15,7 @@ private const val PATCH_NAME = "Add-on support"
 val addonSupportPatch = bytecodePatch(
     name = PATCH_NAME,
     description = "Adds an Extensions menu to install and manage uBlock Origin, Violentmonkey, " +
-        "Tampermonkey and Dark Reader, and shows their popups. Add-ons run in private mode, like every Focus tab; " +
+        "Tampermonkey, Dark Reader and Cookie-Editor, and shows their popups. Add-ons run in private mode, like every Focus tab; " +
         "their data survives Erase. Installed add-ons are checked for updates from addons.mozilla.org " +
         "at most once a day.",
 ) {
