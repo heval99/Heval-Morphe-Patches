@@ -25,12 +25,12 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 private const val FEATURE = "truecaller.show_alt_name_saved_contacts"
 private const val SHOW_ALT_NAME = "Lapp/template/extension/truecaller/ShowAltName;"
-private const val B59 = "Lb59;"
-private const val FU4 = "Lfu4;"
-private const val NTN = "Lntn;"
+private const val W69 = "Lw69;"
+private const val XU4 = "Lxu4;"
+private const val GWN = "Lgwn;"
 private const val STRING = "Ljava/lang/String;"
-private val PHONEBOOK_PARAMETERS = listOf(FU4, STRING, STRING, "Z", "Z", NTN)
-private val B59_PARAMETERS = listOf(FU4, STRING, STRING, "Z", STRING, "Z", "Ljava/lang/Integer;", "I", "Z")
+private val PHONEBOOK_PARAMETERS = listOf(XU4, STRING, STRING, "Z", "Z", GWN)
+private val W69_PARAMETERS = listOf(XU4, STRING, STRING, "Z", STRING, "Z", "Ljava/lang/Integer;", "I", "Z")
 
 /**
  * Issue #208: show the Truecaller name under a saved contact's name on the call screen.
@@ -70,14 +70,14 @@ val showTruecallerNameForSavedContactsPatch = truecallerControls.featurePatch(
         ?: throw PatchException("$factoryLabel builds the phonebook-contact model ${calls.size} times, expected once")
     val constructorRef = (callInstruction as ReferenceInstruction).reference as MethodReference
     val contactClass = mutableClassDefBy(constructorRef.definingClass)
-    if (contactClass.superclass != B59) {
-        throw PatchException("${contactClass.type} extends ${contactClass.superclass}, not $B59")
+    if (contactClass.superclass != W69) {
+        throw PatchException("${contactClass.type} extends ${contactClass.superclass}, not $W69")
     }
 
     // The model is built from five reads of the same caller-info object; use that register.
     if (callIndex < 5) throw PatchException("$factoryLabel has no room for the caller-info reads before the model")
     val reads = instructions.subList(callIndex - 5, callIndex)
-    val expectedReads = listOf("c" to STRING, "b" to STRING, "n" to "Z", "s" to "Z", "t" to NTN)
+    val expectedReads = listOf("c" to STRING, "b" to STRING, "n" to "Z", "s" to "Z", "t" to GWN)
     val infoRegisters = expectedReads.mapIndexed { index, (name, type) ->
         val read = reads.getOrNull(index)
             ?: throw PatchException("$factoryLabel: no ${infoClass.type}.$name read before the phonebook model")
@@ -99,13 +99,13 @@ val showTruecallerNameForSavedContactsPatch = truecallerControls.featurePatch(
     val stockInstructions = stockConstructor.instructions.toList()
     val superCalls = stockInstructions.withIndex().filter { (_, instruction) -> instruction.isBaseConstructor() }
     val (superIndex, superInstruction) = superCalls.singleOrNull()
-        ?: throw PatchException("$stockLabel calls $B59.<init> ${superCalls.size} times, expected once")
+        ?: throw PatchException("$stockLabel calls $W69.<init> ${superCalls.size} times, expected once")
     val superRef = (superInstruction as ReferenceInstruction).reference as MethodReference
-    if (superRef.parameterTypes.map(CharSequence::toString) != B59_PARAMETERS) {
+    if (superRef.parameterTypes.map(CharSequence::toString) != W69_PARAMETERS) {
         throw PatchException("$stockLabel calls $superRef")
     }
     val superRange = superInstruction as RegisterRangeInstruction
-    // this + fu4 + String + String + Z = five registers before the altName; the slot is
+    // this + xu4 + String + String + Z = five registers before the altName; the slot is
     // start + 5 (the 5th argument, index 4).
     val altNameSlot = superRange.startRegister + 5
     val altNameWrites = stockInstructions.subList(0, superIndex).withIndex().filter { (_, instruction) ->
@@ -171,8 +171,8 @@ private fun Instruction.isPhonebookConstructor(): Boolean {
 private fun Instruction.isBaseConstructor(): Boolean {
     val call = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
     return (opcode == Opcode.INVOKE_DIRECT || opcode == Opcode.INVOKE_DIRECT_RANGE) &&
-        call.definingClass == B59 && call.name == "<init>" &&
-        call.parameterTypes.map(CharSequence::toString) == B59_PARAMETERS
+        call.definingClass == W69 && call.name == "<init>" &&
+        call.parameterTypes.map(CharSequence::toString) == W69_PARAMETERS
 }
 
 private fun Instruction.writes(register: Int): Boolean {

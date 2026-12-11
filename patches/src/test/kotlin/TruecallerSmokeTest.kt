@@ -378,7 +378,7 @@ class TruecallerSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.47.6",
+            version = "26.48.7",
             patchNames = setOf(
                 "Enable Premium",
                 "Disable ads",
@@ -2834,7 +2834,7 @@ class TruecallerSmokeTest {
         // 3. The factory builds the phonebook model with the new 7-parameter constructor and passes
         //    ShowAltName.altName(altName, profileName).
         val (factoryClass, factory) = classes.singleMethod("phonebook contact factory") { _, m ->
-            m.returnType == "Lb59;" && m.params() == listOf("Lxa9;")
+            m.returnType == "Lw69;" && m.params() == listOf("Lrc9;")
         }
         val factoryLabel = "${factoryClass.type}.${factory.name}"
         val insns = factory.instructions()
@@ -2858,8 +2858,8 @@ class TruecallerSmokeTest {
         check(construction.opcode == Opcode.INVOKE_DIRECT_RANGE) { "$factoryLabel does not build the phonebook model after ShowAltName.altName" }
         val constructorRef = construction.call()!!
         val contactClass = byType[constructorRef.definingClass] ?: error("${constructorRef.definingClass} not found")
-        check(contactClass.superclass == "Lb59;") { "${contactClass.type} does not extend Lb59;" }
-        val newParams = listOf("Lfu4;", "Ljava/lang/String;", "Ljava/lang/String;", "Z", "Z", "Lntn;", "Ljava/lang/String;")
+        check(contactClass.superclass == "Lw69;") { "${contactClass.type} does not extend Lw69;" }
+        val newParams = listOf("Lxu4;", "Ljava/lang/String;", "Ljava/lang/String;", "Z", "Z", "Lgwn;", "Ljava/lang/String;")
         check(constructorRef.params() == newParams) { "$factoryLabel builds ${contactClass.type} with ${constructorRef.params()}, expected $newParams" }
         check((construction as RegisterRangeInstruction).startRegister == 4 && construction.registerCount == 8) {
             "$factoryLabel does not pass the new constructor the eight registers"
@@ -2870,8 +2870,8 @@ class TruecallerSmokeTest {
         val cInsns = constructor.instructions()
         val superCall = cInsns.withIndex().single { (_, insn) ->
             insn.call()?.let {
-                it.definingClass == "Lb59;" && it.name == "<init>" &&
-                    it.params() == listOf("Lfu4;", "Ljava/lang/String;", "Ljava/lang/String;", "Z", "Ljava/lang/String;", "Z", "Ljava/lang/Integer;", "I", "Z")
+                it.definingClass == "Lw69;" && it.name == "<init>" &&
+                    it.params() == listOf("Lxu4;", "Ljava/lang/String;", "Ljava/lang/String;", "Z", "Ljava/lang/String;", "Z", "Ljava/lang/Integer;", "I", "Z")
             } == true
         }
         val superIndex = superCall.index
@@ -3005,8 +3005,8 @@ class TruecallerSmokeTest {
         val callers = classes.methodsWhere { _, m -> m.instructions().any { it.call()?.name == CALL_LOG_SUBTITLE_HELPER } }
         val (callerClass, mapper) = callers.singleOrNull()
             ?: error("expected one caller of $label, found ${callers.map { (c, m) -> "${c.type}.${m.name}" }}")
-        check(callerClass.type == mapperClass.type && mapper.params() == listOf("Ljava/util/List;")) { "$label is called from ${callerClass.type}.${mapper.name}" }
-        val where = "${mapperClass.type}.${mapper.name}(List)"
+        check(callerClass.type == mapperClass.type && mapper.params() == listOf("Ljava/util/List;", "Z")) { "$label is called from ${callerClass.type}.${mapper.name}" }
+        val where = "${mapperClass.type}.${mapper.name}(List, Z)"
         val minsns = mapper.instructions()
         val call = minsns.indices.single { minsns[it].call()?.name == CALL_LOG_SUBTITLE_HELPER }
         val construction = minsns.indices.single { minsns[it].call()?.let { c -> c.definingClass == rowClass.type && c.name == "<init>" } == true }
@@ -3025,7 +3025,7 @@ class TruecallerSmokeTest {
             "${rowClass.type}.<init> does not take the subtitle label as a parameter"
         }
         val labelRegister = (minsns[construction] as RegisterRangeInstruction).startRegister + 1 + widths.take(subtitleParam).sum()
-        val entryCast = minsns.first { it.opcode == Opcode.CHECK_CAST && ((it as ReferenceInstruction).reference as TypeReference).type == sourceClass.type }
+        val entryCast = minsns.subList(0, construction).last { it.opcode == Opcode.CHECK_CAST && ((it as ReferenceInstruction).reference as TypeReference).type == sourceClass.type }
         val entryRegister = (entryCast as OneRegisterInstruction).registerA
 
         val (labelIn, entryIn, invoke, result, labelOut) = minsns.subList(call - 2, call + 3)

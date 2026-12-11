@@ -3927,7 +3927,16 @@ object Constants {
         // 2026-12-07: updated to 26.47.6 (2647006, Play arm64 split, same signer). The
         // important-senders guard now reaches the field through move-object; TruecallerSmokeTest
         // and CLI without -f verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "26.47.6", versionCode = 2647006))
+        // 2026-12-09: updated to 26.48.7 (2648007; APKPure XAPK, sha256 2b0e189a...53ae35 received,
+        //   merged base 4b94ea8f...263a; signer unchanged 7712b5f2...13ae, arm64-v8a). The official
+        //   apk.truecaller.com/truecaller.apk still served 26.47.6 on 2026-12-09. Full
+        //   FingerprintProbe: 68/72 OK-unique and 4 expected multi-match (FeatureToggleResolver 3,
+        //   CleverTap 6, AnalyticsAdid 2, PhonebookMobileNumbersQuery 2), 0 missing after re-anchoring
+        //   the call-log row mapper (nf8.l(List, boolean), last check-cast) and the phonebook-contact
+        //   factory (b69.a(rc9)w69, q69 constructor). TruecallerSmokeTest 1/0; CLI 2.1.1 without -f
+        //   applied 38 selected patches; independent bytecode verification PASS for both changed
+        //   methods; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "26.48.7", versionCode = 2648007))
     )
 
     // Verified 2026-10-13 against com.hevy 3.1.16 (versionCode 3325935, XAPK base + arm64 + en +
