@@ -1275,7 +1275,7 @@ object Constants {
         // whole-APK method diff alone = 3 entries (the check, the new helper, the collector's emit). Runtime NOT_RUN.
         // 2026-12-11: updated to 26.49.0 (51812, Play arm64-v8a, same signer). MyFitnessPalSmokeTest 1/0;
         // CLI 3/3 (output 15F7C882698F6F803FD6C47526F75223DB9A9046E15234A165137617CB1A094D); independent
-        // verification pending. Runtime NOT_RUN.
+        // verification PASS (byte-identical output); rc=0 without -f. Runtime NOT_RUN.
         targets = listOf(AppTarget(version = "26.49.0", versionCode = 51812))
     )
 
@@ -2921,7 +2921,7 @@ object Constants {
             // the Firebase already patched. All 10 fingerprints OK-unique on the real matcher; smoke test and CLI without -f (all four patches, plus Open in with custom options) verified; runtime not run.
             // 2026-12-11: updated to 17.3.0-261203 (1700300, Play arm64, same signer). ShazamSmokeTest 1/0;
             // CLI 5/5 (output 83AADF8A0DED04C22A6B96567C70597BA9D8F9F2AA779787B15F0BDF5798B381); independent
-            // verification pending. Runtime NOT_RUN.
+            // verification PASS (byte-identical output); rc=0 without -f. Runtime NOT_RUN.
             AppTarget(version = "17.3.0-261203", versionCode = 1700300),
         )
     )
@@ -3305,7 +3305,7 @@ object Constants {
         // 2026-12-07: updated to 2.2.450 (49225, Play arm64-v8a, same signer). BlueMailSmokeTest and CLI without -f verified; runtime NOT_RUN.
         // 2026-12-11: updated to 2.2.454 (49395, Play arm64-v8a, same signer). BlueMailSmokeTest 1/0;
         // CLI 2/2 (output 594EE8F18818D08ED8B811E82312DC55B284DF9E4B27D3FDABBF4DE9C2013AC8); independent
-        // verification pending. Runtime NOT_RUN.
+        // verification PASS (byte-identical output); rc=0 without -f. Runtime NOT_RUN.
         targets = listOf(AppTarget(version = "2.2.454", versionCode = 49395))
     )
 
@@ -4315,10 +4315,10 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x0288D1,
         signatures = setOf("b7ab38fa38c82ef3cb28b1f9044c0360794abf109bcb2ce97e8ad939d736bd1f"), // CN=Liu DongMiao, O=piebridge.me
-        // 2026-12-11: updated to 4.2.32.1 (541, Play arm64, same signer). The Brefoil XOR mask rotated
+        // 2026-12-11: updated to 4.2.32.1 (541, Play arm64-v8a, same signer). The Brefoil XOR mask rotated
         // to -811809598; BreventSmokeTest 1/0; CLI 1/1 (output
         // DFA1ECBFBE6611F765FE8726C5A655119FF81A56A182B199E9ECB4A5B0FDF534); independent verification
-        // pending. Runtime NOT_RUN.
+        // PASS (byte-identical output); rc=0 without -f. Runtime NOT_RUN.
         targets = listOf(AppTarget(version = "4.2.32.1", versionCode = 541))
     )
 
@@ -6230,7 +6230,7 @@ object Constants {
         // 2026-12-11: updated to 26.49.0 (2649000, Play arm64-v8a, same signer; Play moved past the
         // sweep's 26.48.0). ViaplaySmokeTest 1/0; CLI 2/2 (output
         // 1140872105D85B69CC983EE282B9D8F40299939BDDB6F2F5A7DEAB4B7C9B8699); independent verification
-        // pending. The NPAW initializer moved to gfb.a(ViaplayApplication); it is re-anchored on the
+        // PASS (byte-identical output); rc=0 without -f. The NPAW initializer moved to gfb.a(ViaplayApplication); it is re-anchored on the
         // AnalyticsOptions.setAppName + NpawPluginProvider calls (the app-name string is in d9k). Runtime NOT_RUN.
         targets = listOf(AppTarget(version = "26.49.0", versionCode = 2649000))
     )
@@ -6273,9 +6273,10 @@ object Constants {
         // 2026-11-25: updated to version 26.46.0 (versionCode 2646000), no patch code changed (no separate anchor diff; see the main entry);
         // smoke-verified. 26.45.0 dropped.
         // 2026-11-27: updated to version 26.47.0 (versionCode 2647000), no patch code changed; smoke-verified and CLI without -f applied "Skip ads". 26.46.0 dropped.
-        // 2026-12-11: updated to 26.49.0 (2649000, Play arm64-v8a, same signer). The NPAW initializer
-        // is re-anchored; ViaplaySmokeTest 1/0 and CLI 2/2 (output 1140872105D85B69CC983EE282B9D8F40299939BDDB6F2F5A7DEAB4B7C9B8699);
-        // independent verification pending. Runtime NOT_RUN.
+        // 2026-12-11: updated to 26.49.0 (2649000, Play arm64-v8a, same signer). ViaplaySmokeTest 1/0 and
+        // CLI 2/2 (output 1140872105D85B69CC983EE282B9D8F40299939BDDB6F2F5A7DEAB4B7C9B8699); independent
+        // verification PASS (byte-identical output); rc=0 without -f. The main telemetry object's NPAW
+        // re-anchor is recorded there. Runtime NOT_RUN.
         targets = listOf(AppTarget(version = "26.49.0", versionCode = 2649000, isExperimental = true))
     )
 
@@ -6319,7 +6320,7 @@ object Constants {
         signatures = setOf("54c2ab666332018c0e5f3870a78a185f84ae1b6ce870d0360bf7786cf9e1b9c2"), // O=YouSee A/S
         // 2026-12-11: updated to 13.13.0 (build 22073) (130130000, Play arm64-v8a, same signer).
         // YouSeeSmokeTest 1/0; CLI 1/1 (output 99591C178D902DACD569EAA992B72A25FA2AC3156BB87C47B9F5E6066B4A7F93);
-        // independent verification pending. Runtime NOT_RUN.
+        // independent verification PASS (byte-identical output); rc=0 without -f. Runtime NOT_RUN.
         targets = listOf(AppTarget(version = "13.13.0 (build 22073)", versionCode = 130130000))
     )
 
