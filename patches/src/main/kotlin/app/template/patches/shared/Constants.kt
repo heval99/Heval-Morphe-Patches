@@ -4891,15 +4891,15 @@ object Constants {
     // app and the bundled Firebase SDK are R8-renamed (FirebaseAnalytics keeps its class name, but
     // logEvent is a(String, Bundle) and setAnalyticsCollectionEnabled is stripped). Telemetry is
     // Firebase Analytics only; the tracker's crash method logs locally and Crashlytics never starts
-    // (no FirebaseInitProvider). Disable telemetry: the tracker's event sink (7.3.3: t8/b.a, found
-    // by its (String, Map)V shape plus its call to FirebaseAnalytics' only (String, Bundle)V
-    // method) returns at once, and the manifest gets firebase_analytics_collection_deactivated =
+    // (no FirebaseInitProvider). Disable telemetry: the tracker's event sink (7.3.3: t8/b.a;
+    // 7.6.1: n81.a, found by its (String, Map)V shape plus its call to FirebaseAnalytics' only
+    // (String, Bundle)V method) returns at once, and the manifest gets firebase_analytics_collection_deactivated =
     // true for the automatic events. The tracker init (t8/f.i) is left alone, because the hub
     // queues events until a tracker registers. The remote config fetch (c.viayoo.com/api/frontend),
     // which carries identifiers, is deliberately left alone as functional (it drives app
     // features), as are update/sync (app.viayoo.com), report-abuse and the ad-block filter list
     // downloads. ViaSmokeTest asserts the sink and the manifest switch. CLI (no -f) rewrites only
-    // t8/b plus the manifest; apkanalyzer shows return-void first in the sink and the meta-data set
+    // the sink plus the manifest; apkanalyzer shows return-void first in the sink and the meta-data set
     // to true. Emulator (FA verbose logging): stock logs 5 events (first_open, session_start,
     // fetch_conf, channel_new_unknown, search_google); patched logs "App measurement deactivated via
     // the manifest" and 0 events; browsing, search, bookmarks, settings and ad blocking work. The
@@ -4912,7 +4912,10 @@ object Constants {
         signatures = setOf("3df7f89d3b8d1315f05710c914fccbcf3a4e24980afddccb8dcebde90836a390"), // CN=Various Tu
         // 2026-11-13: updated to 7.4.1 (versionCode 20261113); signer unchanged; smoke test passed.
         // 2026-11-27: updated to 7.5.0 (versionCode 20261125); signer unchanged. Smoke test passed; CLI without -f applied every patch. Runtime not run. 7.4.1 dropped.
-        targets = listOf(AppTarget(version = "7.5.0", versionCode = 20261125))
+        // 2026-12-10: updated to 7.6.1 (versionCode 20261210, same signer). ViaSmokeTest passed; CLI 2.1.1
+        // without -f applied Disable telemetry (output C4B36943D40008C6EFFB68B3507E711627FCB9AAFA844A9BAD8EDF48F581FDD4);
+        // independent apply byte-identical, resource table ID/value-equivalent. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "7.6.1", versionCode = 20261210))
     )
 
     // Added 2026-10-16 against ro.rcsrds.digisport 1.1.15 (versionCode 75, single universal APK;
@@ -5398,8 +5401,9 @@ object Constants {
     // over the page while scrolling (EngineViewScrollingGesturesBehavior with DependencyGravity.Top;
     // R8 kept no Bottom variant) and the fixed mode left a gap at the top (showAsFixed sets the
     // engine view's topMargin). A code half now makes enableDynamicBehavior call showAsFixed, and
-    // showAsFixed and the fullscreen handler (FullScreenIntegration$feature$2) write bottomMargin
-    // instead. Hide on scroll is off while the bar is at the bottom.
+    // showAsFixed and the fullscreen handler (FullScreenIntegration.fullScreenChanged; 162.0 moved
+    // it out of the feature lambda) write bottomMargin instead. Hide on scroll is off while the bar
+    // is at the bottom.
     // 2026-11-13: updated to version 160.0 (versionCode 403082131, Play arm64, same Mozilla signer).
     // 160 wraps the Compose menu item title: StandardMenuItem now takes MenuItemTitle(Text) instead
     // of the Text, so the Add-on support extension (AddonsMenu) wraps the title when MenuItemTitle
@@ -5413,7 +5417,12 @@ object Constants {
         signatures = setOf("6203a473be36d64ee37f87fa500edbc79eab930610ab9b9fa4ca7d5c1f1b4ffc"), // CN=Release Engineering, O=Mozilla Corporation
         // 2026-11-18: updated to version 160.0.1 (versionCode 403201659, same signer).
         // 2026-11-27: updated to version 161.0 (arm64 versionCode 403222205, same signer); smoke tests and CLI without -f verified.
-        targets = listOf(AppTarget(version = "161.0", versionCode = 403222205))
+        // 2026-12-10: updated to 162.0 (arm64 versionCode 403381903, same signer). 2026-12-11:
+        // re-anchored the Nimbus fetch through the AC subclass superclass and the fullscreen margin
+        // to FullScreenIntegration.fullScreenChanged. FirefoxFocusSmokeTest 1/0; CLI 2.1.1 without
+        // -f applied all six (output A473910AE54CE16F7083B8FA3CBF96ECE9468239C49E00DD26B57FE407AE8EF9);
+        // independent apply byte-identical (15 changed methods in 10 classes). Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "162.0", versionCode = 403381903))
     )
 
     // Written 2026-10-18 against org.mozilla.firefox 158.0 (versionCode 2016189054 for x86_64 and
@@ -5439,7 +5448,8 @@ object Constants {
     //     the sync sign-in page, ContinuousOnboardingFeature.start returns, ShowReviewPromptBinding
     //     .onState returns Unit. Sign-in in the menu and settings is untouched.
     //   - Keep background tabs loaded (default off, experimental): ServiceAllocator$InstanceInfo
-    //     .setPriorityLevel raises IDLE to BACKGROUND for content processes; tab reload cover on.
+    //     .setPriorityLevel (162.0: ServiceAllocator$e.d) raises IDLE to BACKGROUND for content
+    //     processes; tab reload cover on.
     // FirefoxSmokeTest passes; CLI applies all six without -f on both ABIs; the decompile check
     // found exactly the 18 intended classes changed. Emulator (morphe-play, API 35, x86_64)
     // 2026-10-18, re-signed stock vs patched: no crash; no default-browser card or system prompt
@@ -5491,9 +5501,18 @@ object Constants {
             // apply (the Fenix code is not obfuscated: the patches find targets by name or shape; only the DNS filter uses Fingerprint
             // objects, the four shared GeckoView API fingerprints in shared/misc/dns); smoke test and CLI without -f verified; whole-APK
             // method diff: 43 changed methods + 1 added helper, all intended; runtime not run.
+            // 2026-12-10: updated to version 162.0 (Play arm64 build, versionCode 2016200159, same signer).
+            // 2026-12-11: re-anchored ServiceAllocator$e/b/d, the Nimbus fetch (AC superclass), the
+            // renamed Kotlin Continuation/Flow/Unit shapes for MessageNotificationWorker and
+            // ShowReviewPromptBinding, the DoH entry hiding (Settings.getShowDohEntryPoint call in
+            // SettingsFragment.onResume) and the default-browser prompt guard (uc2$a.b(Context) in
+            // HomeActivity.onCreate). FirefoxSmokeTest 1/0; CLI without -f applied all seven (output
+            // AB78D3F559D1161D9160EBEEAB4F7BAC9E22095B4FFFCF5B36BCC84EF31369F9); independent apply
+            // byte-identical (33 changed methods in 17 classes + 1 helper; the two 2026-12-11 fixes are
+            // the only differences from the earlier output). Runtime NOT_RUN.
             AppTarget(
-                version = "161.0.1",
-                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 2016199487),
+                version = "162.0",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 2016200159),
             )
         )
     )
