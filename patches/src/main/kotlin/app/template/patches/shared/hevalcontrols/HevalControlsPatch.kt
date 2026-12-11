@@ -285,10 +285,24 @@ private fun BytecodePatchContext.addMountHostFactory(factoryName: String) {
         "Ljava/lang/String;",
         "Landroid/content/Intent;",
     )
-    if (factory.methods.any {
-            it.name == "instantiateActivity" && it.parameterTypes.map(CharSequence::toString) == parameters
-        }) {
-        throw PatchException("Patch settings: $factoryName already declares instantiateActivity")
+    val existing = factory.methods.firstOrNull {
+        it.name == "instantiateActivity" && it.parameterTypes.map(CharSequence::toString) == parameters
+    }
+    if (existing != null) {
+        // Newer builds (Samsung Keyboard 5.9.50.48) use androidx.core.app.CoreComponentFactory, which
+        // already implements the framework method. Prepend the MountHost class-name mapping and let the
+        // original body (super.instantiateActivity plus the AndroidX compatibility check) run.
+        if (existing.implementation == null) {
+            throw PatchException("Patch settings: $factoryName.instantiateActivity has no code")
+        }
+        existing.addInstructionsChecked(
+            0,
+            """
+                invoke-static {p2, p3}, Lapp/template/extension/hevalcontrols/ui/MountHost;->className(Ljava/lang/String;Landroid/content/Intent;)Ljava/lang/String;
+                move-result-object p2
+            """.trimIndent(),
+        )
+        return
     }
 
     val method = ImmutableMethod(

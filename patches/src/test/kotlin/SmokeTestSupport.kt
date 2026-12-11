@@ -638,7 +638,16 @@ fun assertMountHost(
     assertEquals("Landroid/app/AppComponentFactory;", call(2)?.definingClass)
     assertEquals("instantiateActivity", call(2)?.name)
     assertEquals(Opcode.MOVE_RESULT_OBJECT, instructions.getOrNull(3)?.opcode)
-    assertEquals(Opcode.RETURN_OBJECT, instructions.getOrNull(4)?.opcode)
+    // An added override returns directly. An existing androidx.core.app.CoreComponentFactory
+    // instantiateActivity keeps its own a(Object) compatibility check after the super call.
+    if (instructions.getOrNull(4)?.opcode != Opcode.RETURN_OBJECT) {
+        assertEquals(Opcode.INVOKE_STATIC, instructions.getOrNull(4)?.opcode)
+        assertEquals("Landroidx/core/app/CoreComponentFactory;", call(4)?.definingClass)
+        assertEquals("a", call(4)?.name)
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, instructions.getOrNull(5)?.opcode)
+        assertEquals(Opcode.CHECK_CAST, instructions.getOrNull(6)?.opcode)
+        assertEquals(Opcode.RETURN_OBJECT, instructions.getOrNull(7)?.opcode)
+    }
 
     val mountHost = classes.firstOrNull { it.type == "Lapp/template/extension/hevalcontrols/ui/MountHost;" }
         ?: error("MountHost not found in emitted dexes")
