@@ -162,7 +162,7 @@ class FotMobSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "243.18582.20261126",
+            version = "245.18750.20261204",
             patchNames = setOf(
                 "Disable ads", "Disable telemetry", "Enable FotMob+", "GmsCore support", "Spoof signature",
                 "Hide betting content", "Disable rating prompts", "Disable FotMob+ promo popup",
@@ -654,7 +654,8 @@ class FotMobSmokeTest {
         val sites = classes.flatMap { it.methods }.flatMap { m ->
             val insns = m.instructions()
             insns.indices.filter { insns[it].referencesString("Refreshing match facts!") }.mapNotNull { log ->
-                (log - 3 until log).firstOrNull { it >= 0 && insns[it].opcode == Opcode.IF_LT }?.let { Triple(m, insns, it) }
+                // 245 hoists the log string to the method start; the ticker compare follows it.
+                (log + 1 until insns.size).firstOrNull { insns[it].opcode == Opcode.IF_LT }?.let { Triple(m, insns, it) }
             }
         }
         assertEquals(1, sites.size, "match refresh tickers: ${sites.map { "${it.first.definingClass}.${it.first.name}" }}")
@@ -1201,7 +1202,7 @@ class FotMobSmokeTest {
         fun run(name: String, options: Map<String, Any?>): Pair<List<ClassDef>, File> {
             val dir = File(workDir, name).also { it.mkdirs() }
             val classes = applyPatches(
-                apk = apk, workDir = dir, pkg = PKG, version = "243.18582.20261126",
+                apk = apk, workDir = dir, pkg = PKG, version = "245.18750.20261204",
                 patchNames = setOf("Accent colours"), allPatches = allPatches,
                 options = mapOf("Accent colours" to options),
             )

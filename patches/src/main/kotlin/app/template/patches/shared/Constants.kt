@@ -688,9 +688,14 @@ object Constants {
             // switch is off. SofascoreSmokeTest (hook order) and FavoriteTabsTest (pure rule) pass;
             // CLI 2.1.1 without -f applied both selected patches and dexindex compare showed only the
             // two inserted instructions in a0()V.
+            // 2026-12-10: updated to 26.11.30 (261130002, Play arm64, same signer). 2026-12-11: re-anchored the
+    // spoiler EventRowModelMapper, developer options and the Play update check
+    // (ugt.e(OnSuccessListener)); SofascoreSmokeTest 1/0 (main + glass); CLI 2.1.1 with the 41-patch
+    // options file applied all (output AE1180A1C0ABB1C37CA3689450C653989DC42D852255202A16CD0A50572F06BC);
+    // independent apply byte-identical. Runtime NOT_RUN.
             AppTarget(
-                version = "26.11.23",
-                versionCode = 261123002
+                version = "26.11.30",
+                versionCode = 261130002
             )
         )
     )
@@ -1179,9 +1184,14 @@ object Constants {
             // against the real 243 classes, and an aapt2 diff by resource id (no string value changed; only the
             // Windows case-duplicate id renames and AMOLED/font additions). Per-patch attribution was done for
             // patches 1-8 only. Runtime NOT_RUN (no emulator approved).
+            // 2026-12-10: updated to 245.18750.20261204 (18750, Play arm64, same signer). 2026-12-11:
+    // re-anchored League.countryName, leagueIsSuggested and the refresh ticker; smoke 1/0 (main +
+    // sign-in-only); CLI without -f applied all 24 (output
+    // 8B1B6382243D4DC7363A7D0452AD6E010A12999A0515C79479362ED5485CDC53); independent apply
+    // byte-identical. Runtime NOT_RUN.
             AppTarget(
-                version = "243.18582.20261126",
-                versionCode = 18582
+                version = "245.18750.20261204",
+                versionCode = 18750
             )
         )
     )
@@ -1430,8 +1440,13 @@ object Constants {
         // fingerprints OK-unique, all patches apply unchanged; smoke + CLI without -f; not run on a device.
         // 2026-11-22: updated to 15.0.2 (versionCode 1502, Play, same signer). Smoke test passes, no anchor changes. Smoke test, CLI 2.1.1 without -f and a 277-method whole-APK diff (mapped to the intended and rebuilt methods) done; not run on a device.
         // 2026-11-27: updated to 15.0.3 (versionCode 1503, Play, same signer). Scores365 + clone smoke tests and CLI without -f done; not run on a device.
+        // 2026-12-10: updated to 15.0.4 (versionCode 1504, Play, same signer). 2026-12-11: re-anchored
+    // the settings builder/click; the premium grace-key rename was removed; smoke 1/0 both; CLI
+    // without -f applied all 10 (output
+    // 650554549AF1F79F996F53EA98FB6AE64651C8F772DD8F9B056B84134041458B); independent apply
+    // byte-identical. Runtime NOT_RUN.
         targets = listOf(
-            AppTarget(version = "15.0.3", versionCode = 1503)
+            AppTarget(version = "15.0.4", versionCode = 1504)
         )
     )
 
@@ -1487,7 +1502,10 @@ object Constants {
         signatures = setOf("82bf3a1c6498d93a22c4fe6ab8f272d5a8495093a8e04a66b0b1c92cdcd12ebb"), // CN=Sebastian, O=Cloeme
         // 2026-11-22: updated to version 10.5.1 (versionCode 2280, same signer; APK from APKPure, signer matches,
         // Play still served 10.4.1). Smoke test passed; CLI 2.1.1 without -f applied every patch; whole-APK method diff: only the intended methods changed. Runtime not run.
-        targets = listOf(AppTarget(version = "10.5.1", versionCode = 2280))
+        // 2026-12-10: updated to 10.6 (versionCode 2304, Play, same signer); smoke test passed; CLI 2.1.1
+        // without -f applied all 3 patches (output 561806DA99B98CC99166EA2EDC548AB54EC6B9F34E80701CF897D95150CAB060);
+        // independent apply byte-identical, only the intended 55 methods changed. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "10.6", versionCode = 2304))
     )
 
     // Verified 2026-08-20 against FishBuddy v11.0.84 (Android 7.0+, split bundle).
@@ -2439,7 +2457,11 @@ object Constants {
         // 2026-12-07: updated to 27.18 (7018, Play arm64-v8a, same signer). 27.18 moved the Nimbus in-feed
         // anchor into the request builder and replaced the Anzu premium branch with AnzuAds.isInitialized();
         // both fingerprints were re-anchored. FutbinSmokeTest passed; CLI without -f applied Disable ads; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "27.18", versionCode = 7018))
+        // 2026-12-10: updated to 27.19 (7019, Play arm64-v8a, same signer); no patch code changed
+        // (anchors are strings/shapes). FutbinSmokeTest passed; CLI without -f applied Disable ads
+        // (output 23E3308EE413A00A3247CDF41FE76709D242BA9A16D9A73458D5645000F0AA60); independent
+        // apply byte-identical, 35 intended methods. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "27.19", versionCode = 7019))
     )
 
     // Verified 2026-09-27 against com.pocketcolorwheel.PCW 3.26 (versionCode 57,
@@ -4122,7 +4144,11 @@ object Constants {
         // 2026-11-22: updated to 26.11.07 (versionCode 682, APKPure because Play only has 26.11.04, same signer). Smoke test passes, no anchor changes. Smoke test, CLI 2.1.1 without -f and a 23-method whole-APK diff done; not run on a device.
         // 2026-11-25: updated to version 26.11.08 (versionCode 684, Play arm64 via gplaydl, same signer). Smoke test and CLI without -f; not run on a device.
         // 2026-12-07: updated to 26.12.01 (685, Play arm64-v8a, same signer). CrexSmokeTest and CLI without -f verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "26.12.01", versionCode = 685))
+        // 2026-12-10: updated to 26.12.02 (686, Play arm64-v8a, same signer); smoke test passed; CLI
+        // without -f applied all patches (output E42BFD69AE5BF6A5C01DE209E57D85EBE9FEB48315AA14F9A4074522475AEDBF);
+        // independent apply byte-identical, 38 intended methods; merged split set keeps the original
+        // signer in provenance. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "26.12.02", versionCode = 686))
     )
 
     // Added 2026-10-14 on owner request ("the ads mess with the UI"). Verified
@@ -4669,7 +4695,11 @@ object Constants {
         signatures = setOf("d3f1fb1b2c81e096e3f5809a503afda0cfaf56b9d39dedc656ee2660acef614c"), // CN=Yahoo! mobile CA, O=Yahoo! Inc.
         // 2026-11-11: updated to 12.28.1 (versionCode 11168679): all fingerprints unique on the real matcher; smoke test passed.
         // 2026-11-20: updated to version 12.29.0 (versionCode 11168702, same signer). Smoke test + CLI without -f + whole-APK method diff; runtime not run.
-        targets = listOf(AppTarget(version = "12.29.0", versionCode = 11168702))
+        // 2026-12-10: updated to 12.30.0 (versionCode 11168768, Play, same signer); smoke test passed;
+        // CLI without -f applied all patches (output 904A9B9C259AB04A59DDDF3D0A1D20945824723756AF17C4658A4B3677241FA1);
+        // independent apply byte-identical, 6 intended methods; merged split set keeps the original
+        // signer in provenance. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "12.30.0", versionCode = 11168768))
     )
 
     // Smoke-tested 2026-10-15 against com.pzolee.bluetoothscanner 1.9.3 (versionCode 93, APKPure
