@@ -6649,7 +6649,14 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x3E91FF,
         signatures = setOf("34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"), // CN=Samsung Cert, O=Samsung Corporation
-        targets = listOf(AppTarget(version = "5.9.40.75", versionCode = 594075300))
+        // 2026-12-10: updated to 5.9.50.48 (595048400; APKMirror arm64-v8a single APK, same signer,
+        //   sha256 5e08de32...9814). Five anchors moved: the toolbar cap split into the bl.c.i() /
+        //   uk.g.i() delegates (the loader clamps via Math.min), the inline-suggestions callback became
+        //   nj0.i.i(Context, List), the sticker store link moved to CurationContentLayout.K (a duplicate
+        //   in a31.l.c is also guarded), and the Tenor register code was removed, so "No GIF tracking"
+        //   now covers GIPHY only. FingerprintProbe 17/17 OK-unique; SamsungKeyboardSmokeTest 1/0;
+        //   CLI 2.1.1 without -f applied 19/19; independent bytecode verification PASS; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "5.9.50.48", versionCode = 595048400))
     )
 
     // Checked 2026-11-13 against com.piriform.ccleaner 26.16.1 (versionCode 800011534, Google Play
