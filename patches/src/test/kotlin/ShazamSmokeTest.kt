@@ -78,7 +78,7 @@ class ShazamSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "17.2.0-261126",
+            version = "17.3.0-261203",
             patchNames = setOf(
                 "Disable telemetry", "Open in Morphe YouTube apps", "Spoof signature", "GmsCore support", "Hide promotions",
             ),
@@ -101,7 +101,7 @@ class ShazamSmokeTest {
                 apk = apk,
                 workDir = dir,
                 pkg = PKG,
-                version = "17.2.0-261126",
+                version = "17.3.0-261203",
                 patchNames = setOf("Open in Morphe YouTube apps"),
                 allPatches = patches,
             )
