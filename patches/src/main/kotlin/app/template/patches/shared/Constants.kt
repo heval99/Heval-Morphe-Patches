@@ -6891,13 +6891,18 @@ object Constants {
     // models a second form factor of one package this way); the phone entry stays MOBILE.
     // Smoke-tested on both fixtures (AdGuardSmokeTest, AdGuardTvSmokeTest) plus a CLI run without
     // -f on the TV APK; runtime NOT_RUN (no TV device or TV AVD).
+    // 2026-12-10: both builds updated to 4.16.2 (official GitHub release v4.16.2, published
+    // 2026-12-08; phone 42422001, TV 42422002, same signer, four ABIs). FingerprintProbe 8/8
+    // OK-unique on each build (R8 names rotated, strings/shapes unchanged). AdGuardSmokeTest and
+    // AdGuardTvSmokeTest 1/0 each; CLI 2.1.1 without -f Applied "Enable Premium" on both;
+    // independent bytecode verification PASS (outputs byte-identical); runtime NOT_RUN.
     val COMPATIBILITY_ADGUARD = Compatibility(
         name = "AdGuard",
         packageName = "com.adguard.android",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x68BC71, // AdGuard green
         signatures = setOf("bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7"),
-        targets = listOf(AppTarget(version = "4.16.1", versionCode = 42421001)),
+        targets = listOf(AppTarget(version = "4.16.2", versionCode = 42422001)),
         formFactor = FormFactor.MOBILE,
     )
 
@@ -6909,7 +6914,7 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x68BC71, // AdGuard green
         signatures = setOf("bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7"),
-        targets = listOf(AppTarget(version = "4.16.1", versionCode = 42421002)),
+        targets = listOf(AppTarget(version = "4.16.2", versionCode = 42422002)),
         formFactor = FormFactor.TV,
     )
 

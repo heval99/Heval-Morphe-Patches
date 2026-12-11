@@ -22,6 +22,6 @@ class AdGuardTvSmokeTest {
         val root = repoRoot()
         val apk = File(root, "apks/adguard-tv/base.apk")
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
-        assertAdGuardPremium(root, workDir, apk, 42421002, expectActivateLicenseKey = false)
+        assertAdGuardPremium(root, workDir, apk, 42422002, expectActivateLicenseKey = false)
     }
 }
