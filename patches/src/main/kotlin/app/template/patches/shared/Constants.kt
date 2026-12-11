@@ -1273,7 +1273,10 @@ object Constants {
         // with an initial false, so a cold start may attempt one ad before the feature map first arrives.
         // Verified 2026-12-03: fresh smoke test (all three patches together), CLI without -f (alone and combined),
         // whole-APK method diff alone = 3 entries (the check, the new helper, the collector's emit). Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "26.47.0", versionCode = 51732))
+        // 2026-12-11: updated to 26.49.0 (51812, Play arm64-v8a, same signer). MyFitnessPalSmokeTest 1/0;
+        // CLI 3/3 (output 15F7C882698F6F803FD6C47526F75223DB9A9046E15234A165137617CB1A094D); independent
+        // verification pending. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "26.49.0", versionCode = 51812))
     )
 
     // Verified 2026-09-18 against club.boxbox.android 5.4.9 (versionCode 251, the current
@@ -1950,7 +1953,10 @@ object Constants {
         // no-op hub). Smoke test and CLI without -f passed on 1.23.4 (whole-APK method diff = the 3 premium methods + 5 telemetry methods); runtime NOT_RUN.
         // 2026-12-07: updated to 1.23.6 (2237, Play arm64-v8a, same signer). MonefySmokeTest passed on 1.23.6;
         // CLI without -f applied Enable Premium and Disable telemetry (10 classes changed); runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "1.23.6", versionCode = 2237))
+        // 2026-12-11: updated to 1.23.7 (2238, Play arm64-v8a, same signer). MonefySmokeTest 1/0;
+        // CLI 2.1.1 without -f applied both (output 53FB4B98F1E393D4ADC43F7EF07ED83D4FA51ABE3C9E5ADFDD33047D4F1223BB);
+        // premium checks forced (t()/F() true, j() false), Sentry init return-void; anchors unchanged. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "1.23.7", versionCode = 2238))
     )
 
     // Verified 2026-09-18 against Flashscore 26.9.2 (versionCode 517) supplied from
@@ -2913,7 +2919,10 @@ object Constants {
             // signer). dexindex vs 17.0.3: every anchor survives (R8 renames of the sign-in and provider classes
             // only; the Spotify/Firebase library anchors are unchanged). No new ad, billing or analytics SDK beyond
             // the Firebase already patched. All 10 fingerprints OK-unique on the real matcher; smoke test and CLI without -f (all four patches, plus Open in with custom options) verified; runtime not run.
-            AppTarget(version = "17.2.0-261126", versionCode = 1700200),
+            // 2026-12-11: updated to 17.3.0-261203 (1700300, Play arm64, same signer). ShazamSmokeTest 1/0;
+            // CLI 5/5 (output 83AADF8A0DED04C22A6B96567C70597BA9D8F9F2AA779787B15F0BDF5798B381); independent
+            // verification pending. Runtime NOT_RUN.
+            AppTarget(version = "17.3.0-261203", versionCode = 1700300),
         )
     )
 
@@ -3294,7 +3303,10 @@ object Constants {
         // Smoke test (fresh) and CLI without -f verified; whole-APK method diff: 20 changed methods (15 ads, 5 telemetry), all
         // intended; runtime not run.
         // 2026-12-07: updated to 2.2.450 (49225, Play arm64-v8a, same signer). BlueMailSmokeTest and CLI without -f verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "2.2.450", versionCode = 49225))
+        // 2026-12-11: updated to 2.2.454 (49395, Play arm64-v8a, same signer). BlueMailSmokeTest 1/0;
+        // CLI 2/2 (output 594EE8F18818D08ED8B811E82312DC55B284DF9E4B27D3FDABBF4DE9C2013AC8); independent
+        // verification pending. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "2.2.454", versionCode = 49395))
     )
 
     // Verified 2026-10-12 against com.truecaller 26.39.6 (versionCode 2639006, APKMirror bundle
@@ -4034,6 +4046,9 @@ object Constants {
         // 2026-11-22: updated to version 3.2.8 (versionCode 3461877, same signer). Smoke test passed; CLI 2.1.1 without -f applied every patch; whole-APK method diff: only the intended methods changed (Hermes bundle isPro getter, two Sentry manifest providers, dex hooks); aapt2 string values unchanged. Runtime not run.
         // 2026-11-27: updated to version 3.3.0 (versionCode 3474951). The Facebook SDK is gone from 3.3.0, so step 3 of
         // "Block telemetry & trackers" was removed. Smoke test passed; CLI without -f applied every patch. Runtime not run. 3.2.8 dropped.
+        // 2026-12-11: Play now serves 3.5.0 (3507000), but its Hermes bytecode is v99; the patch
+        // parser supports only v96 (HermesBytecode.kt), so 3.5.0 is BLOCKED pending v99 support.
+        // The target stays at the last verified build.
         targets = listOf(AppTarget(version = "3.3.0", versionCode = 3474951))
     )
 
@@ -4100,7 +4115,10 @@ object Constants {
         // (28 changed classes). Spot-disassembled: ads gate returns false, rating prompt gates
         // return false, promo configs and sponsored getters forced. Runtime not run.
         // 2026-11-27: updated to 1.10.35 (versionCode 11035, same Play signer); smoke test and CLI without -f verified.
-        targets = listOf(AppTarget(version = "1.10.35", versionCode = 11035))
+        // 2026-12-11: updated to 1.10.36 (versionCode 11036, same Play signer). EasyLauncherSmokeTest 1/0;
+        // CLI 2.1.1 without -f applied all six (output A0E8BECD386D4A57631D41E9C2A682ECC7D260404840657F28EDF313C616DA9C);
+        // independent verification PASS (byte-identical output). Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "1.10.36", versionCode = 11036))
     )
 
     // Verified 2026-10-13 against in.cricketexchange.app.cricketexchange 26.10.06 (versionCode
@@ -4297,7 +4315,11 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x0288D1,
         signatures = setOf("b7ab38fa38c82ef3cb28b1f9044c0360794abf109bcb2ce97e8ad939d736bd1f"), // CN=Liu DongMiao, O=piebridge.me
-        targets = listOf(AppTarget(version = "4.2.31.1", versionCode = 539))
+        // 2026-12-11: updated to 4.2.32.1 (541, Play arm64, same signer). The Brefoil XOR mask rotated
+        // to -811809598; BreventSmokeTest 1/0; CLI 1/1 (output
+        // DFA1ECBFBE6611F765FE8726C5A655119FF81A56A182B199E9ECB4A5B0FDF534); independent verification
+        // pending. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "4.2.32.1", versionCode = 541))
     )
 
     // Added 2026-10-14 on owner request (ads, analytics, upgrade banners); restored
@@ -4760,7 +4782,10 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x2E59A8, // Mid-point of the icon's blue gradient.
         signatures = setOf("bdfa4f78a08ea34576beba64605359c93df8ae7b6b53f896741af52d3a8a0977"), // CN=Ashok Domadiya
-        targets = listOf(AppTarget(version = "4.8", versionCode = 74))
+        // 2026-12-11: updated to 4.9 (76, Play, same signer). BleScannerSmokeTest 1/0; CLI 2.1.1
+        // without -f applied Disable ads (output 8F199643EDBD286B6CA186ACA2CCD390D5C0470556BB2B955E0EF9997B87AD5B);
+        // independent verification PASS (byte-identical output). Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "4.9", versionCode = 76))
     )
 
     // Smoke-tested 2026-10-15 against ru.wasiliysoft.ircodefindernec "14.17.0 build 206 InAPP"
@@ -5973,7 +5998,10 @@ object Constants {
         // answer reads false for the whole session (analytics event field), MainActivity runs the instant consent coroutine on each
         // resume, and FullAlertActivity sends one UMP consent-info request (no form) per alert. Both anchors OK-unique on the real
         // matcher; bytecode checked by a whole-APK method diff (2 changed methods); runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "1.3.44", versionCode = 350103251))
+        // 2026-12-11: updated to 1.3.46 (350103253, Play arm64, same signer). NotialarmSmokeTest 1/0;
+        // CLI 2.1.1 without -f applied all four (output 0633C62939A37F99B41068AE068FDF517ECD94A4740B1ABAD9C7691DFCE997BB);
+        // independent verification PASS (byte-identical output). Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "1.3.46", versionCode = 350103253))
     )
 
     // 2026-11-07 (#133): EX File Manager 1.6.2 (versionCode 51), Play arm64 via gplaydl. The Play
@@ -6199,7 +6227,12 @@ object Constants {
         // 2026-11-25: updated to version 26.46.0 (versionCode 2646000; Google Play, arm64-v8a, same
         // signer); no patch code changed (no separate old-vs-new anchor diff was run: the smoke test and a CLI run without -f matched every anchor). 26.45.0 dropped.
         // 2026-11-27: updated to version 26.47.0 (versionCode 2647000), no patch code changed. Smoke test passed; CLI without -f applied every patch. Runtime not run. 26.46.0 dropped.
-        targets = listOf(AppTarget(version = "26.47.0", versionCode = 2647000))
+        // 2026-12-11: updated to 26.49.0 (2649000, Play arm64-v8a, same signer; Play moved past the
+        // sweep's 26.48.0). ViaplaySmokeTest 1/0; CLI 2/2 (output
+        // 1140872105D85B69CC983EE282B9D8F40299939BDDB6F2F5A7DEAB4B7C9B8699); independent verification
+        // pending. The NPAW initializer moved to gfb.a(ViaplayApplication); it is re-anchored on the
+        // AnalyticsOptions.setAppName + NpawPluginProvider calls (the app-name string is in d9k). Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "26.49.0", versionCode = 2649000))
     )
 
     // Same app, used only by "Skip ads", so Morphe Manager flags it as experimental (2026-10-29,
@@ -6240,7 +6273,10 @@ object Constants {
         // 2026-11-25: updated to version 26.46.0 (versionCode 2646000), no patch code changed (no separate anchor diff; see the main entry);
         // smoke-verified. 26.45.0 dropped.
         // 2026-11-27: updated to version 26.47.0 (versionCode 2647000), no patch code changed; smoke-verified and CLI without -f applied "Skip ads". 26.46.0 dropped.
-        targets = listOf(AppTarget(version = "26.47.0", versionCode = 2647000, isExperimental = true))
+        // 2026-12-11: updated to 26.49.0 (2649000, Play arm64-v8a, same signer). The NPAW initializer
+        // is re-anchored; ViaplaySmokeTest 1/0 and CLI 2/2 (output 1140872105D85B69CC983EE282B9D8F40299939BDDB6F2F5A7DEAB4B7C9B8699);
+        // independent verification pending. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "26.49.0", versionCode = 2649000, isExperimental = true))
     )
 
     // Verified 2026-10-29 against dk.bold 6.5.2 (versionCode 261, owner-supplied APKCube .apks
@@ -6281,7 +6317,10 @@ object Constants {
         apkFileType = ApkFileType.APKS,
         appIconColor = 0x00DC00, // The adaptive icon's background colour.
         signatures = setOf("54c2ab666332018c0e5f3870a78a185f84ae1b6ce870d0360bf7786cf9e1b9c2"), // O=YouSee A/S
-        targets = listOf(AppTarget(version = "13.12.0 (build 22025)", versionCode = 130120000))
+        // 2026-12-11: updated to 13.13.0 (build 22073) (130130000, Play arm64-v8a, same signer).
+        // YouSeeSmokeTest 1/0; CLI 1/1 (output 99591C178D902DACD569EAA992B72A25FA2AC3156BB87C47B9F5E6066B4A7F93);
+        // independent verification pending. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "13.13.0 (build 22073)", versionCode = 130130000))
     )
 
     // Verified 2026-11-08 against dk.ekstrabladet.breakingnews 2026.09.20 (versionCode 90318107,
@@ -6616,7 +6655,10 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x3FA9E0,
         signatures = setOf("ad0e198835238d37a5519b4cc50173c2a28a556b8806c3ab963fcbd516238d37"),
-        targets = listOf(AppTarget(version = "1.0.34", versionCode = 92))
+        // 2026-12-11: updated to 1.0.35 (93, Play arm64, same signer). GpsMapCameraSmokeTest 1/0;
+        // CLI 2.1.1 without -f applied all five (output BB295B935256FB7163380BB6296FB6F73721AB3CEEB969F1B69A3856FE194CD5);
+        // independent verification PASS (byte-identical output). Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "1.0.35", versionCode = 93))
     )
 
     // 2026-11-13: new app, ported from bearinmindcat/morphe-patches (GPL-3.0) commit 5f79152
@@ -6833,7 +6875,10 @@ object Constants {
         appIconColor = 0xE8472C,
         signatures = setOf("a466547928e013613e4d99bb06743c45a45bc4dfdeb51aee8974e9d99a859d9b"), // CN=Listonic
         // 2026-12-07: updated to 9.26.0 (240092600, Play arm64-v8a, same signer). AdProviderRegistry.initializeEager is optional now; the lock/banner hooks still block ads. ListonicSmokeTest and CLI without -f verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "9.26.0", versionCode = 240092600))
+        // 2026-12-11: updated to 9.26.1 (240092601, Play arm64-v8a, same signer). ListonicSmokeTest 1/0;
+        // CLI 2.1.1 without -f applied both (output F4EAEBFD353B1032F425EFC8901DEC048E6D057AB7A45904EFBE4DFC4274C3A1);
+        // independent verification PASS (byte-identical output). Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "9.26.1", versionCode = 240092601))
     )
 
     // 2026-11-26 (GitHub #180): My Talking Tom 26.5.4.9664 (merged Play splits, arm64; signer
@@ -7183,7 +7228,10 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x2196F3, // blue
         signatures = setOf("5e96ba4651af6183093d85ee5a9bbb4547446c40ff92f4be63fad1b21eb40778"), // CN=Yuval Samson, O=Eyecon Global Ltd
-        targets = listOf(AppTarget(version = "4.2026.11.30.1453", versionCode = 811))
+        // 2026-12-11: updated to 4.2026.12.10.0946 (815, Play arm64, same signer). EyeconSmokeTest 1/0;
+        // CLI 2.1.1 without -f applied all twelve (output 372E168E85A1C961887CA8186FB99BCFE7E38C7E79D4E005B06095F0D858839F);
+        // independent verification PASS (byte-identical output). Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "4.2026.12.10.0946", versionCode = 815))
     )
 
     // Yara Kids 44 (versionCode 44), verified 2026-12-04 on the merged Play split set (arm64-v8a,
