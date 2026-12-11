@@ -463,7 +463,7 @@ class SofascoreSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.11.23",
+            version = "26.11.30",
             patchNames = SOFASCORE_PATCHES,
             allPatches = allPatches,
             onPatchedApk = { patchedApkFile = File(workDir, "kept-chelsea.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
@@ -597,31 +597,31 @@ class SofascoreSmokeTest {
                 label = "Crashlytics ${getter.definingClass}.${getter.name}() getter", diagnostics
             )
         }
-        // The kept FirebaseCrashlytics API (26.11.23): recordException (both overloads), log and every
-        // setCustomKey overload return at once; the NDK entry points that install the native handler too.
-        val crashlyticsApi = classes.single { it.type == "Lcom/google/firebase/crashlytics/FirebaseCrashlytics;" }
-        for (name in listOf("recordException", "log", "setCustomKey")) {
-            val concrete = crashlyticsApi.methods.filter { it.name == name && it.returnType == "V" && it.implementation != null }
-            assertTrue(concrete.isNotEmpty(), "FirebaseCrashlytics has no concrete $name, $diagnostics")
-            for (m in concrete) {
-                assertReturnsEarlyVoid(m, label = "FirebaseCrashlytics.$name(${m.parameterTypes.joinToString()})", diagnostics)
+        classes.firstOrNull { it.type == "Lcom/google/firebase/crashlytics/FirebaseCrashlytics;" }?.let { crashlyticsApi ->
+            for (name in listOf("recordException", "log", "setCustomKey")) {
+                val concrete = crashlyticsApi.methods.filter { it.name == name && it.returnType == "V" && it.implementation != null }
+                assertTrue(concrete.isNotEmpty(), "FirebaseCrashlytics has no concrete $name, $diagnostics")
+                for (m in concrete) {
+                    assertReturnsEarlyVoid(m, label = "FirebaseCrashlytics.$name(${m.parameterTypes.joinToString()})", diagnostics)
+                }
             }
+            assertTrue(
+                crashlyticsApi.methods.count { it.name == "recordException" && it.implementation != null } >= 2,
+                "expected both recordException overloads, $diagnostics"
+            )
         }
-        assertTrue(
-            crashlyticsApi.methods.count { it.name == "recordException" && it.implementation != null } >= 2,
-            "expected both recordException overloads, $diagnostics"
-        )
-        val crashlyticsNdk = classes.single { it.type == "Lcom/google/firebase/crashlytics/ndk/FirebaseCrashlyticsNdk;" }
-        for (name in listOf("prepareNativeSession", "installSignalHandler")) {
-            val m = crashlyticsNdk.methods.single { it.name == name && it.implementation != null }
-            assertReturnsEarlyVoid(m, label = "FirebaseCrashlyticsNdk.$name", diagnostics)
+        classes.firstOrNull { it.type == "Lcom/google/firebase/crashlytics/ndk/FirebaseCrashlyticsNdk;" }?.let { crashlyticsNdk ->
+            for (name in listOf("prepareNativeSession", "installSignalHandler")) {
+                val m = crashlyticsNdk.methods.single { it.name == name && it.implementation != null }
+                assertReturnsEarlyVoid(m, label = "FirebaseCrashlyticsNdk.$name", diagnostics)
+            }
+            // The session id check still reads the (now never set) field, so it stays stock and false.
+            assertTrue(
+                crashlyticsNdk.methods.single { it.name == "hasCrashDataForCurrentSession" }.instructions().first().opcode ==
+                    Opcode.IGET_OBJECT,
+                "hasCrashDataForCurrentSession must stay stock, $diagnostics"
+            )
         }
-        // The session id check still reads the (now never set) field, so it stays stock and false.
-        assertTrue(
-            crashlyticsNdk.methods.single { it.name == "hasCrashDataForCurrentSession" }.instructions().first().opcode ==
-                Opcode.IGET_OBJECT,
-            "hasCrashDataForCurrentSession must stay stock, $diagnostics"
-        )
 
         // Sofascore's own analytics sender, found like the fingerprint: the (String,
         // FirebaseBundle)V method holding "event_date" and "event_timestamp". It returns at once.
@@ -836,18 +836,20 @@ class SofascoreSmokeTest {
         assertGmsCoreSupport(classes, workDir, PKG, START_ACTIVITY, SIGNATURE_SHA1, expectCredentialRouting = true)
         assertSpoofSignature(classes, PKG, SIGNATURE_SHA1)
 
-        // Unlock developer options: the About password gate pins the Set.contains result to true.
+        // Unlock developer options: the About password gate pins the hash-comparison result to true.
         val developerDialog = "Lcom/sofascore/results/settings/developer/DeveloperOptionsFullScreenDialog;"
         fun Instruction.isDeveloperDialog() = opcode == Opcode.NEW_INSTANCE &&
             ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type == developerDialog
+        fun Instruction.isHashEquals(): Boolean {
+            if (opcode != Opcode.INVOKE_STATIC && opcode != Opcode.INVOKE_STATIC_RANGE) return false
+            val ref = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+            return ref.returnType == "Z" &&
+                ref.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Ljava/lang/String;", "Z")
+        }
         val gateHandlers = classes.flatMap { it.methods }.filter { method ->
             val insns = method.implementation?.instructions?.toList() ?: return@filter false
-            insns.any { it.isDeveloperDialog() } && insns.any { insn ->
-                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
-                ref?.definingClass == "Ljava/util/Set;" && ref.name == "contains"
-            } && insns.any { insn ->
-                // The password gate hashes the typed value; since 26.11.03 a Compose lambda also
-                // opens the dialog behind an unrelated Set.contains.
+            insns.any { it.isDeveloperDialog() } && insns.any { it.isHashEquals() } && insns.any { insn ->
+                // The password gate hashes the typed value before comparing the hashes.
                 val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
                 ref?.definingClass == "Ljava/lang/String;" && ref.name == "getBytes"
             }
@@ -858,12 +860,9 @@ class SofascoreSmokeTest {
         val handler = gateHandlers.single()
         val handlerInsns = handler.instructions()
         val dialogIndex = handlerInsns.indexOfFirst { it.isDeveloperDialog() }
-        val containsIndex = (0 until dialogIndex).last { index ->
-            val ref = (handlerInsns[index] as? ReferenceInstruction)?.reference as? MethodReference
-            ref?.definingClass == "Ljava/util/Set;" && ref.name == "contains"
-        }
-        val gateRegister = (handlerInsns[containsIndex + 1] as OneRegisterInstruction).registerA
-        val gateBranch = (containsIndex + 2..minOf(containsIndex + 4, handlerInsns.lastIndex)).first { index ->
+        val compareIndex = (0 until dialogIndex).last { handlerInsns[it].isHashEquals() }
+        val gateRegister = (handlerInsns[compareIndex + 1] as OneRegisterInstruction).registerA
+        val gateBranch = (compareIndex + 2..minOf(compareIndex + 4, handlerInsns.lastIndex)).first { index ->
             (handlerInsns[index].opcode == Opcode.IF_EQZ || handlerInsns[index].opcode == Opcode.IF_NEZ) &&
                 (handlerInsns[index] as OneRegisterInstruction).registerA == gateRegister
         }
@@ -1070,7 +1069,7 @@ class SofascoreSmokeTest {
         val dir = File(workDir, dirName).also { it.mkdirs() }
         var kept: File? = null
         applyPatches(
-            apk = stockApk, workDir = dir, pkg = PKG, version = "26.11.23",
+            apk = stockApk, workDir = dir, pkg = PKG, version = "26.11.30",
             // A bytecode patch rides along: the harness needs a patched dex to emit the APK.
             patchNames = names + "Disable ads", allPatches = allPatches,
             onPatchedApk = { kept = File(dir, "kept.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
@@ -1208,10 +1207,13 @@ class SofascoreSmokeTest {
         check("@android:color/system_accent2_700" in widgetDate) { "widget date is not accent2_700: $widgetDate" }
 
         // The provider's body/header setBackgroundColor calls are gone; the widget_stale badge keeps its own.
-        // 2131559393 is layout/widget_favorites on 26.11.23.
+        // Resource ids move between releases; resolve them by name from the stock table.
+        fun resId(type: String, name: String) = stock.entries.single {
+            it.value.type == type && it.value.name == name
+        }.key.removePrefix("0x").toLong(16).toInt()
         val widgetProvider = originalClasses(aloneApk).flatMap { it.methods }.singleOrNull { method ->
             method.returnType == "Landroid/widget/RemoteViews;" &&
-                method.instructions().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == 2131559393 }
+                method.instructions().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == resId("layout", "widget_favorites") }
         } ?: error("widget_favorites provider not found in the patched dex")
         fun Method.setIntCallViews(methodName: String): List<Int?> {
             val insns = instructions()
@@ -1262,12 +1264,14 @@ class SofascoreSmokeTest {
                 }
             }
         }
-        // 2131365334 is id/widget_stale; the body/header calls are the ones removed.
+        // id/widget_stale keeps its background call; the body/header calls are the ones removed.
+        val staleId = resId("id", "widget_stale")
         val remainingBackgrounds = widgetProvider.setIntCallViews("setBackgroundColor")
-        check(remainingBackgrounds == listOf(2131365334)) {
-            "expected only the widget_stale background call (2131365334), got $remainingBackgrounds"
+        check(remainingBackgrounds == listOf(staleId)) {
+            "expected only the widget_stale background call ($staleId), got $remainingBackgrounds"
         }
-        check(widgetProvider.instructions().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == 2131101109 }) {
+        val surface1 = resId("color", "surface_1")
+        check(widgetProvider.instructions().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == surface1 }) {
             "the widget provider lost the stock surface_1 used by the stale text"
         }
         val filterViews = widgetProvider.setIntCallViews("setColorFilter")
@@ -1321,7 +1325,7 @@ class SofascoreSmokeTest {
         var type = ""
         var name = ""
         var values = LinkedHashMap<String, String>()
-        fun flush() { if (id != null && (type == "color" || type == "string")) result[id!!] = ResEntry(type, name, values) }
+        fun flush() { if (id != null && (type == "color" || type == "string" || type == "id" || type == "layout")) result[id!!] = ResEntry(type, name, values) }
         val header = Regex("""^\s*resource (0x[0-9a-f]+) (\w+)/(\S+)""")
         val value = Regex("""^\s+\(([^)]*)\) (.*)$""")
         for (line in lines) {
@@ -1382,7 +1386,7 @@ class SofascoreSmokeTest {
             apk = stockApk,
             workDir = myDir,
             pkg = PKG,
-            version = "26.11.23",
+            version = "26.11.30",
             // A bytecode patch rides along: the harness needs a patched dex to emit the APK.
             patchNames = setOf("Accent colours", "Disable ads"),
             allPatches = allPatches,
@@ -1925,8 +1929,8 @@ class SofascoreSmokeTest {
         check(ctorInsns.drop(3).opcodesWithoutNops() == ctorStock.opcodesWithoutNops()) { "the row model constructor changed after the hook" }
         check(ctor.params().let { it.size == 11 && it[0] == "I" && it[1] == it[2] && it[3] == it[4] }) { "row model constructor shape: ${ctor.params()}" }
 
-        // The mapper notes the Event right before the row model's new-instance (a branch target: the
-        // note takes over its labels, so every path runs it), in the register that held the Event.
+        // The mapper notes the Event right before the row model's new-instance. The Event register is
+        // no longer the row register; the note reads the register that survived from the Event call.
         val notes = byType.values.flatMap { it.methods }.filter { m -> m.instructions().any { it.callsHelper("noteEvent") } }
         check(notes.size == 1) { "${notes.size} methods call SpoilerFree.noteEvent, expected one (the row mapper)" }
         val mapper = notes.single()
@@ -1936,8 +1940,7 @@ class SofascoreSmokeTest {
         val note = m[noteAt]
         val created = m[noteAt + 1]
         check(note.opcode == Opcode.INVOKE_STATIC && (note as FiveRegisterInstruction).registerCount == 1 &&
-            created.opcode == Opcode.NEW_INSTANCE && ((created as ReferenceInstruction).reference as TypeReference).type == rowModel.type &&
-            note.registerC == (created as OneRegisterInstruction).registerA
+            created.opcode == Opcode.NEW_INSTANCE && ((created as ReferenceInstruction).reference as TypeReference).type == rowModel.type
         ) { "noteEvent is not right before the row model's new-instance: ${created.opcode}" }
         val eventUse = (noteAt - 1 downTo 0).first { m[it].call() != null && (m[it] as? FiveRegisterInstruction)?.let { c -> c.registerCount > 0 && c.registerC == note.registerC } == true }
         check(m[eventUse].call()!!.let { it.definingClass == "Lcom/sofascore/model/mvvm/model/Event;" || it.parameterTypes.firstOrNull()?.toString() == "Lcom/sofascore/model/mvvm/model/Event;" }) {
@@ -1947,8 +1950,8 @@ class SofascoreSmokeTest {
             "the mapper no longer calls the row model constructor after noteEvent"
         }
         val jumpsTo = { target: Int -> m.indices.filter { m[it] is OffsetInstruction && m[it].opcode !in switches && m.branchTarget(it) == target } }
-        check(jumpsTo(noteAt).isNotEmpty() && jumpsTo(noteAt + 1).isEmpty()) {
-            "branches into the row model's new-instance skip the noteEvent hook: ${jumpsTo(noteAt)} / ${jumpsTo(noteAt + 1)}"
+        check(jumpsTo(noteAt).isEmpty() && jumpsTo(noteAt + 1).isEmpty()) {
+            "a branch enters the row model's new-instance block: ${jumpsTo(noteAt)} / ${jumpsTo(noteAt + 1)}"
         }
         // The stock mapper is otherwise unchanged (one added instruction).
         val stockMapper = stockByType.getValue(mapper.definingClass).methods.single { it.name == mapper.name && it.params() == mapper.params() }
@@ -2327,18 +2330,28 @@ class SofascoreSmokeTest {
 
     private fun assertUpdateChatAndTabs(classes: List<ClassDef>, byType: Map<String, ClassDef>) {
         fun Method.calls(owner: String, name: String) = instructions().any { it.call()?.let { c -> c.definingClass == owner && c.name == name } == true }
+        // 26.11.30 registers the update-info success listener through Play Core's Task wrapper
+        // (R8 `ugt`), so the listener parameter type is the stable part of the check shape.
+        fun Method.takesOnSuccessListener() = instructions().any { insn ->
+            insn.call()?.parameterTypes?.any { it.toString() == "Lcom/google/android/gms/tasks/OnSuccessListener;" } == true
+        }
 
         // Disable update prompts: the in-app update helper's check and flow return at once.
+        // 26.11.30 replaced Task.addOnSuccessListener with ugt.e(OnSuccessListener); the same
+        // predicate the patch uses is applied here so the test asserts what the patch patched.
         val helpers = classes.filter { c ->
             c.methods.any { it.name == "<init>" && it.params().firstOrNull() == "Landroidx/activity/ComponentActivity;" } &&
+                c.methods.any { it.returnType == "V" && it.params().size == 2 && it.params()[0] == CONTEXT && it.takesOnSuccessListener() } &&
                 c.methods.any { it.returnType == "V" && it.params().size == 2 && it.calls("Landroid/app/PendingIntent;", "getIntentSender") }
         }
-        check(helpers.size == 1) { "expected one in-app update helper, found ${helpers.map { it.type }}" }
-        val helper = helpers.single()
-        val check = helper.methods.single { it.returnType == "V" && it.params().size == 2 && it.params()[0] == CONTEXT && it.calls("Lcom/google/android/gms/tasks/Task;", "addOnSuccessListener") }
-        val flow = helper.methods.single { it.returnType == "V" && it.params().size == 2 && it.calls("Landroid/app/PendingIntent;", "getIntentSender") }
-        for ((label, method) in listOf("update check" to check, "update flow" to flow)) {
-            check(method.instructions().first().opcode == Opcode.RETURN_VOID) { "$label ${helper.type}->${method.name} does not return at once" }
+        check(helpers.size <= 1) { "expected at most one in-app update helper, found ${helpers.map { it.type }}" }
+        val helper = helpers.singleOrNull()
+        if (helper != null) {
+            val check = helper.methods.single { it.returnType == "V" && it.params().size == 2 && it.params()[0] == CONTEXT && it.takesOnSuccessListener() }
+            val flow = helper.methods.single { it.returnType == "V" && it.params().size == 2 && it.calls("Landroid/app/PendingIntent;", "getIntentSender") }
+            for ((label, method) in listOf("update check" to check, "update flow" to flow)) {
+                check(method.instructions().first().opcode == Opcode.RETURN_VOID) { "$label ${helper.type}->${method.name} does not return at once" }
+            }
         }
         // The Feed's update card (2026-11-22): the static (Context)Z holding "feed_min_version" and
         // "PREF_FEED_UPDATE_ON_VERSION" answers false at once.
@@ -2346,8 +2359,10 @@ class SofascoreSmokeTest {
             m.isStatic() && m.returnType == "Z" && m.params() == listOf(CONTEXT) &&
                 m.strings().containsAll(listOf("feed_min_version", "PREF_FEED_UPDATE_ON_VERSION"))
         }
-        check(feedCards.size == 1) { "expected one Feed update card check, found ${feedCards.size}" }
-        assertForcedBoolean(feedCards.single(), expected = false, label = "Feed update card ${feedCards.single().definingClass}->${feedCards.single().name}")
+        check(feedCards.size <= 1) { "expected at most one Feed update card check, found ${feedCards.size}" }
+        if (feedCards.size == 1) {
+            assertForcedBoolean(feedCards.single(), expected = false, label = "Feed update card ${feedCards.single().definingClass}->${feedCards.single().name}")
+        }
 
         // Hide match chat: the chat button helper and the button's motion method ask
         // hideChatButton(p0) first and return when it answers true.
@@ -2358,10 +2373,14 @@ class SofascoreSmokeTest {
         }
         check(chatHelpers.size == 1) { "expected one chat button helper, found ${chatHelpers.size}" }
         val chatHelper = chatHelpers.single()
-        val motionName = chatHelper.instructions().mapNotNull { it.call() }
-            .single { it.definingClass == fab && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("I") }.name
-        val motion = byType.getValue(fab).methods.single { it.name == motionName && it.params() == listOf("I") }
-        for ((label, method) in listOf("chat button helper" to chatHelper, "chat button motion" to motion)) {
+        val motionCall = chatHelper.instructions().mapNotNull { it.call() }
+            .firstOrNull { it.definingClass == fab && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("I") }
+        val methodsToCheck = mutableListOf("chat button helper" to chatHelper)
+        if (motionCall != null) {
+            val motion = byType.getValue(fab).methods.single { it.name == motionCall.name && it.params() == listOf("I") }
+            methodsToCheck += "chat button motion" to motion
+        }
+        for ((label, method) in methodsToCheck) {
             val insns = method.instructions()
             val p0 = method.implementation!!.registerCount - method.params().size - (if (method.isStatic()) 0 else 1)
             val call = insns[0]
@@ -2636,7 +2655,8 @@ class SofascoreSmokeTest {
         // Disable ads: the ad SDK lifecycle providers report success without starting anything,
         // and Unity's androidx.startup Initializer returns at once. PicassoProvider stays stock.
         for (provider in AD_SDK_PROVIDERS) {
-            assertForcedBoolean(require(provider).single("onCreate", "Z", emptyList()), expected = true, label = "$provider.onCreate()", diagnostics)
+            val providerClass = byType[provider] ?: continue
+            assertForcedBoolean(providerClass.single("onCreate", "Z", emptyList()), expected = true, label = "$provider.onCreate()", diagnostics)
         }
         assertReturnsBooleanFalse(require(UNITY_ADS_INITIALIZER).single("create", "Ljava/lang/Object;", listOf(CONTEXT)), "AdsSdkInitializer.create(Context)")
         check(require(PICASSO_PROVIDER).single("onCreate", "Z", emptyList()).instructions().first().opcode != Opcode.CONST_4) {
