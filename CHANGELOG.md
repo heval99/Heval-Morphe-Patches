@@ -1,3 +1,69 @@
+## 3.4.0-dev.6 (2026-12-11)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.5. Stable users get these changes with the next stable release.
+
+In this release: 4 apps with patch changes, 23 compatibility updates.
+
+### AdGuard (Android TV) · 4.16.2
+
+**Compatibility:** `4.16.1` → `4.16.2`
+
+- **AdGuard (Android TV) - Improved:** Update to 4.16.2 for phone and TV
+
+### Samsung Keyboard · 5.9.50.48
+
+**Compatibility:** `5.9.40.75` → `5.9.50.48`
+
+- **Samsung Keyboard - Improved:** Update to 5.9.50.48
+
+### Truecaller · 26.48.7
+
+**Compatibility:** `26.47.6` → `26.48.7`
+
+- **Truecaller - Improved:** Update to 26.48.7
+
+### TV Smarters Player Expert · 11.9.0
+
+**Compatibility:** `11.6.3` → `11.9.0`
+
+- **TV Smarters Player Expert - Improved:** Update to 11.9.0
+
+### Compatibility updates
+- **365Scores:** `15.0.3` → `15.0.4`
+- **BLE Scanner:** `4.8` → `4.9`
+- **BlueMail:** `2.2.450` → `2.2.454`
+- **Brevent:** `4.2.31.1` → `4.2.32.1`
+- **CREX:** `26.12.01` → `26.12.02`
+- **Easy Homescreen:** `1.10.35` → `1.10.36`
+- **Eyecon:** `4.2026.11.30.1453` → `4.2026.12.10.0946`
+- **Firefox:** `161.0.1` → `162.0`
+- **Firefox Focus:** `161.0` → `162.0`
+- **FotMob:** `243.18582.20261126` → `245.18750.20261204`
+- **Futbin:** `27.18` → `27.19`
+- **GPS Map Camera Editor:** `1.0.34` → `1.0.35`
+- **Listonic:** `9.26.0` → `9.26.1`
+- **Livescore:** `10.5.1` → `10.6`
+- **Monefy:** `1.23.6` → `1.23.7`
+- **MyFitnessPal:** `26.47.0` → `26.49.0`
+- **NotiAlarm:** `1.3.44` → `1.3.46`
+- **Shazam:** `17.2.0-261126` → `17.3.0-261203`
+- **Sofascore:** `26.11.23` → `26.11.30`
+- **Via:** `7.5.0` → `7.6.1`
+- **Viaplay:** `26.47.0` → `26.49.0`
+- **Yahoo Sports:** `12.29.0` → `12.30.0`
+- **YouSee Play:** `13.12.0 (build 22025)` → `13.13.0 (build 22073)`
+
+### Other changes
+- **Improved:** Update Firefox Focus, Via and Firefox to latest verified versions
+- **Improved:** Update FotMob, 365Scores, Sofascore, Livescore, Futbin, Yahoo Sports and CREX
+- **Improved:** Update Monefy, Easy Homescreen, BLE Scanner, NotiAlarm, Listonic, GPS Map Camera Editor, Eyecon, Brevent, BlueMail, MyFitnessPal, Shazam, Viaplay and YouSee
+
+### Download and verify
+
+[patches-3.4.0-dev.6.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.6/patches-3.4.0-dev.6.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.6/SHA256SUMS.txt) · [All changes since v3.4.0-dev.5](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.5...v3.4.0-dev.6)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.6.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.4.0-dev.5 (2026-12-08)
 
 > Pre-release on the dev channel. Changes since v3.4.0-dev.4. Stable users get these changes with the next stable release.
