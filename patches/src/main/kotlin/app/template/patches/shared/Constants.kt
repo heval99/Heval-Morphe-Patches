@@ -2659,18 +2659,21 @@ object Constants {
     val COMPATIBILITY_EXPERTPLAYER = Compatibility(
         name = "TV Smarters Player Expert",
         packageName = "app.expert.player",
-        apkFileType = ApkFileType.APKM,
+        apkFileType = ApkFileType.APK,
         appIconColor = 0x1565C0,
-        signatures = setOf("78601372350f222eed7007cd300a115fd215dacd7b2352c5077d6db026b4168a"), // Google Play app signing key
-        // 2026-10-29: updated to 11.4.0 (versionCode 311, same Play signer). Disable ads and Enable
-        // Premium apply unchanged: both smoke tests green and CLI without -f applied them. The
-        // APKPure bundle is armeabi-v7a only (no arm64 build on APKPure; the APKMirror slug was not
-        // found), so this update is bytecode-verified only.
-        // 2026-11-03: updated to 11.6.1 (versionCode 315, Play arm64 build via gplaydl, same Play
-        // signer), both patches apply unchanged; smoke + CLI without -f.
-        // 2026-11-03 emulator: patched cold starts reach MainActivity (stock stops at the PairIP licence screen), no crash.
-        // 2026-11-20: updated to version 11.6.3 (versionCode 318, same signer). Smoke test + CLI without -f + whole-APK method diff; runtime not run.
-        targets = listOf(AppTarget(version = "11.6.3", versionCode = 318))
+        signatures = setOf(
+            "78601372350f222eed7007cd300a115fd215dacd7b2352c5077d6db026b4168a", // Google Play app signing key (11.6.3)
+            "d27f7ca42f2fa8952c535d92368d6a60c2b62e8f0af206de5768d10d488041b0", // O=IPTV, official direct build (owner-trusted 2026-12-09)
+        ),
+        // 2026-12-10: updated to 11.9.0 (versionCode 323) from the official
+        // https://iptv-expert.app/apk redirect (single APK, 204,093,322 bytes, sha256
+        // 6af4bd20...e301, arm64-v8a/armeabi-v7a/x86_64, targetSdk 36). The direct build is signed
+        // O=IPTV (d27f7ca4...41b0), not the Play key; the owner trusted it on 2026-12-09, and both
+        // certs stay accepted. It has no com.pairip classes, so Disable ads skips the license step
+        // when the fingerprint is absent. FingerprintProbe: EntitlementInfo toString OK-unique;
+        // PairIP absent. ExpertPlayerSmokeTest 2/0; CLI 2.1.1 without -f Applied both; independent
+        // bytecode verification PASS (outputs byte-identical); runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "11.9.0", versionCode = 323))
     )
 
     // Verified 2026-09-29 against com.streema.simpleradio 6.2.0 (versionCode 872,
