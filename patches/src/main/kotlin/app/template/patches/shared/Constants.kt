@@ -3942,19 +3942,22 @@ object Constants {
     //   skips the call-log card "Identify WhatsApp Calls" (#153): the ()Z check holding
     //   "key_whats_app_in_call_log_notif_promo_last_time" plus SharedPreferences.getLong answers false.
     //   Runtime NOT_RUN.
-    // 2026-12-08 (#208, 26.47.6): new opt-in "Show Truecaller name for saved contacts" (default off,
-    //   call screen). The call UI's caller-info model (CallUICallerInfo, found by its toString prefix
-    //   "CallUICallerInfo(normalisedNumber=") keeps the Truecaller name as altName, but the phonebook
-    //   factory (the only (xa9)b59 method that builds the (fu4, String, String, Z, Z, ntn) model, g49.a)
-    //   passes null for it. A new (fu4, String, String, Z, Z, ntn, String) constructor on that model
-    //   carries the altName into the base altName slot; the caller-info block shows the number, then the
-    //   altName, then the name. The factory calls the extension ShowAltName.altName(altName, savedName),
-    //   which answers null while the switch is off or the names are blank/equal. The b680.e composable is
-    //   also used by a details view, so the altName may appear wherever it shows the same model; that is
-    //   not separately tested. The caller-ID popup and the call log use other paths. The altName lives in
-    //   base b59.e, and v49.equals/hashCode stay stock (base-agnostic): a later altName-only update may be
-    //   conflated by the state flow; the initial display is the covered path. Verified: bytecode only
-    //   (smoke test + CLI without -f); runtime NOT_RUN.
+    // 2026-12-12 (#208): "Show Truecaller name for saved contacts" (added 2026-12-08, id
+    //   truecaller.show_alt_name_saved_contacts) was removed: the field it surfaced is the saved contact's
+    //   own name, and no Truecaller name for a saved contact exists on the client. Do not reuse the id.
+    // 2026-12-12 (#234, 26.48.7; static analysis, runtime NOT_RUN): Disable nags also turns off the
+    //   recurring "Your profile and settings are now here" call-log tabs tooltip: the toggle
+    //   "featureCtTabsMigrationTooltip" (read through the toggle resolver by the coachmark's show-flow)
+    //   reads as off, so the show/step combine ends in the DONE state.
+    // 2026-12-12 (#232, 26.48.7; static analysis, runtime NOT_RUN): "Hide after-call screen for contacts"
+    //   also gates the shared launcher. Every after-call screen is shown through the one class that
+    //   implements the kept interface com.truecaller.acs.AfterCallScreen (yl1), by its two
+    //   (AfterCallHistoryEvent)V methods (found by interface, exactly two required). The WhatsApp caller-ID
+    //   path and the reminder notification receiver reach them without passing the rules hook. Index 0 of
+    //   each: null event or null HistoryEvent continues as stock, else HistoryEvent.morpheSuppressAcs
+    //   (the same decision as the rules entry hook) true returns before anything is shown.
+    //   Fixture for both (#234, #232): Play merged 26.48.7, base sha256 0b888a9a246390c444f53956bd5113e5804f6eb20709509fca17e10c91a88805.
+    //   FingerprintProbe on it: 70 rows, 66 OK-unique, 4 known multi-matches, 0 missing.
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",
