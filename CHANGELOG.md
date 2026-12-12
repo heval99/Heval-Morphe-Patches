@@ -1,3 +1,22 @@
+## 3.4.0-dev.7 (2026-12-12)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.6. Stable users get these changes with the next stable release.
+
+### Firefox Focus · 162.0
+
+- **Firefox Focus - Fixed:** Restore Add-on support on 162.0 ([#241](https://github.com/heval99/Heval-Morphe-Patches/issues/241))
+
+### Truecaller · 26.48.7
+
+- **Truecaller - Fixed:** Gate every after-call launch, hide tabs tooltip, drop saved-contact name switch
+- **Truecaller - Removed:** Show Truecaller name for saved contacts
+
+### Download and verify
+
+[patches-3.4.0-dev.7.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.7/patches-3.4.0-dev.7.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.7/SHA256SUMS.txt) · [All changes since v3.4.0-dev.6](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.6...v3.4.0-dev.7)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.7.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.4.0-dev.6 (2026-12-11)
 
 > Pre-release on the dev channel. Changes since v3.4.0-dev.5. Stable users get these changes with the next stable release.
