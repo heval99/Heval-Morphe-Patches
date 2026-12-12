@@ -5487,8 +5487,21 @@ object Constants {
         // 2026-12-10: updated to 162.0 (arm64 versionCode 403381903, same signer). 2026-12-11:
         // re-anchored the Nimbus fetch through the AC subclass superclass and the fullscreen margin
         // to FullScreenIntegration.fullScreenChanged. FirefoxFocusSmokeTest 1/0; CLI 2.1.1 without
-        // -f applied all six (output A473910AE54CE16F7083B8FA3CBF96ECE9468239C49E00DD26B57FE407AE8EF9);
+        // -f applied the six patches it was given (output A473910AE54CE16F7083B8FA3CBF96ECE9468239C49E00DD26B57FE407AE8EF9);
         // independent apply byte-identical (15 changed methods in 10 classes). Runtime NOT_RUN.
+        // That run left out Add-on support, which did not match 162.0: R8 now renames the Android
+        // Components classes it used (BrowserState is Ljg0;). 2026-12-12 (#241): menuGroupsFor is
+        // matched by name and shape, and the patch resolves the renamed classes and members from
+        // menuGroupsFor and Kotlin toString labels into FocusSymbols.table(); the extension no longer
+        // names them or kotlin.* (Function0/Unit are gone in 162.0). Against the 162.0 Play split set
+        // (merged, SHA-256 1D22DEA3...5DD3): FingerprintProbe 10/10 OK-unique, FirefoxFocusAddonsSmokeTest
+        // and FirefoxFocusSmokeTest PASS, extension FocusSymbolsTest 4/4, CLI 2.1.1 without -f applied
+        // Add-on support (output 9F0F1BAC0CA5ECC164F4D4B3EC7183B6BDE67FD5C61172E020331F064E4FAEDD).
+        // Runtime PASS (2026-12-12, owner-approved local emulator, x86_64 image with arm64 translation,
+        // stock re-signed control vs patched): the Extensions entry before Settings, the manager dialog,
+        // installing Cookie-Editor, its menu entry and its popup all work; no crash, no reflection errors.
+        // Not exercised: opening a tab from an add-on (AddonsManager's AddTab default method and
+        // AppStore.dispatch lookups). Not observed: the install permission prompt (setPromptDelegate wrap).
         targets = listOf(AppTarget(version = "162.0", versionCode = 403381903))
     )
 
