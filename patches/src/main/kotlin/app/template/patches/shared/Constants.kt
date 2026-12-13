@@ -1648,7 +1648,17 @@ object Constants {
             // Brave/BravePortA/BravePortB/Userscripts smoke tests and the CLI without -f verified; not run on a device.
             // 2026-12-07: updated to 1.100.62 (Play arm64 split merge, same signer). BraveSmokeTest,
             // the five focused Brave smoke tests and the CLI without -f verified; runtime NOT_RUN.
-            AppTarget(version = "1.100.62"),
+            // 2026-12-13: updated to 1.101.63 (versionCode 430106304, GitHub release Bravearm64Universal.apk, sha256
+            // 6732b972, same signer). The NTP and promo code now read prefs through SharedPreferencesManager
+            // readInt/readBoolean instead of SharedPreferences getInt/getBoolean, which broke "Hide promotional
+            // prompts" and "Bookmark speed dial"; both now hook the new reads. The page menu copies its model into
+            // the factory range (move-object/from16), which the Userscripts row clone now mirrors. Verified: all six
+            // Brave smoke tests, FingerprintProbe, CLI without -f for all 18 Brave patches with a full stock-vs-
+            // patched comparison. Runtime on morphe-test with the x86_64 build of the same version (stock control):
+            // no VPN callout in Settings, no rate dialog with qa_force_rate_dialog set, speed dial kept with Show
+            // top sites off. Userscripts runtime NOT_RUN: the x86_64 build lays out its Exit row differently, so
+            // the clone refuses it there (the arm64 build is verified at bytecode level).
+            AppTarget(version = "1.101.63"),
         )
     )
 
@@ -1787,7 +1797,8 @@ object Constants {
                 // Brave Origin and Turn off Brave News share BraveNewsPolicyFingerprint (News forces true in finalize); BraveNewsOriginSmokeTest.
                 // 2026-12-07: updated to 1.100.62 together with the stable entry; all six Brave
                 // smoke tests and the combined CLI without -f verified; runtime NOT_RUN.
-                version = "1.100.62",
+                // 2026-12-13: updated to 1.101.63 together with the stable entry (see there).
+                version = "1.101.63",
                 isExperimental = true,
             ),
         )
