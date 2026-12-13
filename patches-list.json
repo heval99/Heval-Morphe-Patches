@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.4.0-dev.9",
+  "version": "3.4.0-dev.10",
   "patches": [
     {
       "name": "24-hour time",
@@ -2558,12 +2558,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.35.0",
+              "version": "8.36.0",
               "versionCodes": {
-                "ARM64_V8A": 114066,
-                "ARMEABI_V7A": 114066,
-                "X86_64": 114066,
-                "X86": 114066
+                "ARM64_V8A": 114235,
+                "ARMEABI_V7A": 114235,
+                "X86_64": 114235,
+                "X86": 114235
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3103,12 +3103,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "10.2.23",
+              "version": "10.2.39",
               "versionCodes": {
-                "ARM64_V8A": 7796,
-                "ARMEABI_V7A": 7796,
-                "X86_64": 7796,
-                "X86": 7796
+                "ARM64_V8A": 7860,
+                "ARMEABI_V7A": 7860,
+                "X86_64": 7860,
+                "X86": 7860
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5955,12 +5955,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.35.0",
+              "version": "8.36.0",
               "versionCodes": {
-                "ARM64_V8A": 114066,
-                "ARMEABI_V7A": 114066,
-                "X86_64": 114066,
-                "X86": 114066
+                "ARM64_V8A": 114235,
+                "ARMEABI_V7A": 114235,
+                "X86_64": 114235,
+                "X86": 114235
               },
               "isExperimental": false,
               "minSdk": null,
@@ -8393,12 +8393,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.8.2",
+              "version": "4.8.3",
               "versionCodes": {
-                "ARM64_V8A": 413,
-                "ARMEABI_V7A": 413,
-                "X86_64": 413,
-                "X86": 413
+                "ARM64_V8A": 414,
+                "ARMEABI_V7A": 414,
+                "X86_64": 414,
+                "X86": 414
               },
               "isExperimental": false,
               "minSdk": null,
@@ -10083,12 +10083,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.8.2",
+              "version": "4.8.3",
               "versionCodes": {
-                "ARM64_V8A": 413,
-                "ARMEABI_V7A": 413,
-                "X86_64": 413,
-                "X86": 413
+                "ARM64_V8A": 414,
+                "ARMEABI_V7A": 414,
+                "X86_64": 414,
+                "X86": 414
               },
               "isExperimental": false,
               "minSdk": null,
@@ -12373,12 +12373,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.35.0",
+              "version": "8.36.0",
               "versionCodes": {
-                "ARM64_V8A": 114066,
-                "ARMEABI_V7A": 114066,
-                "X86_64": 114066,
-                "X86": 114066
+                "ARM64_V8A": 114235,
+                "ARMEABI_V7A": 114235,
+                "X86_64": 114235,
+                "X86": 114235
               },
               "isExperimental": false,
               "minSdk": null,
@@ -14648,12 +14648,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.8.2",
+              "version": "4.8.3",
               "versionCodes": {
-                "ARM64_V8A": 413,
-                "ARMEABI_V7A": 413,
-                "X86_64": 413,
-                "X86": 413
+                "ARM64_V8A": 414,
+                "ARMEABI_V7A": 414,
+                "X86_64": 414,
+                "X86": 414
               },
               "isExperimental": false,
               "minSdk": null,
