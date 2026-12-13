@@ -6606,7 +6606,12 @@ object Constants {
         appIconColor = 0xE30613, // TV 2 red.
         signatures = setOf("ed472cfc59a2e354adafd9198e72ab1ada44ce088d77c5d0b58fbe8c233ee819"), // O=TV 2
         // 2026-12-07: updated to 2026.12-10190:RELEASE (10190, Play arm64-v8a, same signer). Tv2NyhederSmokeTest and CLI without -f verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "2026.12-10190:RELEASE", versionCode = 10190))
+        // 2026-12-13: updated to 2026.12.1-10191:RELEASE (10191, Play arm64 split set merged, same signer). Bugsnag is now
+        // started from NyhedscenterApplication.onCreate (the provider no longer starts it) and MainActivity reads the client,
+        // so Disable telemetry keeps the client and makes Bugsnag's single HTTP delivery (DefaultDelivery.deliver) return
+        // DELIVERED without a request. Tv2NyhederSmokeTest PASS; no Fingerprint declarations (matcher N/A); CLI 2.7.0 without
+        // -f with --validate applied both patches; full comparison (15 intended methods) and semantic review PASS. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "2026.12.1-10191:RELEASE", versionCode = 10191))
     )
 
     // Verified 2026-11-08 against dk.tv2.tv2play 2026.10-1 (versionCode 90851, Google Play
