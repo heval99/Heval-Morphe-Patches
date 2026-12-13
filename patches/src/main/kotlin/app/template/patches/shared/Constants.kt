@@ -3082,7 +3082,11 @@ object Constants {
         appIconColor = 0x1565C0,
         signatures = setOf("4e8e4f711a222f9c9c75b4fa1560bb3cb09d7a25b1ce26db1808b2b0e042ca15"), // CN=Grega Cucnik
         // 2026-11-16: updated to version 4.8.2 (versionCode 413, same signer); smoke test + CLI verified.
-        targets = listOf(AppTarget(version = "4.8.2", versionCode = 413))
+        // 2026-12-13: updated to 4.8.3 (414, Play arm64 via the gplay source, same signer). FishingPointsSmokeTest,
+        // FingerprintProbe, CLI without -f for all three patches (GmsCore support enabled explicitly) and a full
+        // stock-vs-patched comparison (218 methods changed, all intended; manifest only the GmsCore additions) verified;
+        // runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "4.8.3", versionCode = 414))
     )
 
     // Verified 2026-10-07 against com.onesports.score 4.3.1 (versionCode 296, APKPure split
