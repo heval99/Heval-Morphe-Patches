@@ -59,7 +59,8 @@ jobs:
           docker run --rm -v "$GITHUB_WORKSPACE:/repo" -w /repo \
             rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -version
           docker run --rm -v "$GITHUB_WORKSPACE:/repo" -w /repo \
-            rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+            rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color \
+            .github/workflows/app_maintenance.yml .github/workflows/issue_triage.yml
 
   discover:
     name: Discover versions
@@ -118,12 +119,14 @@ jobs:
           FORCE_ALL: ${{ inputs.force_all }}
         working-directory: .github/scripts
         run: |
+          extra=()
+          if [ -n "$ONLY" ]; then extra+=(--only "$ONLY"); fi
+          if [ "$FORCE_ALL" = "true" ]; then extra+=(--force-all); fi
           set +e
           python -m maintenance.run discover --repo "$GITHUB_REPOSITORY" --mode "$MODE" \
             --constants "$GITHUB_WORKSPACE/patches/src/main/kotlin/app/template/patches/shared/Constants.kt" \
             --out "$GITHUB_WORKSPACE/maintenance-out" --state-file "$GITHUB_WORKSPACE/.maintenance-state/state.json" \
-            --cache-dir "$GITHUB_WORKSPACE/.maintenance-etags" --budget-s 1200 \
-            ${ONLY:+--only "$ONLY"} $([ "$FORCE_ALL" = "true" ] && echo --force-all)
+            --cache-dir "$GITHUB_WORKSPACE/.maintenance-etags" --budget-s "${BUDGET_S:-1200}" "${extra[@]}"
           rc=$?
           set -e
           # 10 = partial (time budget or a source breaker): the results so far are still reported.
@@ -202,9 +205,12 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: .github/scripts
         run: |
-          bundle=$(ls "$GITHUB_WORKSPACE"/patches/build/libs/patches-*.mpp 2>/dev/null | grep -v -e sources -e javadoc | head -n1 || true)
+          bundle=missing
+          for f in "$GITHUB_WORKSPACE"/patches/build/libs/patches-*.mpp; do
+            case "$f" in *sources*|*javadoc*) ;; *) if [ -f "$f" ]; then bundle="$f"; break; fi ;; esac
+          done
           python -m maintenance.verify_public apply --prepared "$RUNNER_TEMP/prepared.json" --work "$RUNNER_TEMP/work" \
-            --cli "$RUNNER_TEMP/morphe-cli.jar" --bundle "${bundle:-missing}" \
+            --cli "$RUNNER_TEMP/morphe-cli.jar" --bundle "$bundle" \
             --patches-list "$GITHUB_WORKSPACE/patches-list.json" --out "$RUNNER_TEMP/verify-${{ matrix.id }}.json"
           rm -rf "$RUNNER_TEMP/work"
 

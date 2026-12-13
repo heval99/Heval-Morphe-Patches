@@ -109,14 +109,23 @@ def bump_constants(text, constant, version, code):
         raise ValueError(f"{constant} has {len(starts)} AppTargets; expected exactly one")
     a_open = m.end() + starts[0] - 1
     a_close = matching_paren(clean, a_open)
-    body = text[a_open:a_close]
-    if "versionCodes" in strip_comments(body):
+    body, cbody = text[a_open:a_close], clean[a_open:a_close]  # strip_comments keeps offsets
+    if "versionCodes" in cbody:
         raise ValueError(f"{constant} uses per-ABI versionCodes; not bumped automatically")
-    new, n1 = re.subn(r'(\bversion\s*=\s*)"[^"]*"', lambda mm: f'{mm.group(1)}"{version}"', body, count=1)
-    new, n2 = re.subn(r"(\bversionCode\s*=\s*)\d[\d_]*", lambda mm: f"{mm.group(1)}{code}", new, count=1)
-    if n1 != 1 or (n2 != 1 and code is not None):
+    # Match on the comment-free text so a comment that mentions `version = "..."` is never rewritten.
+    edits = []
+    mv = list(re.finditer(r'\bversion\s*=\s*("[^"]*")', cbody))
+    if len(mv) != 1:
         raise ValueError(f"{constant}: could not rewrite the AppTarget")
-    return text[:a_open] + new + text[a_close:]
+    edits.append((mv[0].start(1), mv[0].end(1), f'"{version}"'))
+    mc = list(re.finditer(r"\bversionCode\s*=\s*(\d[\d_]*L?)", cbody))
+    if len(mc) > 1:
+        raise ValueError(f"{constant}: could not rewrite the AppTarget")
+    if mc and code is not None:  # a target that pins only the version keeps doing so
+        edits.append((mc[0].start(1), mc[0].end(1), str(code)))
+    for start, stop, value in sorted(edits, reverse=True):
+        body = body[:start] + value + body[stop:]
+    return text[:a_open] + body + text[a_close:]
 
 
 def result(constants, version, status, reason=None, **extra):

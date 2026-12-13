@@ -153,6 +153,24 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(r["version"], "2.10.0")
 
 
+class BumpConstantsTest(unittest.TestCase):
+    def test_version_only_target_and_comments(self):
+        from maintenance import verify_public
+        text = (
+            'object C {\n    val COMPATIBILITY_X = Compatibility(\n        packageName = "x",\n'
+            '        targets = listOf(\n            AppTarget(\n'
+            '                // was version = "0.9" until 2026-01-01\n'
+            '                version = "1.0",\n                isExperimental = true,\n            ),\n        )\n    )\n}\n')
+        out = verify_public.bump_constants(text, "COMPATIBILITY_X", "1.1", 1234)
+        self.assertIn('version = "1.1"', out)
+        self.assertIn('// was version = "0.9"', out)  # the comment is untouched
+        self.assertNotIn("versionCode", out)          # version-only pins stay version-only
+        coded = text.replace('version = "1.0",', 'version = "1.0",\n                versionCode = 100,')
+        out = verify_public.bump_constants(coded, "COMPATIBILITY_X", "1.1", 1234)
+        self.assertIn("versionCode = 1234", out)
+        self.assertIn('// was version = "0.9"', out)
+
+
 class VariantTest(unittest.TestCase):
     EXTRA = '''
     val COMPATIBILITY_FOO_EXPERIMENTAL = Compatibility(
