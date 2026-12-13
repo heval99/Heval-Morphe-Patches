@@ -7065,6 +7065,10 @@ object Constants {
     // OK-unique on each build (R8 names rotated, strings/shapes unchanged). AdGuardSmokeTest and
     // AdGuardTvSmokeTest 1/0 each; CLI 2.1.1 without -f Applied "Enable Premium" on both;
     // independent bytecode verification PASS (outputs byte-identical); runtime NOT_RUN.
+    // 2026-12-13: "Disable update check" added for both builds; the TV fixture is now the agrd.io CDN
+    // build of 4.16.2 (42422002, same signer; a rebuild with a different SHA-256 than the GitHub asset).
+    // Smoke tests, FingerprintProbe, CLI 2.7.0 without -f, full comparison and semantic review PASS on
+    // both builds for both patches; runtime NOT_RUN.
     val COMPATIBILITY_ADGUARD = Compatibility(
         name = "AdGuard",
         packageName = "com.adguard.android",
@@ -7076,7 +7080,7 @@ object Constants {
     )
 
     // The Android TV build of the same release (issue #221). Same package and signer, own
-    // versionCode; the "Enable Premium" patch is compatible with both entries.
+    // versionCode; both AdGuard patches are compatible with both entries.
     val COMPATIBILITY_ADGUARD_TV = Compatibility(
         name = "AdGuard (Android TV)",
         packageName = "com.adguard.android",
