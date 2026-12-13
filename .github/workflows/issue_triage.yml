@@ -45,6 +45,12 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Triage issue
+        # Reports from the App maintenance workflow (and other bots) are never triaged.
+        if: >-
+          github.event.sender.type != 'Bot' &&
+          github.event.issue.user.type != 'Bot' &&
+          !contains(github.event.issue.body, '<!-- heval-maintenance:') &&
+          !contains(github.event.comment.body, '<!-- heval-maintenance:')
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
