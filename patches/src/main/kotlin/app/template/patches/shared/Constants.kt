@@ -6045,7 +6045,8 @@ object Constants {
         // 2026-12-11: updated to 1.3.46 (350103253, Play arm64, same signer). NotialarmSmokeTest 1/0;
         // CLI 2.1.1 without -f applied all four (output 0633C62939A37F99B41068AE068FDF517ECD94A4740B1ABAD9C7691DFCE997BB);
         // independent verification PASS (byte-identical output). Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "1.3.46", versionCode = 350103253))
+        // 2026-12-13: updated to 1.3.51 (350103258). Autopilot: smoke test PASS, matcher (CLI --validate) PASS, CLI without -f PASS, stock-vs-patched comparison PASS, semantic review PASS (main-session); runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "1.3.51", versionCode = 350103258))
     )
 
     // 2026-11-07 (#133): EX File Manager 1.6.2 (versionCode 51), Play arm64 via gplaydl. The Play
