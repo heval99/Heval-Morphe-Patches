@@ -1752,6 +1752,11 @@ object Constants {
     // off and no Mobile bookmarks the item shows the grid's empty hint (stock shows nothing); if wrapTiles ever
     // fails (it falls back to the bare tiles view) the forced reads would leave the tiles row shown with the
     // setting off. Static: yh2.J returns early on an unchanged value, so the forced true on pref changes is a no-op.
+    // 2026-12-13 (issue #237): opt-in "Keep toolbar visible" on 1.101.63. TabBrowserControlsConstraintsHelper's constraints
+    // getter (k5j.a()I, found from its update method: kept cc.input OffsetTag/BrowserControlsOffsetTagModifications plus the
+    // J.N.VIIOOZ JNI call) maps BOTH (hide on scroll) to SHOWN before its return; HIDDEN (HTML5 video fullscreen) passes
+    // through. Smoke test, FingerprintProbe OK-unique, CLI 2.7.0 without -f, full comparison (the only changed method) and
+    // semantic review PASS; runtime NOT_RUN.
     val COMPATIBILITY_BRAVE_EXPERIMENTAL = Compatibility(
         name = "Brave Browser",
         packageName = "com.brave.browser",
