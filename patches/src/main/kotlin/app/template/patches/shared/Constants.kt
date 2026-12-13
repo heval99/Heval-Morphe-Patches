@@ -7308,7 +7308,11 @@ object Constants {
         // 2026-12-11: updated to 4.2026.12.10.0946 (815, Play arm64, same signer). EyeconSmokeTest 1/0;
         // CLI 2.1.1 without -f applied all twelve (output 372E168E85A1C961887CA8186FB99BCFE7E38C7E79D4E005B06095F0D858839F);
         // independent verification PASS (byte-identical output). Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "4.2026.12.10.0946", versionCode = 815))
+        // 2026-12-13: updated to 4.2026.12.10.1545 (816, Play arm64, same signer). The bottom bar gained a Rewards
+        // button (EIB_rewards, gone in the stock layout, shown from MainActivity.onCreate); the tab patches' expected
+        // bar list includes it and leaves it untouched. EyeconSmokeTest PASS, FingerprintProbe 21/21 OK-unique, CLI 2.7.0
+        // without -f applied every patch, full stock-vs-patched comparison and semantic review PASS. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "4.2026.12.10.1545", versionCode = 816))
     )
 
     // Yara Kids 44 (versionCode 44), verified 2026-12-04 on the merged Play split set (arm64-v8a,
