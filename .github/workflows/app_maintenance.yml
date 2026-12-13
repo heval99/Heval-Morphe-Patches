@@ -34,6 +34,9 @@ concurrency:
 
 env:
   MODE: ${{ inputs.mode || vars.MAINTENANCE_MODE || 'dry-run' }}
+  # The supported versions live on the development branch (stable lags behind), so every job checks it out:
+  # Constants.kt, the scripts and the patches that are verified all come from there.
+  MAINTENANCE_REF: ${{ vars.MAINTENANCE_REF || 'dev' }}
 
 jobs:
   discover:
@@ -50,6 +53,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ env.MAINTENANCE_REF }}
           sparse-checkout: |
             .github/scripts/maintenance
             patches/src/main/kotlin/app/template/patches/shared/Constants.kt
@@ -141,6 +145,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.MAINTENANCE_REF }}
 
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -210,6 +216,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ env.MAINTENANCE_REF }}
           sparse-checkout: |
             .github/scripts/maintenance
             patches/src/main/kotlin/app/template/patches/shared/Constants.kt
