@@ -4208,7 +4208,8 @@ object Constants {
         // without -f applied all patches (output E42BFD69AE5BF6A5C01DE209E57D85EBE9FEB48315AA14F9A4074522475AEDBF);
         // independent apply byte-identical, 38 intended methods; merged split set keeps the original
         // signer in provenance. Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "26.12.02", versionCode = 686))
+        // 2026-12-13: updated to 26.12.04 (688). Autopilot: smoke test PASS, matcher (CLI --validate) PASS, CLI without -f PASS, stock-vs-patched comparison PASS, semantic review PASS (main-session); runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "26.12.04", versionCode = 688))
     )
 
     // Added 2026-10-14 on owner request ("the ads mess with the UI"). Verified
