@@ -10,11 +10,6 @@ name: App maintenance
 # "..." menu > Disable workflow.
 
 on:
-  # TEMPORARY (hosted validation before this workflow reaches the default branch, where workflow_dispatch and
-  # schedule work). Remove together with the lint job before merging.
-  push:
-    branches: [wip/maint-auto]
-    paths: ['.github/workflows/**', '.github/scripts/maintenance/**']
   schedule:
     # Daily; each run only checks the apps that are due (the interval follows each app's release cadence).
     - cron: "41 3 * * *"
@@ -41,27 +36,6 @@ env:
   MODE: ${{ inputs.mode || vars.MAINTENANCE_MODE || 'dry-run' }}
 
 jobs:
-  # TEMPORARY with the push trigger: actionlint from the official upstream image, pinned by digest (1.7.12).
-  lint:
-    name: actionlint
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: .github
-      - name: actionlint
-        run: |
-          docker run --rm -v "$GITHUB_WORKSPACE:/repo" -w /repo \
-            rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -version
-          docker run --rm -v "$GITHUB_WORKSPACE:/repo" -w /repo \
-            rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color \
-            .github/workflows/app_maintenance.yml .github/workflows/issue_triage.yml
-
   discover:
     name: Discover versions
     runs-on: ubuntu-latest
