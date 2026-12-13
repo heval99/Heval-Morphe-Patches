@@ -153,6 +153,39 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(r["version"], "2.10.0")
 
 
+class MetricsTest(unittest.TestCase):
+    def test_lead_time_when_support_catches_up(self):
+        at = S.now()
+        app = S.update_app(None, {"status": C.NEWER_CONFIRMED, "version": "2.0", "verified": "1.0"}, at)
+        later = at + timedelta(days=3)
+        app = S.update_app(app, {"status": C.CURRENT, "version": "2.0", "verified": "2.0"}, later)
+        self.assertEqual(app["caught_up"], {"version": "2.0", "days": 3.0})
+        app = S.update_app(app, {"status": C.CURRENT, "version": "2.0", "verified": "2.0"}, later)
+        self.assertNotIn("caught_up", app)  # counted once
+
+    def test_run_metrics_are_kept_bounded_and_sanitised(self):
+        state = S.empty()
+        report = {"seconds": 44.8, "targets": 119, "due": 119, "checked": 119, "answered": 108,
+                  "statuses": {C.NEWER_CONFIRMED: 12, C.UNKNOWN: 10}, "requests": {"api.github.com": 3},
+                  "caught_up": [{"constant": "X", "days": 2.0}, {"constant": "Y", "days": 5.0}]}
+        for _ in range(S.METRICS + 5):
+            R.record_metrics(state, report, [C.APPLIES_CLEAN, C.FINGERPRINT_DRIFT], 3, "live", False)
+        self.assertEqual(len(state["metrics"]), S.METRICS)
+        m = state["metrics"][-1]
+        self.assertEqual((m["newer"], m["unknown"], m["verified"], m["verify_ok"], m["lead_days"]), (12, 10, 2, 1, 5.0))
+        state["metrics"].append({"at": "not a date", "checked": 5})
+        state["metrics"].append({"at": m["at"], "checked": -4, "seconds": "x", "evil": "<script>"})
+        clean, _ = S.sanitize(state)
+        self.assertEqual(len(clean["metrics"]), S.METRICS - 1)  # last 60 kept, the invalid one dropped
+        self.assertNotIn("checked", clean["metrics"][-1])  # negative counts are rejected
+        self.assertNotIn("evil", clean["metrics"][-1])
+        self.assertNotIn("seconds", clean["metrics"][-1])
+        body = dashboard.render(clean, {}, {"checked": 1})
+        self.assertIn("Recent runs", body)
+        decoded, note = S.decode(body)
+        self.assertEqual(len(decoded["metrics"]), S.METRICS - 1)
+
+
 class VerifyRetryTest(unittest.TestCase):
     def test_incomplete_is_retried_three_times_final_results_are_not(self):
         import tempfile

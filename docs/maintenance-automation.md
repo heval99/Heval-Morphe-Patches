@@ -91,6 +91,7 @@ goes into a pull request.
   oversized or unknown-schema block are rejected, and every app entry is validated field by field (unknown
   constants, statuses, malformed versions or links are dropped and counted). Unusable state falls back to
   the workflow's cache copy, otherwise the run starts fresh; it never fails on a damaged dashboard.
+- **Metrics:** the state keeps one line per run (last 60): duration, apps due, checked and answered, updates seen, cloud verifications and how many applied cleanly, notifications, and the lead time from first seeing an update to supporting it. The dashboard shows the last ten.
 - **Digest:** at most one comment per run on the dashboard, only for updates or verification results that
   are new since the last notification.
 - **User requests:** open issues that ask for an update of the same app get the `app-update` label and one

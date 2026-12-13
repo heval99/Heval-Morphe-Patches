@@ -91,6 +91,28 @@ def _clean_app(app):
     return out
 
 
+METRICS = 60
+METRIC_INTS = ("targets", "due", "checked", "answered", "newer", "unknown", "requests", "verified", "verify_ok",
+               "notified", "caught_up")
+METRIC_FLOATS = ("seconds", "lead_days")
+
+
+def _clean_metric(m):
+    at = _text(m.get("at"), 30)
+    if not at or not parse_iso(at):
+        return None
+    out = {"at": at, "mode": "live" if m.get("mode") == "live" else "dry-run", "partial": m.get("partial") is True}
+    for k in METRIC_INTS:
+        v = _int(m.get(k))
+        if v is not None:
+            out[k] = min(max(v, 0), 100000)
+    for k in METRIC_FLOATS:
+        v = m.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v < 1e6:
+            out[k] = round(float(v), 1)
+    return out
+
+
 def sanitize(state):
     """(clean state, number of dropped entries). The dashboard is an issue anyone with write access can edit, so its
     content is treated as untrusted input: strict schema, bounded sizes, known vocabulary only."""
@@ -109,6 +131,8 @@ def sanitize(state):
             ok = [t for t in tags if isinstance(t, str) and MARKER_TEXT_RE.fullmatch(t)][-5:]
             if ok:
                 clean.setdefault("links", {})[number] = ok
+    clean["metrics"] = [m for m in (_clean_metric(m) for m in (state.get("metrics") or [])[-METRICS:]
+                                    if isinstance(m, dict)) if m]
     providers = state.get("providers") if isinstance(state.get("providers"), dict) else {}
     clean["providers"] = {k: {kk: vv for kk, vv in v.items() if isinstance(vv, (int, str)) and len(kk) <= 20}
                           for k, v in providers.items() if isinstance(k, str) and len(k) <= 20 and isinstance(v, dict)}
@@ -163,6 +187,7 @@ def update_app(app, result, at):
     """Merge one discovery result into the app's state and schedule its next check."""
     app = dict(app or {})
     previous = app.get("version")
+    was_newer = app.get("status") in ("NEWER_CONFIRMED", "NEWER_REPORTED")
     app.update({k: result.get(k) for k in ("status", "version", "versionCode", "source", "confidence", "note",
                                            "sources", "verified", "verifiedCode")})
     app["last_checked"] = iso(at)
@@ -172,6 +197,12 @@ def update_app(app, result, at):
             history.append({"version": result["version"], "seen": iso(at)})
         app["first_seen"] = iso(at)
     app["history"] = history[-HISTORY:]
+    # Support caught up with an update this workflow had seen: record the lead time (seen -> supported).
+    app.pop("caught_up", None)
+    if was_newer and result.get("status") == "CURRENT" and result.get("verified"):
+        seen = next((parse_iso(h.get("seen")) for h in history if h.get("version") == result["verified"]), None)
+        if seen:
+            app["caught_up"] = {"version": result["verified"], "days": round((at - seen).total_seconds() / 86400, 1)}
     if result.get("status") == "PROVIDER_FAILED":
         wait = MIN_INTERVAL  # retry soon; the provider breaker decides whether the source is asked at all
     elif result.get("status") == "EXCLUDED":

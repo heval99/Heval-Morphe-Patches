@@ -199,7 +199,9 @@ def discover(args, gh=None, lookups=None, clock=time.monotonic):
               "answered": sum(1 for c in checked if state["apps"][c].get("version")),
               "statuses": _count(state["apps"][c]["status"] for c in checked), "state_note": why,
               "dashboard": board.get("number") if board else None, "revision": state.get("revision", 0),
-              "dashboard_digest": body_digest(board)}
+              "dashboard_digest": body_digest(board),
+              "caught_up": [dict(state["apps"][c]["caught_up"], constant=c) for c in checked
+                            if state["apps"][c].get("caught_up")]}
     write_json(out / "report.json", report)
     write_json(out / "state.json", state)
     write_json(out / "verify-matrix.json", {"include": matrix})
@@ -263,6 +265,8 @@ def _run_url():
 
 
 def merge_verifications(state, out):
+    """Attach this run's cloud verification results; returns their statuses (one per verify job)."""
+    statuses = []
     for path in sorted(Path(out).glob("verify-*.json")):
         if path.name == "verify-matrix.json":
             continue
@@ -278,13 +282,33 @@ def merge_verifications(state, out):
                 app["verify"] = {k: res.get(k) for k in ("status", "version", "versionCode", "evidence", "reason",
                                                          "applied", "failed", "signer", "at")}
                 app["verify"]["attempts"] = attempts
+        statuses.append(res.get("status"))
+    return statuses
+
+
+def record_metrics(state, run_report, verified, notified, mode, partial):
+    """One compact line per run, kept in the dashboard state (last 60 runs) for performance over time."""
+    statuses = run_report.get("statuses") or {}
+    lead = [c["days"] for c in run_report.get("caught_up") or []]
+    m = {"at": S.iso(S.now()), "mode": mode, "partial": bool(partial or run_report.get("stopped_early")),
+         "seconds": run_report.get("seconds") or 0, "targets": run_report.get("targets", 0),
+         "due": run_report.get("due", 0), "checked": run_report.get("checked", 0),
+         "answered": run_report.get("answered", 0),
+         "newer": statuses.get(C.NEWER_CONFIRMED, 0) + statuses.get(C.NEWER_REPORTED, 0),
+         "unknown": statuses.get(C.UNKNOWN, 0) + statuses.get(C.AMBIGUOUS, 0),
+         "requests": sum((run_report.get("requests") or {}).values()), "verified": len(verified),
+         "verify_ok": sum(1 for v in verified if v == C.APPLIES_CLEAN), "notified": notified,
+         "caught_up": len(lead)}
+    if lead:
+        m["lead_days"] = sorted(lead)[len(lead) // 2]
+    state["metrics"] = (state.get("metrics") or [])[-(S.METRICS - 1):] + [m]
 
 
 def report(args, gh=None):
     out = Path(args.out)
     state = json.loads((out / "state.json").read_text(encoding="utf-8"))
     run_report = json.loads((out / "report.json").read_text(encoding="utf-8"))
-    merge_verifications(state, out)
+    verified_now = merge_verifications(state, out)
     entries = entries_by_constant(args.constants)
     names = display_names(entries)
     packages = {c: e["package"] for c, e in entries.items()}
@@ -311,6 +335,8 @@ def report(args, gh=None):
             app["notified"] = fp
         elif fp is None:
             app.pop("notified", None)
+    # Before rendering: the dashboard body carries the state, metrics included.
+    record_metrics(state, run_report, verified_now, len(fresh), args.mode, rc == EXIT_PARTIAL)
     state["revision"] = state.get("revision", 0) + 1
     body = dashboard.render(state, names, {"checked": run_report.get("checked", 0), "url": _run_url()})
     number = board.get("number") if board else None

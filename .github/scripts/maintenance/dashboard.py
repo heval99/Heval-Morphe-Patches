@@ -63,6 +63,20 @@ def render(state, names, run=None):
                 names.get(constant, constant), app.get("verified"), app.get("status"), app.get("note"))) + " |")
         lines += ["", "</details>", ""]
 
+    metrics = state.get("metrics") or []
+    if metrics:
+        lines += [f"<details><summary>Recent runs ({len(metrics)} kept)</summary>", "",
+                  "| Run | Mode | Seconds | Due | Checked | Answered | Newer | Cloud verified | Notified | Caught up |",
+                  "|---|---|---|---|---|---|---|---|---|---|"]
+        for m in metrics[-10:][::-1]:
+            lead = f" (median {m['lead_days']} d)" if m.get("lead_days") is not None else ""
+            lines.append("| " + " | ".join(_cell(x) for x in (
+                m["at"][:16].replace("T", " "), m["mode"] + (" partial" if m.get("partial") else ""),
+                m.get("seconds"), m.get("due"), m.get("checked"), m.get("answered"), m.get("newer"),
+                f"{m.get('verify_ok', 0)}/{m.get('verified', 0)}", m.get("notified"),
+                f"{m.get('caught_up', 0)}{lead}")) + " |")
+        lines += ["", "</details>", ""]
+
     current = rows.get(C.CURRENT, [])
     if current:
         lines += [f"<details><summary>Up to date ({len(current)})</summary>", "",
