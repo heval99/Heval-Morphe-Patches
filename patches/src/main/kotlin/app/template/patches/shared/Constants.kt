@@ -1881,6 +1881,9 @@ object Constants {
     // build of this version (R8-minified, bundles the Play Billing client, same signer); the verified GitHub release build passed
     // the smoke test and a CLI run without -f (one changed method). The patch forces the getter, so the billing client rewriting
     // the "pro" pref does not matter. Runtime not run.
+    // 2026-12-13: updated to version 1.2344 (versionCode 2344, Google Play build, same signer). FairEmailSmokeTest PASS,
+    // FingerprintProbe OK-unique, CLI 2.7.0 without -f changed only ActivityBilling.isPro (full comparison and semantic review
+    // PASS). Runtime NOT_RUN.
     val COMPATIBILITY_FAIREMAIL = Compatibility(
         name = "FairEmail",
         packageName = "eu.faircode.email",
@@ -1888,7 +1891,7 @@ object Constants {
         appIconColor = 0x2196F3,
         signatures = setOf("e02067249f5a350e0ec703fe9df4dd682e0291a09f0c2e041050bbe7c064f5c9"), // O=FairCode
         targets = listOf(
-            AppTarget(version = "1.2343", versionCode = 2343)
+            AppTarget(version = "1.2344", versionCode = 2344)
         )
     )
 
