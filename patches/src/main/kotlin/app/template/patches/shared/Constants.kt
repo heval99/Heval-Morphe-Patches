@@ -5315,7 +5315,12 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x000000, // The adaptive icon's black background.
         signatures = setOf("cabdcdfd15a3395a9cbcd9a073784338383f4260adf2f9b1125a512ca3fb09a1"), // Google Play app signing key
-        targets = listOf(AppTarget(version = "8.35.0", versionCode = 114066))
+        // 2026-12-13: updated to 8.36.0 (114235, Play split merge, same signer). SdkConfig(sdk, enabled, notAllowedCountries)
+        // became SdkConfigModel(sdk, enabled) (uak, two-argument constructor), still the only source of the per-SDK
+        // Map<Sdk, Boolean>; the kill-switch blocks now use only the two argument registers and end with a nop.
+        // EurosportSmokeTest (all three patches), FingerprintProbe, CLI without -f and a full stock-vs-patched comparison
+        // (36 methods changed, all intended; manifest adds only the three telemetry meta-data) verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "8.36.0", versionCode = 114235))
     )
 
     // Verified 2026-10-17 against lequipe.fr 10.69.1 (versionCode 1616) in bytecode only (smoke
