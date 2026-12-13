@@ -1,3 +1,20 @@
+## 3.4.0-dev.9 (2026-12-13)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.8. Stable users get these changes with the next stable release.
+
+### Shazam · 17.3.0-261203
+
+- **Shazam - Fixed:** Mention sign-in in the Spoof signature description
+
+### Compatibility updates
+- **Brave Browser:** `1.100.62` → `1.101.63`
+
+### Download and verify
+
+[patches-3.4.0-dev.9.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.9/patches-3.4.0-dev.9.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.9/SHA256SUMS.txt) · [All changes since v3.4.0-dev.8](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.8...v3.4.0-dev.9)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.9.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.4.0-dev.8 (2026-12-13)
 
 > Pre-release on the dev channel. Changes since v3.4.0-dev.7. Stable users get these changes with the next stable release.

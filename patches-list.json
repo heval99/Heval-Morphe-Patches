@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.4.0-dev.8",
+  "version": "3.4.0-dev.9",
   "patches": [
     {
       "name": "24-hour time",
@@ -239,7 +239,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.100.62",
+              "version": "1.101.63",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -852,7 +852,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.100.62",
+              "version": "1.101.63",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -917,7 +917,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.100.62",
+              "version": "1.101.63",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -948,7 +948,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.100.62",
+              "version": "1.101.63",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1302,7 +1302,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.100.62",
+              "version": "1.101.63",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2223,7 +2223,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.100.62",
+              "version": "1.101.63",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -5712,7 +5712,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.100.62",
+              "version": "1.101.63",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -9807,7 +9807,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.100.62",
+              "version": "1.101.63",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -9870,7 +9870,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.100.62",
+              "version": "1.101.63",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -9901,7 +9901,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.100.62",
+              "version": "1.101.63",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -12696,7 +12696,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.100.62",
+              "version": "1.101.63",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -13868,7 +13868,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.100.62",
+              "version": "1.101.63",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -14870,7 +14870,7 @@
     },
     {
       "name": "Spoof signature",
-      "description": "Fixes Google features and the Spotify connection.",
+      "description": "Fixes sign-in, Google features and the Spotify connection.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -15097,7 +15097,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.100.62",
+              "version": "1.101.63",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -15126,7 +15126,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.100.62",
+              "version": "1.101.63",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -15189,7 +15189,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.100.62",
+              "version": "1.101.63",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -15218,7 +15218,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.100.62",
+              "version": "1.101.63",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -15478,7 +15478,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.100.62",
+              "version": "1.101.63",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -15976,7 +15976,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.100.62",
+              "version": "1.101.63",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
