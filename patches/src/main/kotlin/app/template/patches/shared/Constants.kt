@@ -4780,7 +4780,8 @@ object Constants {
         // BluetoothFinderSmokeTest green on the new APK, the CLI without -f applied Disable ads and
         // changed 1 class, and the disassembled listener (still ib0.a(q40)) starts with return-void.
         // Runtime not run on 1.9.4.
-        targets = listOf(AppTarget(version = "1.9.4", versionCode = 94))
+        // 2026-12-13: updated to 1.9.5 (95). Autopilot: smoke test PASS, matcher (CLI --validate) PASS, CLI without -f PASS, stock-vs-patched comparison PASS, semantic review PASS (decompile-verifier); runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "1.9.5", versionCode = 95))
     )
 
     // Smoke-tested 2026-10-15 against com.macdom.ble.blescanner 4.8 (versionCode 74, single APK,
