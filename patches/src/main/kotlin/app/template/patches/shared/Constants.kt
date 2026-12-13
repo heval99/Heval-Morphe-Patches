@@ -5153,13 +5153,25 @@ object Constants {
     // Anchor diff against 2.3.608: every string anchor is still OK-unique; only R8 renames (plugin w9 -> zj, UXCam
     // handler T7/g.u -> wg/c.m, Branch n3/x -> q7/z); the Branch fingerprint still matches its two readers. Smoke test
     // passes; CLI without -f changed 14 classes (helper, 8 load prologues, UXCam, Airship, Branch, manifest).
+    // 2026-12-13: updated to 2.3.674 (Play arm64 build, versionCode 994, same signer 87a49808...b2d0). R8 now
+    // inlines most google_mobile_ads plugin load bodies into its onMethodCall (only 2 of 12 trackAd sites still call
+    // a FlutterAd load; the rest call the GMA SDK directly), so the plugin-load design no longer applies. Disable ads
+    // now works at the SDK level (shared failGmaSdkLoads): every static load of InterstitialAd,
+    // AdManagerInterstitialAd, RewardedAd, RewardedInterstitialAd and AppOpenAd hands its XxxLoadCallback to a new
+    // static AdLoadCallback.morpheFailLoad, and BaseAdView.loadAd / AdManagerAdView.loadAd hand the view to a new
+    // static BaseAdView.morpheFailLoad (its AdListener, if set); both report LoadAdError(3 = NO_FILL, "No fill",
+    // "com.google.android.gms.ads", null, null) to onAdFailedToLoad and the load returns before any request.
+    // AdLoader.loadAd/loadAds return silently (no stable listener); libapp.so has no loadNativeAd, its load* channel
+    // methods are only loadBannerAd, loadAdManagerBannerAd and loadRewardedInterstitialAd. The plugin's banner
+    // listener and rewarded-interstitial callback forward the failure to Dart as before. Smoke test, CLI 2.7.0 without -f and a full
+    // stock-vs-patched comparison (31 methods changed, 2 helpers added, all intended) pass; runtime NOT_RUN.
     val COMPATIBILITY_FOOTBALL433 = Compatibility(
         name = "433",
         packageName = "com.football433",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xF1FF00, // The adaptive icon's neon yellow background.
         signatures = setOf("87a49808a3bbed73e6af698a594f2ef984d35a36bda298eb400a5b2ed29fb2d0"), // Google Play app signing key
-        targets = listOf(AppTarget(version = "2.3.646", versionCode = 966))
+        targets = listOf(AppTarget(version = "2.3.674", versionCode = 994))
     )
 
     // Same app, used only by "Disable telemetry", so Morphe Manager flags it as experimental
@@ -5184,13 +5196,25 @@ object Constants {
     // 2026-10-23: moved to 2.3.585 with the main entry (telemetry anchors unchanged apart from R8 renames).
     // 2026-11-07: updated to 2.3.608 together with the main entry; all patches apply unchanged; smoke + CLI without -f.
     // 2026-11-25: updated to 2.3.646 together with the main entry (see there for the anchor diff).
+    // 2026-12-13: updated to 2.3.674 together with the main entry. R8 inlined the flutter_uxcam handler into the
+    // plugin's onMethodCall and the OnVerificationListener callbacks into the SDK's dispatch (the interface has no
+    // methods left), so the UXCam step now works at the SDK level: UXCam.addVerificationListener does not register
+    // the listener and answers it the SDK's own way on verification failure (check-cast to the plugin listener,
+    // read its Result, success(Boolean.FALSE)), the dispatch found as the one method that walks the listener list
+    // and answers FALSE. Dart's startWithConfiguration future still completes with false. Branch: R8 also inlined
+    // both "branchAttributionLevel" readers into the plugin's onMethodCall (key string hoisted) and unboxed the
+    // BranchAttributionLevel enum, so each read is now found as the MethodCall.argument(String) result that reaches
+    // the unboxed valueOf(String)I ("No enum constant io.branch.referral.Defines.BranchAttributionLevel."); "NONE"
+    // still goes into the result right after the read (2 reads). The UXCam static start API, Airship and Sentry
+    // steps are unchanged. Smoke test and matcher probe (both Branch fingerprints OK-unique) pass, as do CLI 2.7.0
+    // without -f and the full stock-vs-patched comparison; runtime NOT_RUN.
     val COMPATIBILITY_FOOTBALL433_EXPERIMENTAL = Compatibility(
         name = "433",
         packageName = "com.football433",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xF1FF00,
         signatures = setOf("87a49808a3bbed73e6af698a594f2ef984d35a36bda298eb400a5b2ed29fb2d0"), // Google Play app signing key
-        targets = listOf(AppTarget(version = "2.3.646", versionCode = 966, isExperimental = true))
+        targets = listOf(AppTarget(version = "2.3.674", versionCode = 994, isExperimental = true))
     )
 
     // Written 2026-10-17 against com.mail.mobile.android.mail 9.18.3 (versionCode
