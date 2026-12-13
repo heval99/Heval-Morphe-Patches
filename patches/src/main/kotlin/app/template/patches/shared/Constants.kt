@@ -2608,7 +2608,11 @@ object Constants {
         // were renamed by R8 only (bodies identical): "no-ads old device" OK-unique on the real matcher, "isRewardActivated"
         // two matches as designed (ADS copy + the copy inlined into AdsFragmentActivity). No new ad, billing or
         // telemetry SDK (dexindex xrefs). Smoke test; runtime not run.
-        targets = listOf(AppTarget(version = "10.2.23", versionCode = 7796))
+        // 2026-12-13: updated to 10.2.39 (7860, Play arm64, same signer). The ad gate now takes a ContextWrapper (e8.b),
+        // so IsShowAdsInApp matches its parameter by the android.content.Context prefix. LibreraSmokeTest, FingerprintProbe
+        // (IsShowAdsInApp OK-unique, IsRewardActivated two matches by design), CLI without -f and a full stock-vs-patched
+        // comparison (3 methods changed, no new ad or analytics SDK, resources identical) verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "10.2.39", versionCode = 7860))
     )
 
     // Verified 2026-10-10 against com.alarmclock.xtreme.free 26.06.0 (versionCode 70004221) from
