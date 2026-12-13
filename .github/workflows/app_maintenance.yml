@@ -116,8 +116,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           ONLY: ${{ inputs.only }}
-          FORCE_ALL: ${{ inputs.force_all || 'true' }}  # TEMP-VALIDATION
-          BUDGET_S: "4"  # TEMP-VALIDATION
+          FORCE_ALL: ${{ inputs.force_all }}
         working-directory: .github/scripts
         run: |
           extra=()
