@@ -210,6 +210,9 @@ def discover(args, gh=None, lookups=None, clock=time.monotonic):
     return EXIT_PARTIAL if stopped or lookups.breaker.open else 0
 
 
+MAX_VERIFY_ATTEMPTS = 3
+
+
 def verify_matrix(state, entries, checked, cache):
     """One cloud verification per artifact and version: developer-published APK, confirmed newer, not yet verified.
     Twins built from the same APK (Brave and Brave experimental) share the run; other form factors and per-ABI
@@ -219,8 +222,10 @@ def verify_matrix(state, entries, checked, cache):
         app = state["apps"][c]
         if app.get("status") != C.NEWER_CONFIRMED or app.get("source") != "github":
             continue
-        if (app.get("verify") or {}).get("version") == app["version"]:
-            continue
+        v = app.get("verify") or {}
+        if v.get("version") == app["version"] and not (
+                v.get("status") == C.INCOMPLETE and (v.get("attempts") or 1) < MAX_VERIFY_ATTEMPTS):
+            continue  # final for this version; an INCOMPLETE run (tooling, network) is retried a few times
         pkg = entries[c]["package"]
         key = artifact_key(entries[c])
         if key[1:] != ("MOBILE", ()):
@@ -268,8 +273,11 @@ def merge_verifications(state, out):
         for constant in res.get("constants") or [res.get("constant")]:
             app = state["apps"].get(constant)
             if app and res.get("version") == app.get("version"):
+                old = app.get("verify") or {}
+                attempts = (old.get("attempts") or 1) + 1 if old.get("version") == res.get("version") else 1
                 app["verify"] = {k: res.get(k) for k in ("status", "version", "versionCode", "evidence", "reason",
                                                          "applied", "failed", "signer", "at")}
+                app["verify"]["attempts"] = attempts
 
 
 def report(args, gh=None):

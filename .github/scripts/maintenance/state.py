@@ -85,6 +85,7 @@ def _clean_app(app):
         out["verify"] = {"status": verify["status"], "version": _text(verify["version"], 80),
                          "reason": _text(verify.get("reason"), 500), "at": _text(verify.get("at"), 30),
                          "versionCode": _int(verify.get("versionCode")),
+                         "attempts": min(_int(verify.get("attempts")) or 1, 99),
                          "evidence": {k: _text(v, 120) for k, v in levels.items()
                                       if isinstance(k, str) and len(k) <= 40 and _text(v, 120)}}
     return out

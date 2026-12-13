@@ -153,6 +153,28 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(r["version"], "2.10.0")
 
 
+class VerifyRetryTest(unittest.TestCase):
+    def test_incomplete_is_retried_three_times_final_results_are_not(self):
+        import tempfile
+        from maintenance import run as R
+        entry = {"constant": "COMPATIBILITY_F", "package": "f.pkg", "formFactor": "MOBILE", "abis": []}
+        cache = {"f.pkg": [{"source": "github", "kind": "ok", "asset": {"url": "u", "digest": "d"}}]}
+        state = {"apps": {"COMPATIBILITY_F": {"status": C.NEWER_CONFIRMED, "source": "github", "version": "2"}}}
+        matrix = lambda: R.verify_matrix(state, {"COMPATIBILITY_F": entry}, ["COMPATIBILITY_F"], cache)
+        with tempfile.TemporaryDirectory() as out:
+            for attempt in (1, 2, 3):
+                self.assertEqual(len(matrix()), 1, attempt)
+                Path(out, "verify-f.json").write_text(json.dumps(
+                    {"constants": ["COMPATIBILITY_F"], "version": "2", "status": C.INCOMPLETE}))
+                R.merge_verifications(state, out)
+            self.assertEqual(state["apps"]["COMPATIBILITY_F"]["verify"]["attempts"], 3)
+            self.assertEqual(matrix(), [])  # gave up after three INCOMPLETE runs
+            state["apps"]["COMPATIBILITY_F"]["verify"] = {"status": C.FINGERPRINT_DRIFT, "version": "2"}
+            self.assertEqual(matrix(), [])  # deterministic results are final
+            state["apps"]["COMPATIBILITY_F"]["version"] = "3"
+            self.assertEqual(len(matrix()), 1)  # a new version is verified again
+
+
 class BumpConstantsTest(unittest.TestCase):
     def test_version_only_target_and_comments(self):
         from maintenance import verify_public
