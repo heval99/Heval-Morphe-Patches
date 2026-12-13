@@ -29,6 +29,9 @@ internal const val SOFASCORE_HOUR_FORMAT = "Lapp/template/extension/sofascore/Ho
 /** The "Start sport" hook (the home sport getter's once-per-process answer) in extensions/sofascore. */
 internal const val SOFASCORE_START_SPORT = "Lapp/template/extension/sofascore/StartSport;"
 
+/** The "Default match tab" hook (the match page's initialTab when none was given) in extensions/sofascore. */
+internal const val SOFASCORE_MATCH_TAB = "Lapp/template/extension/sofascore/MatchTab;"
+
 /** The "Date order" hook (the locale of the date skeleton lookup) in extensions/sofascore. */
 internal const val SOFASCORE_DATE_ORDER = "Lapp/template/extension/sofascore/DateOrder;"
 

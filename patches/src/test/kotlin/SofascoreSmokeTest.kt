@@ -37,6 +37,10 @@ import app.template.patches.sofascore.misc.video.TURN_OFF_VIDEO_AUTOPLAY
 import app.template.patches.sofascore.layout.HIDE_MATCH_CHAT
 import app.template.patches.sofascore.layout.MAIN_TAB_FEATURES
 import app.template.patches.sofascore.layout.MATCH_TAB_FEATURES
+import app.template.patches.sofascore.layout.DEFAULT_MATCH_TAB_FEATURES
+import app.template.patches.sofascore.layout.DEFAULT_MATCH_TAB_TITLES
+import app.template.patches.sofascore.misc.theme.COLOUR_BLIND_DAY
+import app.template.patches.sofascore.misc.theme.COLOUR_BLIND_NIGHT
 import app.template.patches.sofascore.misc.dates.DATE_ORDER_FEATURES
 import app.template.patches.sofascore.sports.START_SPORT_FEATURES
 import app.template.patches.sofascore.sports.SPORT_FEATURES
@@ -172,6 +176,7 @@ private val SOFASCORE_PATCHES = setOf(
     "Skip tips",
     "Hide sports",
     "Start sport",
+    "Default match tab",
     "Date order",
     "Slower widget refresh",
     "Spoiler-free mode",
@@ -205,6 +210,7 @@ private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     MATCH_TAB_FEATURES.map { it.second } +
     SPORT_FEATURES.map { it.second } +
     START_SPORT_FEATURES.map { it.second } +
+    DEFAULT_MATCH_TAB_FEATURES.map { it.second } +
     DATE_ORDER_FEATURES +
     DISABLE_RATING_PROMPTS +
     BLOCK_MARKETING_NOTIFICATIONS +
@@ -1013,6 +1019,9 @@ class SofascoreSmokeTest {
         // Start sport and Date order (2026-12-01).
         assertStartSportAndDateOrder(classes, stockClasses)
 
+        // Default match tab (2026-12-13).
+        assertMatchPageAdditions(classes, stockClasses)
+
         // Hide from pages (2026-11-23): the Leagues tab's country row hook (the page gates are in assertSpoilerFree).
         assertQuickHideRow(classes, stockClasses)
 
@@ -1056,6 +1065,8 @@ class SofascoreSmokeTest {
         // Accent colours (2026-12-01): the club scheme above, then a Material You run of its own (last, because
         // it decodes into a second work directory).
         assertAccentColours(apk, patchedApkFile ?: error("onPatchedApk was not called"), allPatches)
+        // Colour-blind palette (2026-12-13): a run of its own, so the Accent colours run keeps its exact colour set.
+        assertColourBlindPalette(apk, patchInto(apk, allPatches, "colour-blind", setOf("Colour-blind palette")).first)
 
         // Material You backgrounds (2026-12-02): runs of its own, because it cannot be combined with AMOLED black.
         assertMaterialYouBackgrounds(apk, allPatches)
@@ -2271,6 +2282,88 @@ class SofascoreSmokeTest {
         check(SPOILER_FREE_MODE.id in helper("onHeadData", listOf(obj, obj), "V").strings()) { "onHeadData does not read the master switch" }
         val tabNames = spoiler.methods.flatMap { it.strings() }.toSet()
         check(tabNames.containsAll(SPOILER_TAB_NAMES)) { "SpoilerFree does not drop the tabs ${SPOILER_TAB_NAMES - tabNames}" }
+    }
+
+    /**
+     * Default match tab: right after EventActivity.onCreate stores the initialTab extra (iput-object vV, vA,
+     * <tab enum field>) comes `if-nez vV; if-nez p1; const-class vS <tab enum>; invoke-static/range {vS}
+     * MatchTab.pick(Class); move-result-object vS; if-eqz vS; check-cast vS <tab enum>; move-object/from16 vV, vS;
+     * iput-object vV, vA, <same field>`, every branch landing on the stock next instruction; vV and vA are the
+     * stock store's registers and vS is none of vV, vA, p1.
+     */
+    private fun assertMatchPageAdditions(classes: List<ClassDef>, stockClasses: List<ClassDef>) {
+        fun List<ClassDef>.onCreate() = single { it.type == "Lcom/sofascore/results/event/EventActivity;" }.methods
+            .single { it.name == "onCreate" && it.params() == listOf("Landroid/os/Bundle;") }
+        val method = classes.onCreate()
+        val p = method.instructions()
+        val stock = stockClasses.onCreate().instructions()
+        fun storeIndex(list: List<Instruction>): Int {
+            val key = list.indexOfFirst { it.opcode == Opcode.CONST_STRING && ((it as ReferenceInstruction).reference as StringReference).string == "initialTab" }
+            return (key + 1 until list.size).first { list[it].opcode == Opcode.IPUT_OBJECT && list[it].field()?.definingClass == "Lcom/sofascore/results/event/EventActivity;" }
+        }
+        val si = storeIndex(stock)
+        val pi = storeIndex(p)
+        val stockStore = stock[si] as TwoRegisterInstruction
+        val field = stock[si].field()!!
+        val value = stockStore.registerA
+        val activity = stockStore.registerB
+        val bundle = method.implementation!!.registerCount - 1
+        val scratch = (p[pi + 3] as OneRegisterInstruction).registerA
+        val after = pi + 10
+        check(
+            (p[pi] as TwoRegisterInstruction).registerA == value && (p[pi] as TwoRegisterInstruction).registerB == activity &&
+                p[pi + 1].opcode == Opcode.IF_NEZ && (p[pi + 1] as OneRegisterInstruction).registerA == value && p.branchTarget(pi + 1) == after &&
+                p[pi + 2].opcode == Opcode.IF_NEZ && (p[pi + 2] as OneRegisterInstruction).registerA == bundle && p.branchTarget(pi + 2) == after &&
+                p[pi + 3].opcode == Opcode.CONST_CLASS && ((p[pi + 3] as ReferenceInstruction).reference as TypeReference).type == field.type &&
+                p[pi + 4].opcode == Opcode.INVOKE_STATIC_RANGE && p[pi + 4].call()?.definingClass == "Lapp/template/extension/sofascore/MatchTab;" &&
+                p[pi + 4].call()?.name == "pick" && (p[pi + 4] as RegisterRangeInstruction).startRegister == scratch &&
+                (p[pi + 4] as RegisterRangeInstruction).registerCount == 1 &&
+                p[pi + 5].opcode == Opcode.MOVE_RESULT_OBJECT && (p[pi + 5] as OneRegisterInstruction).registerA == scratch &&
+                p[pi + 6].opcode == Opcode.IF_EQZ && (p[pi + 6] as OneRegisterInstruction).registerA == scratch && p.branchTarget(pi + 6) == after &&
+                p[pi + 7].opcode == Opcode.CHECK_CAST && ((p[pi + 7] as ReferenceInstruction).reference as TypeReference).type == field.type &&
+                p[pi + 8].opcode == Opcode.MOVE_OBJECT_FROM16 && (p[pi + 8] as TwoRegisterInstruction).registerA == value &&
+                (p[pi + 8] as TwoRegisterInstruction).registerB == scratch &&
+                p[pi + 9].opcode == Opcode.IPUT_OBJECT && (p[pi + 9] as TwoRegisterInstruction).registerA == value &&
+                (p[pi + 9] as TwoRegisterInstruction).registerB == activity && p[pi + 9].field() == field &&
+                scratch != value && scratch != activity && scratch != bundle
+        ) { "the initialTab store is not followed by the MatchTab seed: ${p.subList(pi, minOf(p.size, pi + 11)).map { it.opcode }}" }
+        // The stock instruction after the store follows the hook, and the scratch register is written by the
+        // stock code before it is read again (the next instructions are invoke-virtual {p0} / move-result).
+        check(p[after].opcode == stock[si + 1].opcode) { "the stock code after the initialTab store moved" }
+        val tail = p.drop(after).take(12)
+        val firstUse = tail.indexOfFirst { insn ->
+            when (insn) {
+                is FiveRegisterInstruction -> listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG).take(insn.registerCount).contains(scratch)
+                is RegisterRangeInstruction -> scratch in insn.startRegister until insn.startRegister + insn.registerCount
+                is TwoRegisterInstruction -> insn.registerB == scratch || (insn.opcode.name.startsWith("iput") && insn.registerA == scratch)
+                else -> false
+            }
+        }
+        val firstWrite = tail.indexOfFirst { it is OneRegisterInstruction && it.opcode.name.startsWith("move-result") && it.registerA == scratch ||
+            it is OneRegisterInstruction && (it.opcode.name.startsWith("const") || it.opcode.name.startsWith("sget")) && it.registerA == scratch ||
+            it is TwoRegisterInstruction && it.opcode.name.startsWith("iget") && it.registerA == scratch }
+        check(firstWrite >= 0 && (firstUse < 0 || firstWrite < firstUse)) { "v$scratch may still be live after the match tab seed" }
+        DEFAULT_MATCH_TAB_TITLES.forEach { (tab, _) ->
+            check(classes.single { it.type == field.type }.methods.single { it.name == "<clinit>" }.strings().contains(tab)) { "$tab not in ${field.type}" }
+        }
+    }
+
+    /** Colour-blind palette: every listed token carries the replacement day / night value, stock values elsewhere untouched. */
+    private fun assertColourBlindPalette(stockApk: File, patchedApk: File) {
+        fun eq(expected: Any?, actual: Any?, message: String) = org.junit.jupiter.api.Assertions.assertEquals(expected, actual, message)
+        val stock = resourceEntries(stockApk)
+        val patched = resourceEntries(patchedApk)
+        fun values(entries: Map<String, ResEntry>, name: String) = entries.values.single { it.type == "color" && it.name == name }.values
+        for ((name, change) in COLOUR_BLIND_DAY) {
+            eq(change.first, values(stock, name)[""], "$name stock day")
+            eq(change.second, values(patched, name)[""], "$name day")
+            val night = COLOUR_BLIND_NIGHT[name]
+            eq(night?.first, values(stock, name)["night"], "$name stock night")
+            eq(night?.second, values(patched, name)["night"], "$name night")
+        }
+        for (kept in listOf("rating_00", "live", "home_primary", "away_primary", "heatmap_100")) {
+            eq(values(stock, kept), values(patched, kept), "$kept must keep its stock values")
+        }
     }
 
     /**
