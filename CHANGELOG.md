@@ -1,3 +1,27 @@
+## 3.4.0-dev.8 (2026-12-13)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.7. Stable users get these changes with the next stable release.
+
+### Flashscore · 26.12.1
+
+- **Flashscore - Added:** Colour-blind palette — Recolours ratings and good or bad marks so they are easier to tell apart with colour blindness
+- **Flashscore - Added:** Default match tab — Adds a setting to open matches on the tab you choose
+
+### FotMob · 245.18750.20261204
+
+- **FotMob - Added:** Colour-blind palette — Recolours ratings so they are easier to tell apart with colour blindness
+
+### Sofascore · 26.11.30
+
+- **Sofascore - Added:** Colour-blind palette — Recolours ratings and good or bad marks so they are easier to tell apart with colour blindness
+- **Sofascore - Added:** Default match tab — Adds a setting to open match pages on the tab you choose
+
+### Download and verify
+
+[patches-3.4.0-dev.8.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.8/patches-3.4.0-dev.8.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.8/SHA256SUMS.txt) · [All changes since v3.4.0-dev.7](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.7...v3.4.0-dev.8)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.8.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.4.0-dev.7 (2026-12-12)
 
 > Pre-release on the dev channel. Changes since v3.4.0-dev.6. Stable users get these changes with the next stable release.
