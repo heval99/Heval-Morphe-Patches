@@ -3337,7 +3337,10 @@ object Constants {
         // 2026-12-11: updated to 2.2.454 (49395, Play arm64-v8a, same signer). BlueMailSmokeTest 1/0;
         // CLI 2/2 (output 594EE8F18818D08ED8B811E82312DC55B284DF9E4B27D3FDABBF4DE9C2013AC8); independent
         // verification PASS (byte-identical output); rc=0 without -f. Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "2.2.454", versionCode = 49395))
+        // 2026-12-14: updated to version 2.2.456 (versionCode 49517, Play merged, same signer). BlueMailSmokeTest passes,
+        // real probe PASS, CLI 2.7.0 without -f applied both patches; full comparison 20/20 methods, none unintended;
+        // independent semantic review PASS. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "2.2.456", versionCode = 49517))
     )
 
     // Verified 2026-10-12 against com.truecaller 26.39.6 (versionCode 2639006, APKMirror bundle
