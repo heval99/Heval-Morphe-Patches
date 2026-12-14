@@ -106,6 +106,7 @@ Triaged 2026-10-12; status per row.
 | App | Package | Notes |
 |---|---|---|
 | Car head-unit Bluetooth music | `com.nwd.bt.music` | **Pending owner decision 2026-11-27** - requested OLED theme. System app signed with the public AOSP test key; theming only; untestable without the head unit |
+| Truecaller floating glass bar (GitHub issue #165) | `com.truecaller` | **Built 2026-12-14 (26.48.7, unreleased)**: opt-in "Floating navigation bar", glass code ported from hxreborn (owner accepted its GPL §7(b) credit term). Verified by smoke test, real probe, CLI without -f and full comparison; runtime NOT_RUN because the emulator cannot pass phone verification. Sofascore not ported: its bottom bar is Compose. |
 
 ## Triaged 2026-11-29
 

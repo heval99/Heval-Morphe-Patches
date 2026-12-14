@@ -3985,6 +3985,14 @@ object Constants {
     //   (the same decision as the rules entry hook) true returns before anything is shown.
     //   Fixture for both (#234, #232): Play merged 26.48.7, base sha256 0b888a9a246390c444f53956bd5113e5804f6eb20709509fca17e10c91a88805.
     //   FingerprintProbe on it: 70 rows, 66 OK-unique, 4 known multi-matches, 0 missing.
+    // 2026-12-14 (#165, 26.48.7; runtime NOT_RUN): "Floating navigation bar" (opt-in, id
+    //   truecaller.floating_navigation_bar, restart required): one invoke-static
+    //   FloatingNavigationBar.install(bar) right after TruecallerInit.onCreate's single iput-object into
+    //   BottomBarView (after setContentView). At run time the bar moves into a glass FrameLayout and a GONE,
+    //   save-disabled placeholder with the bar's id and stock layout params keeps the constraints; no layout
+    //   or resource edits. Glass code ported from hxreborn/morphe-patches 55f4dc7 (GPL-3.0, §7(b) credit
+    //   kept, see NOTICE). Real probe OK-unique, smoke test, CLI without -f + full comparison; any glass
+    //   failure falls back to the stock bar. The emulator cannot reach the main screen (phone verification).
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",
