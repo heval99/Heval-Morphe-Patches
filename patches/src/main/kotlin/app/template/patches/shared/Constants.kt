@@ -6303,7 +6303,10 @@ object Constants {
         // the hidden inner holder reports an empty entry at adapter position -1, so the analytics row position of that page can be
         // off by one (no functional impact). A blank margin may remain on some pages (runtime not run). Not covered: the entitlement
         // code is DR's server-side account/offer model.
-        targets = listOf(AppTarget(version = "4.40.5", versionCode = 440500))
+        // 2026-12-14: updated to version 4.40.6 (versionCode 440600, Play merged, same signer); smoke test and real probe
+        // pass, CLI 2.7.0 without -f applied all 3 default patches with --validate; comparison: 9 of 9 targeted methods
+        // changed as intended, target bodies identical to 4.40.5, no other method changed.
+        targets = listOf(AppTarget(version = "4.40.6", versionCode = 440600))
     )
 
     // Verified 2026-10-29 against com.viaplay.android 26.42.1 (versionCode 2642010, user-supplied
