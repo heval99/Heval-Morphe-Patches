@@ -199,7 +199,6 @@ public final class SofascoreControls {
             case "nba_banner": return "sofascore.hide_promo_nba";
             case "promotion_sfl": return "sofascore.hide_promo_sfl";
             case "promotion_utr": return "sofascore.hide_promo_utr";
-            case "promotion_sevilla_and_marseille": return "sofascore.hide_promo_sevilla_marseille";
             case "in_app_message": return "sofascore.hide_promo_in_app_messages";
             // Added 2026-11-29. Off reads as "section off" at every reader (checked in the code).
             case "featured_tournament_afcon_tab_enabled": return "sofascore.hide_promo_afcon_tab";

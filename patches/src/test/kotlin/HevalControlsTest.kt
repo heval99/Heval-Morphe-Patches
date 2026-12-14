@@ -224,7 +224,7 @@ class HevalControlsTest {
             listOf("commentary", "crowdsourcing", "media", "graphs", "standings", "cup_tree", "matches").map { "hide_tab_$it" } +
             sports.map { "hide_sport_$it" } +
             listOf("match_of_the_week", "remove_ads", "promotion", "weekly_challenge", "survey", "propose_follow").map { "hide_modal_$it" } +
-            listOf("world_cup", "sofa_season", "referral", "fantasy", "dream_team", "nba", "sfl", "utr", "sevilla_marseille",
+            listOf("world_cup", "sofa_season", "referral", "fantasy", "dream_team", "nba", "sfl", "utr",
                 "in_app_messages", "afcon_tab", "popular_players", "world_cup_calendar").map { "hide_promo_$it" } +
             listOf("hide_popup_translate") +
             listOf("football", "basketball", "tennis", "ice_hockey", "volleyball", "handball", "baseball", "american_football",

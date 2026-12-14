@@ -37,7 +37,8 @@ internal val PROMO_SECTION_FEATURES: List<Pair<String, HevalFeature>> = listOf(
     Triple("nba_banner", "nba", "NBA banner"),
     Triple("promotion_sfl", "sfl", "SFL promotion"),
     Triple("promotion_utr", "utr", "UTR promotion"),
-    Triple("promotion_sevilla_and_marseille", "sevilla_marseille", "Sevilla and Marseille promotion"),
+    // promotion_sevilla_and_marseille (removed 2026-12-14): a PromotionBannerView on two team pages only, which
+    // Block marketing notifications already hides with every other promotion banner.
     Triple("in_app_message", "in_app_messages", "in-app messages"),
     // Added 2026-11-29: at each reader a false answer hides the section (checked in the code).
     Triple("featured_tournament_afcon_tab_enabled", "afcon_tab", "Africa Cup of Nations tab"),

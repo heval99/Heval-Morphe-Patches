@@ -350,6 +350,9 @@ object Constants {
     // (system/emoji fallbacks are not changed); bold, condensed and score digits use the same file.
     // SofascoreSmokeTest (a stock TTF as the custom file; all nine emitted fonts equal it) and CLI without -f;
     // runtime NOT_RUN.
+    // 2026-12-14 (no AppTarget change): removed the "Hide Sevilla and Marseille promotion" switch. Its key only gates a
+    // PromotionBannerView on the Sevilla (2833) and Marseille (1641) team pages, and Block marketing notifications already
+    // keeps every PromotionBannerView GONE.
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",
