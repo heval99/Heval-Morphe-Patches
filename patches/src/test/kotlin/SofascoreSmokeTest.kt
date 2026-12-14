@@ -1524,10 +1524,7 @@ class SofascoreSmokeTest {
 
         // Hide promo sections: the new keys are read by the app, and Remote Config getString answers ""
         // for a hidden text key (first, before the stock code), like getBoolean answers false.
-        val newKeys = listOf(
-            "featured_tournament_afcon_tab_enabled", "featured_tournament_popular_players_enabled", "show_world_cup_calendar",
-            "chat_translate_showDialog", "air_cash_promotion", "social_sign_in_prompt_countries",
-        )
+        val newKeys = listOf("chat_translate_showDialog", "air_cash_promotion", "social_sign_in_prompt_countries")
         for (key in newKeys) {
             check(classes.any { c -> !c.type.startsWith("Lapp/template/extension/") && c.referencesString(key) }) { "the app no longer reads $key" }
         }

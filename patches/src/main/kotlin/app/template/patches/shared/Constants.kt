@@ -353,6 +353,14 @@ object Constants {
     // 2026-12-14 (no AppTarget change): removed the "Hide Sevilla and Marseille promotion" switch. Its key only gates a
     // PromotionBannerView on the Sevilla (2833) and Marseille (1641) team pages, and Block marketing notifications already
     // keeps every PromotionBannerView GONE.
+    // 2026-12-14 (no AppTarget change, static only, runtime NOT_RUN): removed six more Hide promo sections switches, read
+    // on 26.11.30 with dexindex. nba_banner (lui.e), promotion_sfl and promotion_utr (lui.f/h via lui.a): behind the
+    // Promotions setting (Hide betting content forces it off) they only feed PromotionBannerView (lfs.E/G) and, for
+    // SFL/UTR, the "Promotion modal" sheet; Block marketing notifications keeps that view GONE and dismisses the sheet.
+    // featured_tournament_afcon_tab_enabled (window 2025-12-12..2026-01-21 in the AFCON enum) and
+    // featured_tournament_popular_players_enabled (tournament 270 only): AFCON 2025 is over. should_show_world_cup (it
+    // adds the WORLD_CUP main tab, covered by Hide main tabs' featured switch) and show_world_cup_calendar: the 2026
+    // World Cup is over. The Sofa Season key check and the other promo switches stay.
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",
