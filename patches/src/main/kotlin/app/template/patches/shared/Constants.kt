@@ -3548,6 +3548,7 @@ object Constants {
     // crash; the new patches' effects were not observed, because the Calls, after-call and home UI
     // need SMS registration, which the emulator cannot do. Without MicroG RE, GmsCore support makes
     // "Get started" fail with "Age verification failed" (stock reaches the dialer-role prompt).
+    // (Cause corrected 2026-12-14: Spoof signature exposes a Remote Config age check; see the 2026-12-14 note below.)
     //   - Disable auto-launch (default on): "featureAutoAppLaunchPassive" off. That server
     //     experiment opens the app (VIEW deep link, FLAG_ACTIVITY_NEW_TASK) while the screen is off
     //     for passive users after N inactive days; off keeps everyone in the control group.
@@ -3993,6 +3994,22 @@ object Constants {
     //   or resource edits. Glass code ported from hxreborn/morphe-patches 55f4dc7 (GPL-3.0, §7(b) credit
     //   kept, see NOTICE). Real probe OK-unique, smoke test, CLI without -f + full comparison; any glass
     //   failure falls back to the stock bar. The emulator cannot reach the main screen (phone verification).
+    // 2026-12-14 (26.48.7; correction to the 2026-10-22 line "Without MicroG RE, GmsCore support makes 'Get
+    //   started' fail with 'Age verification failed'"): an emulator bisect showed the cause is Spoof signature
+    //   (pulled in by GmsCore support). With the original certificate Firebase Remote Config fetches and turns
+    //   on "featureAgeVerification_MBF_90" (stock default ENABLED_ALPHA_DEBUG, so off in release builds without
+    //   Remote Config); the sign-up gate (tuw.invokeSuspend) then runs Play's age signals check (q8x.c), and with
+    //   a stub or unreachable Play Store the check throws an error code that the mapper (q8x.a(I)) turns into
+    //   "Age verification failed" (-1,-2,-4..-7), "Something went wrong" (-3,-8,0,-100) or "Update required"
+    //   (-10), only for US/BR users. Fix (narrow, owner 2026-12-14): an unnamed dependency of Truecaller's Spoof
+    //   signature (misc/ageverification) puts `goto` to the mapper's own pass branch (the switch default and
+    //   not-US/BR target, bn1.a) at index 0, so any error passes as it does stock elsewhere; the userStatus
+    //   success path and the toggle stay stock. Anchors: the class whose <clinit> holds Play's error names
+    //   (PLAY_STORE_NOT_FOUND, PLAY_STORE_VERSION_OUTDATED, APP_NOT_OWNED, SDK_VERSION_OUTDATED), its public
+    //   final (I)L method with "US"/"BR"; the patch checks the switch default and the country branch agree.
+    //   Verified: real probe OK-unique (2/2), TruecallerAgeSignalsSmokeTest, CLI 2.7.0 without -f + full
+    //   comparison (only q8x.a changed vs the v3.4.0-dev.11 defaults), emulator en-US / SIM us: "Get started"
+    //   reaches the phone-number page with Spoof signature only, with the defaults, and with defaults + the bar.
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",
