@@ -5947,7 +5947,10 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0B6E69,
         signatures = setOf("fe9b87e61648c71b5ecc586907a04698334f953c450bfc076c518d50f9112117"),
-        targets = listOf(AppTarget(version = "10.0.2", versionCode = 440))
+        // 2026-12-14: updated to version 10.0.5 (versionCode 442, Play merged, same signer). RteNewsSmokeTest passes, real
+        // probe PASS, CLI 2.7.0 without -f applied Disable ads; full comparison 2/2 methods (the ad block composable and
+        // its loadAd call), none unintended; independent semantic review PASS. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "10.0.5", versionCode = 442))
     )
 
     // Verified 2026-10-26 against se.footballaddicts.livescore 6.15.10 (versionCode 731,
