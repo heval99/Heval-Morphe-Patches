@@ -1,3 +1,35 @@
+## 3.4.0-dev.11 (2026-12-14)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.10. Stable users get these changes with the next stable release.
+
+In this release: 2 new patches for existing apps, 2 apps with patch changes, 10 compatibility updates.
+
+### AdGuard (Android TV) · 4.16.2
+
+- **AdGuard (Android TV) - Added:** Disable update check — Stops the app from updating itself to the unpatched version
+
+### Brave Browser · 1.101.63
+
+- **Brave Browser - Added:** Keep toolbar visible — Stops the toolbars from hiding while you scroll
+
+### Compatibility updates
+- **433:** `2.3.646` → `2.3.674`
+- **Bluetooth Scanner:** `1.9.4` → `1.9.5`
+- **CREX:** `26.12.02` → `26.12.04`
+- **Eyecon:** `4.2026.12.10.0946` → `4.2026.12.10.1545`
+- **FairEmail:** `1.2343` → `1.2344`
+- **Mango Launcher:** `1.74` → `1.75`
+- **NotiAlarm:** `1.3.46` → `1.3.51`
+- **Structured:** `4.1.0` → `4.1.1`
+- **The Guardian:** `6.243.23599` → `6.244.23684`
+- **TV 2 Nyheder:** `2026.12-10190:RELEASE` → `2026.12.1-10191:RELEASE`
+
+### Download and verify
+
+[patches-3.4.0-dev.11.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.11/patches-3.4.0-dev.11.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.11/SHA256SUMS.txt) · [All changes since v3.4.0-dev.10](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.10...v3.4.0-dev.11)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.11.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.4.0-dev.10 (2026-12-13)
 
 > Pre-release on the dev channel. Changes since v3.4.0-dev.9. Stable users get these changes with the next stable release.
