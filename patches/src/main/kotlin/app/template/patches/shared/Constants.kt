@@ -1210,6 +1210,15 @@ object Constants {
     // sign-in-only); CLI without -f applied all 24 (output
     // 8B1B6382243D4DC7363A7D0452AD6E010A12999A0515C79479362ED5485CDC53); independent apply
     // byte-identical. Runtime NOT_RUN.
+            // 2026-12-14 (245.18750.20261204, static only, runtime NOT_RUN): "Hide match facts cards" (11 switches,
+            //   all off) passes each Facts card through MatchFactsCards right after the builder's read (yh8.invokeSuspend,
+            //   found by "Should show new insight card"; fields from the MatchCards / OneTimeDownloadCards toString
+            //   labels); insights and referee are hooked where their two sources meet. Every card is null-checked or
+            //   goes through the null-safe hp.d list helper on both paths (read from the smali). "Hide Predictor promos"
+            //   nulls the "predictor_onboarding" object in xh8.invokeSuspend (null = no Predictor link on the poll
+            //   card). "Start on Following" became the "Start tab" choice (Following keeps fotmob.start_on_following;
+            //   Leagues, News added). "Disable FotMob+ promo popup" also forces fotmobplus_show_expire_sheet false
+            //   (resubscribe sheet, mfc.b) through the RemoteConfigRules table.
             AppTarget(
                 version = "245.18750.20261204",
                 versionCode = 18750

@@ -41,13 +41,13 @@ private const val OBJECT_PAIR = "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lan
 private fun FieldReference.same(other: FieldReference) = definingClass == other.definingClass && name == other.name
 
 /** The one class whose toString starts with [start] (R8 keeps those texts). */
-private fun BytecodePatchContext.dataClass(start: String): ClassDef {
+internal fun BytecodePatchContext.dataClass(start: String): ClassDef {
     val types = toStringStartingWith(start).matchAllOrNull().orEmpty().map { it.method.definingClass }.distinct()
     val type = types.singleOrNull() ?: throw PatchException("${types.size} classes have a toString starting with \"$start\", expected one")
     return classDefBy(type)
 }
 
-private fun Instruction.jumpTargets(): List<Int> = when (this) {
+internal fun Instruction.jumpTargets(): List<Int> = when (this) {
     is BuilderOffsetInstruction ->
         if (opcode == Opcode.PACKED_SWITCH || opcode == Opcode.SPARSE_SWITCH) emptyList() else listOf(target.location.index)
     is SwitchPayload -> switchElements.mapNotNull { (it as? BuilderSwitchElement)?.target?.location?.index }
