@@ -3176,13 +3176,17 @@ object Constants {
     // and the MobileAds/load methods disassemble to an immediate return. 2026-11-03 emulator (patched build of the release batch, stock control): two cold starts, no crash.
     // 2026-11-11: updated to the 6.7.1 rebuild with versionCode 23005546 (Play arm64 via gplaydl, same
     // signer); anchors unchanged; BeSoccerSmokeTest passes.
+    // 2026-12-14: updated to version 6.8.0 (versionCode 23005556, Play merged, same signer); smoke test passes,
+    // FingerprintProbe N/A (no Fingerprint declarations), CLI 2.7.0 without -f applied both patches with --validate;
+    // comparison: 53 of 53 targeted methods changed (MobileAds and Companion, every void ad load,
+    // LicenseClient.checkLicense), no other method changed.
     val COMPATIBILITY_BESOCCER = Compatibility(
         name = "BeSoccer",
         packageName = "com.resultadosfutbol.mobile",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x2E7D32,
         signatures = setOf("97f9d6deb3d9d3ca623528b77dddc530c49516c90e948628e0354bb530cc3b6f"), // CN=Alejandro Sanchez Blanes, O=Resultados-Futbol.com
-        targets = listOf(AppTarget(version = "6.7.1", versionCode = 23005546))
+        targets = listOf(AppTarget(version = "6.8.0", versionCode = 23005556))
     )
 
     // Verified 2026-10-07 against com.rawcam.app 1.4.3 (versionCode 55, APKPure split bundle
