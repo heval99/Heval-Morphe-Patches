@@ -7005,7 +7005,13 @@ object Constants {
         // 2026-12-11: updated to 9.26.1 (240092601, Play arm64-v8a, same signer). ListonicSmokeTest 1/0;
         // CLI 2.1.1 without -f applied both (output F4EAEBFD353B1032F425EFC8901DEC048E6D057AB7A45904EFBE4DFC4274C3A1);
         // independent verification PASS (byte-identical output). Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "9.26.1", versionCode = 240092601))
+        // 2026-12-14: updated to version 9.27.0 (versionCode 240092700, Play merged, same signer). The eager ad-SDK warm-up
+        // is initializeEager$AdCompanion_core now (Kotlin name mangling); since 9.26.0 the optional step had silently
+        // matched nothing, so the warm-up still started. The fingerprint now accepts both names and the step is required.
+        // ListonicSmokeTest passes (asserts the warm-up returns early), real probe PASS, CLI 2.7.0 without -f applied
+        // both patches; after the fix CLI 2.7.0 without -f + full comparison: 25/25 methods changed as intended (the 24
+        // earlier ones plus initializeEager$AdCompanion_core), none unintended; independent semantic review of the rest. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "9.27.0", versionCode = 240092700))
     )
 
     // 2026-11-26 (GitHub #180): My Talking Tom 26.5.4.9664 (merged Play splits, arm64; signer
