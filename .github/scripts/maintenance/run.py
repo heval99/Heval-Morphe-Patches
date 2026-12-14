@@ -81,6 +81,16 @@ def read_state_file(state_file):
     return S.sanitize(doc)[0]
 
 
+def for_mode(state, live):
+    """A dry run only planned its notifications. When a live run starts from a dry-run state, those markers are
+    dropped so the first live run really posts them (once)."""
+    if live and state.get("mode") != "live":
+        for app in state["apps"].values():
+            app.pop("notified", None)
+        state.pop("links", None)
+    return state
+
+
 def load_state(gh, state_file):
     """(state, dashboard issue or None, note). Live: the bot's dashboard is the source of truth; when its state block
     is missing, edited or corrupt, the Actions-cache copy is used instead (else a fresh state: one full check).
@@ -98,10 +108,10 @@ def load_state(gh, state_file):
         if state["apps"] or why is None or why.startswith("dropped"):
             return state, board, why
         if cached:
-            return cached, board, f"dashboard state unusable ({why}); recovered from the cache copy"
+            return for_mode(cached, True), board, f"dashboard state unusable ({why}); recovered from the cache copy"
         return state, board, f"dashboard state unusable ({why}); starting fresh"
     if cached:
-        return cached, board, None
+        return for_mode(cached, gh.live), board, None
     if board:
         state, why = S.decode(board.get("body"))
         return state, board, why
@@ -335,6 +345,7 @@ def report(args, gh=None):
             app["notified"] = fp
         elif fp is None:
             app.pop("notified", None)
+    state["mode"] = "live" if gh.live else "dry-run"
     # Before rendering: the dashboard body carries the state, metrics included.
     record_metrics(state, run_report, verified_now, len(fresh), args.mode, rc == EXIT_PARTIAL)
     state["revision"] = state.get("revision", 0) + 1

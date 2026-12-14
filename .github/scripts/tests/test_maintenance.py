@@ -186,6 +186,20 @@ class MetricsTest(unittest.TestCase):
         self.assertEqual(len(decoded["metrics"]), S.METRICS - 1)
 
 
+class ModeSwitchTest(unittest.TestCase):
+    def test_live_run_does_not_inherit_dry_run_notifications(self):
+        dry = {"mode": "dry-run", "apps": {"X": {"notified": "fp"}}, "links": {"242": ["pkg=x:v=1"]}}
+        live = R.for_mode(json.loads(json.dumps(dry)), True)
+        self.assertNotIn("notified", live["apps"]["X"])
+        self.assertNotIn("links", live)
+        again = R.for_mode(json.loads(json.dumps(dry)), False)  # dry runs keep their own markers
+        self.assertEqual(again["apps"]["X"]["notified"], "fp")
+        kept = R.for_mode(dict(dry, mode="live"), True)  # a state written live keeps them
+        self.assertEqual(kept["links"], {"242": ["pkg=x:v=1"]})
+        self.assertEqual(S.sanitize({"mode": "live"})[0]["mode"], "live")
+        self.assertEqual(S.sanitize({"mode": "<b>"})[0]["mode"], "dry-run")
+
+
 class VerifyRetryTest(unittest.TestCase):
     def test_incomplete_is_retried_three_times_final_results_are_not(self):
         import tempfile

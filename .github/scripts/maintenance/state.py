@@ -119,6 +119,7 @@ def sanitize(state):
     clean, dropped = empty(), 0
     clean["revision"] = _int(state.get("revision")) or 0
     clean["updated"] = _text(state.get("updated"), 30)
+    clean["mode"] = "live" if state.get("mode") == "live" else "dry-run"
     for constant, app in (state.get("apps") or {}).items():
         good = _clean_app(app) if isinstance(constant, str) and CONSTANT_RE.fullmatch(constant) else None
         if good is None:

@@ -102,7 +102,7 @@ goes into a pull request.
 
 - Repository variable `MAINTENANCE_MODE`: `dry-run` (default) writes only the step summary and the report
   artifact, including the GitHub actions it would take; `live` edits the dashboard and issues.
-- Repository variable `MAINTENANCE_REF` (default `dev`): the branch every job checks out. The workflow file runs from the default branch, but the supported versions, scripts and patches come from the development branch, so both branches must carry the same `.github/scripts/maintenance/`.
+- Repository variable `MAINTENANCE_REF` (default `dev`): the branch every job checks out. The workflow file runs from the default branch; the supported versions, the scripts it calls and the patches it verifies come from the checked-out development branch, so script changes take effect when they reach that branch.
 - The local pull-request step is a dry run unless explicitly enabled on the maintainer's machine.
 
 ## Pull requests
