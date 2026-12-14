@@ -4028,6 +4028,16 @@ object Constants {
     //   (reads the recents field, mapped through toString ", recents="; extension InboxCategories), so
     //   the tiles are skipped only while the switch is on and Recents is non-empty. With no recents the
     //   "View all" link is not shown and the tiles stay. The filters list itself is unchanged.
+    // 2026-12-14 (owner survey, 26.48.7 same fixture; no AppTarget change; runtime NOT_RUN): Disable telemetry
+    //   step 9 makes the first-party analytics tracker drop every event (found by its constructor's exact
+    //   CoroutineName "Analytics" + CoroutineScope; track(event) and dispatch(result) return-void, the suspending
+    //   track returns the kotlin.Unit instance), and step 8 reads seven more reporting toggles as off
+    //   (featureTrackWearables_50625, trackOtherVerificationApps_62593, featureViewImpressionPixels,
+    //   featureFireClickCoordinateEventPixel, featureDiagnosticContactDataCollection, featureBackgroundWorkMetrics,
+    //   featureLogSharedPrefsStats). Hide promotions adds ShowSocialProofBanner_60490 and EnableACSPremiumPromo_45105,
+    //   Hide family button featureFamilyPlan, Disable nags featureMessagingShortcutNudge, Hide Assistant tab the two
+    //   EnableAssistantHintFor*Calls experiments (all through the shared toggle override, read check included).
+    //   Parked keys and the reasons: docs/patch-candidates.md (owner survey 2026-12-14).
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",

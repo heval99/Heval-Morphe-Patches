@@ -117,6 +117,13 @@ private val TELEMETRY_TOGGLE_KEYS = listOf(
     "featureUploadTelecomOperatorNames",
     "featureAppProcessHeartbeatReporter",
     "featureCleverTapNotificationsTracking",
+    "featureTrackWearables_50625",
+    "trackOtherVerificationApps_62593",
+    "featureViewImpressionPixels",
+    "featureFireClickCoordinateEventPixel",
+    "featureDiagnosticContactDataCollection",
+    "featureBackgroundWorkMetrics",
+    "featureLogSharedPrefsStats",
 )
 
 /** Patch name, feature id, category and restartRequired of every Truecaller Heval Controls feature. */
@@ -946,7 +953,44 @@ class TruecallerSmokeTest {
         check(Regex("""android:name="firebase_crashlytics_collection_enabled"\s+android:value="true"""").containsMatchIn(manifest) &&
             "firebase_analytics_collection_deactivated" !in manifest && "firebase_sessions_enabled" !in manifest
         ) { "Disable telemetry changed the Firebase manifest meta-data" }
-        // Step 8, the four reporting toggles (TELEMETRY_TOGGLE_KEYS), is checked in assertToggleOverrides.
+        // Step 8, the reporting toggles (TELEMETRY_TOGGLE_KEYS), is checked in assertToggleOverrides.
+
+        // Step 9: the first-party analytics tracker, found like the patch does (its constructor names
+        // the coroutine "Analytics" and the class is a CoroutineScope), drops every event.
+        val (trackerClass, _) = classes.singleMethod("first-party analytics tracker constructor") { cls, m ->
+            m.name == "<init>" && "Analytics" in m.strings() &&
+                m.instructions().count { it.call()?.definingClass == "Lkotlin/coroutines/CoroutineContext;" && it.call()?.name == "plus" } >= 2 &&
+                cls.methods.any { it.name == "getCoroutineContext" && it.parameterTypes.isEmpty() }
+        }
+        val trackerMethods = trackerClass.methods.filter { it.implementation != null && !AccessFlags.STATIC.isSet(it.accessFlags) }
+        val suspendTrack = trackerMethods.single {
+            it.returnType == "Ljava/lang/Object;" && it.params().size == 2 && it.params()[0].startsWith("L") && !it.params()[0].startsWith("Ljava/")
+        }
+        val eventType = suspendTrack.params()[0]
+        val track = trackerMethods.single { it.returnType == "V" && it.params() == listOf(eventType) }
+        val dispatch = trackerMethods.single { m ->
+            m.returnType == "V" && m.params().size == 1 && m.params()[0] != eventType && m.instructions().any {
+                it.call()?.let { c -> c.definingClass == trackerClass.type && c.name == track.name && c.parameterTypes.map(CharSequence::toString) == listOf(eventType) } == true
+            }
+        }
+        assertReturnsEarlyVoid(track, label = "${trackerClass.type}.${track.name}($eventType) (track)")
+        assertReturnsEarlyVoid(dispatch, label = "${trackerClass.type}.${dispatch.name}(${dispatch.params().single()}) (dispatch)")
+        // The suspending track(event) returns the Unit singleton at once; the stock body follows untouched.
+        val suspendLabel = "${trackerClass.type}.${suspendTrack.name}($eventType, ...) (suspending track)"
+        val suspendInsns = suspendTrack.instructions()
+        val unit = suspendInsns.getOrNull(0)
+        check(unit?.opcode == Opcode.SGET_OBJECT && unit.field()?.definingClass == "Lkotlin/Unit;" && unit.field()?.type == "Lkotlin/Unit;" &&
+            suspendInsns.getOrNull(1)?.opcode == Opcode.RETURN_OBJECT &&
+            (suspendInsns[1] as OneRegisterInstruction).registerA == (unit as OneRegisterInstruction).registerA
+        ) { "$suspendLabel does not return Unit at once" }
+        // p1 (the event) is the register overwritten: this + event + continuation are the last three.
+        check(unit.registerA == suspendTrack.implementation!!.registerCount - 2) { "$suspendLabel overwrites v${unit.registerA}, not p1" }
+        val unitField = byType["Lkotlin/Unit;"]?.fields?.single { it.type == "Lkotlin/Unit;" && AccessFlags.STATIC.isSet(it.accessFlags) }
+        check(unit.field()?.name == unitField?.name) { "$suspendLabel loads ${unit.field()?.name}, not the Unit instance field ${unitField?.name}" }
+        if (StockMethods.available) {
+            val stock = StockMethods.find(suspendTrack) ?: error("$suspendLabel has no stock counterpart")
+            check(suspendInsns.drop(2).map { it.opcode } == stock.instructions().map { it.opcode }) { "$suspendLabel no longer keeps its stock body after the early return" }
+        }
     }
 
     private fun assertTurnOffAdCampaignAnalytics(classes: List<ClassDef>) {
@@ -1785,7 +1829,9 @@ class TruecallerSmokeTest {
         // (incl. the Verified Business / priority call awareness announcements) plus the Firebase experiment "DisableWVMNotifications_65487" (on), Hide after-call
         // screen for contacts two, Disable Who viewed me one and Disable telemetry four
         // (installed-apps and app process heartbeats, telecom operator name upload, CleverTap
-        // notification tracking).
+        // notification tracking). 2026-12-14 added Hide promotions +2 experiments, Hide family button
+        // +1, Disable nags +1, Hide Assistant tab +2 experiments and Disable telemetry +7 (wearables,
+        // other verification apps, two ad pixels, diagnostic contact data, work metrics, prefs stats).
         val resolvers = classes.methodsWhere { _, m ->
             m.returnType == "Z" && m.params() == listOf("Ljava/lang/String;", FEATURE_STATE) && m.implementation != null
         }
@@ -1830,6 +1876,14 @@ class TruecallerSmokeTest {
             "featureInvalidProfileNotification" to 0,
             "featureCtTabsMigrationTooltip" to 0,
             "featureWhoViewedMe" to 0,
+            // 2026-12-14: Hide promotions (social proof banner, after-call Premium promo), Hide family
+            // button (Family plan), Disable nags (messaging shortcut nudge), Hide Assistant tab (in-call hints).
+            "ShowSocialProofBanner_60490" to 0,
+            "EnableACSPremiumPromo_45105" to 0,
+            "featureFamilyPlan" to 0,
+            "featureMessagingShortcutNudge" to 0,
+            "EnableAssistantHintForIncomingCalls_44218" to 0,
+            "EnableAssistantHintForOngoingCalls_44401" to 0,
         ) + TELEMETRY_TOGGLE_KEYS.associateWith { 0 }
         // The overrides of Heval Controls features apply only while their feature is on; the rest
         // (Disable ads, Disable contact upload, Disable telemetry) are unconditional.
@@ -1841,6 +1895,12 @@ class TruecallerSmokeTest {
             "featureInvalidProfileNotification" to DISABLE_NAGS,
             "featureCtTabsMigrationTooltip" to DISABLE_NAGS,
             "featureWhoViewedMe" to DISABLE_WHO_VIEWED_ME,
+            "ShowSocialProofBanner_60490" to HIDE_PROMOTIONS,
+            "EnableACSPremiumPromo_45105" to HIDE_PROMOTIONS,
+            "featureFamilyPlan" to HIDE_FAMILY_BUTTON,
+            "featureMessagingShortcutNudge" to DISABLE_NAGS,
+            "EnableAssistantHintForIncomingCalls_44218" to HIDE_ASSISTANT_TAB,
+            "EnableAssistantHintForOngoingCalls_44401" to HIDE_ASSISTANT_TAB,
         ) + listOf(
             "featureBizVerifiedCampaigns", "featureBizVerifiedCampaignForOutgoingCalls", "featureBizVerifiedCampaignInRevampedInCallUi",
             "featureBizVerifiedCampaignsCarouselACS", "featureBizVerifiedCampaignsDetailsView",
@@ -1864,6 +1924,8 @@ class TruecallerSmokeTest {
         for (key in listOf(
             "featureInvalidProfileNotification", "featureWhoViewedMe", "featureVerifiedBusinessAwareness",
             "featureBizPriorityCallAwareness", "featureCtTabsMigrationTooltip",
+            "ShowSocialProofBanner_60490", "EnableACSPremiumPromo_45105", "featureFamilyPlan", "featureMessagingShortcutNudge",
+            "EnableAssistantHintForIncomingCalls_44218", "EnableAssistantHintForOngoingCalls_44401",
         ) + TELEMETRY_TOGGLE_KEYS) {
             assertPassesKeyToResolver(classes, resolvers, key)
         }
