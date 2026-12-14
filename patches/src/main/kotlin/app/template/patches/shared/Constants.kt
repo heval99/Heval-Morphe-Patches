@@ -7356,6 +7356,27 @@ object Constants {
         // button (EIB_rewards, gone in the stock layout, shown from MainActivity.onCreate); the tab patches' expected
         // bar list includes it and leaves it untouched. EyeconSmokeTest PASS, FingerprintProbe 21/21 OK-unique, CLI 2.7.0
         // without -f applied every patch, full stock-vs-patched comparison and semantic review PASS. Runtime NOT_RUN.
+        // 2026-12-14 (same build, issue #206): "Hide Rewards tab" (off by default). EIB_rewards is GONE in the layout and
+        // only shown by the keypad-position method (the one Hide Premium tab patches, found here by "rewards_tab_enabled",
+        // read nowhere else but the remote-config defaults): the remote flag shows Rewards, sets EIB_spam GONE and moves
+        // the keypad above the bar. The patch forces the flag's move-result register to 0 right after the read, so the app
+        // builds its Rewards-off bar (Spam back, keypad from its own setting); the bar is a weight-1 LinearLayout, no gap.
+        // Deep links can still open the Rewards screen.
+        // Same day, "Hide Spam tab" fixed: the 2026-12-01 note "Nothing in the smali sets their visibility" no longer holds
+        // for 816. The keypad-position method (called from onCreate and onActivityResult) sets EIB_spam VISIBLE whenever the
+        // Rewards flag is off, which undid the layout edit at runtime. Hide Spam tab keeps the layout edit (covers the time
+        // before that method runs) and now also inserts findViewById(id/EIB_spam).setVisibility(8) before each return-void
+        // of it, through the same helper as Hide Premium tab (v0/v1 only, locals dead at a return; both steps can sit in
+        // front of one return in either order). No other code sets EIB_spam's visibility (field and id xrefs checked);
+        // HistoryFragment and the Spam-fragment highlight read getVisibility and fall back to their non-Spam branch.
+        // The keypad-position fingerprint is now KeypadPositionFingerprint (was PremiumTabFingerprint, same anchors).
+        // EyeconSmokeTest PASS with Premium + Spam + Rewards applied together (both GONE steps before every return-void,
+        // the forced flag, every other instruction of the method identical to stock); FingerprintProbe on eyecon.ui:
+        // KeypadPositionFingerprint, RewardsTabFingerprint and AiButtonFingerprint OK-unique. (With the flag on, W0 also
+        // shows Premium.) Morphe CLI 2.7.0 without -f (--validate) applied defaults + Spam, + Premium + Rewards, and Spam
+        // alone; whole-APK comparison vs stock and vs the v3.4.0-dev.11 build (same selection): only MainActivity.W0
+        // differs from dev.11 (the Spam GONE steps and the forced Rewards flag), resources identical to dev.11.
+        // Runtime NOT_RUN.
         targets = listOf(AppTarget(version = "4.2026.12.10.1545", versionCode = 816))
     )
 
