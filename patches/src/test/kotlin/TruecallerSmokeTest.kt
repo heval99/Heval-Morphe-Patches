@@ -7,6 +7,8 @@ import app.template.patches.truecaller.misc.privacy.PRIVACY_FEATURES
 import app.template.patches.truecaller.layout.BRAND_MEDIA_HELPER
 import app.template.patches.truecaller.layout.CALL_LOG_NUMBER_SEPARATOR
 import app.template.patches.truecaller.layout.CALL_LOG_SUBTITLE_HELPER
+import app.template.patches.truecaller.layout.INBOX_CATEGORIES_EXTENSION
+import app.template.patches.truecaller.layout.INBOX_CATEGORIES_HELPER
 import app.template.patches.truecaller.layout.SHOW_CALLER_NUMBER_CONTACTS
 import app.template.patches.truecaller.shared.toStringFields
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -99,6 +101,7 @@ private const val HIDE_CALL_LOG_FILTERS = "truecaller.hide_call_log_filters"
 private const val HIDE_FREQUENT_CONTACTS = "truecaller.hide_frequent_contacts"
 private const val HIDE_SURVEYS = "truecaller.hide_surveys"
 private const val HIDE_IMPORTANT_SENDERS = "truecaller.hide_important_senders"
+private const val HIDE_INBOX_CATEGORIES = "truecaller.hide_inbox_categories"
 private const val DISABLE_CALL_HAPTICS = "truecaller.disable_call_button_haptics"
 private const val HIDE_POOR_NETWORK_WARNING = "truecaller.hide_poor_network_warning"
 private const val SWAP_CALL_BUTTONS = "truecaller.swap_call_buttons"
@@ -137,6 +140,7 @@ private val HEVAL_FEATURES = listOf(
     Triple("Hide call log filters", HIDE_CALL_LOG_FILTERS, "Call log & search" to true),
     Triple("Hide frequently called contacts", HIDE_FREQUENT_CONTACTS, "Call log & search" to false),
     Triple("Hide important senders", HIDE_IMPORTANT_SENDERS, "Contacts & business" to false),
+    Triple("Hide inbox categories", HIDE_INBOX_CATEGORIES, "Contacts & business" to false),
     Triple("Hide surveys", HIDE_SURVEYS, "Contacts & business" to false),
     Triple("Disable call button haptics", DISABLE_CALL_HAPTICS, "Call screen" to false),
     Triple("Swap call answer and decline buttons", SWAP_CALL_BUTTONS, "Call screen" to false),
@@ -405,6 +409,7 @@ class TruecallerSmokeTest {
                 "Hide call log filters",
                 "Hide frequently called contacts",
                 "Hide important senders",
+                "Hide inbox categories",
                 "Hide surveys",
                 "Swap call answer and decline buttons",
                 "Disable call button haptics",
@@ -451,6 +456,7 @@ class TruecallerSmokeTest {
         assertShowCallerNumber(classes, byType, apk)
         assertHideCallLogFilters(classes, byType)
         assertHideListItems(classes)
+        assertHideInboxCategories(classes, byType, allPatches)
         assertHideInboxCards(classes, allPatches)
         assertTapCallHistoryToCall(classes)
         assertSwapCallButtons(classes, byType)
@@ -2605,6 +2611,134 @@ class TruecallerSmokeTest {
         }
     }
 
+    private fun assertHideInboxCategories(classes: List<ClassDef>, byType: Map<String, ClassDef>, allPatches: Set<Patch>) {
+        // "Hide inbox categories" (#249): Business Home's list builder (invoke(Object)Object loading
+        // "available-filters", found as the patch does) adds the Categories tiles behind
+        // `if (filters != null && !filters.isEmpty())`. Right before the stock if-nez on the isEmpty()
+        // result vR the patch adds three instructions: the same if-nez vR (same target), then
+        // invoke-static/range {vState}, State.morpheHideInboxCategories(State)Z and move-result vR, so
+        // the stock if-nez also skips the item while the helper answers true.
+        val patch = allPatches.single { p -> p.name == "Hide inbox categories" && p.compatibility.orEmpty().any { it.packageName == PKG } }
+        check(!patch.default) { "Hide inbox categories is selected by default" }
+        val key = "available-filters"
+        val (cls, builder) = classes.singleMethod("$key list builder") { _, m ->
+            m.name == "invoke" && m.returnType == "Ljava/lang/Object;" && m.params() == listOf("Ljava/lang/Object;") && key in m.strings()
+        }
+        val label = "${cls.type}.${builder.name} ($key)"
+        val insns = builder.instructions()
+        check(insns.count { it.stringOrNull() == key } == 1) { "$label loads \"$key\" more than once" }
+        val keyIndex = insns.indexOfFirst { it.stringOrNull() == key }
+        val keyRegister = (insns[keyIndex] as OneRegisterInstruction).registerA
+        val addCall = (keyIndex + 1 until insns.size).first { insns[it].arguments()?.contains(keyRegister) == true }
+        check(insns[addCall].opcode == Opcode.INVOKE_STATIC && insns[addCall].call()?.returnType == "V") {
+            "$label does not pass the key to a static void item helper; got ${insns[addCall].opcode} ${insns[addCall].call()}"
+        }
+
+        // 1. The stock guard: the nearest if-nez before the key that jumps past the item. Its target is
+        // the stock skip target, the instruction right after the item call.
+        val guard = (keyIndex - 1 downTo 0).firstOrNull { insns[it].opcode == Opcode.IF_NEZ && insns.branchTarget(it) > addCall }
+            ?: error("$label has no if-nez that skips the item")
+        val target = insns.branchTarget(guard)
+        check(target == addCall + 1) { "$label: the Categories guard jumps to $target, not right past the item call at $addCall" }
+        val resultRegister = (insns[guard] as OneRegisterInstruction).registerA
+
+        // 2. The three inserted instructions, right before the guard and before the key.
+        check(guard >= 6 && guard - 3 < keyIndex) { "$label: no room for the Categories gate before the key" }
+        val (repeat, helperCall, helperResult) = insns.subList(guard - 3, guard)
+        check(repeat.opcode == Opcode.IF_NEZ && (repeat as OneRegisterInstruction).registerA == resultRegister &&
+            insns.branchTarget(guard - 3) == target
+        ) { "$label: the stock isEmpty() test is not kept as if-nez v$resultRegister to the skip target; got ${repeat.opcode}" }
+        val helperRef = helperCall.call()
+        check(helperCall.opcode == Opcode.INVOKE_STATIC_RANGE && helperRef?.name == INBOX_CATEGORIES_HELPER &&
+            helperRef.returnType == "Z" && helperRef.params() == listOf(helperRef.definingClass) &&
+            (helperCall as RegisterRangeInstruction).registerCount == 1
+        ) { "$label does not call $INBOX_CATEGORIES_HELPER(State)Z on one register; got ${helperCall.opcode} $helperRef" }
+        val stateRegister = (helperCall as RegisterRangeInstruction).startRegister
+        check(helperResult.opcode == Opcode.MOVE_RESULT && (helperResult as OneRegisterInstruction).registerA == resultRegister) {
+            "$label does not put the helper's answer into the guard register v$resultRegister"
+        }
+
+        // 3. Before them is the stock test: move-result vR of isEmpty() on the list read from the state's
+        // filters field through the same state register, which nothing writes between that read and the
+        // helper call (the helper gets the same state object).
+        val isEmptyCall = insns[guard - 5]
+        check(insns[guard - 4].opcode == Opcode.MOVE_RESULT && (insns[guard - 4] as OneRegisterInstruction).registerA == resultRegister &&
+            isEmptyCall.opcode == Opcode.INVOKE_INTERFACE && isEmptyCall.call()?.name == "isEmpty"
+        ) { "$label: the guard register is not the stock isEmpty() result; got ${isEmptyCall.opcode} ${isEmptyCall.call()}" }
+        val listRegister = (isEmptyCall as FiveRegisterInstruction).registerC
+        val read = (guard - 6 downTo 0).first { insns[it].opcode.setsRegister() && (insns[it] as? OneRegisterInstruction)?.registerA == listRegister }
+        check(insns[read].opcode == Opcode.IGET_OBJECT && (insns[read] as TwoRegisterInstruction).registerB == stateRegister) {
+            "$label: the filters list is not read from the helper's state register v$stateRegister"
+        }
+        check((read + 1 until guard - 2).none { insns[it].opcode.setsRegister() && (insns[it] as? OneRegisterInstruction)?.registerA == stateRegister }) {
+            "$label overwrites the state register v$stateRegister before the helper call"
+        }
+        val stateType = insns[read].field()!!.definingClass
+        check(helperRef.definingClass == stateType) { "$label: the helper is on ${helperRef.definingClass}, not the state class $stateType" }
+        val stateClass = byType.getValue(stateType)
+        val toString = stateClass.method("toString", emptyList())
+        check(toString.strings().any { it.startsWith("BusinessHomeScreenState(") }) { "$stateType is not BusinessHomeScreenState" }
+        val fields = toStringFields(toString, stateType) { byType[it] }
+        val filters = fields.single { it.first == "filters" }.second
+        val recents = fields.single { it.first == "recents" }.second
+        check(insns[read].field() == filters) { "$label: the tested list is ${insns[read].field()}, not filters ($filters)" }
+
+        // 4. The helper reads the state's recents and asks the extension: iget-object v0, p0, recents;
+        // invoke-static {v0}, InboxCategories.hide(Object)Z; move-result v0; return v0.
+        val helper = stateClass.method(INBOX_CATEGORIES_HELPER, listOf(stateType))
+        check(AccessFlags.STATIC.isSet(helper.accessFlags) && AccessFlags.PUBLIC.isSet(helper.accessFlags)) { "$stateType.$INBOX_CATEGORIES_HELPER is not public static" }
+        val h = helper.instructions()
+        val p0 = helper.implementation!!.registerCount - 1
+        val hide = h.getOrNull(1)?.call()
+        check(h.size == 4 && h[0].opcode == Opcode.IGET_OBJECT && h[0].field() == recents && (h[0] as TwoRegisterInstruction).registerB == p0 &&
+            h[1].opcode == Opcode.INVOKE_STATIC && hide?.definingClass == INBOX_CATEGORIES_EXTENSION && hide.name == "hide" &&
+            hide.params() == listOf("Ljava/lang/Object;") && hide.returnType == "Z" &&
+            (h[1] as FiveRegisterInstruction).registerCount == 1 &&
+            (h[1] as FiveRegisterInstruction).registerC == (h[0] as TwoRegisterInstruction).registerA &&
+            h[2].opcode == Opcode.MOVE_RESULT && h[3].opcode == Opcode.RETURN &&
+            (h[2] as OneRegisterInstruction).registerA == (h[3] as OneRegisterInstruction).registerA
+        ) { "$stateType.$INBOX_CATEGORIES_HELPER does not return InboxCategories.hide(recents); got ${h.map { it.opcode }}" }
+        // The extension asks the feature switch and tests the recents for a non-empty Collection.
+        val extension = byType[INBOX_CATEGORIES_EXTENSION] ?: error("$INBOX_CATEGORIES_EXTENSION is not in the patched dex")
+        val extensionInsns = extension.methods.flatMap { it.instructions() }
+        check(extension.method("hide", listOf("Ljava/lang/Object;")).instructions().any {
+            it.call()?.let { c -> c.definingClass == HEVAL_SETTINGS_CLASS && c.name == "isEnabled" } == true
+        } && extensionInsns.any { it.stringOrNull() == HIDE_INBOX_CATEGORIES }) { "InboxCategories.hide does not ask HevalSettings.isEnabled(\"$HIDE_INBOX_CATEGORIES\")" }
+        check(extensionInsns.any { it.opcode == Opcode.INSTANCE_OF && it.typeOrNull() == "Ljava/util/Collection;" } &&
+            extensionInsns.any { it.call()?.let { c -> c.definingClass == "Ljava/util/Collection;" && c.name == "isEmpty" } == true }
+        ) { "InboxCategories does not test the recents for a non-empty Collection" }
+
+        // 5. Apart from the three inserted instructions and other features' four-instruction skip gates
+        // (Hide important senders), the builder is the stock method with the stock register count:
+        // every stock register, including those the "important-senders-header" and Recents items read
+        // after the block, keeps its stock code.
+        val stock = StockMethods.find(builder) ?: error("stock $label not found")
+        check(builder.implementation!!.registerCount == stock.implementation!!.registerCount) {
+            "$label has ${builder.implementation!!.registerCount} registers, stock ${stock.implementation!!.registerCount}"
+        }
+        val rank = insns.indices.filter { insns[it].opcode != Opcode.NOP }.withIndex().associate { (k, index) -> index to k }
+        // The other gates: const-string "<feature>", invoke-static/range HevalSettings.isEnabled, move-result,
+        // if-*. Only Hide important senders gates this builder.
+        val gates = insns.indices.filter { i ->
+            insns[i].opcode == Opcode.CONST_STRING &&
+                insns.getOrNull(i + 1)?.call()?.let { it.definingClass == HEVAL_SETTINGS_CLASS && it.name == "isEnabled" } == true &&
+                insns.getOrNull(i + 2)?.opcode == Opcode.MOVE_RESULT && insns.getOrNull(i + 3)?.opcode?.name?.startsWith("if-") == true
+        }
+        check(gates.map { insns[it].stringOrNull() } == listOf(HIDE_IMPORTANT_SENDERS)) {
+            "$label has the feature gates ${gates.map { insns[it].stringOrNull() }}, expected only $HIDE_IMPORTANT_SENDERS"
+        }
+        val removed = sortedSetOf(rank.getValue(guard - 3), rank.getValue(guard - 2), rank.getValue(guard - 1))
+        gates.forEach { gate -> (gate until gate + 4).forEach { removed += rank.getValue(it) } }
+        // Branch and switch-case targets are renumbered as if the removed instructions were not there.
+        val reduced = builder.normalizedInstructions { to -> to - removed.count { it < to } }.filterIndexed { i, _ -> i !in removed }
+        val stockBody = stock.normalizedInstructions()
+        check(reduced == stockBody) {
+            val diff = reduced.indices.firstOrNull { reduced[it] != stockBody.getOrNull(it) }
+            "$label differs from stock beyond the inserted instructions; first difference at $diff: " +
+                "${diff?.let { reduced[it] }} vs ${diff?.let { stockBody.getOrNull(it) }}"
+        }
+    }
+
     private fun assertHideInboxCards(classes: List<ClassDef>, allPatches: Set<Patch>) {
         // "Hide inbox cards": the Messages inbox builder (found by its banner keys and the BannerItem
         // filter calls, as the patch does) checks ArrayList.isEmpty() on the filtered banner list
@@ -3042,6 +3176,9 @@ class TruecallerSmokeTest {
         val kept = insns.indices.filter { insns[it].opcode != Opcode.NOP }
         val rank = kept.withIndex().associate { (k, index) -> index to k }
         val gotos = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+        // A switch payload's case offsets are relative to the switch that references it.
+        val switchOffsetOfPayload = insns.indices.filter { insns[it].opcode == Opcode.PACKED_SWITCH || insns[it].opcode == Opcode.SPARSE_SWITCH }
+            .associate { index -> indexAt.getValue(offsets[index] + (insns[index] as OffsetInstruction).codeOffset) to offsets[index] }
         return kept.map { index ->
             val insn = insns[index]
             buildString {
@@ -3058,7 +3195,14 @@ class TruecallerSmokeTest {
                 }
                 (insn as? ReferenceInstruction)?.let { append(" ").append(ReferenceUtil.getReferenceString(it.reference)) }
                 (insn as? WideLiteralInstruction)?.let { append(" #").append(it.wideLiteral) }
-                (insn as? SwitchPayload)?.let { append(" keys=").append(it.switchElements.map { element -> element.key }) }
+                (insn as? SwitchPayload)?.let { payload ->
+                    append(" keys=").append(payload.switchElements.map { element -> element.key })
+                    // Case targets as non-NOP indices, passed through [target] like branch targets.
+                    val switchOffset = switchOffsetOfPayload.getValue(index)
+                    append(" cases=").append(payload.switchElements.map { element ->
+                        target(rank.getValue(indexAt.getValue(switchOffset + element.offset)))
+                    })
+                }
                 if (insn is OffsetInstruction) append(" -> ").append(target(rank.getValue(indexAt.getValue(offsets[index] + insn.codeOffset))))
             }
         }

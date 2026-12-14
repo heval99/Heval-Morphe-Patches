@@ -4010,6 +4010,14 @@ object Constants {
     //   Verified: real probe OK-unique (2/2), TruecallerAgeSignalsSmokeTest, CLI 2.7.0 without -f + full
     //   comparison (only q8x.a changed vs the v3.4.0-dev.11 defaults), emulator en-US / SIM us: "Get started"
     //   reaches the phone-number page with Spoof signature only, with the defaults, and with defaults + the bar.
+    // 2026-12-14 (#249, 26.48.7 same fixture; bytecode only, runtime NOT_RUN): "Hide inbox categories"
+    //   (truecaller.hide_inbox_categories, Contacts & business, patch off by default, switch on once patched).
+    //   Business Home only (the Messages tab's Compose list, s77.invoke, found by its item key
+    //   "available-filters"); the classic inbox's filter chips are not touched. Before the stock
+    //   filters.isEmpty() if-nez the builder also asks BusinessHomeScreenState.morpheHideInboxCategories
+    //   (reads the recents field, mapped through toString ", recents="; extension InboxCategories), so
+    //   the tiles are skipped only while the switch is on and Recents is non-empty. With no recents the
+    //   "View all" link is not shown and the tiles stay. The filters list itself is unchanged.
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",
