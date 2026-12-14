@@ -1,4 +1,9 @@
-# 👋🧩 heval patches
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/banner-dark.webp">
+    <img src="assets/readme/banner-light.webp" alt="Heval Patches: Morphe patches for the apps I use. No ads, no trackers, more features." width="100%">
+  </picture>
+</p>
 
 <p align="center">
   <a href="https://morphe.software/add-source?github=heval99/Heval-Morphe-Patches">
