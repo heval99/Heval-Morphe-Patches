@@ -81,6 +81,7 @@ import app.template.patches.sofascore.spoiler.SPOILER_KEEP_FINAL_HIDDEN
 import app.template.patches.sofascore.spoiler.SPOILER_LISTS
 import app.template.patches.sofascore.spoiler.SPOILER_MATCH_PAGE
 import app.template.patches.sofascore.spoiler.SPOILER_NOTIFICATIONS
+import app.template.patches.sofascore.spoiler.SPOILER_STANDINGS
 import app.template.patches.sofascore.spoiler.SPOILER_TAB_NAMES
 import app.template.patches.sofascore.spoiler.SPOILER_WIDGET
 import com.android.tools.smali.dexlib2.Opcodes
@@ -1756,6 +1757,10 @@ class SofascoreSmokeTest {
             c.superclass == "Ljava/lang/Enum;" && c.methods.any { it.name == "<clinit>" && "TV_CHANNELS" in it.strings() }
         }.single().methods.single { it.name == "<clinit>" }.strings().toSet()
         check(stockModuleStrings.containsAll(phase5)) { "the stock module enum lacks ${phase5 - stockModuleStrings}" }
+        // Phase 6 (2026-12-14): the period score table module of every sport is dropped too.
+        check("TABLE_VIEW" in DETAIL_MODULE_SPOILER_NAMES && "TABLE_VIEW" in dropList && "TABLE_VIEW" in stockModuleStrings) {
+            "TABLE_VIEW is not in the patch's names, DetailModules.SPOILER_MODULES and the stock module enum"
+        }
 
         // Open links in browser: the one static (Context, String)V Custom Tabs opener starts with its gate, the
         // ExternalLinks.open call on (p0, p1), and returns void when it answers true; the stock code follows.
@@ -2407,6 +2412,99 @@ class SofascoreSmokeTest {
         check(SPOILER_FREE_MODE.id in helper("onHeadData", listOf(obj, obj), "V").strings()) { "onHeadData does not read the master switch" }
         val tabNames = spoiler.methods.flatMap { it.strings() }.toSet()
         check(tabNames.containsAll(SPOILER_TAB_NAMES)) { "SpoilerFree does not drop the tabs ${SPOILER_TAB_NAMES - tabNames}" }
+        // Phase 6 (2026-12-14): Standings and Knockout are dropped too, and the module filter's decision
+        // follows the full-time rule (markedHides: not over, or final scores kept hidden).
+        check(tabNames.containsAll(listOf("STANDINGS", "CUP_TREE")) && SPOILER_TAB_NAMES.containsAll(listOf("STANDINGS", "CUP_TREE"))) {
+            "the STANDINGS and CUP_TREE tabs are not dropped"
+        }
+        check(helper("marksPage", listOf(obj, obj), "Z").calls("markedHides")) { "marksPage does not apply the full-time rule (markedHides)" }
+
+        // 13. The Details media highlight banner: right before the block's requireContext() (just after the
+        // banner's null check), hidesMediaBanner(fragment) -> the requireContext() result register -> if-nez
+        // to the null check's own target, so a hidden page skips the bind and the adapter add.
+        fun Instruction.callsBanner() = call()?.let { it.definingClass == DETAIL_MODULES && it.name == "hidesMediaBanner" } == true
+        val bannerHosts = appMethods.filter { m -> m.instructions().any { it.callsBanner() } }
+        check(bannerHosts.size == 1 && bannerHosts.single().definingClass == "Lcom/sofascore/results/event/details/EventDetailsFragment;") {
+            "hidesMediaBanner is called from ${bannerHosts.map { "${it.definingClass}->${it.name}" }}, expected one EventDetailsFragment method"
+        }
+        val bannerHost = bannerHosts.single()
+        val bh = bannerHost.instructions()
+        val k = bh.indexOfFirst { it.callsBanner() }
+        check(bh.count { it.callsBanner() } == 1) { "the banner hook is emitted more than once" }
+        val stockB = stockOf(bannerHost).instructions()
+        check(stockB[k].call()?.let { it.definingClass == "Landroidx/fragment/app/Fragment;" && it.name == "requireContext" } == true &&
+            stockB[k - 1].opcode == Opcode.IF_EQZ && stockB[k + 1].opcode == Opcode.MOVE_RESULT_OBJECT
+        ) { "the banner hook is not right before the stock requireContext() that follows the banner's null check" }
+        val fragmentReg = (stockB[k] as FiveRegisterInstruction).registerC
+        val scratchReg = (stockB[k + 1] as OneRegisterInstruction).registerA
+        val skipTo = stockB.branchTarget(k - 1)
+        check((k until skipTo).any { stockB[it].call()?.parameterTypes?.map(CharSequence::toString) ==
+            listOf(CONTEXT, "Lcom/sofascore/model/mvvm/IRecent;", "Lcom/sofascore/model/network/response/MediaHighlightSummaryResponse;") }
+        ) { "the skipped block does not build the media highlight banner" }
+        check((bh[k] as RegisterRangeInstruction).let { it.startRegister == fragmentReg && it.registerCount == 1 } &&
+            bh[k + 1].opcode == Opcode.MOVE_RESULT && (bh[k + 1] as OneRegisterInstruction).registerA == scratchReg &&
+            bh[k + 2].opcode == Opcode.IF_NEZ && (bh[k + 2] as OneRegisterInstruction).registerA == scratchReg &&
+            bh[k + 3].call()?.name == "requireContext"
+        ) { "the banner hook does not pass the fragment v$fragmentReg and test v$scratchReg (the requireContext() result register)" }
+        check(bh.branchTarget(k + 2) == bh.branchTarget(k - 1) && bh.branchTarget(k - 1) == skipTo + 3) {
+            "the banner hook does not jump to the null check's own target"
+        }
+        // The scratch is dead at the target: written there before any read (stock straight-line code).
+        val firstUse = (skipTo until stockB.size).first { i ->
+            val insn = stockB[i]
+            (insn is FiveRegisterInstruction && (0 until insn.registerCount).any { r -> listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG)[r] == scratchReg }) ||
+                (insn is TwoRegisterInstruction && insn.registerB == scratchReg) || (insn is OneRegisterInstruction && insn.registerA == scratchReg)
+        }
+        check(stockB[firstUse].opcode == Opcode.MOVE_RESULT_OBJECT && (skipTo until firstUse).none { stockB[it] is OffsetInstruction }) {
+            "v$scratchReg is used at the banner skip target before it is written (${stockB[firstUse].opcode})"
+        }
+        check(stockB.jumpsTo(k).isEmpty()) { "branches land on the banner hook site" }
+        assertOnlyAdded(bannerHost, listOf(k, k + 1, k + 2), "the media banner block")
+        val bannerHelper = byType.getValue(DETAIL_MODULES).methods.single { it.name == "hidesMediaBanner" && it.params() == listOf(obj) && it.returnType == "Z" }
+        check(bannerHelper.calls("matchPageHides") && bannerHelper.calls("pageHides")) { "hidesMediaBanner does not use the match page rule" }
+
+        // 14. Standings (phase 7, 2026-12-15): StandingsResponse.getStandings passes its stock list register
+        // and p0 to SpoilerStandings.standings and returns the result in the same register; nothing else
+        // in the app calls the helper, and the getter is the only reader of the table list field.
+        val standingsType = "Lcom/sofascore/model/newNetwork/StandingsResponse;"
+        val standingsHelperClass = "Lapp/template/extension/sofascore/SpoilerStandings;"
+        val list = "Ljava/util/List;"
+        fun Instruction.callsStandings(name: String) = call()?.let { it.definingClass == standingsHelperClass && it.name == name } == true
+        val getStandings = byType.getValue(standingsType).methods.single { it.name == "getStandings" && it.params().isEmpty() && it.returnType == list }
+        val gs = getStandings.instructions()
+        val stockGs = stockOf(getStandings).instructions()
+        val stockRead = stockGs.indexOfFirst { it.opcode == Opcode.IGET_OBJECT && it.field()?.definingClass == standingsType }
+        val stockReturn = stockGs.indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }
+        val listReg = (stockGs[stockReturn] as OneRegisterInstruction).registerA
+        check(stockRead >= 0 && (stockGs[stockRead] as TwoRegisterInstruction).registerA == listReg) { "stock getStandings does not return its table list field" }
+        val h = gs.indexOfFirst { it.callsStandings("standings") }
+        check(gs.count { it.callsStandings("standings") } == 1 && h > stockRead) { "getStandings does not call SpoilerStandings.standings once after the field read" }
+        check(gs[h].call()!!.let { it.parameterTypes.map(CharSequence::toString) == listOf(list, obj) && it.returnType == list } &&
+            (gs[h] as FiveRegisterInstruction).let { it.registerCount == 2 && it.registerC == listReg && it.registerD == getStandings.parameterRegister(0) } &&
+            gs[h + 1].opcode == Opcode.MOVE_RESULT_OBJECT && (gs[h + 1] as OneRegisterInstruction).registerA == listReg &&
+            gs[h + 2].opcode == Opcode.RETURN_OBJECT && (gs[h + 2] as OneRegisterInstruction).registerA == listReg
+        ) { "the standings hook does not pass the stock list v$listReg and p0 and return the filtered list" }
+        assertOnlyAdded(getStandings, listOf(h, h + 1), "getStandings")
+        check(appMethods.count { m -> m.instructions().any { it.callsStandings("standings") } } == 1) { "SpoilerStandings.standings has other app callers" }
+        val tableField = stockGs[stockRead].field()!!
+        val fieldReaders = byType.getValue(standingsType).methods.filter { m ->
+            m.instructions().any { it.opcode == Opcode.IGET_OBJECT && it.field()?.let { f -> f.definingClass == standingsType && f.name == tableField.name } == true }
+        }.map { it.name }.toSet()
+        check(fieldReaders == setOf("getStandings", "write\$Self\$model_release")) { "the table list field is read by $fieldReaders" }
+        // The helper: its switch, the marks, the full-time option and the rule; the sightings come from SpoilerFree.
+        val standingsHelpers = byType.getValue(standingsHelperClass)
+        val standingsGate = standingsHelpers.methods.single { it.name == "standings" && it.params() == listOf(list, obj) }
+        check(SPOILER_STANDINGS.id in standingsGate.strings() && "sofascore.spoiler_keep_final" in standingsGate.strings() &&
+            standingsGate.instructions().any { it.callsStandings("filter") }
+        ) { "SpoilerStandings.standings does not read its switch and the full-time option or filter the tables" }
+        // The per-table check is an anonymous class of SpoilerStandings (SpoilerStandings$N).
+        val standingsClasses = byType.values.filter { it.type == standingsHelperClass || it.type.startsWith(standingsHelperClass.removeSuffix(";") + "$") }
+        check(standingsClasses.flatMap { it.methods }.any { m -> m.instructions().any { it.callsStandings("hidesTable") } && m.instructions().any { it.callsStandings("tableOf") } }) {
+            "no SpoilerStandings method applies hidesTable to tableOf"
+        }
+        check(helper("hidesScore", listOf(obj), "Z").instructions().any { it.callsStandings("seen") }) { "hidesScore does not record marked matches for the standings rule" }
+        check(helper("noteEvent", listOf(obj), "V").instructions().any { it.callsStandings("seenIfMarked") }) { "noteEvent does not record marked matches for the standings rule" }
+        check(spoiler.methods.any { m -> m.instructions().any { it.callsStandings("forget") } }) { "un-marking does not forget the stored match data" }
     }
 
     /**

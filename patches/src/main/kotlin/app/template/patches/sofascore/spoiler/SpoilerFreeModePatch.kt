@@ -13,7 +13,9 @@ import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.template.patches.sofascore.controls.eventTabEnum
+import app.template.patches.sofascore.details.DETAIL_MODULES
 import app.template.patches.sofascore.details.detailModulesHookPatch
+import app.template.patches.sofascore.details.mediaBannerSite
 import app.template.patches.sofascore.controls.navigateToTabSite
 import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.HevalListFeature
@@ -122,6 +124,20 @@ internal val SPOILER_KEEP_FINAL_HIDDEN = HevalFeature(
     dependencies = listOf(SPOILER_FREE_MODE.id),
 )
 
+/**
+ * Surface (owner 2026-12-15, added 2026-12-15): the standings tables a marked match would move while it is
+ * live (and after full time with final scores kept hidden). Read only in SpoilerStandings.
+ */
+internal val SPOILER_STANDINGS = HevalFeature(
+    id = "sofascore.spoiler_standings",
+    calm = true,
+    name = "Hide standings during marked matches",
+    description = "Hides the standings tables that would give away a marked match.",
+    category = SofascoreControlsCategory.SPOILER_FREE,
+    icon = "eye_off",
+    dependencies = listOf(SPOILER_FREE_MODE.id),
+)
+
 /** The matches marked on their match page (Sofascore event ids); the user can un-mark them here. */
 internal val SPOILER_EVENTS = HevalListFeature(
     id = "sofascore.spoiler_events",
@@ -144,8 +160,8 @@ internal val SPOILER_COMPETITIONS = HevalListFeature(
 
 /** Every feature this patch registers, in registration order. */
 internal val SPOILER_FEATURES = listOf(
-    SPOILER_FREE_MODE, SPOILER_NOTIFICATIONS, SPOILER_LISTS, SPOILER_WIDGET, SPOILER_MATCH_PAGE, SPOILER_KEEP_FINAL_HIDDEN,
-    SPOILER_EVENTS, SPOILER_COMPETITIONS,
+    SPOILER_FREE_MODE, SPOILER_NOTIFICATIONS, SPOILER_LISTS, SPOILER_WIDGET, SPOILER_MATCH_PAGE, SPOILER_STANDINGS,
+    SPOILER_KEEP_FINAL_HIDDEN, SPOILER_EVENTS, SPOILER_COMPETITIONS,
 )
 
 /** Header parts that show the score besides the result view; SpoilerFree.onHeader looks them up by these names. */
@@ -168,8 +184,32 @@ private val REFLECTED = mapOf(
     "${MODEL}Tournament;" to listOf("getUniqueTournament"),
     UNIQUE_TOURNAMENT to listOf("getId", "getName", "getCategory"),
     "${MODEL}Category;" to listOf("getName"),
-    "${MODEL}Team;" to listOf("getName"),
+    // getId: the team ids SpoilerStandings stores next to a mark and matches against the table rows.
+    "${MODEL}Team;" to listOf("getName", "getId"),
+    // The standings table rule (2026-12-15): the table's tournament and rows, each row's team and live column.
+    "${MODEL}StandingsTable;" to listOf("getTournament", "getRows"),
+    "${MODEL}StandingsTableRow;" to listOf("getTeam", "getLiveMatchWinnerCodeColumn"),
 )
+
+internal const val STANDINGS_RESPONSE = "Lcom/sofascore/model/newNetwork/StandingsResponse;"
+internal const val SPOILER_STANDINGS_CLASS = "Lapp/template/extension/sofascore/SpoilerStandings;"
+
+/**
+ * StandingsResponse.getStandings (kept model class and getter; 26.11.30: the only reader of its table
+ * list field apart from the constructors and the serializer): the method and its single return-object.
+ */
+internal fun BytecodePatchContext.standingsGetter(): Pair<MutableMethod, Int> {
+    val getter = single(STANDINGS_RESPONSE, LIST, emptyList(), "()List")
+    if (getter.name != "getStandings") throw PatchException("$STANDINGS_RESPONSE: the ()List method is ${getter.name}, expected getStandings")
+    val insns = getter.instructions.toList()
+    val returns = insns.indices.filter { insns[it].opcode == Opcode.RETURN_OBJECT }
+    val at = returns.singleOrNull() ?: throw PatchException("$STANDINGS_RESPONSE->getStandings has ${returns.size} returns, expected one")
+    val register = (insns[at] as OneRegisterInstruction).registerA
+    if (register > 15 || getter.implementation!!.registerCount - 1 > 15) {
+        throw PatchException("$STANDINGS_RESPONSE->getStandings: the list or p0 is above v15")
+    }
+    return getter to at
+}
 
 private fun BytecodePatchContext.requireReflected() {
     REFLECTED.forEach { (type, names) ->
@@ -479,12 +519,13 @@ private fun BytecodePatchContext.composeRow(): ComposeRow {
 /**
  * The match page tabs a hidden page drops (phase 3, by enum constant name): every tab that shows the
  * score or how the match goes. Details (incidents emptied, score tables gone), the prematch tabs,
- * odds, standings, the knockout tree, matches and contribute stay. SpoilerFree.SPOILER_TABS holds the
- * same names; the smoke test checks both.
+ * odds, matches and contribute stay. Standings and the knockout tree go too since 2026-12-14 (a live
+ * match moves its competition's live table; the tree shows aggregates). SpoilerFree.SPOILER_TABS holds
+ * the same names; the smoke test checks both.
  */
 internal val SPOILER_TAB_NAMES = listOf(
     "COMMENTARY", "AI_INSIGHTS", "OVERS", "SCORECARD", "GAMES", "LINEUPS", "BOX_SCORE", "STATISTICS",
-    "MMA_STATISTICS", "HOCKEY_PLAY_BY_PLAY", "GRAPHS", "MEDIA",
+    "MMA_STATISTICS", "HOCKEY_PLAY_BY_PLAY", "GRAPHS", "MEDIA", "STANDINGS", "CUP_TREE",
 )
 
 private const val EVENT_HEAD_DATA = "${MODEL}EventHeadData;"
@@ -772,8 +813,8 @@ private fun BytecodePatchContext.searchRow(): Pair<MutableMethod, FieldReference
 //    component1() (it may run before step 2's observer), and just before it hands the tab list to the
 //    pager adapter, filterTabs removes the SPOILER_TAB_NAMES tabs (by enum constant name, in place:
 //    the list is the builder's own ArrayList and is read again after the call) from a hidden page.
-//    Details, the prematch tabs, odds, Standings, Knockout, Matches and Contribute stay (standings and
-//    the cup tree can show the result of a finished match only, so they stay for now). The
+//    Details, the prematch tabs, odds, Matches and Contribute stay (Standings and Knockout are dropped
+//    too since 2026-12-14, see phase 6). The
 //    navigateToTab lambda (the shared guard's site) asks blocksTab(tab, activity) right after it casts
 //    its receiver to EventActivity, so a removed tab cannot be navigated to. The tabs come back at the
 //    next EventHeadData emission after full time (inferred: the observer runs again on every refresh
@@ -805,9 +846,9 @@ private fun BytecodePatchContext.searchRow(): Pair<MutableMethod, FieldReference
 // Not covered yet: in the match page, the esports Details game rows (an adapter filled through the
 // adapter base's list setter from EsportsGamesResponse) and the other Details adapters built in
 // EventDetailsFragment for tennis, volleyball, darts, table tennis, badminton, aussie rules and others
-// (26.11.09: k17, zrh, bei, ot5; not traced), the baseball (Compose) and ice hockey period tables, the
-// football momentum graph of the Details tab (its input was not traced; goal markers may remain), the Standings and
-// Knockout tabs (a finished match's result only), featured players (the FEATURED_PLAYERS module is dropped
+// (26.11.09: k17, zrh, bei, ot5; not traced), the
+// football momentum graph of the Details tab (its input was not traced; goal markers may remain), the
+// standings table of the competition and team pages (covered by phase 7), featured players (the FEATURED_PLAYERS module is dropped
 // since phase 5 by name only; not traced, runtime NOT_RUN), the volleyball collapsed score
 // (its visibility is reset by the app bar while scrolling), and chat message text; elsewhere
 // favourites screens outside the Compose rows, featured match views (FeaturedMatchView), the basic
@@ -825,6 +866,40 @@ private fun BytecodePatchContext.searchRow(): Pair<MutableMethod, FieldReference
 // module of each name really shows a score, and that the other places that build or add a module bypass
 // the list, is read from the module names and not traced or run (runtime NOT_RUN); the tab bar entries
 // (MEDIA, Standings) are step 9's, not these.
+// Phase 6 (2026-12-14, 26.11.30; owner: a live match moves its competition's live table, so standings
+// are a spoiler too). The module filter also drops TABLE_VIEW (the period score table module of every
+// sport, which covers the baseball and ice hockey tables the step 7 layouts miss), and the module filter
+// now follows the full-time rule (SpoilerFree.marksPage: marked and not over, or final scores kept
+// hidden; before kick-off still counts), so a page opened after full time shows its modules again.
+// Step 9 drops STANDINGS and CUP_TREE too (same page rule: live, or after full time with final scores
+// kept hidden). Step 13 skips the Details media highlight banner (goal clip thumbnails and their count;
+// EventDetailsFragment adds it straight to the adapter, not through the module list). Not covered: the
+// other two users of the banner builder (not on the match page; not traced). The standings tables of
+// the competition and team pages are phase 7's.
+// Phase 7 (2026-12-15, 26.11.30; owner: a live marked match makes its competition's standings a spoiler).
+// 14. Standings (sofascore.spoiler_standings, on by default, depends on the master): StandingsTable is
+//    only ever deserialized inside StandingsResponse (its serializer's only user), and the response's
+//    table list is read only through StandingsResponse.getStandings (the field's other users are the
+//    constructors and the serializer's write). So every reader (nine methods in 26.11.30, not mapped to
+//    screens one by one: whichever of the competition page, team page, match page, share card or
+//    widget shows a table, and the row models built from it with their live points column, reads it
+//    here) gets the list through SpoilerStandings.standings, which drops every table that would give a
+//    marked match away, decided at every call. The rule (SpoilerStandings.hidesTable): a marked
+//    competition's tables hide while any row is live (StandingsTableRow.liveMatchWinnerCodeColumn set),
+//    and always with final scores kept hidden; a table of a marked match's competition that lists one
+//    of its teams hides while either team's row is live or the match was last seen live (for six
+//    hours), and with final scores kept hidden from kick-off on; after full time (seen "finished") it
+//    shows again otherwise. The teams, competition and kickoff of a marked match are stored next to its
+//    mark (SpoilerStandings, the app's private preferences); a mark made before 2026-12-15 gets them the
+//    first time the app shows that match's Event (match lists including the main Matches tab, search,
+//    widget, match page), and until then no table can be tied to it. Dropping a table leaves the
+//    readers with fewer tables (an empty list for a one-table league); every reader iterates the list
+//    or takes firstOrNull, and which empty state each screen then shows is read from the code, not
+//    observed (runtime NOT_RUN). Not covered: the knockout tree of the competition page (CupTreesResponse
+//    blocks carry the scores and live state of their matches; not traced), motorsport stage standings
+//    (StageStandingsResponse; stages cannot be marked), the row models restored from saved state after
+//    process death (a serializable row model, glm in 26.11.30, keeps the rows it was built from), and
+//    player statistics or form tables elsewhere that move with a live match.
 @Suppress("unused")
 val spoilerFreeModePatch = sofascoreControls.featurePatch(
     SPOILER_FREE_MODE,
@@ -915,6 +990,10 @@ val spoilerFreeModePatch = sofascoreControls.featurePatch(
     val shareReads = shareIncidentReads()
     val (searchRow, searchScore) = searchRow()
     val searchReturn = searchRow.instructions.indexOfFirst { it.opcode == Opcode.RETURN_VOID }
+    val banner = mediaBannerSite()
+    banner.method.requireNoBranchTargetAt(banner.at, "Spoiler-free media banner hook")
+    // Phase 7 site.
+    val (standings, standingsReturn) = standingsGetter()
 
     // 1. Notifications.
     push.addHevalGate(SPOILER_NOTIFICATIONS.id) { v ->
@@ -1079,10 +1158,36 @@ val spoilerFreeModePatch = sofascoreControls.featurePatch(
         """,
     )
 
+    // 13. The Details media highlight banner (sofascore.spoiler_match_page, read in Java): right after
+    // its null check, a hidden page jumps to the check's own target, past the bind and the adapter add.
+    // The scratch is the requireContext() result register, dead at the target (checked by the finder).
+    banner.method.addInstructionsWithLabelsChecked(
+        banner.at,
+        """
+            invoke-static/range { v${banner.fragment} .. v${banner.fragment} }, $DETAIL_MODULES->hidesMediaBanner(Ljava/lang/Object;)Z
+            move-result v${banner.scratch}
+            if-nez v${banner.scratch}, :heval_skip_banner
+        """,
+        ExternalLabel("heval_skip_banner", banner.method.getInstruction(banner.skip)),
+    )
+
+    // 14. Standings (sofascore.spoiler_standings, read in Java): the table list getStandings returns
+    // passes through SpoilerStandings.standings(list, response) before the return (the return keeps
+    // its labels on the inserted code).
+    val list = (standings.getInstruction(standingsReturn) as OneRegisterInstruction).registerA
+    standings.addInstructionsAtControlFlowLabelChecked(
+        standingsReturn,
+        """
+            invoke-static { v$list, p0 }, $SPOILER_STANDINGS_CLASS->standings($LIST${"Ljava/lang/Object;"})$LIST
+            move-result-object v$list
+        """,
+    )
+
     sofascoreControls.register(SPOILER_NOTIFICATIONS)
     sofascoreControls.register(SPOILER_LISTS)
     sofascoreControls.register(SPOILER_WIDGET)
     sofascoreControls.register(SPOILER_MATCH_PAGE)
+    sofascoreControls.register(SPOILER_STANDINGS)
     sofascoreControls.register(SPOILER_KEEP_FINAL_HIDDEN)
     sofascoreControls.register(SPOILER_EVENTS)
     sofascoreControls.register(SPOILER_COMPETITIONS)

@@ -68,6 +68,15 @@ public class PromoAlertsTest {
     }
 
     @Test
+    public void thePeriodScoreTableIsASpoilerModule() {
+        // TABLE_VIEW holds every sport's period score table (baseball and ice hockey included).
+        assertTrue(DetailModules.dropsModule("TABLE_VIEW", false, false, true));
+        assertFalse(DetailModules.dropsModule("TABLE_VIEW", true, true, false));
+        assertFalse(DetailModules.hidesMediaBanner(null));
+        assertFalse(DetailModules.hidesMediaBanner(new Object()));
+    }
+
+    @Test
     public void quickLinksAreDroppedByName() {
         assertTrue(DetailModules.dropsQuickLink("TV_SCHEDULE", true, false));
         assertFalse(DetailModules.dropsQuickLink("TV_SCHEDULE", false, true));

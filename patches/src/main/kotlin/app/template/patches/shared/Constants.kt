@@ -371,6 +371,18 @@ object Constants {
     // (PRIMARY_TAB_PROMPT_DISMISSED + NUMBER_OF_FEED_OPENINGS) answers false. (4) Disable telemetry: the app's Facebook
     // app-event sender ak0.P (STARTS_WITH "FacebookSdk not initialized while attempting logging") returns at once; it
     // only logs events, Facebook Login does not use it.
+    // 2026-12-14 (no AppTarget change, static only on 26.11.30, runtime NOT_RUN): Spoiler-free mode phase 6. The
+    // Details module filter also drops TABLE_VIEW (period score tables of every sport) and now reveals at full time
+    // unless final scores stay hidden; the match page tab filter also drops STANDINGS and CUP_TREE; EventDetailsFragment's
+    // media highlight banner (anchor: the one call to a static (Context, IRecent, MediaHighlightSummaryResponse) builder,
+    // the requireContext() and if-eqz before it) is skipped on a hidden page. Competition and team page standings parked.
+    // 2026-12-15 (no AppTarget change, static only on 26.11.30, runtime NOT_RUN): Spoiler-free mode phase 7, new switch
+    // sofascore.spoiler_standings (on, depends on the master). Anchor: the kept model getter
+    // StandingsResponse.getStandings (the only reader of the table list; StandingsTable is deserialized only inside
+    // StandingsResponse); its return passes through SpoilerStandings.standings, which drops a table while a marked
+    // match of its competition and teams is live (row live column liveMatchWinnerCodeColumn, or last seen live), a marked
+    // competition's table while any row is live, and both after full time only with final scores kept hidden. Marks now
+    // store the teams, competition and kickoff next to the event id (old marks are filled in when the match is next seen).
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",
