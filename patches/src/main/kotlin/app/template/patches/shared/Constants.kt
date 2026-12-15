@@ -1232,6 +1232,17 @@ object Constants {
             //   card). "Start on Following" became the "Start tab" choice (Following keeps fotmob.start_on_following;
             //   Leagues, News added). "Disable FotMob+ promo popup" also forces fotmobplus_show_expire_sheet false
             //   (resubscribe sheet, mfc.b) through the RemoteConfigRules table.
+            // 2026-12-15 (245.18750.20261204, static only, runtime NOT_RUN): Spoiler-free mode hides league tables
+            //   (owner 2026-12-14). FotMob's Table is built only by the table parser and reaches the screen only through
+            //   LeagueTable's sub-table list and its two extra Table fields (dexindex xrefs on 245: readers bl7.a0,
+            //   pfe.b, fi8.b0, xh8, xu5, kvd.emit, nu0, kle, ta9 and LeagueTable.a(I); copies mk7.emit and the parser).
+            //   Every read outside the model's own methods and the LeagueTable builders goes through
+            //   SpoilerFree.leagueTables|leagueTable1|leagueTable2 (empty / null while hidden); each reader already
+            //   size-checks, null-checks or iterates (read from the smali), so each shows its stock "no table" state.
+            //   Fields by anchor: LeagueTable.id after the toString label "', id=", its single List field, its two
+            //   Table fields, Match.matchDate after ",matchDateEx:"; a Table's live matches are found at runtime by
+            //   element type (com.fotmob.models.Match). Marks stay plain match ids; league, parent and kickoff go to
+            //   a side record (heval_fotmob_spoiler_marks) for "Keep final scores hidden".
             AppTarget(
                 version = "245.18750.20261204",
                 versionCode = 18750

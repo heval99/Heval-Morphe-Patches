@@ -72,6 +72,8 @@ import app.template.patches.fotmob.spoiler.SPOILER_FREE_MATCH_PAGE
 import app.template.patches.fotmob.spoiler.SPOILER_FREE_NOTIFICATIONS
 import app.template.patches.fotmob.spoiler.SPOILER_FREE_WIDGET
 import app.template.patches.fotmob.spoiler.SPOILER_FREE_MODE
+import app.template.patches.fotmob.spoiler.isLeagueTableReader
+import app.template.patches.fotmob.spoiler.leagueTableHelper
 import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -885,6 +887,8 @@ class FotMobSmokeTest {
         assertEquals(rowBefore.size + 3, rowAfter.size, "table row: exactly three instructions added")
 
         assertBatchC2(classes, stock)
+        assertSpoilerFreeChunkA(classes, stock)
+        assertSpoilerFreeTables(classes, stock)
 
         // Keep screen on: the activity hooks' onActivityResumed calls KeepScreenOn.onResumed(activity).
         val hooks = classes.single { it.type == ACTIVITY_HOOKS }
@@ -1394,9 +1398,21 @@ class FotMobSmokeTest {
         val written = modelNames(classes, "spoilerNames")
         assertEquals(expected.toMap(), written, "FotMobModels.spoilerNames vs the resolvers on the stock dex")
         assertEquals(
-            setOf("Match.id", "Match.league", "Match.StatusOfMatch", "Match.StatusAggregate", "League.id", "League.parentId"),
+            setOf("Match.id", "Match.league", "Match.StatusOfMatch", "Match.StatusAggregate", "League.id", "League.parentId",
+                "Match.matchDate", "LeagueTable.id", "LeagueTable.tables", "LeagueTable.table1", "LeagueTable.table2"),
             written.keys, "the fields Spoiler-free resolves",
         )
+        val leagueTable = stock.single { it.type == "Lcom/fotmob/models/LeagueTable;" }
+        fun ClassDef.fieldType(name: String) = fields.singleOrNull { it.name == name }?.type
+        assertEquals("Ljava/util/Date;", stock.single { it.type == T_MATCH }.fieldType(written.getValue("Match.matchDate")), "Match.matchDate")
+        assertEquals("I", leagueTable.fieldType(written.getValue("LeagueTable.id")), "LeagueTable.id")
+        assertEquals("Ljava/util/List;", leagueTable.fieldType(written.getValue("LeagueTable.tables")), "LeagueTable.tables")
+        assertEquals("Lcom/fotmob/models/Table;", leagueTable.fieldType(written.getValue("LeagueTable.table1")), "LeagueTable.table1")
+        assertEquals("Lcom/fotmob/models/Table;", leagueTable.fieldType(written.getValue("LeagueTable.table2")), "LeagueTable.table2")
+        // LeagueTable.id is the int its toString prints after "', id=".
+        val tableToString = leagueTable.methods.single { it.name == "toString" }.instructions()
+        assertTrue(tableToString.any { it.opcode == Opcode.IGET && it.fieldRef()?.name == written.getValue("LeagueTable.id") } &&
+            tableToString.any { it.stringOrNull() == "', id=" }, "LeagueTable.id is not the field its toString prints")
         val match = stock.single { it.type == T_MATCH }
         val league = stock.single { it.type == T_LEAGUE }
         fun ClassDef.type(name: String) = fields.singleOrNull { it.name == name }?.type
@@ -1580,6 +1596,174 @@ class FotMobSmokeTest {
             assertTrue((i + 3 until flagRead).none { bracketNow[it].opcode.setsRegister() && (bracketNow[it] as? OneRegisterInstruction)?.registerA == call.registerD },
                 "bracket: nothing writes the tie register before the flag read")
         }
+    }
+
+    // Spoiler-free 2026-12-14 (245): the event share text and the Compose bracket are gated at entry with
+    // the method's own empty result; the team-vs-team row's winner inputs answer null while hidden.
+    private fun assertSpoilerFreeChunkA(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val match = "Lcom/fotmob/models/Match;"
+        fun List<ClassDef>.methodWhere(test: (Method) -> Boolean) = flatMap { it.methods }.single(test)
+        fun Method.params() = parameterTypes.map(CharSequence::toString)
+        // The first instruction of a stock method that names [register] writes it: the register is dead at entry.
+        fun assertDeadAtEntry(insns: List<Instruction>, register: Int, label: String) {
+            val first = insns.indexOfFirst { register in it.registers() || it.writesRegisterOrPair(register) }
+            assertTrue(first >= 0 && insns[first].writesRegisterOrPair(register) && register !in insns[first].registers().drop(1),
+                "$label: v$register is read before it is written in the stock method")
+        }
+
+        // ---- Event share text: hidesScoreOnMatchPage(p0) -> "" before the stock body.
+        fun isEventShare(m: Method) = AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "Ljava/lang/String;" &&
+            m.params() == listOf(match, "Lcom/fotmob/models/MatchFactEvent;") && m.instructions().any { it.stringOrNull() == " scores for " }
+        val shareStock = stock.methodWhere(::isEventShare)
+        val shareNow = classes.methodWhere(::isEventShare)
+        val s = shareNow.instructions()
+        val sLabel = "event share ${shareNow.definingClass}->${shareNow.name}"
+        assertEquals(listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_STRING, Opcode.RETURN_OBJECT),
+            s.take(5).map { it.opcode }, "$sLabel: entry gate shape")
+        assertEquals("hidesScoreOnMatchPage", s[0].methodRef()?.name, "$sLabel: gate helper")
+        assertEquals(SPOILER_FREE, s[0].methodRef()?.definingClass, "$sLabel: gate owner")
+        assertEquals(shareNow.implementation!!.registerCount - 2, (s[0] as RegisterRangeInstruction).startRegister, "$sLabel: the helper gets p0 (the Match)")
+        val flag = (s[1] as OneRegisterInstruction).registerA
+        assertTrue((s[2] as OneRegisterInstruction).registerA == flag && (s[3] as OneRegisterInstruction).registerA == flag &&
+            (s[4] as OneRegisterInstruction).registerA == flag, "$sLabel: the gate does not test and return v$flag")
+        assertEquals("", s[3].stringOrNull(), "$sLabel: the hidden result is the method's own empty text")
+        assertEquals(5, s.branchTarget(2), "$sLabel: a shown match goes to the stock body")
+        assertEquals(shareStock.instructions().size + 5, s.size, "$sLabel: five instructions added")
+        assertDeadAtEntry(shareStock.instructions(), flag, sLabel)
+
+        // ---- Team-vs-team row ("won"/"lost"): the winner inputs answer null while hidden.
+        fun isWinnerRow(m: Method) = m.returnType == "V" && m.params() == listOf(match) &&
+            m.instructions().let { i -> i.any { it.stringOrNull() == "won" } && i.any { it.stringOrNull() == "lost" } }
+        val rowStock = stock.methodWhere(::isWinnerRow)
+        val rowNow = classes.methodWhere(::isWinnerRow)
+        val r = rowNow.instructions()
+        val rLabel = "winner row ${rowNow.definingClass}->${rowNow.name}"
+        val names = modelNames(classes, "spoilerNames")
+        val statusReads = setOf(names.getValue("Match.StatusAggregate"), names.getValue("Match.StatusOfMatch"))
+        val stockReads = rowStock.instructions().filter { it.opcode == Opcode.IGET_OBJECT && it.fieldRef()?.definingClass == match &&
+            (it.fieldRef()!!.name in statusReads || it.fieldRef()!!.type == "Ljava/lang/String;") }
+        assertEquals(3, stockReads.size, "$rLabel: stock winner reads (aggregate status, status, result word)")
+        assertTrue(r.none { it.opcode == Opcode.IGET_OBJECT && it.fieldRef()?.definingClass == match && it.fieldRef()!!.name in statusReads },
+            "$rLabel: a status read is still there")
+        for (read in stockReads) {
+            val get = read as TwoRegisterInstruction
+            val field = read.fieldRef()!!
+            if (field.type == "Ljava/lang/String;") {
+                // The result word: the stock read stays, then resultTextInLists(word, match) back into the word register.
+                val at = r.indexOfFirst { it.opcode == Opcode.IGET_OBJECT && it.fieldRef() == field }
+                val call = r[at + 1] as FiveRegisterInstruction
+                assertEquals("resultTextInLists", r[at + 1].methodRef()?.name, "$rLabel: result word pass-through")
+                assertEquals(get.registerA, call.registerC, "$rLabel: the helper gets the word v${get.registerA}")
+                assertEquals(get.registerB, call.registerD, "$rLabel: the helper gets the Match register v${get.registerB}")
+                assertTrue(r[at + 2].opcode == Opcode.MOVE_RESULT_OBJECT && (r[at + 2] as OneRegisterInstruction).registerA == get.registerA,
+                    "$rLabel: the word result goes back into v${get.registerA}")
+            } else {
+                val helper = if (field.name == names.getValue("Match.StatusAggregate")) "aggregateStatusInLists" else "matchStatusInLists"
+                val at = r.indexOfFirst { it.methodRef()?.name == helper }
+                assertTrue(at >= 0, "$rLabel: no $helper")
+                assertEquals(get.registerB, (r[at] as RegisterRangeInstruction).startRegister, "$rLabel: $helper gets the stock read's object v${get.registerB}")
+                assertTrue(r[at + 1].opcode == Opcode.MOVE_RESULT_OBJECT && (r[at + 1] as OneRegisterInstruction).registerA == get.registerA &&
+                    r[at + 2].opcode == Opcode.CHECK_CAST && r[at + 2].typeRef() == field.type, "$rLabel: $helper result into v${get.registerA}, cast to ${field.type}")
+            }
+        }
+        // Two reads replaced by three instructions each (+2 net), one pass-through of two.
+        assertEquals(rowStock.instructions().size + 6, r.size, "$rLabel: instruction count")
+
+        // ---- Compose bracket score: hidesBracketScore(tie) -> ScoreDisplayData(null, null, false).
+        val data = classes.single { c -> c.methods.any { m -> m.name == "toString" && m.instructions().any { it.stringOrNull()?.startsWith("ScoreDisplayData(mainScore=") == true } } }.type
+        fun isBracketScore(m: Method) = AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == data &&
+            m.params() == listOf("Lcom/fotmob/models/playoff/PlayOffMatchups;", match, match, "Z")
+        val bStock = stock.methodWhere(::isBracketScore)
+        val bNow = classes.methodWhere(::isBracketScore)
+        val b = bNow.instructions()
+        val bLabel = "compose bracket ${bNow.definingClass}->${bNow.name}"
+        assertEquals(listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.NEW_INSTANCE, Opcode.CONST_4, Opcode.INVOKE_DIRECT, Opcode.RETURN_OBJECT),
+            b.take(7).map { it.opcode }, "$bLabel: entry gate shape")
+        assertEquals("hidesBracketScore", b[0].methodRef()?.name, "$bLabel: gate helper")
+        assertEquals(bNow.implementation!!.registerCount - 4, (b[0] as RegisterRangeInstruction).startRegister, "$bLabel: the helper gets p0 (the tie)")
+        val result = (b[1] as OneRegisterInstruction).registerA
+        val zero = (b[4] as OneRegisterInstruction).registerA
+        assertEquals(0, (b[4] as NarrowLiteralInstruction).narrowLiteral, "$bLabel: the empty data uses zero")
+        assertEquals(data, b[3].typeRef(), "$bLabel: builds ${data}")
+        val ctor = b[5] as FiveRegisterInstruction
+        assertEquals(listOf(result, zero, zero, zero), b[5].registers(), "$bLabel: ScoreDisplayData(null, null, false)")
+        assertEquals(listOf("Ljava/lang/String;", "Ljava/lang/String;", "Z"), b[5].methodRef()!!.parameterTypes.map(CharSequence::toString), "$bLabel: constructor")
+        assertEquals(4, ctor.registerCount)
+        assertEquals(7, b.branchTarget(2), "$bLabel: a shown tie goes to the stock body")
+        assertEquals(bStock.instructions().size + 7, b.size, "$bLabel: seven instructions added")
+        assertDeadAtEntry(bStock.instructions(), result, bLabel)
+        assertDeadAtEntry(bStock.instructions(), zero, bLabel)
+        // The stock builder itself returns the same data for a missing tie.
+        assertTrue(bStock.instructions().any { it.opcode == Opcode.INVOKE_DIRECT && it.methodRef()?.definingClass == data }, "$bLabel: stock builds $data")
+    }
+
+    /**
+     * League tables (2026-12-15): every stock read of LeagueTable's sub-table list or extra Table fields
+     * outside the model's own methods and the LeagueTable builders is replaced with
+     * SpoilerFree.leagueTables|leagueTable1|leagueTable2(receiver) into the stock destination register.
+     */
+    private fun assertSpoilerFreeTables(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val leagueTable = "Lcom/fotmob/models/LeagueTable;"
+        val names = modelNames(classes, "spoilerNames")
+        val helpers = mapOf(
+            names.getValue("LeagueTable.tables") to "leagueTables",
+            names.getValue("LeagueTable.table1") to "leagueTable1",
+            names.getValue("LeagueTable.table2") to "leagueTable2",
+        )
+        fun Method.sig() = "$name(${parameterTypes.joinToString("")})$returnType"
+        val extension = classes.single { it.type == SPOILER_FREE }
+        for (helper in helpers.values) {
+            assertTrue(extension.methods.any { it.name == helper && AccessFlags.STATIC.isSet(it.accessFlags) &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;") && it.returnType == "Ljava/lang/Object;" },
+                "SpoilerFree.$helper(Object)Object is missing")
+        }
+        val readers = stock.flatMap { c -> c.methods.filter { isLeagueTableReader(c.type, it, helpers) }.map { c.type to it } }
+        val bySig = classes.associateBy { it.type }
+        var replaced = 0
+        for ((type, stockMethod) in readers) {
+            val label = "table reader $type->${stockMethod.name}"
+            val now = bySig.getValue(type).methods.single { it.sig() == stockMethod.sig() }
+            val s = stockMethod.instructions()
+            val n = now.instructions()
+            val reads = s.filter { it.leagueTableHelper(helpers) != null }
+            assertTrue(n.none { it.leagueTableHelper(helpers) != null }, "$label: a table read is still there")
+            val calls = n.indices.filter { n[it].methodRef()?.let { r -> r.definingClass == SPOILER_FREE && r.name in helpers.values } == true }
+            assertEquals(reads.size, calls.size, "$label: one helper call per stock read")
+            reads.zip(calls).forEach { (read, at) ->
+                val get = read as TwoRegisterInstruction
+                val field = read.fieldRef()!!
+                val call = n[at] as RegisterRangeInstruction
+                assertEquals(helpers.getValue(field.name), n[at].methodRef()!!.name, "$label: helper for ${field.name}")
+                assertEquals(get.registerB, call.startRegister, "$label: the helper gets the stock receiver v${get.registerB}")
+                assertEquals(1, call.registerCount, "$label: one argument")
+                assertTrue(n[at + 1].opcode == Opcode.MOVE_RESULT_OBJECT && (n[at + 1] as OneRegisterInstruction).registerA == get.registerA,
+                    "$label: the result goes into the stock destination v${get.registerA}")
+                assertTrue(n[at + 2].opcode == Opcode.CHECK_CAST && (n[at + 2] as OneRegisterInstruction).registerA == get.registerA &&
+                    n[at + 2].typeRef() == field.type, "$label: cast to ${field.type}")
+            }
+            // Exact unless another patch also hooks the method (xh8: Hide Predictor promos).
+            val otherHooks = n.count { insn -> insn.methodRef()?.let { it.definingClass.startsWith("Lapp/template/extension/") &&
+                !(it.definingClass == SPOILER_FREE && it.name in helpers.values) } == true }
+            if (otherHooks == 0) assertEquals(s.size + 2 * reads.size, n.size, "$label: two instructions added per read")
+            else assertTrue(n.size >= s.size + 2 * reads.size, "$label: fewer instructions than the table hooks add")
+            replaced += reads.size
+        }
+        // The readers that matter are among them (found by shape, not by name).
+        fun covered(what: String, test: (String, Method) -> Boolean) =
+            assertTrue(readers.any { (type, m) -> test(type, m) }, "the $what is not hooked")
+        covered("league page table builder") { _, m -> m.returnType == "Ljava/util/List;" &&
+            m.parameterTypes.firstOrNull()?.toString() == leagueTable && m.parameterTypes.any { it.toString() == T_LEAGUE } }
+        covered("match page Table tab") { _, m -> m.parameterTypes.map(CharSequence::toString) ==
+            listOf(T_MATCH, "Lcom/fotmob/android/network/model/NetworkResult;", "Lcom/fotmob/android/feature/league/model/LeaguePositionGraph;") }
+        covered("LeagueTable team lookup") { type, m -> type == leagueTable && m.returnType == "Lcom/fotmob/models/Table;" &&
+            m.parameterTypes.map(CharSequence::toString) == listOf("I") }
+        covered("team season stats table") { _, m -> m.instructions().any { it.opcode == Opcode.NEW_INSTANCE && it.typeRef() == "Lcom/fotmob/models/TeamSeasonStats\$Table;" } }
+        covered("team rank") { _, m -> m.instructions().any { it.stringOrNull()?.startsWith("Rank for team (") == true } }
+        assertTrue(replaced >= 10, "only $replaced table reads replaced")
+        // The code that builds a LeagueTable from another (a copy) keeps its stock reads.
+        assertTrue(classes.any { c -> c.methods.any { m -> m.instructions().let { i ->
+            i.any { it.opcode == Opcode.NEW_INSTANCE && it.typeRef() == leagueTable } && i.any { it.leagueTableHelper(helpers) != null } } } },
+            "the LeagueTable copy lost its stock reads")
     }
 
     private fun ClassDef.holdsMatchActivity() =
