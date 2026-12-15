@@ -2674,6 +2674,8 @@ object Constants {
     // (only the ad SDK's internal measurement proxy), so there is no Disable telemetry.
     // MoonReaderSmokeTest and the real matcher verified; CLI 2.7.0 without -f applied it and the full comparison
     // shows only A.isPro changed (no isProVersion reader touched). Runtime NOT_RUN.
+    // 2026-12-15: the fixture is now the Google Play arm64-v8a build of 10.8 (sha256 a738dbf4...6596, same signer;
+    // the old APKPure XAPK was armeabi-v7a only); MoonReaderSmokeTest and the real matcher (2/2 OK-unique) pass on it.
     val COMPATIBILITY_MOONREADER = Compatibility(
         name = "Moon+ Reader",
         packageName = "com.flyersoft.moonreader",
