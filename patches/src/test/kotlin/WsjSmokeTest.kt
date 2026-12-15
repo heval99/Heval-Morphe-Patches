@@ -9,6 +9,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.util.ReferenceUtil
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -42,8 +44,24 @@ class WsjSmokeTest {
         )
     }
 
+    // Opcode, registers, literal and reference of each instruction: equal lists mean identical code.
+    private fun Method.code(): List<String> = instructions().map { insn ->
+        buildString {
+            append(insn.opcode)
+            if (insn is OneRegisterInstruction) append(" a=").append(insn.registerA)
+            if (insn is TwoRegisterInstruction) append(" b=").append(insn.registerB)
+            if (insn is FiveRegisterInstruction) {
+                append(" regs=").append(listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG).take(insn.registerCount))
+            }
+            if (insn is NarrowLiteralInstruction) append(" n=").append(insn.narrowLiteral)
+            if (insn is ReferenceInstruction) append(" r=").append(ReferenceUtil.getReferenceString(insn.reference))
+        }
+    }
+
+    private fun Method.stock(): Method = StockMethods.find(this) ?: error("stock $definingClass->$name not found")
+
     @Test
-    fun `Disable ads removes every ad slot, the SDK start, video pre-rolls and Discover interstitials`() {
+    fun `Disable ads removes every ad slot and video pre-rolls, Disable telemetry declines every analytics reporter`() {
         val root = repoRoot()
         val apk = File(root, "apks/wsj/base.apk")
 
@@ -56,7 +74,7 @@ class WsjSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "15.14.0.44975",
-            patchNames = setOf("Disable ads"),
+            patchNames = setOf("Disable ads", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         fun cls(type: String) = classes.firstOrNull { it.type == type } ?: error("$type not found in emitted dexes")
@@ -250,5 +268,62 @@ class WsjSmokeTest {
             }
         }
         assertTrue(frequencyStores >= 1, "nothing in DiscoverScreenViewModel stores the ad frequency")
+
+        // 11. Disable telemetry: every analytics/crash reporter's consent entry initialize(Z) first sets its
+        // granted parameter (p1, the last register) to false; the rest of the body is the stock code.
+        val reporters = listOf(
+            "Lcom/dowjones/analytics/reporters/AdobeAnalyticsReporter;",
+            "Lcom/dowjones/analytics/reporters/AppsFlyerAnalyticsReporter;",
+            "Lcom/dowjones/analytics/reporters/ComscoreAnalyticsReporter;",
+            "Lcom/dowjones/analytics/reporters/HeartbeatReporter;",
+            "Lcom/dowjones/analytics/reporters/ParselyAnalyticsReporter;",
+            "Lcom/dowjones/analytics/reporters/PermutiveAnalyticsReporter;",
+            "Lcom/dowjones/analytics/reporters/PermutiveVideoAnalyticsReporter;",
+            "Lcom/dowjones/analytics/mediator/PermutiveAaidAliasProvider;",
+            "Lcom/dowjones/analytics/reporters/SnowplowAnalyticsReporter;",
+            "Lcom/dowjones/analytics/reporters/firebase/FirebaseAnalyticsReporter;",
+            "Lcom/dowjones/analytics/reporters/firebase/FirebaseCrashlyticsReporter;",
+            "Lcom/dowjones/analytics/reporters/firebase/FirebasePerformanceAnalyticsReporter;",
+            "Lcom/dowjones/analytics/reporters/firebase/FirebaseIndexingAnalyticsReporter;",
+        )
+        for (type in reporters) {
+            val initialize = cls(type).method("initialize", listOf("Z"))
+            val label = "$type.initialize(Z)"
+            val granted = initialize.implementation!!.registerCount - 1
+            val first = initialize.instructions().first()
+            assertTrue(
+                first.opcode == Opcode.CONST_4 && (first as NarrowLiteralInstruction).narrowLiteral == 0 &&
+                    (first as OneRegisterInstruction).registerA == granted,
+                "$label does not set its granted parameter v$granted to false first; first is ${first.opcode}"
+            )
+            assertEquals(initialize.stock().code(), initialize.code().drop(1), "$label: the stock body behind the forced parameter changed")
+        }
+
+        // The consent components, and therefore the consent value they store (updateConsentValue), stay
+        // stock, and so do the non-telemetry consent receivers (push, comments, paywall, feature flags,
+        // in-app messages).
+        val components = classes.filter { it.type.startsWith("Lcom/dowjones/consent/component/") && it.type.endsWith("Component;") }
+        assertTrue(components.size >= 18, "expected the consent components, found ${components.size}")
+        for (component in components) {
+            component.methods.filter { it.name == "handleConsent" }.forEach {
+                assertEquals(it.stock().code(), it.code(), "${component.type}.handleConsent changed")
+            }
+        }
+        for (type in listOf(
+            "Lcom/dowjones/pushnotification/PushNotificationAnalyticsConsent;",
+            "Lcom/dowjones/pushnotification/InAppNotificationConsent;",
+            "Lcom/dowjones/comment/OpenWebCommentService;",
+            "Lcom/dowjones/paywall/piano/repository/DjPianoRepository;",
+            "Lcom/dowjones/analytics/reporters/PianoAnalyticsReporter;",
+            "Lcom/dowjones/analytics/reporters/StatsigReporter;",
+            "Lcom/dowjones/analytics/reporters/BrazeAnalyticsReporter;",
+            "Lcom/dowjones/contentcards/braze/BrazeContentCardsRepository;",
+        )) {
+            val initialize = cls(type).method("initialize", listOf("Z"))
+            assertEquals(initialize.stock().code(), initialize.code(), "$type.initialize(Z) changed")
+        }
+
+        // 12. Firebase Analytics, Crashlytics, Sessions and Performance read their manifest switches as off.
+        assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = true, sessions = true, performance = true)
     }
 }

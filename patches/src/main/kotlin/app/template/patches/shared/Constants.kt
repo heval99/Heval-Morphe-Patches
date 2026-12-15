@@ -2659,12 +2659,21 @@ object Constants {
     // and the interstitial/exit/rewarded show paths consult it first. MrAd is the
     // only app class that touches the ad SDK, so forcing that one consumer true
     // disables banner, interstitial, exit and native ads. isProVersion only
-    // distinguishes the separate paid Pro listing (backup suffixes .mrpro/.mrstd),
-    // so there is no in-app premium gate; ads-only.
+    // distinguishes the separate paid Pro listing (backup suffixes .mrpro/.mrstd).
+    // (The 2026-10-06 note "no in-app premium gate; ads-only" was wrong: see 2026-12-15.)
     // 2026-10-12 APK-finder audit: only distributed as a split bundle (APKMirror BUNDLE /
     // APKPure-Uptodown XAPK), so apkFileType is APKM; any "universal APK" note below is outdated.
     // 2026-10-25: updated to version 10.8 (versionCode 1008000; APKPure XAPK merged, same signer);
     // MoonReaderSmokeTest passes on patcher 2.0.0; anchors unchanged.
+    // 2026-12-15: added Enable Premium on the same 10.8 APK. The free app has an in-app Pro
+    // subscription: static A.isPro() (isProVersion || subscribeAdFree, the latter saved on the
+    // device by ActivityMain.saveSubscribeResult) is the only Pro gate, with 40 callers, and every
+    // A.showBuyDialog caller checks it first. The patch forces isPro() true (anchor: kept class
+    // com.flyersoft.tools.A + name isPro, static ()Z); the isProVersion field and its 8 readers
+    // (backup suffixes, file names, wording) stay stock. Moon+ bundles no analytics or crash SDK
+    // (only the ad SDK's internal measurement proxy), so there is no Disable telemetry.
+    // MoonReaderSmokeTest and the real matcher verified; CLI 2.7.0 without -f applied it and the full comparison
+    // shows only A.isPro changed (no isProVersion reader touched). Runtime NOT_RUN.
     val COMPATIBILITY_MOONREADER = Compatibility(
         name = "Moon+ Reader",
         packageName = "com.flyersoft.moonreader",
@@ -4464,6 +4473,19 @@ object Constants {
         // 2026-12-03: updated to version 15.14.0.44975 (versionCode 710044975, Play, same signer). Disable ads has no
         // Fingerprint objects and every step is mandatory and loud; only Urban Airship (push) was upgraded, no new ad SDK.
         // Smoke test and CLI without -f verified (17 classes, 38 changed methods, all intended ad targets); runtime not run.
+        // 2026-12-15: added Disable telemetry on the same 15.14.0.44975 APK. Each SDK is started by a Hilt-provided
+        // com.dowjones.consent.component.*Component through ConsentCompliance.initialize(granted); the patch makes the
+        // 13 analytics/crash reporters behind the Adobe, AppsFlyer, Comscore, Heartbeat, Parsely, Permutive (3),
+        // Snowplow and Firebase Analytics/Crashlytics/Performance/Indexing components take granted = false (first
+        // instruction of each reporter's only initialize(Z)V, anchored by kept class + name + (Z)V), so they follow
+        // the app's own "declined" path. The components stay stock: Comscore and Permutive pass the same boolean on to
+        // ConsentManager.updateConsentValue. AppsFlyer has no start outside its reporter (the session-ready listener
+        // and the start coroutine check the same flag). Firebase's manifest switches are also forced off in the
+        // bytecode (analytics, Crashlytics, Sessions, Performance). Not touched: Airship, OpenWeb, Puzzlr, Statsig,
+        // Braze/Content Cards, the Piano component (it is bound to the paywall repository DjPianoRepository), the ad ID,
+        // Amazon TAM, Megaphone, Ozone. WsjSmokeTest asserts every hook against the stock code; real matcher run;
+        // CLI 2.7.0 without -f applied it; the full comparison shows exactly 18 changed methods (the 13 reporters and the
+        // 5 Firebase switches). Runtime NOT_RUN.
         targets = listOf(AppTarget(version = "15.14.0.44975", versionCode = 710044975))
     )
 
