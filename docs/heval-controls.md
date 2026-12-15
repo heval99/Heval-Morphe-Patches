@@ -320,6 +320,7 @@ with no saved choice for that switch; "Reset all to defaults" applies it, and a 
 | `truecaller.hide_business_media` | Hide business media | no | toggle overrides, screen entry gate, media helper |
 | `truecaller.hide_messages_tab` | Hide Messages tab | yes | its tabs helper, default tab getter, selectTab, bar helper |
 | `truecaller.hide_premium_tab` | Hide Premium tab | yes | its tabs helper, Settings `isPremiumItemVisible` store (value helper) |
+| `truecaller.hide_you_tab` | Hide You tab | yes | the tab assembler's You tab switch (index 0, answers false), so the search bar avatar and the profile screen return |
 | `truecaller.restore_classic_call_log` | Restore classic call log | yes | toggle override, swipe guard (value helper) |
 | `truecaller.hide_call_log_filters` | Hide call log filters | yes | filter row composable and filter setter (index 0) |
 | `truecaller.hide_frequent_contacts` | Hide frequently called contacts | no | LazyColumn item skip |
@@ -332,12 +333,13 @@ with no saved choice for that switch; "Reset all to defaults" applies it, and a 
 | `truecaller.disable_call_button_haptics` | Disable call button haptics | no | haptic dispatch skips, drag progress (value helper) |
 | `truecaller.swap_call_buttons` | Swap call answer and decline buttons (off) | no | offsets and call style check (value helpers), notification layouts |
 | `truecaller.hide_profile_premium_banner` | Hide profile menu items (off) | no | row state renderers (Enabled -> Disabled helper) |
+| `truecaller.hide_profile_fraud_insurance` | Hide profile menu items (off) | no | MenuItemUiState isVisible store (row helper), empty-group drop |
 | `truecaller.hide_profile_watch` | Hide profile menu items (off) | no | MenuItemUiState isVisible store (row helper), empty-group drop |
 | `truecaller.hide_profile_invite` | Hide profile menu items (off) | no | MenuItemUiState isVisible store (row helper), empty-group drop |
 | `truecaller.hide_profile_connect` | Hide profile menu items (off) | no | MenuItemUiState isVisible store (row helper), empty-group drop |
 | `truecaller.hide_profile_help` | Hide profile menu items (off) | no | MenuItemUiState isVisible store (row helper), empty-group drop |
 
-The five profile menu switches (#120) come from one opt-in patch, "Hide profile menu items", and
+The six profile menu switches (#120, Fraud insurance #252) come from one opt-in patch, "Hide profile menu items", and
 start off, so the menu (the screen the profile picture opens) is stock until the user hides a row.
 The menu builds its rows each time it opens, so a change shows the next time it opens. Each row
 switch makes the row's MenuItemUiState invisible, which the menu already filters out; while any of

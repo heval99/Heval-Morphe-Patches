@@ -54,6 +54,7 @@ private val PREMIUM_BANNER_FEATURE = HevalFeature(
  * profile, Contact requests, Settings, Backup and Change app theme are not offered.
  */
 internal val PROFILE_MENU_ROW_FEATURES: List<Pair<String, HevalFeature>> = listOf(
+    Triple("FRAUD_INSURANCE", "fraud_insurance", "Fraud insurance"),
     Triple("ANDROID_WATCH", "watch", "Android watch"),
     Triple("INVITE_FRIENDS", "invite", "Invite friends"),
     Triple("CONNECT_WITH_US", "connect", "Connect with us"),

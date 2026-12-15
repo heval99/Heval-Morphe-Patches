@@ -95,6 +95,7 @@ private const val SHOW_CALLER_NUMBER = "truecaller.show_caller_number"
 private const val FIX_T9_SEARCH = "truecaller.fix_t9_search"
 private const val HIDE_MESSAGES_TAB = "truecaller.hide_messages_tab"
 private const val HIDE_PREMIUM_TAB = "truecaller.hide_premium_tab"
+private const val HIDE_YOU_TAB = "truecaller.hide_you_tab"
 private const val HIDE_SUBSCRIPTION_OFFERS = "truecaller.hide_subscription_offers"
 private const val RESTORE_CLASSIC_CALL_LOG = "truecaller.restore_classic_call_log"
 private const val HIDE_CALL_LOG_FILTERS = "truecaller.hide_call_log_filters"
@@ -142,6 +143,7 @@ private val HEVAL_FEATURES = listOf(
     Triple("Hide business media", HIDE_BUSINESS_MEDIA, "Contacts & business" to false),
     Triple("Hide Messages tab", HIDE_MESSAGES_TAB, "Tabs & buttons" to true),
     Triple("Hide Premium tab", HIDE_PREMIUM_TAB, "Tabs & buttons" to true),
+    Triple("Hide You tab", HIDE_YOU_TAB, "Tabs & buttons" to true),
     Triple("Hide subscription offers", HIDE_SUBSCRIPTION_OFFERS, "Promotions & nags" to false),
     Triple("Restore classic call log", RESTORE_CLASSIC_CALL_LOG, "Call log & search" to true),
     Triple("Hide call log filters", HIDE_CALL_LOG_FILTERS, "Call log & search" to true),
@@ -163,13 +165,14 @@ private val OPT_IN_FEATURES = listOf(
     Triple("Tap call history to call", TAP_CALL_HISTORY, "Call log & search"),
 )
 
-// "Hide profile menu items" (#120): five switches in one patch, all off by default, no restart.
+// "Hide profile menu items" (#120): six switches in one patch (Fraud insurance added for #252), all off by default, no restart.
 private const val PROFILE_MENU_PATCH = "Hide profile menu items"
 private const val HIDE_PROFILE_PREMIUM_BANNER = "truecaller.hide_profile_premium_banner"
 private const val PROFILE_MENU_ITEM = "Lcom/truecaller/usershome/presentaion/ui/components/menuitems/MenuItem;"
 
 /** Feature id, MenuItem constant and row title of each profile menu row switch. */
 private val PROFILE_MENU_ROWS = listOf(
+    Triple("truecaller.hide_profile_fraud_insurance", "FRAUD_INSURANCE", "Fraud insurance"),
     Triple("truecaller.hide_profile_watch", "ANDROID_WATCH", "Android watch"),
     Triple("truecaller.hide_profile_invite", "INVITE_FRIENDS", "Invite friends"),
     Triple("truecaller.hide_profile_connect", "CONNECT_WITH_US", "Connect with us"),
@@ -398,6 +401,7 @@ class TruecallerSmokeTest {
                 "Hide Assistant tab",
                 "Hide Scam feed",
                 "Hide Premium tab",
+                "Hide You tab",
                 "Hide subscription offers",
                 "Hide Blocking tab",
                 "Hide Messages tab",
@@ -442,6 +446,7 @@ class TruecallerSmokeTest {
         assertPrivacyDefaults(classes)
         assertDisableUpdatePrompts(classes)
         assertFeatureToggles(classes)
+        assertYouTabSwitch(classes)
         assertReferralGate(classes)
         assertFeedbackCardGates(classes)
         assertSurveyGate(classes)
@@ -1221,6 +1226,37 @@ class TruecallerSmokeTest {
             ) { "$label does not answer false after the gate" }
             check(key in insns.drop(6).mapNotNull { it.stringOrNull() }) { "$label lost its stock code" }
         }
+    }
+
+    private fun assertYouTabSwitch(classes: List<ClassDef>) {
+        // Hide You tab: the tab assembler (the class of the (Z, Family$MemberRole, I, I, I, Z) -> List
+        // tab list method) has two no-argument booleans. The You tab switch (Lazy flag, then an
+        // injected ()Z check) starts with the feature's gate answering false and keeps its stock
+        // code; the other one (a Lazy flag only) is untouched.
+        val assembler = classes.single { cls ->
+            cls.methods.any {
+                it.returnType == "Ljava/util/List;" && !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    it.params() == listOf("Z", "Lcom/truecaller/familyprotect/api/model/Family\$MemberRole;", "I", "I", "I", "Z")
+            }
+        }
+        val booleans = assembler.methods.filter {
+            it.returnType == "Z" && it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags)
+        }
+        val gated = booleans.filter { m -> m.instructions().any { it.call()?.definingClass == HEVAL_SETTINGS_CLASS } }
+        check(booleans.size == 2 && gated.size == 1) {
+            "${assembler.type}: expected two booleans with one gated, got ${booleans.map { it.name }} gated ${gated.map { it.name }}"
+        }
+        val switch = gated.single()
+        val label = "${assembler.type}.${switch.name}() (You tab switch)"
+        check(assertGate(switch, HIDE_YOU_TAB, label) == 6) { "$label: the gate does not skip the forced value" }
+        val insns = switch.instructions()
+        check(insns[4].opcode == Opcode.CONST_4 && (insns[4] as NarrowLiteralInstruction).narrowLiteral == 0 &&
+            insns[5].opcode == Opcode.RETURN && (insns[5] as OneRegisterInstruction).registerA == (insns[4] as OneRegisterInstruction).registerA
+        ) { "$label does not answer false after the gate" }
+        val stockCalls = insns.drop(6).filter { it.opcode == Opcode.INVOKE_INTERFACE }.mapNotNull { it.call() }
+        check(stockCalls.any { it.definingClass == "Lkotlin/Lazy;" && it.name == "getValue" } &&
+            stockCalls.any { it.definingClass != "Lkotlin/Lazy;" && it.returnType == "Z" && it.parameterTypes.isEmpty() }
+        ) { "$label lost its stock Lazy flag and injected check" }
     }
 
     private fun assertReferralGate(classes: List<ClassDef>) {
