@@ -5,8 +5,13 @@ import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -151,6 +156,61 @@ class EyeconSmokeTest {
                 focused >= 0 && names.drop(focused).contains("setVisibility")
             }
         }
+        // Disable contact upload, step 2 (2026-12-15): DBContacts' server sync, and in it the static
+        // (executor, int, Runnable)V dispatch of the Runnable built over the removed list (p3), before the gate.
+        val (syncClass, sync) = find("contacts server sync") { cls, m ->
+            cls.type == "Lcom/eyecon/global/Contacts/Database/DBContacts;" && m.returnType == "V" &&
+                m.params() == listOf("Ljava/lang/String;", "Ljava/util/ArrayList;", "Ljava/util/ArrayList;", "Ljava/util/ArrayList;", "Z") &&
+                "DBContacts.updateServer:" in m.strings()
+        }
+        fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
+        fun Instruction.args() = (this as? FiveRegisterInstruction)?.let {
+            listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG).take(it.registerCount)
+        }.orEmpty()
+        fun isRunnableDispatch(insn: Instruction) = insn.opcode == Opcode.INVOKE_STATIC && insn.methodRef()?.returnType == "V" &&
+            insn.methodRef()!!.parameterTypes.map(CharSequence::toString).takeLast(2) == listOf("I", "Ljava/lang/Runnable;")
+        val stockSync = sync.instructions()
+        val syncRegisters = sync.implementation!!.registerCount
+        val removedReg = syncRegisters - 6 + 3 // p0 = this, p1 tag, p2 added, p3 removed, p4 updated, p5 flag
+        val stockSyncGateAt = stockSync.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "DBContacts.updateServer:" }
+        val stockDispatchAt = stockSync.indices.single { at ->
+            at in 2 until stockSyncGateAt && isRunnableDispatch(stockSync[at]) && stockSync[at - 1].let { ctor ->
+                ctor.opcode == Opcode.INVOKE_DIRECT && ctor.methodRef()?.name == "<init>" &&
+                    stockSync[at].args().last() == ctor.args().first() && stockSync[at - 2].let { copy ->
+                    copy.opcode == Opcode.MOVE_OBJECT_FROM16 && (copy as TwoRegisterInstruction).registerB == removedReg &&
+                        copy.registerA in ctor.args().drop(1)
+                }
+            }
+        }
+        // Stock facts the patch relies on: the dispatch result is not read, and the removed list is only read
+        // (isEmpty and the copy) - nothing in the method writes p3.
+        check(stockSync[stockDispatchAt + 1].opcode != Opcode.MOVE_RESULT && stockSync[stockDispatchAt + 1].opcode != Opcode.MOVE_RESULT_OBJECT) {
+            "stock removed-contacts dispatch has a result"
+        }
+        check(stockSync.none { insn ->
+            val a = (insn as? OneRegisterInstruction)?.registerA
+            insn.opcode.setsRegister() && (a == removedReg || (insn.opcode.setsWideRegister() && a == removedReg - 1))
+        }) {
+            "stock server sync writes the removed list register v$removedReg"
+        }
+        val (consentClass, consentCheck) = find("consent prompt check") { cls, m ->
+            cls.type == "Lcom/eyecon/global/Registration/RegistrationActivity;" && m.returnType == "Z" && m.parameterTypes.isEmpty() &&
+                "SP_KEY_DID_EYECON_CONSENT_APPROVED" in m.strings()
+        }
+        // Its callers show the prompt only on true: each call is followed by move-result vX, if-eqz vX (go on).
+        val consentCallers = consentClass.methods.filter { m ->
+            m.implementation != null && m.instructions().any { it.methodRef()?.let { r -> r.definingClass == consentClass.type && r.name == consentCheck.name && r.returnType == "Z" && r.parameterTypes.isEmpty() } == true }
+        }
+        check(consentCallers.size == 3) { "expected three consent check callers, found ${consentCallers.map { it.name }}" }
+        for (caller in consentCallers) {
+            val insns = caller.instructions()
+            val at = insns.indexOfFirst { it.methodRef()?.name == consentCheck.name && it.methodRef()?.definingClass == consentClass.type }
+            val result = insns[at + 1] as? OneRegisterInstruction
+            val branch = insns[at + 2]
+            check(insns[at + 1].opcode == Opcode.MOVE_RESULT && branch.opcode == Opcode.IF_EQZ && (branch as OneRegisterInstruction).registerA == result!!.registerA) {
+                "${caller.name}: the consent check result does not feed if-eqz (false = go on with setup)"
+            }
+        }
         val (updateClass, updateQuery) = find("update query") { _, m ->
             !m.isStatic() && m.returnType == "V" && m.parameterTypes.size == 1 &&
                 "queryForUpdate canceled, disabled by remote" in m.strings()
@@ -175,7 +235,7 @@ class EyeconSmokeTest {
             apk = apk, workDir = workDir, pkg = PKG, version = "4.2026.12.10.1545",
             patchNames = setOf(
                 "Enable Premium", "Disable ads", "Disable telemetry", "Disable nags",
-                "Disable contact upload", "Hide AI chat button", "Disable update prompts",
+                "Disable contact upload", "Hide AI chat button", "Disable update prompts", "Skip contacts consent prompt",
                 "Hide SMS tab", "Hide ID+ tab", "Hide Spam tab", "Hide Premium tab", "Hide Rewards tab", "AMOLED black",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
@@ -346,6 +406,40 @@ class EyeconSmokeTest {
 
         // Disable update prompts: the query returns at once.
         assertReturnsEarlyVoid(patchedMethod(updateClass, updateQuery), "${updateClass.type}.${updateQuery.name} (update query)")
+
+        // Disable contact upload, step 2 (2026-12-15): the server sync is the stock method minus the one
+        // removed-contacts dispatch call: same register count, every other instruction identical (opcode,
+        // registers, literal, reference) and every branch still lands on the same stock instruction.
+        val patchedSyncMethod = patchedMethod(syncClass, sync)
+        val patchedSync = patchedSyncMethod.instructions()
+        check(patchedSyncMethod.implementation!!.registerCount == syncRegisters) { "server sync register count changed" }
+        val expectedSync = stockSync.filterIndexed { i, _ -> i != stockDispatchAt }
+        check(patchedSync.map(::insnKey) == expectedSync.map(::insnKey)) {
+            "server sync changed beyond removing the removed-contacts dispatch at stock index $stockDispatchAt"
+        }
+        fun branchTargets(insns: List<Instruction>): List<Int?> {
+            val offsets = insns.runningFold(0) { acc, insn -> acc + insn.codeUnits }
+            return insns.mapIndexed { i, insn ->
+                (insn as? OffsetInstruction)?.let { b -> offsets.indexOf(offsets[i] + b.codeOffset).also { check(it in insns.indices) { "branch $i lands mid-instruction" } } }
+            }
+        }
+        val stockTargets = branchTargets(stockSync).filterIndexed { i, _ -> i != stockDispatchAt }.map { t ->
+            t?.let { check(it != stockDispatchAt) { "a stock branch lands on the removed dispatch" }; if (it > stockDispatchAt) it - 1 else it }
+        }
+        check(branchTargets(patchedSync) == stockTargets) { "a server sync branch no longer lands on its stock instruction" }
+        // The Runnable is still built from the copy of p3, but no dispatch hands anything over before the gate,
+        // and the gate (forced false above) is still asked with the log tag.
+        val patchedSyncGateAt = patchedSync.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "DBContacts.updateServer:" }
+        check(patchedSyncGateAt == stockSyncGateAt - 1 && patchedSync.take(patchedSyncGateAt).none(::isRunnableDispatch)) {
+            "server sync still dispatches a Runnable before the upload gate"
+        }
+        check(patchedSync.drop(patchedSyncGateAt).any { it.methodRef()?.let { r -> r.definingClass == uploadClass.type && r.name == uploadGate.name } == true }) {
+            "server sync no longer asks the upload gate"
+        }
+
+        // Skip contacts consent prompt (2026-12-15): the check answers false, so all three callers take their
+        // stock if-eqz branch on with setup (asserted on the stock callers above).
+        assertForcedBoolean(patchedMethod(consentClass, consentCheck), expected = false, label = "${consentClass.type}.${consentCheck.name}() (consent prompt check)")
 
         // Enable Premium: the cached getter returns Boolean.TRUE, the other two checks return true.
         val cachedInsns = patchedMethod(cachedClass, cached).instructions()

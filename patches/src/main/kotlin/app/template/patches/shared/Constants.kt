@@ -7412,6 +7412,21 @@ object Constants {
         // alone; whole-APK comparison vs stock and vs the v3.4.0-dev.11 build (same selection): only MainActivity.W0
         // differs from dev.11 (the Spam GONE steps and the forced Rewards flag), resources identical to dev.11.
         // Runtime NOT_RUN.
+        // 2026-12-15 (same build, issue #239): "Disable contact upload" gap closed. DBContacts' server sync
+        // (ContactsServerSyncFingerprint: kept class DBContacts, (String, ArrayList x3, Z)V, "DBContacts.updateServer:")
+        // posted the removed contacts (removecontacts.jsp, number@name pairs) before it asks the upload gate: when p3 is
+        // not empty it builds a Runnable over p3 and hands it to a static (executor, int, Runnable)V dispatch. The patch
+        // removes only that dispatch call (found as the call right after the constructor that carries the move-object copy
+        // of p3, before the log string; void, no result read, no branch target), so no register changes; the Runnable
+        // class itself (an R8-merged 18-case switch) is not hooked. New opt-in "Skip contacts consent prompt": the kept
+        // RegistrationActivity's ()Z check reading "SP_KEY_DID_EYECON_CONSENT_APPROVED" (ConsentPromptCheckFingerprint)
+        // returns false, the answer after consent; its three callers (A0, a0, b0) then take their stock go-on branch.
+        // Unlike Continue, this skips the Pakistan-only GPS region request that the dialog's continuation runs, and the
+        // consent key stays unset. EyeconSmokeTest PASS (server sync = stock minus that call, same registers and branch
+        // targets; consent check forced false, callers branch if-eqz on it); FingerprintProbe 24/24 OK-unique; CLI 2.7.0
+        // without -f 7/7, and the whole APK vs the previous verified build with the same selection changes only
+        // DBContacts.j0 (one dispatch call removed, branch targets kept) and RegistrationActivity.O0 (returns false);
+        // resources identical to stock. Runtime NOT_RUN.
         targets = listOf(AppTarget(version = "4.2026.12.10.1545", versionCode = 816))
     )
 
