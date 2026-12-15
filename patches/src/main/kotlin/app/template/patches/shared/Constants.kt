@@ -1103,6 +1103,19 @@ object Constants {
     //   (green_04..green_70) stay green; the dark palette's second slot that held #00985f (the Compose switch
     //   track) gets the night variant, see above; the light theme's bi5 slot that held #33c771 is untouched. Compose slots mapped by simulating the clinit
     //   (register moves), not observed on a device.
+    // 2026-12-14 (245.18750.20261204; runtime NOT_RUN, no emulator approval): "Floating navigation bar" (opt-in
+    //   patch, switch fotmob.floating_navigation_bar off by default, restart required): one invoke-static
+    //   FloatingNavigationBar.install(bar) right after MainActivity.onCreate's iput-object of the
+    //   findViewById(id/bottomNavigationView) result (check-cast BottomNavigationView, after setContentView),
+    //   with the iput's value register. At run time (Android 12L+) the bar leaves linearLayout_listColumn for a
+    //   glass FrameLayout at the bottom of activity_main's root FrameLayout; no placeholder keeps its id (Hide
+    //   main tabs and the Snackbar anchor find the real bar), its layer-list background is replaced by the
+    //   surface layer (no divider), the glass hides with the bar when FotMob shows the navigation rail, the
+    //   bottom inset FotMob's rootView insets listener gives the bar is taken off again, and scrolling lists in
+    //   main_fragment get bottom padding (clipToPadding off) above the glass. No layout or resource edits; the
+    //   fotmob extension keeps its default minSdk (Java 17 language level only). Glass code shared with
+    //   Truecaller's port of hxreborn/morphe-patches 55f4dc7 (GPL-3.0, §7(b) credit kept, see NOTICE); any glass
+    //   failure falls back to the stock bar.
     val COMPATIBILITY_FOTMOB = Compatibility(
         name = "FotMob",
         packageName = "com.mobilefootie.wc2010",

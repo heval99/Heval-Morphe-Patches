@@ -303,6 +303,20 @@ class HevalControlsTest {
         assertEquals(tabs.map { it.id }, app.template.patches.fotmob.matchtabs.HIDEABLE_TABS.map { it.featureId })
     }
 
+    /** FotMob floating navigation bar (2026-12-14): off by default, a restart applies it, one plain sentence. */
+    @Test
+    fun fotmobFloatingNavigationBarIsPlainAndOptIn() {
+        val feature = app.template.patches.fotmob.navigation.FLOATING_NAVIGATION_BAR
+        assertEquals("fotmob.floating_navigation_bar", feature.id)
+        assertEquals("Floating navigation bar", feature.name)
+        assertEquals(app.template.patches.fotmob.controls.FotMobControlsCategory.TABS, feature.category)
+        assertTrue(!feature.default && !feature.calm, "${feature.id} must be off by default and outside Calm mode")
+        assertTrue(feature.restartRequired, "${feature.id}: the bar is wrapped when the main screen is created")
+        val text = feature.description
+        assertTrue(text.endsWith('.') && ". " !in text && '\n' !in text && text.length <= 90, "${feature.id}: not one short sentence: $text")
+        assertTrue(!Regex("\\b(SDK|API|blur|shader|Material|view)\\b", RegexOption.IGNORE_CASE).containsMatchIn(text), "${feature.id}: technical words: $text")
+    }
+
     @Test
     fun emptyRegistryIsJustTheHeader() {
         assertEquals("hevalcontrols-registry:1\n", HevalRegistryCodec.encode(emptyList()))
