@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.4.0",
+  "version": "3.5.0-dev.1",
   "patches": [
     {
       "name": "24-hour time",
@@ -883,12 +883,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.3.0",
+              "version": "3.5.0",
               "versionCodes": {
-                "ARM64_V8A": 3474951,
-                "ARMEABI_V7A": 3474951,
-                "X86_64": 3474951,
-                "X86": 3474951
+                "ARM64_V8A": 3507000,
+                "ARMEABI_V7A": 3507000,
+                "X86_64": 3507000,
+                "X86": 3507000
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2491,12 +2491,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.10.36",
+              "version": "1.10.37",
               "versionCodes": {
-                "ARM64_V8A": 11036,
-                "ARMEABI_V7A": 11036,
-                "X86_64": 11036,
-                "X86": 11036
+                "ARM64_V8A": 11037,
+                "ARMEABI_V7A": 11037,
+                "X86_64": 11037,
+                "X86": 11037
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4542,12 +4542,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.10.36",
+              "version": "1.10.37",
               "versionCodes": {
-                "ARM64_V8A": 11036,
-                "ARMEABI_V7A": 11036,
-                "X86_64": 11036,
-                "X86": 11036
+                "ARM64_V8A": 11037,
+                "ARMEABI_V7A": 11037,
+                "X86_64": 11037,
+                "X86": 11037
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5023,12 +5023,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.10.36",
+              "version": "1.10.37",
               "versionCodes": {
-                "ARM64_V8A": 11036,
-                "ARMEABI_V7A": 11036,
-                "X86_64": 11036,
-                "X86": 11036
+                "ARM64_V8A": 11037,
+                "ARMEABI_V7A": 11037,
+                "X86_64": 11037,
+                "X86": 11037
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5057,12 +5057,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.10.36",
+              "version": "1.10.37",
               "versionCodes": {
-                "ARM64_V8A": 11036,
-                "ARMEABI_V7A": 11036,
-                "X86_64": 11036,
-                "X86": 11036
+                "ARM64_V8A": 11037,
+                "ARMEABI_V7A": 11037,
+                "X86_64": 11037,
+                "X86": 11037
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5238,6 +5238,40 @@
                 "ARMEABI_V7A": 261130002,
                 "X86_64": 261130002,
                 "X86": 261130002
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable rating prompts",
+      "description": "Disables the rating prompt.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "de.transfermarkt.v2",
+          "name": "Transfermarkt",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#001AA3",
+          "signatures": [
+            "69932f3cc60e277715dd59f601a6ad3455b2850f03cace2131eef8ccb1454f08"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 2081,
+                "ARMEABI_V7A": 2081,
+                "X86_64": 2081,
+                "X86": 2081
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5462,6 +5496,40 @@
     },
     {
       "name": "Disable telemetry",
+      "description": "Turns off analytics, tracking and crash reporting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "bbc.mobile.news.ww",
+          "name": "BBC News",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#BB1919",
+          "signatures": [
+            "fd76b3b8df5fe8fd590957eb0f78a996967dd3c8bd87aff41f47e7799d065dc7"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.11.0",
+              "versionCodes": {
+                "ARM64_V8A": 10007114,
+                "ARMEABI_V7A": 10007114,
+                "X86_64": 10007114,
+                "X86": 10007114
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
       "description": "Disables analytics and crash reporting.",
       "default": true,
       "dependencies": [
@@ -5663,6 +5731,40 @@
     },
     {
       "name": "Disable telemetry",
+      "description": "Disables analytics, crash reporting and performance monitoring.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "dk.bold",
+          "name": "Bold",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#111111",
+          "signatures": [
+            "4a82f8d055489660354920bffe80b57f851093b16e98d51043ca564468b28d3c"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 261,
+                "ARMEABI_V7A": 261,
+                "X86_64": 261,
+                "X86": 261
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
       "description": "Disables analytics and crash reporting.",
       "default": true,
       "dependencies": [],
@@ -5748,6 +5850,40 @@
                 "ARMEABI_V7A": 73051,
                 "X86_64": 73051,
                 "X86": 73051
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Turns off analytics, crash reporting and tracking.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "fm.castbox.audiobook.radio.podcast",
+          "name": "Castbox",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F44336",
+          "signatures": [
+            "5efb79c6024b970c74f30a2012aa63cb018140966a397e709bcb11f74fd7de01"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.27.0-261014339",
+              "versionCodes": {
+                "ARM64_V8A": 261014339,
+                "ARMEABI_V7A": 261014339,
+                "X86_64": 261014339,
+                "X86": 261014339
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5884,12 +6020,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.10.36",
+              "version": "1.10.37",
               "versionCodes": {
-                "ARM64_V8A": 11036,
-                "ARMEABI_V7A": 11036,
-                "X86_64": 11036,
-                "X86": 11036
+                "ARM64_V8A": 11037,
+                "ARMEABI_V7A": 11037,
+                "X86_64": 11037,
+                "X86": 11037
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6424,6 +6560,40 @@
       "dependencies": [],
       "compatiblePackages": [
         {
+          "packageName": "lequipe.fr",
+          "name": "L'Équipe",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0A1E32",
+          "signatures": [
+            "6d9f086b1df6eb441304d1d114c674185c985bc46fafcb045211db6172bd6e59"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.73.0",
+              "versionCodes": {
+                "ARM64_V8A": 1631,
+                "ARMEABI_V7A": 1631,
+                "X86_64": 1631,
+                "X86": 1631
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Turns off analytics, crash reporting and tracking.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
           "packageName": "com.l",
           "name": "Listonic",
           "description": null,
@@ -6939,6 +7109,40 @@
     },
     {
       "name": "Disable telemetry",
+      "description": "Turns off analytics, crash reporting and tracking.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.podcast.podcasts",
+          "name": "Podcast Republic",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF5722",
+          "signatures": [
+            "5efb79c6024b970c74f30a2012aa63cb018140966a397e709bcb11f74fd7de01"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.17.0-260909124",
+              "versionCodes": {
+                "ARM64_V8A": 260909124,
+                "ARMEABI_V7A": 260909124,
+                "X86_64": 260909124,
+                "X86": 260909124
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
       "description": "Disables analytics and crash reporting.",
       "default": true,
       "dependencies": [
@@ -7135,6 +7339,40 @@
                 "ARMEABI_V7A": 261130002,
                 "X86_64": 261130002,
                 "X86": 261130002
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Turns off analytics, crash reporting and tracking.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.melodis.midomiMusicIdentifier.freemium",
+          "name": "SoundHound",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": [
+            "56d8b2577bea4cb34487e6c60225f1e3f0abc39e24fd34e45769876ebb062a3c"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.5.8",
+              "versionCodes": {
+                "ARM64_V8A": 21134,
+                "ARMEABI_V7A": 21134,
+                "X86_64": 21134,
+                "X86": 21134
               },
               "isExperimental": false,
               "minSdk": null,
@@ -7416,6 +7654,74 @@
                 "ARMEABI_V7A": 151,
                 "X86_64": 151,
                 "X86": 151
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Turns off analytics and crash reporting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "wsj.reader_sp",
+          "name": "The Wall Street Journal",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": [
+            "23bb0cd3b5fbc3fdd4f869b2c423ef79ea25ff7c54b06ea29ccd49472f66451f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.14.0.44975",
+              "versionCodes": {
+                "ARM64_V8A": 710044975,
+                "ARMEABI_V7A": 710044975,
+                "X86_64": 710044975,
+                "X86": 710044975
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Turns off analytics, crash reporting and tracking.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.wunderground.android.weather",
+          "name": "Weather Underground",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1565C0",
+          "signatures": [
+            "baea216abcdbf01625d10a858453c1c879e451ba5c4dda3eca77c08c6e20c8cd"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.20.1",
+              "versionCodes": {
+                "ARM64_V8A": 2019070035,
+                "ARMEABI_V7A": 2019070035,
+                "X86_64": 2019070035,
+                "X86": 2019070035
               },
               "isExperimental": false,
               "minSdk": null,
@@ -8777,6 +9083,40 @@
     },
     {
       "name": "Enable Premium",
+      "description": "Unlocks the Pro features.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.flyersoft.moonreader",
+          "name": "Moon+ Reader",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#283593",
+          "signatures": [
+            "5ac646ebc68017e4cc582b11b1c2ae5d29b15d9b0ac3a54fc60972417b41c9ad"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.8",
+              "versionCodes": {
+                "ARM64_V8A": 1008000,
+                "ARMEABI_V7A": 1008000,
+                "X86_64": 1008000,
+                "X86": 1008000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable Premium",
       "description": "Unlocks the premium features that are checked on the device.",
       "default": true,
       "dependencies": [],
@@ -9625,6 +9965,74 @@
                 "ARMEABI_V7A": 595048400,
                 "X86_64": 595048400,
                 "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Exact times",
+      "description": "Shows real dates and times instead of times like \"5m ago\".",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.livescore",
+          "name": "Livescore",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#C8102E",
+          "signatures": [
+            "82bf3a1c6498d93a22c4fe6ab8f272d5a8495093a8e04a66b0b1c92cdcd12ebb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.6",
+              "versionCodes": {
+                "ARM64_V8A": 2304,
+                "ARMEABI_V7A": 2304,
+                "X86_64": 2304,
+                "X86": 2304
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Exact times",
+      "description": "Shows real dates and times instead of times like \"5m ago\".",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "de.motain.iliga",
+          "name": "OneFootball",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00C853",
+          "signatures": [
+            "5099231f83f0f6d011f15287f37fe37b6392f97b9908f6f44ea6cb86d44356ab"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.153.1",
+              "versionCodes": {
+                "ARM64_V8A": 1045087335,
+                "ARMEABI_V7A": 1045087335,
+                "X86_64": 1045087335,
+                "X86": 1045087335
               },
               "isExperimental": false,
               "minSdk": null,
@@ -11299,6 +11707,42 @@
       "options": []
     },
     {
+      "name": "Hide You tab",
+      "description": "Hides the You tab and puts the profile button back in the search bar.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.truecaller",
+          "name": "Truecaller",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0087FF",
+          "signatures": [
+            "7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.48.7",
+              "versionCodes": {
+                "ARM64_V8A": 2648007,
+                "ARMEABI_V7A": 2648007,
+                "X86_64": 2648007,
+                "X86": 2648007
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide activity banners",
       "description": "Hides event banners, the home pop-up and the floating event icon.",
       "default": false,
@@ -11756,6 +12200,40 @@
       "options": []
     },
     {
+      "name": "Hide caller ID notifications",
+      "description": "Hides the 'Caller ID is active' and 'Starting caller ID' notifications.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.eyecon.global",
+          "name": "Eyecon",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2196F3",
+          "signatures": [
+            "5e96ba4651af6183093d85ee5a9bbb4547446c40ff92f4be63fad1b21eb40778"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.2026.12.10.1545",
+              "versionCodes": {
+                "ARM64_V8A": 816,
+                "ARMEABI_V7A": 816,
+                "X86_64": 816,
+                "X86": 816
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide competitions",
       "description": "Hides matches of the competitions you pick.",
       "default": false,
@@ -12184,6 +12662,43 @@
                 "ARMEABI_V7A": 261130002,
                 "X86_64": 261130002,
                 "X86": 261130002
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide hidden apps entry",
+      "description": "Moves Hidden apps from the drawer menu to a long press on the drawer title.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "ginlemon.flowerfree",
+          "name": "Smart Launcher",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2196F3",
+          "signatures": [
+            "dbc3effb13da2f7447a07f29b9e9c605e301d001196301897a1656c75b22de60"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.6 build 030",
+              "versionCodes": {
+                "ARM64_V8A": 660300,
+                "ARMEABI_V7A": 660300,
+                "X86_64": 660300,
+                "X86": 660300
               },
               "isExperimental": false,
               "minSdk": null,
@@ -13347,12 +13862,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.10.36",
+              "version": "1.10.37",
               "versionCodes": {
-                "ARM64_V8A": 11036,
-                "ARMEABI_V7A": 11036,
-                "X86_64": 11036,
-                "X86": 11036
+                "ARM64_V8A": 11037,
+                "ARMEABI_V7A": 11037,
+                "X86_64": 11037,
+                "X86": 11037
               },
               "isExperimental": false,
               "minSdk": null,
@@ -15989,12 +16504,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.3.0",
+              "version": "3.5.0",
               "versionCodes": {
-                "ARM64_V8A": 3474951,
-                "ARMEABI_V7A": 3474951,
-                "X86_64": 3474951,
-                "X86": 3474951
+                "ARM64_V8A": 3507000,
+                "ARMEABI_V7A": 3507000,
+                "X86_64": 3507000,
+                "X86": 3507000
               },
               "isExperimental": false,
               "minSdk": null,

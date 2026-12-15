@@ -1,3 +1,87 @@
+## 3.5.0-dev.1 (2026-12-15)
+
+> Pre-release on the dev channel. Changes since v3.4.0. Stable users get these changes with the next stable release.
+
+In this release: 15 new patches for existing apps, 16 apps with patch changes, 2 compatibility updates.
+
+### BBC News · 2026.11.0
+
+- **BBC News - Added:** Disable telemetry — Turns off analytics, tracking and crash reporting
+
+### Bold · 6.5.2
+
+- **Bold - Added:** Disable telemetry — Disables analytics, crash reporting and performance monitoring
+
+### Brave Browser · 1.101.63
+
+- **Brave Browser - Fixed:** Let Userscripts add its menu row when the Exit row was changed ([#250](https://github.com/heval99/Heval-Morphe-Patches/issues/250))
+
+### Castbox · 11.27.0-261014339
+
+- **Castbox - Added:** Disable telemetry — Turns off analytics, crash reporting and tracking
+
+### Eyecon · 4.2026.12.10.1545
+
+- **Eyecon - Added:** Hide caller ID notifications — Hides the 'Caller ID is active' and 'Starting caller ID' notifications
+
+### L'Équipe · 10.73.0
+
+- **L'Équipe - Added:** Disable telemetry — Turns off analytics, crash reporting and tracking
+
+### Livescore · 10.6
+
+- **Livescore - Added:** Exact times — Shows real dates and times instead of times like "5m ago"
+
+### Moon+ Reader · 10.8
+
+- **Moon+ Reader - Added:** Enable Premium — Unlocks the Pro features
+- **Moon+ Reader - Improved:** Add Enable Premium to Moon+ Reader and Disable telemetry to WSJ
+
+### OneFootball · 15.153.1
+
+- **OneFootball - Added:** Exact times — Shows real dates and times instead of times like "5m ago"
+
+### Podcast Republic · 9.17.0-260909124
+
+- **Podcast Republic - Added:** Disable telemetry — Turns off analytics, crash reporting and tracking
+
+### Smart Launcher · 6.6 build 030
+
+- **Smart Launcher - Added:** Hide hidden apps entry — Moves Hidden apps from the drawer menu to a long press on the drawer title
+
+### SoundHound · 10.5.8
+
+- **SoundHound - Added:** Disable telemetry — Turns off analytics, crash reporting and tracking
+
+### The Wall Street Journal · 15.14.0.44975
+
+- **The Wall Street Journal - Added:** Disable telemetry — Turns off analytics and crash reporting
+- **The Wall Street Journal - Improved:** Add Enable Premium to Moon+ Reader and Disable telemetry to WSJ
+
+### Transfermarkt · 4.4.1
+
+- **Transfermarkt - Added:** Disable rating prompts — Disables the rating prompt
+
+### Truecaller · 26.48.7
+
+- **Truecaller - Added:** Hide You tab — Hides the You tab and puts the profile button back in the search bar
+- **Truecaller - Improved:** Add Hide You tab and a Fraud insurance profile menu switch ([#252](https://github.com/heval99/Heval-Morphe-Patches/issues/252))
+- **Truecaller - Fixed:** Keep the dial pad button above the floating bar after a tab switch ([#253](https://github.com/heval99/Heval-Morphe-Patches/issues/253))
+
+### Weather Underground · 6.20.1
+
+- **Weather Underground - Added:** Disable telemetry — Turns off analytics, crash reporting and tracking
+
+### Compatibility updates
+- **Easy Homescreen:** `1.10.36` → `1.10.37`
+- **Hevy:** `3.3.0` → `3.5.0`
+
+### Download and verify
+
+[patches-3.5.0-dev.1.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.1/patches-3.5.0-dev.1.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.1/SHA256SUMS.txt) · [All changes since v3.4.0](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0...v3.5.0-dev.1)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.1.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.4.0 (2026-12-15)
 
 In this release: 20 new patches for existing apps, 12 apps with patch changes, 44 compatibility updates, 1 removed patch.
