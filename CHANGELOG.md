@@ -1,3 +1,59 @@
+## 3.4.0-dev.12 (2026-12-15)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.11. Stable users get these changes with the next stable release.
+
+In this release: 9 new patches for existing apps, 5 apps with patch changes, 5 compatibility updates, 1 removed patch.
+
+### Eyecon · 4.2026.12.10.1545
+
+- **Eyecon - Added:** Hide Rewards tab — Hides the Rewards tab in the bottom bar
+- **Eyecon - Added:** Skip contacts consent prompt — Skips the 'How Eyecon works' consent dialog during setup
+- **Eyecon - Fixed:** Keep the Spam tab hidden and add "Hide Rewards tab"
+
+### Flashscore · 26.12.1
+
+- **Flashscore - Added:** Hide TV listings — Hides TV listings on match pages
+- **Flashscore - Improved:** Hide match reports, previews and breaking news, add Hide TV listings
+- **Flashscore - Improved:** Extend spoiler-free mode to the match page, standings and the full-time rule
+- **Flashscore - Fixed:** Keep the header stub's holder register intact
+
+### FotMob · 245.18750.20261204
+
+- **FotMob - Added:** Floating navigation bar — Turns the bottom bar into a floating glass bar
+- **FotMob - Added:** Hide match facts cards — Adds switches to hide cards on the match Facts tab
+- **FotMob - Added:** Hide Predictor promos — Hides the Predictor game link on match polls
+- **FotMob - Added:** Start tab — Adds a setting to choose the tab FotMob opens on
+- **FotMob - Improved:** Extend spoiler-free mode to the winner name, bracket score, shared goal text and league tables
+- **FotMob - Removed:** Start on Following
+
+### Sofascore · 26.11.30
+
+- **Sofascore - Improved:** Hide sponsor branding, stop Games reminders, skip the Feed prompt and block Facebook app events
+- **Sofascore - Improved:** Extend spoiler-free mode to standings, the period table, the highlights banner and the standings tabs
+- **Sofascore - Improved:** Hide knockout trees while a marked match is live
+- **Sofascore - Fixed:** Remove the "Hide Sevilla and Marseille promotion" switch
+- **Sofascore - Fixed:** Remove promo switches for ended events and covered banners
+
+### Truecaller · 26.48.7
+
+- **Truecaller - Added:** Floating navigation bar — Turns the bottom bar into a floating glass bar
+- **Truecaller - Added:** Hide inbox categories — Hides the Categories section on the Messages tab
+- **Truecaller - Improved:** Block first-party analytics and hide more promos and nudges
+- **Truecaller - Fixed:** Stop false "Age verification failed" at sign-up
+
+### Compatibility updates
+- **BeSoccer:** `6.7.1` → `6.8.0`
+- **BlueMail:** `2.2.454` → `2.2.456`
+- **DRTV:** `4.40.5` → `4.40.6`
+- **Listonic:** `9.26.1` → `9.27.0`
+- **RTÉ News:** `10.0.2` → `10.0.5`
+
+### Download and verify
+
+[patches-3.4.0-dev.12.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.12/patches-3.4.0-dev.12.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.12/SHA256SUMS.txt) · [All changes since v3.4.0-dev.11](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.11...v3.4.0-dev.12)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.12.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.4.0-dev.11 (2026-12-14)
 
 > Pre-release on the dev channel. Changes since v3.4.0-dev.10. Stable users get these changes with the next stable release.
