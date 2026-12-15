@@ -5685,6 +5685,13 @@ object Constants {
         // parameter + the "aaid"/"trackingLimited" strings and reads the callback type and success() from the original body.
         // Smoke test passed; CLI without -f applied both patches. Runtime not run. 4.3.3 dropped.
         // 2026-12-07: updated to 4.4.1 (2081, Play arm64-v8a, same signer). TransfermarktSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        // 2026-12-15: added Disable rating prompts on the same 4.4.1 (held APK = target), a raw-asset step like Disable
+        // ads' (no resource table re-encode): index.html gets app-apprating{display:none!important} before </head>, and
+        // main.<hash>.js (found from index.html's script tag; the rating service checked by its "Dialog (App-Bewertung)"
+        // category) has checkAppRatingStatus() return at once, so the home feed's rating card stays invisible and the
+        // AppRate plugin is never called (nothing left pending). TransfermarktSmokeTest asserts both edits exactly;
+        // CLI 2.7.0 without -f applied it, and the stock-vs-patched comparison shows only index.html and main.<hash>.js
+        // changed. Runtime NOT_RUN.
         targets = listOf(AppTarget(version = "4.4.1", versionCode = 2081))
     )
 
@@ -6428,6 +6435,21 @@ object Constants {
     // AdManagerAdView (its superclass is BaseAdView, loadAd) and on the react-native-google-mobile-ads
     // modules ReactNativeGoogleMobileAdsFullScreenAdModule.load and ReactNativeGoogleMobileAdsNativeModule.load,
     // which report no-fill to JS. Smoke test and CLI patch (no -f) checked; bytecode only, no runtime check.
+    // 2026-12-15: added Disable telemetry on the same 2026.11.0 (held APK = target). It cuts the React
+    // Native bridge modules, which keep their names: AnalyticsManager (BBC Echo/ATI and comScore view
+    // events) initialise, initialiseEcho, trackViewEvent, trackUserAction and setComscoreceUserConsent
+    // return at once, so Echo and its AppsFlyer/comScore delegates never start; Chartbeat setupTracker,
+    // trackView, userLeftView and stopTracker return; PermutiveModule.startSDK returns and every bridge
+    // method reaching the Permutive SDK resolves its promise (getCohorts an empty array, the rest null);
+    // RNAppsFlyerModule startSdk/logAdRevenue return, initSdkWithCallBack/logEvent call the success
+    // callback with "Success" and initSdkWithPromise/logEventWithPromise resolve "Success" (no promise or
+    // callback left unsettled). comScore's start is the R8-renamed lifecycle onActivityResumed(Activity)
+    // calling com.comscore.Analytics.start (ComscoreStartFingerprint), which returns at once. Firebase
+    // Analytics, Crashlytics and Sessions are forced off with the shared switches (no Performance) and
+    // the RN Crashlytics sendUnsentReports returns. Piano, FedIdManager, Airship and the consent modules
+    // are untouched. BbcNewsSmokeTest asserts every step with stock-register checks; real matcher
+    // OK-unique. CLI 2.7.0 without -f applied it; the full stock-vs-patched comparison shows 32 changed
+    // methods, all of them targets, each Promise/Callback settled once. Runtime NOT_RUN.
     val COMPATIBILITY_BBCNEWS = Compatibility(
         name = "BBC News",
         packageName = "bbc.mobile.news.ww",
