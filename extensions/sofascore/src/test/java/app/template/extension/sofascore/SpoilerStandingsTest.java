@@ -380,5 +380,123 @@ public class SpoilerStandingsTest {
         assertNull(SpoilerStandings.standings(null, null));
         List<Object> empty = new ArrayList<>();
         assertSame(empty, SpoilerStandings.standings(empty, null));
+        assertNull(SpoilerStandings.cupTrees(null, null));
+        assertSame(empty, SpoilerStandings.cupTrees(empty, null));
+    }
+
+    // ---- Knockout trees ----
+
+    private static SpoilerStandings.Block block(boolean live, int[] events, int... teams) {
+        SpoilerStandings.Block block = new SpoilerStandings.Block();
+        block.live = live;
+        for (int event : events) block.events.add(event);
+        for (int team : teams) block.teams.add(team);
+        return block;
+    }
+
+    /** Marked match "1" (Arsenal 42 - Chelsea 38), with or without stored data and status. */
+    private static SpoilerStandings.Marks matchMarks(MatchInfo info, String status, boolean keepFinal) {
+        return SpoilerStandings.marksForTests(Collections.singleton("1"), info == null ? NO_MATCHES : marked(info),
+            status == null ? UNKNOWN : status(status), NO_COMPETITIONS, keepFinal, NOW);
+    }
+
+    private static final Map<Integer, Integer> NO_EVENTS_SEEN = Collections.emptyMap();
+
+    @Test
+    public void aLiveTieOfAMarkedMatchHidesTheTree() {
+        // Found by event id (an old mark without stored data too) and by both teams.
+        List<SpoilerStandings.Block> byId = Arrays.asList(block(true, new int[] {1}, 42, 38), block(false, new int[] {9}, 5, 6));
+        assertTrue(SpoilerStandings.hidesTree(byId, matchMarks(null, null, false), NO_EVENTS_SEEN));
+        List<SpoilerStandings.Block> byTeams = Arrays.asList(block(true, new int[] {77}, 42, 38));
+        assertTrue(SpoilerStandings.hidesTree(byTeams, matchMarks(STARTED, null, false), NO_EVENTS_SEEN));
+        // Seen live, the tie not flagged yet.
+        assertTrue(SpoilerStandings.hidesTree(Arrays.asList(block(false, new int[] {1}, 42, 38)), matchMarks(STARTED, "inprogress", false), NO_EVENTS_SEEN));
+    }
+
+    @Test
+    public void treesWithoutTheMarkedTieAreLeftAlone() {
+        // Another live tie; one team only (a different tie of Arsenal).
+        List<SpoilerStandings.Block> other = Arrays.asList(block(true, new int[] {9}, 5, 6), block(true, new int[] {10}, 42, 7));
+        assertFalse(SpoilerStandings.hidesTree(other, matchMarks(STARTED, "inprogress", true), NO_EVENTS_SEEN));
+    }
+
+    @Test
+    public void treeFullTimeRevealsUnlessFinalScoresStayHidden() {
+        List<SpoilerStandings.Block> tree = Arrays.asList(block(false, new int[] {1}, 42, 38));
+        assertFalse(SpoilerStandings.hidesTree(tree, matchMarks(STARTED, "finished", false), NO_EVENTS_SEEN));
+        assertTrue(SpoilerStandings.hidesTree(tree, matchMarks(STARTED, "finished", true), NO_EVENTS_SEEN));
+        // Not live, not finished: shown, but with final scores kept hidden it hides from kick-off on.
+        assertFalse(SpoilerStandings.hidesTree(tree, matchMarks(STARTED, null, false), NO_EVENTS_SEEN));
+        assertTrue(SpoilerStandings.hidesTree(tree, matchMarks(STARTED, null, true), NO_EVENTS_SEEN));
+        assertTrue(SpoilerStandings.hidesTree(tree, matchMarks(null, null, true), NO_EVENTS_SEEN));
+        assertFalse(SpoilerStandings.hidesTree(tree, matchMarks(LATER, "notstarted", true), NO_EVENTS_SEEN));
+    }
+
+    @Test
+    public void aMarkedCompetitionsTreeHidesWhileAnyTieIsLive() {
+        Set<String> cup = Collections.singleton("17");
+        SpoilerStandings.Marks marks = SpoilerStandings.marksForTests(Collections.<String>emptySet(), NO_MATCHES, UNKNOWN, cup, false, NOW);
+        SpoilerStandings.Marks kept = SpoilerStandings.marksForTests(Collections.<String>emptySet(), NO_MATCHES, UNKNOWN, cup, true, NOW);
+        List<SpoilerStandings.Block> live = Arrays.asList(block(true, new int[] {9}, 5, 6), block(false, new int[] {10}, 7, 8));
+        List<SpoilerStandings.Block> quiet = Arrays.asList(block(false, new int[] {9}, 5, 6));
+        Map<Integer, Integer> seenInCup = Collections.singletonMap(9, 17);
+        Map<Integer, Integer> seenElsewhere = Collections.singletonMap(9, 7);
+        assertTrue(SpoilerStandings.hidesTree(live, marks, seenInCup));
+        assertFalse(SpoilerStandings.hidesTree(quiet, marks, seenInCup));
+        assertFalse(SpoilerStandings.hidesTree(live, marks, seenElsewhere));
+        // Competition unknown (no event of it seen): it could be the marked one.
+        assertTrue(SpoilerStandings.hidesTree(live, marks, NO_EVENTS_SEEN));
+        assertFalse(SpoilerStandings.hidesTree(quiet, marks, NO_EVENTS_SEEN));
+        // Final scores kept hidden: always, unless the tree is known to be another competition's.
+        assertTrue(SpoilerStandings.hidesTree(quiet, kept, seenInCup));
+        assertTrue(SpoilerStandings.hidesTree(quiet, kept, NO_EVENTS_SEEN));
+        assertFalse(SpoilerStandings.hidesTree(quiet, kept, seenElsewhere));
+    }
+
+    public static final class FakeParticipant {
+        private final FakeTeam team;
+
+        FakeParticipant(int team) {
+            this.team = new FakeTeam(team);
+        }
+
+        public FakeTeam getTeam() {
+            return team;
+        }
+    }
+
+    public static final class FakeBlock {
+        public List<Integer> getEvents() {
+            return Arrays.asList(1, 2);
+        }
+
+        public List<FakeParticipant> getParticipants() {
+            return Arrays.asList(new FakeParticipant(42), new FakeParticipant(38));
+        }
+
+        public boolean getEventInProgress() {
+            return true;
+        }
+    }
+
+    public static final class FakeRound {
+        public List<FakeBlock> getBlocks() {
+            return Collections.singletonList(new FakeBlock());
+        }
+    }
+
+    public static final class FakeCupTree {
+        public List<FakeRound> getRounds() {
+            return Collections.singletonList(new FakeRound());
+        }
+    }
+
+    @Test
+    public void treeIsReadFromTheModels() throws Exception {
+        List<SpoilerStandings.Block> blocks = SpoilerStandings.blocksOf(new FakeCupTree());
+        assertEquals(1, blocks.size());
+        assertEquals(new HashSet<>(Arrays.asList(1, 2)), blocks.get(0).events);
+        assertEquals(new HashSet<>(Arrays.asList(42, 38)), blocks.get(0).teams);
+        assertTrue(blocks.get(0).live);
     }
 }

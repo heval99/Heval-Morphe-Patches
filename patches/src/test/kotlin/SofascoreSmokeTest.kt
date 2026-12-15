@@ -2494,14 +2494,48 @@ class SofascoreSmokeTest {
         // The helper: its switch, the marks, the full-time option and the rule; the sightings come from SpoilerFree.
         val standingsHelpers = byType.getValue(standingsHelperClass)
         val standingsGate = standingsHelpers.methods.single { it.name == "standings" && it.params() == listOf(list, obj) }
-        check(SPOILER_STANDINGS.id in standingsGate.strings() && "sofascore.spoiler_keep_final" in standingsGate.strings() &&
-            standingsGate.instructions().any { it.callsStandings("filter") }
-        ) { "SpoilerStandings.standings does not read its switch and the full-time option or filter the tables" }
+        // The switch, the marks and the full-time option are read by marks(), which both gates call.
+        val marksReader = standingsHelpers.methods.single { it.name == "marks" && it.params().isEmpty() }
+        check(SPOILER_STANDINGS.id in marksReader.strings() && "sofascore.spoiler_keep_final" in marksReader.strings() &&
+            "sofascore.spoiler_events" in marksReader.strings() && "sofascore.spoiler_competitions" in marksReader.strings()
+        ) { "SpoilerStandings.marks does not read its switch, the marks and the full-time option" }
+        check(standingsGate.instructions().any { it.callsStandings("marks") } && standingsGate.instructions().any { it.callsStandings("filter") }) {
+            "SpoilerStandings.standings does not read the marks or filter the tables"
+        }
         // The per-table check is an anonymous class of SpoilerStandings (SpoilerStandings$N).
         val standingsClasses = byType.values.filter { it.type == standingsHelperClass || it.type.startsWith(standingsHelperClass.removeSuffix(";") + "$") }
         check(standingsClasses.flatMap { it.methods }.any { m -> m.instructions().any { it.callsStandings("hidesTable") } && m.instructions().any { it.callsStandings("tableOf") } }) {
             "no SpoilerStandings method applies hidesTable to tableOf"
         }
+        // 14b. Knockout trees: CupTreesResponse.getCupTrees, the same shape with SpoilerStandings.cupTrees.
+        val treesType = "Lcom/sofascore/model/cuptree/CupTreesResponse;"
+        val getCupTrees = byType.getValue(treesType).methods.single { it.name == "getCupTrees" && it.params().isEmpty() && it.returnType == list }
+        val ct = getCupTrees.instructions()
+        val stockCt = stockOf(getCupTrees).instructions()
+        val stockTreesRead = stockCt.indexOfFirst { it.opcode == Opcode.IGET_OBJECT && it.field()?.definingClass == treesType }
+        val treesReg = (stockCt[stockCt.indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }] as OneRegisterInstruction).registerA
+        check(stockTreesRead >= 0 && (stockCt[stockTreesRead] as TwoRegisterInstruction).registerA == treesReg) { "stock getCupTrees does not return its tree list field" }
+        val t = ct.indexOfFirst { it.callsStandings("cupTrees") }
+        check(ct.count { it.callsStandings("cupTrees") } == 1 && t > stockTreesRead &&
+            ct[t].call()!!.let { it.parameterTypes.map(CharSequence::toString) == listOf(list, obj) && it.returnType == list } &&
+            (ct[t] as FiveRegisterInstruction).let { it.registerCount == 2 && it.registerC == treesReg && it.registerD == getCupTrees.parameterRegister(0) } &&
+            ct[t + 1].opcode == Opcode.MOVE_RESULT_OBJECT && (ct[t + 1] as OneRegisterInstruction).registerA == treesReg &&
+            ct[t + 2].opcode == Opcode.RETURN_OBJECT && (ct[t + 2] as OneRegisterInstruction).registerA == treesReg
+        ) { "the cup tree hook does not pass the stock list v$treesReg and p0 and return the filtered list" }
+        assertOnlyAdded(getCupTrees, listOf(t, t + 1), "getCupTrees")
+        check(appMethods.count { m -> m.instructions().any { it.callsStandings("cupTrees") } } == 1) { "SpoilerStandings.cupTrees has other app callers" }
+        // No app code bypasses the getter: component1 and setCupTrees are never called, and the only CupTree deserializer user is the response.
+        check(appMethods.none { m -> m.instructions().any { i -> i.call()?.let { it.definingClass == treesType && it.name in setOf("component1", "setCupTrees") } == true } }) {
+            "app code reads or replaces the cup tree list without getCupTrees"
+        }
+        val treesGate = standingsHelpers.methods.single { it.name == "cupTrees" && it.params() == listOf(list, obj) }
+        check(treesGate.instructions().any { it.callsStandings("marks") } && treesGate.instructions().any { it.callsStandings("filter") }) {
+            "SpoilerStandings.cupTrees does not read the marks or filter the trees"
+        }
+        check(standingsClasses.flatMap { it.methods }.any { m -> m.instructions().any { it.callsStandings("hidesTree") } && m.instructions().any { it.callsStandings("blocksOf") } }) {
+            "no SpoilerStandings method applies hidesTree to blocksOf"
+        }
+        check(helper("noteEvent", listOf(obj), "V").instructions().any { it.callsStandings("noteCompetition") }) { "noteEvent does not record event competitions for the knockout tree rule" }
         check(helper("hidesScore", listOf(obj), "Z").instructions().any { it.callsStandings("seen") }) { "hidesScore does not record marked matches for the standings rule" }
         check(helper("noteEvent", listOf(obj), "V").instructions().any { it.callsStandings("seenIfMarked") }) { "noteEvent does not record marked matches for the standings rule" }
         check(spoiler.methods.any { m -> m.instructions().any { it.callsStandings("forget") } }) { "un-marking does not forget the stored match data" }

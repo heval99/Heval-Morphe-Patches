@@ -365,6 +365,8 @@ public final class SpoilerFree {
             if (event == null) return;
             // Every mapped Event passes here, also with the lists switch off: the standings rule's sighting.
             SpoilerStandings.seenIfMarked(event);
+            // The knockout tree rule's competition of each event id (only while a competition is marked).
+            SpoilerStandings.noteCompetition(event);
             if (!HevalSettings.isEnabled(LISTS)) return;
             Object id = CountryFilter.call(event, "getId");
             if (!(id instanceof Integer)) return;

@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -43,6 +44,10 @@ import app.template.extension.hevalcontrols.HevalSettings;
  * </ul>
  * A table whose rows cannot be read hides while anything is marked (fails closed). A failure before
  * the tables are looked at (the settings) shows them (stock).
+ *
+ * <p><b>Knockout trees</b> (same switch, 2026-12-15): CupTreesResponse.getCupTrees goes through
+ * {@link #cupTrees}, which drops a whole tree that holds a marked match's tie under the same rule
+ * ({@link #hidesTree}); a tree's competition is known from the Events seen in lists.
  */
 @SuppressWarnings("unused")
 public final class SpoilerStandings {
@@ -416,38 +421,14 @@ public final class SpoilerStandings {
      */
     public static List<?> standings(List<?> tables, Object response) {
         if (tables == null || tables.isEmpty()) return tables;
-        final Map<String, MatchInfo> matches = new HashMap<>();
-        final Map<String, String> statuses = new HashMap<>();
-        final Set<String> competitions;
-        final boolean keepFinal;
-        final long now = System.currentTimeMillis();
-        try {
-            if (!HevalSettings.isEnabled(STANDINGS)) return tables;
-            Set<String> marked = HevalSettings.getHidden(SpoilerFree.MATCHES);
-            competitions = HevalSettings.getHidden(SpoilerFree.COMPETITIONS);
-            if (marked.isEmpty() && competitions.isEmpty()) return tables;
-            keepFinal = HevalSettings.isEnabled(SpoilerFree.KEEP_FINAL_HIDDEN);
-            synchronized (LOCK) {
-                Map<String, MatchInfo> stored = infosLocked();
-                for (String eventId : marked) {
-                    MatchInfo info = stored.get(eventId);
-                    if (info == null) continue;
-                    matches.put(eventId, info);
-                    String status = freshStatus(observations.get(eventId), now);
-                    if (status != null) statuses.put(eventId, status);
-                }
-            }
-            if (matches.isEmpty() && competitions.isEmpty()) return tables;
-        } catch (Throwable failure) {
-            // The marks could not be read: stock.
-            HevalSettings.reportFailure(STANDINGS, failure);
-            return tables;
-        }
+        final Marks marks = marks();
+        if (marks == null || (marks.matches.isEmpty() && marks.competitions.isEmpty())) return tables;
         return filter(tables, new TableCheck() {
             @Override
             public boolean hides(Object table) {
                 try {
-                    return table != null && hidesTable(tableOf(table), matches, statuses, competitions, keepFinal, now / 1000);
+                    return table != null && hidesTable(tableOf(table), marks.matches, marks.statuses, marks.competitions,
+                        marks.keepFinal, marks.nowSeconds);
                 } catch (Throwable failure) {
                     // Something is marked and this table cannot be read: hide it (the safe side).
                     SpoilerFailures.report("standings.table", STANDINGS, failure);
@@ -455,6 +436,229 @@ public final class SpoilerStandings {
                 }
             }
         });
+    }
+
+    /** What the rules read of the settings and memory at one call. */
+    static final class Marks {
+        /** Every marked event id (with or without stored data). */
+        final Set<String> ids;
+        /** The stored data of the marked matches that have it. */
+        final Map<String, MatchInfo> matches = new HashMap<>();
+        /** The counting status of the marked matches seen ({@link #freshStatus}). */
+        final Map<String, String> statuses = new HashMap<>();
+        final Set<String> competitions;
+        final boolean keepFinal;
+        final long nowSeconds;
+
+        Marks(Set<String> ids, Set<String> competitions, boolean keepFinal, long nowSeconds) {
+            this.ids = ids;
+            this.competitions = competitions;
+            this.keepFinal = keepFinal;
+            this.nowSeconds = nowSeconds;
+        }
+    }
+
+    /** The marks right now, or null when {@value #STANDINGS} is off, nothing is marked or the settings cannot be read (stock). */
+    private static Marks marks() {
+        try {
+            if (!HevalSettings.isEnabled(STANDINGS)) return null;
+            Set<String> marked = HevalSettings.getHidden(SpoilerFree.MATCHES);
+            Set<String> competitions = HevalSettings.getHidden(SpoilerFree.COMPETITIONS);
+            if (marked.isEmpty() && competitions.isEmpty()) return null;
+            long now = System.currentTimeMillis();
+            Marks marks = new Marks(marked, competitions, HevalSettings.isEnabled(SpoilerFree.KEEP_FINAL_HIDDEN), now / 1000);
+            synchronized (LOCK) {
+                Map<String, MatchInfo> stored = infosLocked();
+                for (String eventId : marked) {
+                    MatchInfo info = stored.get(eventId);
+                    if (info != null) marks.matches.put(eventId, info);
+                    String status = freshStatus(observations.get(eventId), now);
+                    if (status != null) marks.statuses.put(eventId, status);
+                }
+            }
+            return marks;
+        } catch (Throwable failure) {
+            // The marks could not be read: stock.
+            HevalSettings.reportFailure(STANDINGS, failure);
+            return null;
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Knockout trees (2026-12-15)
+    // ---------------------------------------------------------------------------------------
+
+    /** Event id -> unique tournament id of the Events seen while a competition is marked (memory, least recently used dropped). */
+    private static final Map<Integer, Integer> eventCompetitions = new LinkedHashMap<Integer, Integer>(256, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Integer, Integer> eldest) {
+            return size() > MAX_EVENT_COMPETITIONS;
+        }
+    };
+    static final int MAX_EVENT_COMPETITIONS = 16384;
+
+    /** Records the competition of an Event (the Compose row mapper sees every Event), only while some competition is marked. */
+    static void noteCompetition(Object event) {
+        if (event == null) return;
+        try {
+            if (HevalSettings.getHidden(SpoilerFree.COMPETITIONS).isEmpty()) return;
+            int id = idOf(event);
+            if (id == 0) return;
+            Object tournament = CountryFilter.call(event, "getTournament");
+            int competition = idOf(tournament == null ? null : CountryFilter.call(tournament, "getUniqueTournament"));
+            if (competition == 0) return;
+            noteCompetition(id, competition);
+        } catch (Throwable failure) {
+            SpoilerFailures.report("standings.noteCompetition", STANDINGS, failure);
+        }
+    }
+
+    static void noteCompetition(int eventId, int competition) {
+        synchronized (eventCompetitions) {
+            eventCompetitions.put(eventId, competition);
+        }
+    }
+
+    static Integer competitionOfEvent(int eventId) {
+        synchronized (eventCompetitions) {
+            return eventCompetitions.get(eventId);
+        }
+    }
+
+    /** What the rule reads of one tie (CupTreeBlock): its event ids, its teams and whether a match of it is live. */
+    static final class Block {
+        final Set<Integer> events = new HashSet<>();
+        final Set<Integer> teams = new HashSet<>();
+        boolean live;
+    }
+
+    /**
+     * The knockout tree rule, pure. A tie is a marked match's when its event ids hold the match's id, or
+     * when it lists both of the match's teams (stored data). The whole tree hides (a tie cannot be
+     * masked alone: its score has no setter and the next round shows who went through):
+     * <ul>
+     * <li>for a marked match with a tie in the tree: after full time (seen "finished") only with final
+     * scores kept hidden; else while the tie is live or the match was last seen live, and with final
+     * scores kept hidden from kick-off on (only a kickoff known to be in the future leaves it alone);</li>
+     * <li>for a marked competition: while any tie is live, and always with final scores kept hidden,
+     * when the tree's competition (from {@code competitionOf}, the Events seen) is marked or unknown.</li>
+     * </ul>
+     */
+    static boolean hidesTree(List<Block> blocks, Marks marks, Map<Integer, Integer> competitionOf) {
+        boolean anyLive = false;
+        Set<Integer> treeCompetitions = new HashSet<>();
+        for (Block block : blocks) {
+            anyLive |= block.live;
+            for (Integer event : block.events) {
+                Integer competition = competitionOf.get(event);
+                if (competition != null) treeCompetitions.add(competition);
+            }
+        }
+        if (!marks.competitions.isEmpty()) {
+            boolean marked = treeCompetitions.isEmpty();
+            for (Integer competition : treeCompetitions) marked |= marks.competitions.contains(Integer.toString(competition));
+            if (marked && (marks.keepFinal || anyLive)) return true;
+        }
+        for (String eventId : marks.ids) {
+            Integer id = parseId(eventId);
+            MatchInfo info = marks.matches.get(eventId);
+            boolean tieFound = false;
+            boolean tieLive = false;
+            for (Block block : blocks) {
+                boolean tie = (id != null && block.events.contains(id))
+                    || (info != null && info.home > 0 && info.away > 0 && block.teams.contains(info.home) && block.teams.contains(info.away));
+                if (!tie) continue;
+                tieFound = true;
+                tieLive |= block.live;
+            }
+            if (!tieFound) continue;
+            String status = marks.statuses.get(eventId);
+            if (SpoilerFree.FINISHED.equals(status)) {
+                if (marks.keepFinal) return true;
+                continue;
+            }
+            if (tieLive || maybeLive(status)) return true;
+            boolean notStarted = info != null && info.start > 0 && marks.nowSeconds < info.start;
+            if (marks.keepFinal && !notStarted) return true;
+        }
+        return false;
+    }
+
+    private static Integer parseId(String eventId) {
+        try {
+            return eventId == null ? null : Integer.valueOf(eventId);
+        } catch (NumberFormatException notAnId) {
+            return null;
+        }
+    }
+
+    /** What the rule reads of Sofascore's CupTree: each round's blocks' event ids, participants' teams and live flag. */
+    static List<Block> blocksOf(Object cupTree) throws Exception {
+        List<Block> blocks = new ArrayList<>();
+        Object rounds = CountryFilter.call(cupTree, "getRounds");
+        if (!(rounds instanceof List)) return blocks;
+        for (Object round : (List<?>) rounds) {
+            Object roundBlocks = round == null ? null : CountryFilter.call(round, "getBlocks");
+            if (!(roundBlocks instanceof List)) continue;
+            for (Object tie : (List<?>) roundBlocks) {
+                if (tie == null) continue;
+                Block block = new Block();
+                Object events = CountryFilter.call(tie, "getEvents");
+                if (events instanceof List) {
+                    for (Object event : (List<?>) events) {
+                        if (event instanceof Integer) block.events.add((Integer) event);
+                    }
+                }
+                Object participants = CountryFilter.call(tie, "getParticipants");
+                if (participants instanceof List) {
+                    for (Object participant : (List<?>) participants) {
+                        int team = participant == null ? 0 : idOf(CountryFilter.call(participant, "getTeam"));
+                        if (team > 0) block.teams.add(team);
+                    }
+                }
+                block.live = Boolean.TRUE.equals(CountryFilter.call(tie, "getEventInProgress"));
+                blocks.add(block);
+            }
+        }
+        return blocks;
+    }
+
+    /**
+     * Patched before CupTreesResponse.getCupTrees returns (every reader of the knockout trees: the
+     * competition page's knockout tab, the featured tournament page and the cup tree loader), with the
+     * response's tree list: the list without the trees {@link #hidesTree} drops, behind
+     * {@value #STANDINGS} (read here). A tree that cannot be read hides while anything is marked. The
+     * stock list is never changed; decided at every read.
+     */
+    public static List<?> cupTrees(List<?> trees, Object response) {
+        if (trees == null || trees.isEmpty()) return trees;
+        final Marks marks = marks();
+        if (marks == null) return trees;
+        final Map<Integer, Integer> competitionOf;
+        synchronized (eventCompetitions) {
+            competitionOf = new HashMap<>(eventCompetitions);
+        }
+        return filter(trees, new TableCheck() {
+            @Override
+            public boolean hides(Object tree) {
+                try {
+                    return tree != null && hidesTree(blocksOf(tree), marks, competitionOf);
+                } catch (Throwable failure) {
+                    // Something is marked and this tree cannot be read: hide it (the safe side).
+                    SpoilerFailures.report("standings.cupTree", STANDINGS, failure);
+                    return true;
+                }
+            }
+        });
+    }
+
+    /** For tests: rule input without the settings. */
+    static Marks marksForTests(Set<String> ids, Map<String, MatchInfo> matches, Map<String, String> statuses,
+                               Set<String> competitions, boolean keepFinal, long nowSeconds) {
+        Marks marks = new Marks(ids, competitions, keepFinal, nowSeconds);
+        marks.matches.putAll(matches);
+        marks.statuses.putAll(statuses);
+        return marks;
     }
 
     /** For tests: the counting status of each observed match right now. */

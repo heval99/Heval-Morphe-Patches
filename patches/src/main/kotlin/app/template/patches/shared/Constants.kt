@@ -383,6 +383,11 @@ object Constants {
     // match of its competition and teams is live (row live column liveMatchWinnerCodeColumn, or last seen live), a marked
     // competition's table while any row is live, and both after full time only with final scores kept hidden. Marks now
     // store the teams, competition and kickoff next to the event id (old marks are filled in when the match is next seen).
+    // 2026-12-15 (later, same switch, static only on 26.11.30, runtime NOT_RUN): knockout trees. Anchor: the kept model
+    // getter CupTreesResponse.getCupTrees (CupTree is deserialized only inside CupTreesResponse; component1/setCupTrees
+    // have no app callers); SpoilerStandings.cupTrees drops a whole tree holding a marked match's tie (event id or both
+    // teams) while the tie is live (CupTreeBlock.eventInProgress) or the match was seen live, or from kick-off on with
+    // final scores kept hidden; a marked competition's tree while any tie is live (unknown competition counts as marked).
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",

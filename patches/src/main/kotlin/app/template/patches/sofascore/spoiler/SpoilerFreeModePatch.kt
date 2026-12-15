@@ -126,13 +126,14 @@ internal val SPOILER_KEEP_FINAL_HIDDEN = HevalFeature(
 
 /**
  * Surface (owner 2026-12-15, added 2026-12-15): the standings tables a marked match would move while it is
- * live (and after full time with final scores kept hidden). Read only in SpoilerStandings.
+ * live (and after full time with final scores kept hidden); since the same day also the knockout trees
+ * that hold a marked match's tie. Read only in SpoilerStandings.
  */
 internal val SPOILER_STANDINGS = HevalFeature(
     id = "sofascore.spoiler_standings",
     calm = true,
     name = "Hide standings during marked matches",
-    description = "Hides the standings tables that would give away a marked match.",
+    description = "Hides the standings and knockout trees that would give away a marked match.",
     category = SofascoreControlsCategory.SPOILER_FREE,
     icon = "eye_off",
     dependencies = listOf(SPOILER_FREE_MODE.id),
@@ -189,27 +190,38 @@ private val REFLECTED = mapOf(
     // The standings table rule (2026-12-15): the table's tournament and rows, each row's team and live column.
     "${MODEL}StandingsTable;" to listOf("getTournament", "getRows"),
     "${MODEL}StandingsTableRow;" to listOf("getTeam", "getLiveMatchWinnerCodeColumn"),
+    // The knockout tree rule (2026-12-15): rounds, blocks, each block's event ids, participants and live flag.
+    "Lcom/sofascore/model/cuptree/CupTree;" to listOf("getRounds"),
+    "Lcom/sofascore/model/cuptree/CupTreeRound;" to listOf("getBlocks"),
+    "Lcom/sofascore/model/cuptree/CupTreeBlock;" to listOf("getEvents", "getParticipants", "getEventInProgress"),
+    "Lcom/sofascore/model/cuptree/CupTreeParticipant;" to listOf("getTeam"),
 )
 
 internal const val STANDINGS_RESPONSE = "Lcom/sofascore/model/newNetwork/StandingsResponse;"
+internal const val CUP_TREES_RESPONSE = "Lcom/sofascore/model/cuptree/CupTreesResponse;"
 internal const val SPOILER_STANDINGS_CLASS = "Lapp/template/extension/sofascore/SpoilerStandings;"
 
 /**
- * StandingsResponse.getStandings (kept model class and getter; 26.11.30: the only reader of its table
- * list field apart from the constructors and the serializer): the method and its single return-object.
+ * The kept model getter [name] ()List of [type] (StandingsResponse.getStandings, CupTreesResponse.getCupTrees;
+ * 26.11.30: the only app readers of their list fields, see step 14): the method and its single return-object.
  */
-internal fun BytecodePatchContext.standingsGetter(): Pair<MutableMethod, Int> {
-    val getter = single(STANDINGS_RESPONSE, LIST, emptyList(), "()List")
-    if (getter.name != "getStandings") throw PatchException("$STANDINGS_RESPONSE: the ()List method is ${getter.name}, expected getStandings")
+internal fun BytecodePatchContext.listGetter(type: String, name: String): Pair<MutableMethod, Int> {
+    val found = mutableClassDefBy(type).methods.filter {
+        it.name == name && it.returnType == LIST && it.parameterTypes.isEmpty() && !it.isStatic() && it.implementation != null
+    }
+    val getter = found.singleOrNull() ?: throw PatchException("$type: ${found.size} $name()List methods, expected one")
     val insns = getter.instructions.toList()
     val returns = insns.indices.filter { insns[it].opcode == Opcode.RETURN_OBJECT }
-    val at = returns.singleOrNull() ?: throw PatchException("$STANDINGS_RESPONSE->getStandings has ${returns.size} returns, expected one")
+    val at = returns.singleOrNull() ?: throw PatchException("$type->$name has ${returns.size} returns, expected one")
     val register = (insns[at] as OneRegisterInstruction).registerA
     if (register > 15 || getter.implementation!!.registerCount - 1 > 15) {
-        throw PatchException("$STANDINGS_RESPONSE->getStandings: the list or p0 is above v15")
+        throw PatchException("$type->$name: the list or p0 is above v15")
     }
     return getter to at
 }
+
+internal fun BytecodePatchContext.standingsGetter() = listGetter(STANDINGS_RESPONSE, "getStandings")
+internal fun BytecodePatchContext.cupTreesGetter() = listGetter(CUP_TREES_RESPONSE, "getCupTrees")
 
 private fun BytecodePatchContext.requireReflected() {
     REFLECTED.forEach { (type, names) ->
@@ -895,11 +907,24 @@ private fun BytecodePatchContext.searchRow(): Pair<MutableMethod, FieldReference
 //    widget, match page), and until then no table can be tied to it. Dropping a table leaves the
 //    readers with fewer tables (an empty list for a one-table league); every reader iterates the list
 //    or takes firstOrNull, and which empty state each screen then shows is read from the code, not
-//    observed (runtime NOT_RUN). Not covered: the knockout tree of the competition page (CupTreesResponse
-//    blocks carry the scores and live state of their matches; not traced), motorsport stage standings
-//    (StageStandingsResponse; stages cannot be marked), the row models restored from saved state after
-//    process death (a serializable row model, glm in 26.11.30, keeps the rows it was built from), and
-//    player statistics or form tables elsewhere that move with a live match.
+//    observed (runtime NOT_RUN). Not covered: motorsport stage standings (StageStandingsResponse; stages
+//    cannot be marked), the row models restored from saved state after process death (a serializable
+//    row model, glm in 26.11.30, keeps the rows it was built from), and player statistics or form tables
+//    elsewhere that move with a live match.
+// 14b. Knockout trees (same switch, 2026-12-15): CupTree is only ever deserialized inside
+//    CupTreesResponse, whose tree list is read in the app only through CupTreesResponse.getCupTrees
+//    (26.11.30: three readers, the competition page's knockout fragment, the featured tournament page and
+//    a cup tree loader; component1 and setCupTrees have no callers). Its return passes through
+//    SpoilerStandings.cupTrees, which drops a whole tree (a tie cannot be masked alone: its score
+//    strings have no setter and the next round shows who went through) when it holds a marked match's
+//    tie (the block's event ids hold the match id, or the block lists both of its teams) and the tie is
+//    live (CupTreeBlock.eventInProgress) or the match was last seen live, or with final scores kept
+//    hidden from kick-off on; and for a marked competition while any tie is live (always with final
+//    scores kept hidden). The tree carries no competition id: it is taken from the Events the Compose
+//    row mapper saw while a competition is marked (event id -> unique tournament, in memory), and a tree
+//    none of whose events was seen counts as possibly marked (fails closed, so with a marked competition
+//    an unseen tree hides while any tie is live, and always with final scores kept hidden). The readers
+//    take firstOrNull or iterate; which empty state each shows is not observed (runtime NOT_RUN).
 @Suppress("unused")
 val spoilerFreeModePatch = sofascoreControls.featurePatch(
     SPOILER_FREE_MODE,
@@ -994,6 +1019,7 @@ val spoilerFreeModePatch = sofascoreControls.featurePatch(
     banner.method.requireNoBranchTargetAt(banner.at, "Spoiler-free media banner hook")
     // Phase 7 site.
     val (standings, standingsReturn) = standingsGetter()
+    val (cupTrees, cupTreesReturn) = cupTreesGetter()
 
     // 1. Notifications.
     push.addHevalGate(SPOILER_NOTIFICATIONS.id) { v ->
@@ -1180,6 +1206,15 @@ val spoilerFreeModePatch = sofascoreControls.featurePatch(
         """
             invoke-static { v$list, p0 }, $SPOILER_STANDINGS_CLASS->standings($LIST${"Ljava/lang/Object;"})$LIST
             move-result-object v$list
+        """,
+    )
+    // 14b. Knockout trees (same switch): CupTreesResponse.getCupTrees the same way, through SpoilerStandings.cupTrees.
+    val trees = (cupTrees.getInstruction(cupTreesReturn) as OneRegisterInstruction).registerA
+    cupTrees.addInstructionsAtControlFlowLabelChecked(
+        cupTreesReturn,
+        """
+            invoke-static { v$trees, p0 }, $SPOILER_STANDINGS_CLASS->cupTrees($LIST${"Ljava/lang/Object;"})$LIST
+            move-result-object v$trees
         """,
     )
 
