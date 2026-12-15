@@ -3076,6 +3076,15 @@ object Constants {
     // AppLovinSdk.initialize is neutered (its listener only mutes and sets the user id); MaxAdView
     // kept GONE. Smoke-tested and CLI-verified (no -f, smali checked) on 9.17.0; not
     // runtime-tested.
+    // 2026-12-15: new "Disable telemetry" on 9.17.0-260909124 (held APK = target): Firebase
+    // Analytics/Crashlytics/Sessions manifest switches forced in the bytecode (shared helper; no
+    // Performance in this build), the app's event logger sinks (event, value event, screen,
+    // screen time, setUserProperty; found by their bundle keys and shapes) return at once, and
+    // Facebook app events are off (AppEventsLoggerImpl.logEvent funnel returns,
+    // getAutoLogAppEventsEnabled false). The logger's first-launch/ad-free window methods stay
+    // stock. Smoke test and real matcher (its own and the shared Facebook fingerprints) run on 9.17.0;
+    // CLI 2.7.0 without -f applied it and the full comparison shows 11 changed methods = targets.
+    // Runtime NOT_RUN.
     val COMPATIBILITY_PODCASTREPUBLIC = Compatibility(
         name = "Podcast Republic",
         packageName = "com.podcast.podcasts",
@@ -3112,6 +3121,15 @@ object Constants {
     // runtime-tested.
     // 2026-10-25: updated to version 11.27.0-261014339 (versionCode 261014339; APKPure XAPK merged,
     // same signer); CastboxSmokeTest passes on patcher 2.0.0; anchors unchanged.
+    // 2026-12-15: new "Disable telemetry" on 11.27.0-261014339 (held APK = target): Firebase
+    // Analytics/Crashlytics/Sessions/Performance manifest switches forced in the bytecode (shared
+    // helper), the app's event logger's two sinks (Firebase + Facebook bundles; found by
+    // "extend_session"/"item_category"/"fb_content_type" and their shapes) and
+    // CastBoxEventLogger.setUserProperty return at once, and Facebook app events are off
+    // (AppEventsLoggerImpl.logEvent funnel returns, getAutoLogAppEventsEnabled false). Adjust's
+    // wrapper is empty; the app's Remote Config event blocker is untouched. Smoke test and real
+    // matcher run on 11.27.0; CLI 2.7.0 without -f applied it and the full comparison shows 10 changed
+    // methods = targets. Runtime NOT_RUN.
     val COMPATIBILITY_CASTBOX = Compatibility(
         name = "Castbox",
         packageName = "fm.castbox.audiobook.radio.podcast",
@@ -5609,6 +5627,16 @@ object Constants {
         signatures = setOf("6d9f086b1df6eb441304d1d114c674185c985bc46fafcb045211db6172bd6e59"), // CN=Xavier Debbasch, O=Airweb
         // 2026-11-22: updated to 10.72.0 (versionCode 1627, same signer); LequipeSmokeTest passes, anchors unchanged. APK from Play; smoke test, CLI 2.1.1 without -f and a 25-method whole-APK diff (GMA ads classes) done; not run on a device.
         // 2026-12-07: updated to 10.73.0 (1631, Play arm64-v8a, same signer). LequipeSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        // 2026-12-15: new "Disable telemetry" on 10.73.0 (held APK = target): Firebase Analytics/
+        // Crashlytics/Sessions/Performance manifest switches forced in the bytecode (shared helper;
+        // the deactivated flag also outlasts the consent listener), Chartbeat never set up
+        // (Tracker.setupTracker terminal overload returns) and its app wrapper (user status, page
+        // view, left view; found by log lines) returns Unit, every suspend send method of the app's
+        // Piano Analytics sender (tag "PianoAnalyticsSender"; page/click/publisher/media events)
+        // returns Unit, and Facebook app events are off (AppEventsLoggerImpl.logEvent funnel,
+        // getAutoLogAppEventsEnabled false). Consent and the cookie wall are untouched. Smoke test
+        // and real matcher run on 10.73.0; CLI 2.7.0 without -f applied it and the full comparison shows
+        // 20 changed methods = targets. Runtime NOT_RUN. Taboola is still not covered by Disable ads.
         targets = listOf(AppTarget(version = "10.73.0", versionCode = 1631, isExperimental = true))
     )
 
