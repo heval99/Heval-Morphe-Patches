@@ -323,6 +323,8 @@ with no saved choice for that switch; "Reset all to defaults" applies it, and a 
 | `truecaller.restore_classic_call_log` | Restore classic call log | yes | toggle override, swipe guard (value helper) |
 | `truecaller.hide_call_log_filters` | Hide call log filters | yes | filter row composable and filter setter (index 0) |
 | `truecaller.hide_frequent_contacts` | Hide frequently called contacts | no | LazyColumn item skip |
+| `truecaller.floating_navigation_bar` | Floating navigation bar | yes | one `install` call right after the bottom bar is created; off by default, needs Android 12L+ |
+| `truecaller.hide_inbox_categories` | Hide inbox categories | no | the Messages tab list builder skips the Categories tiles while Recents is not empty; off by default |
 | `truecaller.hide_important_senders` | Hide important senders | no | LazyColumn item skip |
 | `truecaller.hide_surveys` | Hide surveys | no | survey eligibility check at index 0 (answers false; covers details view, block and after-call surveys, 2026-11-18) |
 | `truecaller.hide_inbox_cards` | Hide inbox cards (off) | no | carousel skip in the Messages inbox builder |
