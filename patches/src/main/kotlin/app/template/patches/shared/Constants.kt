@@ -2323,6 +2323,16 @@ object Constants {
     //     writes after the Play purchases query (or the debug flag), so if that query never answers on a device
     //     (no Play Store) the flag may never be written; not checked on a device. All fingerprints OK-unique on
     //     the real matcher (FingerprintProbe: flashscore.ads, .misc.update, .premium).
+    // 2026-12-15 (26.12.1, no AppTarget change; FlashscoreSmokeTest; runtime NOT_RUN): more remote-config keys,
+    // forced through the existing config-value helper chain (anchor "USER_PREFS_CONFIG_KEY-"; keys by enum name
+    // in the ml3 <clinit>). Hide news also answers false for MATCH_REPORTS_ENABLED (ml3.M), MATCH_PREVIEWS_ENABLED
+    // (ml3.N) and BREAKING_NEWS (ml3.v0); all three use the "1"/"0" boolean parser (rt8.p / rt8.A with ze4.m) and
+    // are read through the value's get() (stored lazies tu8.q, tu8.r, tu8.P). New "Hide TV listings" (Manager
+    // default off, switch flashscore.hide_tv_listings) answers false for DETAIL_BROADCASTING_ENABLE (ml3.l, the
+    // match-detail Configuration's broadcastingEnabled via ifi.c()). Left out, dead in 26.12.1:
+    // PUSH_NOTIFICATION_NEWS_ENABLED (qu8 case 5) and DETAIL_HIGHLIGHTS_ENABLE (ou8 case 13): tu8's constructor
+    // builds both lazies and discards them, and no other code reads either key, so a "Hide highlights" switch on
+    // that key would change nothing.
     val COMPATIBILITY_FLASHSCORE = Compatibility(
         name = "Flashscore",
         packageName = "eu.livesport.FlashScore_com",

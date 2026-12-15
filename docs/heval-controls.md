@@ -751,7 +751,8 @@ switch; "Reset all to defaults" applies it, and a choice saved earlier stays.
 | `flashscore.block_marketing_notifications` | Block marketing notifications | Notifications | on (Manager patch, default on; Calm) | no | the push handler drops promotional "INFO" pushes |
 | `flashscore.hide_betting` | Hide betting content | Betting and promotions | on | yes | remote-config odds and GAMBLE_RESPONSIBLY keys, the ODDS tab filter, the isAgeVerified stores, the sponsored and bonus strip constructors |
 | `flashscore.hide_match_polls` | Hide match polls | Match page | on (Manager patch, default off) | yes | remote-config MATCH_POLL_ENABLED (the MATCH_POLL zone of the match page) |
-| `flashscore.hide_news` | Hide news | News | on | yes | remote-config MATCH_LIST_FS_NEWS, FLASHSCORE_NEWS_ENABLED (news in league match lists) and NEWS_ENABLED (NEWS tab on team pages) |
+| `flashscore.hide_news` | Hide news | News | on | yes | remote-config MATCH_LIST_FS_NEWS, FLASHSCORE_NEWS_ENABLED (news in league match lists), NEWS_ENABLED (NEWS tab on team pages), MATCH_REPORTS_ENABLED, MATCH_PREVIEWS_ENABLED and BREAKING_NEWS |
+| `flashscore.hide_tv_listings` | Hide TV listings | Match page | on (Manager patch, default off) | yes | remote-config DETAIL_BROADCASTING_ENABLE (the match page's broadcasting listings) |
 | `flashscore.amoled_black` | AMOLED black | Display | off (Manager patch, default off) | n/a | build-time only: a read-only "Applied at patch time" row, no switch |
 | `flashscore.spoiler_free` | Spoiler-free mode | Scores and spoilers | on | no | master switch: the long-press dialog on match list rows |
 | `flashscore.spoiler_notifications` | Hide alerts for marked matches | Scores and spoilers | on | no | `isValid` of HandlerEventDuel/NoDuel/Report answers false for a marked event id |

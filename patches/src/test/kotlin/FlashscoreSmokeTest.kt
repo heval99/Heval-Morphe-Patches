@@ -4,6 +4,8 @@ import app.template.patches.flashscore.competitions.HIDE_COMPETITIONS
 import app.template.patches.flashscore.competitions.hideCompetitionsPatch
 import app.template.patches.flashscore.misc.notifications.blockMarketingNotificationsPatch
 import app.template.patches.flashscore.misc.polls.hideMatchPollsPatch
+import app.template.patches.flashscore.misc.broadcasting.HIDE_TV_LISTINGS
+import app.template.patches.flashscore.misc.broadcasting.hideTvListingsPatch
 import app.template.patches.flashscore.competitions.EVENT_ENTITY_TO_STRING
 import app.template.patches.flashscore.competitions.FILTER_EVENTS_LOG
 import app.template.patches.flashscore.competitions.LEAGUE_MODEL_TO_STRING
@@ -84,6 +86,7 @@ private const val SET = "Ljava/util/Set;"
 private const val TELEMETRY_HELPER = "morpheTelemetryGet"
 private const val POLLS_HELPER = "morpheMatchPollsGet"
 private const val NEWS_HELPER = "morpheNewsGet"
+private const val TV_LISTINGS_HELPER = "morpheTvListingsGet"
 private const val AGE_VERIFIED_HELPER = "morpheHevalAgeVerified"
 private const val HEVAL_SETTINGS = "Lapp/template/extension/hevalcontrols/HevalSettings;"
 private const val CLARITY = "Lcom/microsoft/clarity/Clarity;"
@@ -111,6 +114,7 @@ private val FLASHSCORE_PATCHES = setOf(
     "Hide betting content",
     "Hide match polls",
     "Hide news",
+    "Hide TV listings",
     "Use system font",
     "Spoof signature",
     "Patch settings",
@@ -169,7 +173,13 @@ private val NEWS_KEYS = mapOf(
     "MATCH_LIST_FS_NEWS" to "FALSE",
     "FLASHSCORE_NEWS_ENABLED" to "FALSE",
     "NEWS_ENABLED" to "FALSE",
+    // 2026-12-15: match reports, match previews and breaking news ("1"/"0" booleans in 26.12.1).
+    "MATCH_REPORTS_ENABLED" to "FALSE",
+    "MATCH_PREVIEWS_ENABLED" to "FALSE",
+    "BREAKING_NEWS" to "FALSE",
 )
+// Hide TV listings (2026-12-15): the match-detail broadcasting switch.
+private val TV_LISTINGS_KEYS = mapOf("DETAIL_BROADCASTING_ENABLE" to "FALSE")
 
 class FlashscoreSmokeTest {
 
@@ -714,7 +724,7 @@ class FlashscoreSmokeTest {
             helpers += helper
             nextHelper = helper.instructions().firstNotNullOfOrNull { it.helperCall() }
         }
-        val expectedHelpers = setOf(ADS_HELPER, BETTING_HELPER, TELEMETRY_HELPER, POLLS_HELPER, NEWS_HELPER)
+        val expectedHelpers = setOf(ADS_HELPER, BETTING_HELPER, TELEMETRY_HELPER, POLLS_HELPER, NEWS_HELPER, TV_LISTINGS_HELPER)
         assertTrue(
             helpers.map { it.name }.toSet() == expectedHelpers,
             "${configValue.type}.${configGet.name}() helper chain is ${helpers.map { it.name }}, expected $expectedHelpers\n$diagnostics"
@@ -730,9 +740,17 @@ class FlashscoreSmokeTest {
         }
         // Every forced key resolves to its own field: the one whose sput-object follows the
         // constructor call of exactly that name, and no two keys share a field.
-        val forcedNames = BETTING_KEYS.keys + ADS_KEYS.keys + TELEMETRY_KEYS.keys + POLLS_KEYS.keys + NEWS_KEYS.keys
+        val forcedNames = BETTING_KEYS.keys + ADS_KEYS.keys + TELEMETRY_KEYS.keys + POLLS_KEYS.keys + NEWS_KEYS.keys +
+            TV_LISTINGS_KEYS.keys
         val forcedFields = forcedNames.associateWith { keyEnum.enumConstantField(it) ?: error("$keyType has no field for $it\n$diagnostics") }
         assertEquals(forcedNames.size, forcedFields.values.toSet().size, "two forced keys resolve to the same field")
+        // The 2026-12-15 keys resolve to the fields dexindex shows in the 26.12.1 <clinit> (ml3).
+        assertEquals(
+            mapOf("MATCH_REPORTS_ENABLED" to "M", "MATCH_PREVIEWS_ENABLED" to "N", "BREAKING_NEWS" to "v0", "DETAIL_BROADCASTING_ENABLE" to "l"),
+            listOf("MATCH_REPORTS_ENABLED", "MATCH_PREVIEWS_ENABLED", "BREAKING_NEWS", "DETAIL_BROADCASTING_ENABLE")
+                .associateWith { forcedFields.getValue(it).name },
+            "the 2026-12-15 remote-config keys resolve to other fields than in 26.12.1\n$diagnostics",
+        )
 
         // Each helper compares the key against the resolved enum constants and answers with the
         // forced value (behind the Patch settings gate where the patch registers a feature).
@@ -740,10 +758,11 @@ class FlashscoreSmokeTest {
             BETTING_HELPER to ("flashscore.hide_betting" to BETTING_KEYS),
             POLLS_HELPER to ("flashscore.hide_match_polls" to POLLS_KEYS),
             NEWS_HELPER to ("flashscore.hide_news" to NEWS_KEYS),
+            TV_LISTINGS_HELPER to ("flashscore.hide_tv_listings" to TV_LISTINGS_KEYS),
         )
         for ((helperName, keys) in listOf(
             BETTING_HELPER to BETTING_KEYS, ADS_HELPER to ADS_KEYS, TELEMETRY_HELPER to TELEMETRY_KEYS,
-            POLLS_HELPER to POLLS_KEYS, NEWS_HELPER to NEWS_KEYS,
+            POLLS_HELPER to POLLS_KEYS, NEWS_HELPER to NEWS_KEYS, TV_LISTINGS_HELPER to TV_LISTINGS_KEYS,
         )) {
             val helperInsns = helpers.single { it.name == helperName }.instructions()
             // The checks are sget-object/if-eq pairs after the key read; the stock path starts after them.
@@ -1481,7 +1500,7 @@ class FlashscoreSmokeTest {
         // the betting, polls and news switches among them with their category and restart flag.
         val wantedRegistry = HevalRegistryCodec.encode(
             ANIMATION_FEATURES + listOf(
-                BLOCK_MARKETING_NOTIFICATIONS, HIDE_BETTING, HIDE_MATCH_POLLS, HIDE_NEWS, AMOLED_BLACK,
+                BLOCK_MARKETING_NOTIFICATIONS, HIDE_BETTING, HIDE_MATCH_POLLS, HIDE_NEWS, HIDE_TV_LISTINGS, AMOLED_BLACK,
             ) + SPOILER_FEATURES + COMPETITION_FEATURES + FLASHSCORE_MATCH_TAB_FEATURES.map { it.second },
         ).split('\n')
         val gotRegistry = encoded.split('\n')
@@ -1490,10 +1509,12 @@ class FlashscoreSmokeTest {
                 gotRegistry.toSet() == wantedRegistry.toSet(),
             "Registry.encoded() is\n${gotRegistry.joinToString("\n")}\nexpected (any order)\n${wantedRegistry.joinToString("\n")}",
         )
-        for (feature in listOf(HIDE_BETTING, HIDE_MATCH_POLLS, HIDE_NEWS)) {
+        for (feature in listOf(HIDE_BETTING, HIDE_MATCH_POLLS, HIDE_NEWS, HIDE_TV_LISTINGS)) {
             assertTrue(feature.restartRequired && feature.default, "${feature.id} must be a restart-required switch that starts on")
         }
         assertEquals("Betting and promotions", HIDE_BETTING.category)
+        assertEquals("Match page", HIDE_TV_LISTINGS.category)
+        assertEquals("News", HIDE_NEWS.category)
 
         // Default review (owner 2026-11-23). Registered defaults: the quick-hide switch starts off, the
         // polls and marketing switches stay on. Manager defaults: polls off, marketing on (and Calm),
@@ -1503,10 +1524,12 @@ class FlashscoreSmokeTest {
         assertTrue(BLOCK_MARKETING_NOTIFICATIONS.default && BLOCK_MARKETING_NOTIFICATIONS.calm, "marketing blocker is on and Calm")
         assertEquals(false, hideCompetitionsPatch.default, "Hide competitions Manager default")
         assertEquals(false, hideMatchPollsPatch.default, "Hide match polls Manager default")
+        // Hide TV listings (2026-12-15) is opt-in in Manager like the polls switch.
+        assertEquals(false, hideTvListingsPatch.default, "Hide TV listings Manager default")
         assertEquals(true, blockMarketingNotificationsPatch.default, "Block marketing notifications Manager default")
         assertEquals(
             setOf("hide_betting", "spoiler_free", "spoiler_notifications", "spoiler_lists", "block_marketing_notifications").map { "flashscore.$it" }.sorted(),
-            (ANIMATION_FEATURES + listOf(BLOCK_MARKETING_NOTIFICATIONS, HIDE_BETTING, HIDE_MATCH_POLLS, HIDE_NEWS) +
+            (ANIMATION_FEATURES + listOf(BLOCK_MARKETING_NOTIFICATIONS, HIDE_BETTING, HIDE_MATCH_POLLS, HIDE_NEWS, HIDE_TV_LISTINGS) +
                 SPOILER_FEATURES + COMPETITION_FEATURES).filter { it.calm }.map { it.id }.sorted(),
             "Flashscore Calm switches",
         )
