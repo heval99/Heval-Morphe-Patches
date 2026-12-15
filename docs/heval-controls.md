@@ -757,6 +757,9 @@ switch; "Reset all to defaults" applies it, and a choice saved earlier stays.
 | `flashscore.spoiler_free` | Spoiler-free mode | Scores and spoilers | on | no | master switch: the long-press dialog on match list rows |
 | `flashscore.spoiler_notifications` | Hide alerts for marked matches | Scores and spoilers | on | no | `isValid` of HandlerEventDuel/NoDuel/Report answers false for a marked event id |
 | `flashscore.spoiler_lists` | Hide scores in match lists | Scores and spoilers | on | no | the duel row binder: `SpoilerFree.unmaskRow` first, `maskRow` before the return |
+| `flashscore.spoiler_match_page` | Hide scores on match pages | Scores and spoilers | on | no | the match page tabs' `onCreateView` returns go through `SpoilerFree.tabView`; the four header fillers call `SpoilerFree.onHeader` before each return |
+| `flashscore.spoiler_standings` | Hide standings during marked matches | Scores and spoilers | on | no | the three standings screens' `onCreateView` returns go through `SpoilerFree.standingsView` (stage or season of a marked match that is not over) |
+| `flashscore.spoiler_keep_final` | Keep final scores hidden | Scores and spoilers | on | no | read by SpoilerFree only: finished marked matches stay hidden (rows, match page, standings) |
 | `flashscore.spoiler_events` | Marked matches (list) | Scores and spoilers | empty | no | the marked event ids; remove one or clear the list to show scores again |
 | `flashscore.hide_competitions` | Hide competitions | Leagues and countries | off (Manager patch, default off) | no | the "Hide this competition" row-dialog entry and `CompetitionFilter.filterEvents` in the event filter (`"FILTER_EVENTS: "` method) |
 | `flashscore.hidden_competitions` | Hidden competitions (list) | Leagues and countries | empty | no | competition template ids labelled "prefix · league name"; remove one or clear the list to show its matches again |

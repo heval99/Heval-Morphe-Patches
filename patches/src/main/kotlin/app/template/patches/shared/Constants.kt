@@ -2333,6 +2333,13 @@ object Constants {
     // PUSH_NOTIFICATION_NEWS_ENABLED (qu8 case 5) and DETAIL_HIGHLIGHTS_ENABLE (ou8 case 13): tu8's constructor
     // builds both lazies and discards them, and no other code reads either key, so a "Hide highlights" switch on
     // that key would change nothing.
+    // 2026-12-15 (26.12.1 / 530, same APK SHA-256 86d0abc7...d1f4, merged; signer 2c8830db... from the original
+    // base split per provenance; FlashscoreSmokeTest; runtime NOT_RUN): Spoiler-free mode stage C. Anchors: the
+    // match page tab, standings and match page fragments by kept class names (onCreateView returns), the header
+    // fillers by shape D(Context, Object, Object)V plus the kept field name homeResult, the header holder by its
+    // kept name DuelViewHolder, the stage type by the stage enum's kept names (Scheduled, Live, Finished = 3) and the
+    // EventModel ()Z method that passes the int field to it, the league's stage and season ids by the feed-key enum
+    // names HEADER_ID and TOURNAMENT_ID (the same switch as Hide competitions' TEMPLATE_ID).
     val COMPATIBILITY_FLASHSCORE = Compatibility(
         name = "Flashscore",
         packageName = "eu.livesport.FlashScore_com",
