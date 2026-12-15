@@ -1025,6 +1025,9 @@ class SofascoreSmokeTest {
         // Hide from pages (2026-11-23): the Leagues tab's country row hook (the page gates are in assertSpoilerFree).
         assertQuickHideRow(classes, stockClasses)
 
+        // Sponsor branding, Games reminders, feed home-tab prompt and Facebook app events (2026-12-14).
+        assertBrandingRemindersAndEvents(classes, stockClasses)
+
         // Hide gambling warning pop-up (2026-11-26, issue #189): the Spanish responsible-gambling
         // dialog's show method is found like the fingerprint (static void(Context) holding both strings),
         // starts with the gate and returns void while the switch is on; the stock code is untouched after it.
@@ -1543,6 +1546,131 @@ class SofascoreSmokeTest {
                 text.subList(1, 5).map { it.opcode } == listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_STRING, Opcode.RETURN_OBJECT) &&
                 text[3].stringOrNull() == "" && text.branchTarget(2) == 5
         ) { "Remote Config getString is not gated: ${text.take(6).map { it.opcode }}" }
+    }
+
+    /**
+     * Opcode, registers and reference of an instruction, without branch offsets (they move when code is
+     * inserted), so stock and patched code can be compared register for register.
+     */
+    private fun Instruction.describe(): String = buildString {
+        append(opcode.name)
+        when (val i = this@describe) {
+            is RegisterRangeInstruction -> append(" {v${i.startRegister}+${i.registerCount}}")
+            is FiveRegisterInstruction -> append(" {").append(listOf(i.registerC, i.registerD, i.registerE, i.registerF, i.registerG).take(i.registerCount).joinToString()).append("}")
+            is TwoRegisterInstruction -> append(" v${i.registerA}, v${i.registerB}")
+            is OneRegisterInstruction -> append(" v${i.registerA}")
+        }
+        (this@describe as? NarrowLiteralInstruction)?.let { append(" #${it.narrowLiteral}") }
+        (this@describe as? ReferenceInstruction)?.let { append(" ${it.reference}") }
+    }
+
+    /** (branch index, target index) pairs, both counted without NOPs; switches and array data are left out. */
+    private fun List<Instruction>.branchesWithoutNops(): List<Pair<Int, Int>> {
+        val withoutNops = runningFold(0) { n, insn -> if (insn.opcode == Opcode.NOP) n else n + 1 }
+        val skipped = setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH, Opcode.FILL_ARRAY_DATA)
+        return indices.filter { this[it] is OffsetInstruction && this[it].opcode !in skipped }
+            .map { withoutNops[it] to withoutNops[branchTarget(it)] }
+    }
+
+    private fun assertBrandingRemindersAndEvents(classes: List<ClassDef>, stockClasses: List<ClassDef>) {
+        val stockByType = stockClasses.associateBy { it.type }
+        val byType = classes.associateBy { it.type }
+        fun stockOf(method: Method) = stockByType.getValue(method.definingClass).methods.single {
+            it.name == method.name && it.params() == method.params() && it.returnType == method.returnType
+        }
+        fun patchedOf(method: Method) = byType.getValue(method.definingClass).methods.single {
+            it.name == method.name && it.params() == method.params() && it.returnType == method.returnType
+        }
+        fun List<Instruction>.withoutNops() = filter { it.opcode != Opcode.NOP }
+
+        // 1. Hide betting content, sponsor branding: the one static BrandingConfig field, found like the patch.
+        val brandingConfig = "Lcom/sofascore/local_persistance/BrandingConfig;"
+        val fields = stockClasses.flatMap { c -> c.staticFields.filter { it.type == brandingConfig }.map { c.type to it.name } }
+        check(fields.size == 1) { "expected one static BrandingConfig field, found $fields" }
+        val (owner, name) = fields.single()
+        fun Instruction.touches(opcode: Opcode) = this.opcode == opcode &&
+            field()?.let { it.definingClass == owner && it.name == name } == true
+        val readers = stockClasses.flatMap { it.methods }.filter { m ->
+            val insns = m.instructions()
+            insns.any { it.touches(Opcode.SGET_OBJECT) } && insns.none { it.touches(Opcode.SPUT_OBJECT) }
+        }
+        val readSites = readers.sumOf { m -> m.instructions().count { it.touches(Opcode.SGET_OBJECT) } }
+        check(readers.size == 8 && readSites == 8) { "expected 8 branding reads in 8 methods, found $readSites in ${readers.size}" }
+        for (stock in readers) {
+            val label = "${stock.definingClass}->${stock.name}"
+            val s = stock.instructions().withoutNops()
+            val p = patchedOf(stock).instructions().withoutNops()
+            val stockSites = s.indices.filter { s[it].touches(Opcode.SGET_OBJECT) }
+            // Stock index j moves by three for every read before it.
+            fun moved(j: Int) = j + 3 * stockSites.count { it < j }
+            val patchedSites = p.indices.filter { p[it].touches(Opcode.SGET_OBJECT) }
+            check(patchedSites == stockSites.map(::moved)) { "$label: the branding reads moved unexpectedly: $patchedSites vs $stockSites" }
+            for (at in patchedSites) {
+                val register = (p[at] as OneRegisterInstruction).registerA
+                val call = p[at + 1]
+                check(
+                    call.opcode == Opcode.INVOKE_STATIC_RANGE && call.call()?.definingClass == SOFASCORE_CONTROLS &&
+                        call.call()?.name == "sponsorBranding" && (call as RegisterRangeInstruction).startRegister == register &&
+                        call.registerCount == 1 &&
+                        p[at + 2].opcode == Opcode.MOVE_RESULT_OBJECT && (p[at + 2] as OneRegisterInstruction).registerA == register &&
+                        p[at + 3].opcode == Opcode.CHECK_CAST && (p[at + 3] as OneRegisterInstruction).registerA == register &&
+                        ((p[at + 3] as ReferenceInstruction).reference as TypeReference).type == brandingConfig
+                ) { "$label: the branding read at $at is not filtered: ${p.subList(at, at + 4).map { it.describe() }}" }
+            }
+            // Apart from the three inserted instructions per read, the code is stock register for register.
+            val inserted = patchedSites.flatMap { listOf(it + 1, it + 2, it + 3) }.toSet()
+            val rest = p.filterIndexed { i, _ -> i !in inserted }
+            check(rest.map { it.describe() } == s.map { it.describe() }) { "$label changed beyond the branding filter" }
+            // Every stock branch keeps its target; a jump to the instruction after a read (the failed branding
+            // check, with null already in the register) lands after the filter, not on it.
+            val expected = s.branchesWithoutNops().map { (from, to) -> moved(from) to moved(to) }
+            val sRaw = stock.instructions()
+            val pRaw = patchedOf(stock).instructions()
+            check(pRaw.branchesWithoutNops() == expected) { "$label: a branch target moved (stock ${sRaw.branchesWithoutNops().size} branches)" }
+        }
+
+        // 2. Hide Games tab, Games reminders: the reminder check (static (Context)Z holding the Remote Config key,
+        // found like the fingerprint) answers false while the switch is on, and the reminder work finishes with
+        // Result.success(); after each gate the code is stock.
+        val gamesId = "sofascore.hide_main_tab_games"
+        fun singleStatic(from: List<ClassDef>, returnType: String, params: List<String>, vararg strings: String) =
+            from.flatMap { it.methods }.filter { m ->
+                m.isStatic() && m.returnType == returnType && m.params() == params && m.strings().containsAll(strings.toList())
+            }.also { check(it.size == 1) { "expected one static $returnType${params} holding ${strings.toList()}, found ${it.size}" } }.single()
+        fun assertStockAfter(method: Method, skip: Int, label: String) = check(
+            method.instructions().drop(skip).withoutNops().map { it.describe() } ==
+                stockOf(method).instructions().withoutNops().map { it.describe() },
+        ) { "$label changed after its gate" }
+
+        val reminders = singleStatic(classes, "Z", listOf(CONTEXT), "games_reminders_enabled")
+        assertGatedPath(reminders, gamesId, "Games reminder check", listOf(Opcode.CONST_4, Opcode.RETURN), literal = 0)
+        assertStockAfter(reminders, 6, "Games reminder check")
+
+        val worker = byType["Lcom/sofascore/results/games/reminder/GamesReminderWorker;"]?.methodsNamed("doWork")?.singleOrNull()
+            ?: error("GamesReminderWorker.doWork not found")
+        assertGatedPath(worker, gamesId, "GamesReminderWorker.doWork", listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT))
+        val success = worker.instructions()[4].call()
+        check(success?.definingClass == "Landroidx/work/ListenableWorker\$Result;" && success.name == "success" && success.parameterTypes.isEmpty()) {
+            "GamesReminderWorker.doWork does not answer Result.success(): $success"
+        }
+        check((worker.instructions()[5] as OneRegisterInstruction).registerA == (worker.instructions()[6] as OneRegisterInstruction).registerA) {
+            "GamesReminderWorker.doWork returns another register than the success result"
+        }
+        assertStockAfter(worker, 7, "GamesReminderWorker.doWork")
+
+        // 3. Skip tips, the feed's home-tab prompt: its check answers false while the switch is on.
+        val feedPrompt = singleStatic(classes, "Z", listOf(CONTEXT), "PRIMARY_TAB_PROMPT_DISMISSED", "NUMBER_OF_FEED_OPENINGS")
+        assertGatedPath(feedPrompt, SKIP_TIPS.id, "Feed home-tab prompt check", listOf(Opcode.CONST_4, Opcode.RETURN), literal = 0)
+        assertStockAfter(feedPrompt, 6, "Feed home-tab prompt check")
+
+        // 4. Disable telemetry, Facebook app events: the app's AppEventsLogger sender returns at once.
+        val prefix = "FacebookSdk not initialized while attempting logging"
+        val stockSender = stockClasses.flatMap { it.methods }.filter { m ->
+            m.isStatic() && m.returnType == "V" && m.params() == listOf(CONTEXT, FIREBASE_BUNDLE, "Ljava/lang/String;") &&
+                m.strings().any { it.startsWith(prefix) }
+        }
+        check(stockSender.size == 1) { "expected one stock Facebook app-event sender, found ${stockSender.size}" }
+        assertReturnsEarlyVoid(patchedOf(stockSender.single()), "Facebook app-event sender ${stockSender.single().definingClass}")
     }
 
     /** The unpatched classes, read straight from the APK's dex files. */

@@ -236,6 +236,21 @@ public final class SofascoreControls {
         return stored && !HevalSettings.isEnabled(SKIP_TIPS);
     }
 
+    // ---------------------------------------------------------------------------------------
+    // Hide betting content: the sponsor branding config (odds tab, boosted odds, partner events).
+    // ---------------------------------------------------------------------------------------
+
+    static final String HIDE_BETTING_CONTENT = "sofascore.hide_betting_content";
+
+    /**
+     * Patched after every read of the app's sponsor branding config: null while the switch is on,
+     * which is what each reader gets when its own branding check fails, so nothing branded is shown.
+     * The stored config is never changed.
+     */
+    public static Object sponsorBranding(Object config) {
+        return config != null && HevalSettings.isEnabled(HIDE_BETTING_CONTENT) ? null : config;
+    }
+
     /**
      * Patched into Remote Config's getBoolean: true makes the key {@code key} read as false
      * (section off) while its switch is on.

@@ -361,6 +361,16 @@ object Constants {
     // featured_tournament_popular_players_enabled (tournament 270 only): AFCON 2025 is over. should_show_world_cup (it
     // adds the WORLD_CUP main tab, covered by Hide main tabs' featured switch) and show_world_cup_calendar: the 2026
     // World Cup is over. The Sofa Season key check and the other promo switches stay.
+    // 2026-12-14 (no AppTarget change, 26.11.30; runtime NOT_RUN): four additions, anchors read with dexindex and smali.
+    // (1) Hide betting content: every read of the one static BrandingConfig field (jz6.c; 8 reads in 8 methods: the getter
+    // jz6.m, FeedFragment.onResume, pb5/yx coroutines, l7a.S, nue.b/c/d; the two writers are skipped) passes through
+    // SofascoreControls.sponsorBranding, null while the switch is on; each read sits behind the reader's own branding
+    // check whose failed path already yields null. Found by field type, not by the check's strings (u8p.z and u8p.K look
+    // alike). (2) Hide Games tab: the reminder check gcb.d (static (Context)Z holding "games_reminders_enabled") answers
+    // false and GamesReminderWorker.doWork returns Result.success(). (3) Skip tips: the feed home-tab prompt check hf9.B
+    // (PRIMARY_TAB_PROMPT_DISMISSED + NUMBER_OF_FEED_OPENINGS) answers false. (4) Disable telemetry: the app's Facebook
+    // app-event sender ak0.P (STARTS_WITH "FacebookSdk not initialized while attempting logging") returns at once; it
+    // only logs events, Facebook Login does not use it.
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",
