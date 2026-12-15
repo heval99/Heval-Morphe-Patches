@@ -4750,6 +4750,11 @@ object Constants {
         appIconColor = 0x2196F3, // Smart Launcher's blue
         signatures = setOf("dbc3effb13da2f7447a07f29b9e9c605e301d001196301897a1656c75b22de60"), // CN=vincenzo colucci
         // 2026-12-07: updated to 6.6 build 030 (660300, Play arm64-v8a, same signer). SmartLauncherSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        // 2026-12-15 (#196): opt-in "Hide hidden apps entry" (built 2026-11-27, unshipped until now): both drawer
+        // menu builders drop the Hidden apps entry (the Compose button stays as "Exit" while the list is open) and
+        // holding the drawer title for 2 s opens the list through DrawerPanel's own opener, so the PIN/biometric
+        // gate still applies. Drawer fingerprints OK-unique in the real probe; SmartLauncherSmokeTest and the
+        // HoldGesture unit test pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "6.6 build 030", versionCode = 660300))
     )
 
@@ -6518,6 +6523,10 @@ object Constants {
         apkFileType = ApkFileType.APKS,
         appIconColor = 0x111111,
         signatures = setOf("4a82f8d055489660354920bffe80b57f851093b16e98d51043ca564468b28d3c"), // O=Bold.dk
+        // 2026-12-15: "Disable telemetry" added (written 2026-11-08, unshipped until now): Firebase Analytics
+        // (deactivated manifest read true, AppMeasurementSdk.logEvent returns early), the Crashlytics collection
+        // arbiter answers false and Performance Monitoring is off; FCM and Remote Config untouched. No fingerprints
+        // (class lookups and shared hooks), so no probe; BoldSmokeTest passes; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "6.5.2", versionCode = 261))
     )
 
