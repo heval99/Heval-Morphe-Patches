@@ -309,14 +309,16 @@ internal fun BytecodePatchContext.applyMatchPageSites(sites: MatchPageSites) {
             return p0
         """,
     )
-    // headerView(holder, which): one branch per field, null for any other index.
+    // headerView(holder, which): one branch per field, null for any other index. The stub has no free
+    // register (2 registers: p0 = v0 the holder, p1 = v1 the index), so it counts p1 down in place instead of
+    // loading each index into a scratch register, and reuses p0 for the field read and the null answer.
     val holder = sites.headerHolder
     val branches = sites.headerFields.withIndex().joinToString("\n") { (i, field) ->
         """
-            const/16 v0, $i
-            if-ne p1, v0, :not_$i
-            iget-object v0, p0, $holder->${field.name}:${field.type}
-            return-object v0
+            ${if (i == 0) "" else "add-int/lit8 p1, p1, -0x1"}
+            if-nez p1, :not_$i
+            iget-object p0, p0, $holder->${field.name}:${field.type}
+            return-object p0
             :not_$i
         """
     }
@@ -324,8 +326,8 @@ internal fun BytecodePatchContext.applyMatchPageSites(sites: MatchPageSites) {
         """
             check-cast p0, $holder
             $branches
-            const/4 v0, 0x0
-            return-object v0
+            const/4 p0, 0x0
+            return-object p0
         """,
     )
 

@@ -1492,9 +1492,25 @@ class FlashscoreSmokeTest {
         assertTrue(spoiler.method("fragmentArguments", listOf("Ljava/lang/Object;")).calls("Landroidx/fragment/app/Fragment;", "getArguments"), "SpoilerFree.fragmentArguments was not rewritten")
         val headerStub = spoiler.method("isDetailHeader", listOf("Ljava/lang/Object;")).instructions()
         assertTrue(headerStub[0].opcode == Opcode.INSTANCE_OF && (headerStub[0] as ReferenceInstruction).reference.toString() == DETAIL_HEADER_HOLDER, "SpoilerFree.isDetailHeader was not rewritten")
-        val headerViews = spoiler.method("headerView", listOf("Ljava/lang/Object;", "I")).instructions()
-            .filter { it.opcode == Opcode.IGET_OBJECT }.map { it.fieldRef()!!.name }
+        val headerMethod = spoiler.method("headerView", listOf("Ljava/lang/Object;", "I"))
+        val headerInsns = headerMethod.instructions()
+        val headerViews = headerInsns.filter { it.opcode == Opcode.IGET_OBJECT }.map { it.fieldRef()!!.name }
         assertEquals(HEADER_VIEW_FIELDS, headerViews, "SpoilerFree.headerView does not read the header views in order")
+        // The stub has exactly its two parameter registers (p0 = holder, p1 = index). A scratch register would be
+        // p0 or an out-of-range one: it overwrote the holder and read a field from an int (found by the bytecode
+        // comparison, 2026-12-15). So every instruction may only name p0 or p1, and each field read is p0.f -> p0.
+        val headerRegs = headerMethod.implementation!!.registerCount
+        assertEquals(2, headerRegs, "SpoilerFree.headerView register count")
+        val headerP0 = headerRegs - 2
+        val headerP1 = headerRegs - 1
+        headerInsns.forEach { insn ->
+            val a = (insn as OneRegisterInstruction).registerA
+            assertTrue(a == headerP0 || a == headerP1, "SpoilerFree.headerView names register v$a (only p0 and p1 exist): ${insn.opcode}")
+            if (insn.opcode == Opcode.IGET_OBJECT) {
+                assertEquals(headerP0, a, "SpoilerFree.headerView field read destination")
+                assertEquals(headerP0, (insn as TwoRegisterInstruction).registerB, "SpoilerFree.headerView field read source")
+            }
+        }
         // The rules use the stage: rows hide via SpoilerMarks.hides and keep the record current.
         val maskRow = spoiler.method("maskRow", listOf("Ljava/lang/Object;", "Ljava/lang/Object;"))
         assertTrue(maskRow.calls(SPOILER_FREE, "remember") && maskRow.calls("Lapp/template/extension/flashscore/SpoilerMarks;", "hides"), "SpoilerFree.maskRow does not use the stage rule")
