@@ -2002,6 +2002,17 @@ object Constants {
     // PremiumHelper and WUApplication are unobfuscated. FeatureManager.initAdManagers() reads the
     // raw Airlock feature and starts the ad SDKs, so it is also neutered (2026-10-10, issue #45:
     // ads came back after a few launches when only the getters were forced).
+    // 2026-12-15: Disable telemetry added on the same 6.20.1 APK (SHA-256 28a5f9ae..., signer
+    // unchanged; WeatherUndergroundSmokeTest, FingerprintProbe 18/18, CLI without -f and full
+    // comparison (18 changed methods = targets)): Firebase Analytics, Crashlytics
+    // and Sessions switches (shared helper); both AppsFlyer wrappers' startTracking/trackEvent
+    // return early; the mParticle service's suspend entry points (start, started, logEvent,
+    // login, register, logout, reset, setDeviceLocation, setUserAttributes) return Unit, so
+    // the app never starts mParticle (its only app reader of MParticle.getInstance() is null-checked;
+    // mParticle marketing push is no longer registered);
+    // BeaconKit StandardBeaconService.sendBeacons returns an empty BeaconResults. Anchors are the
+    // unobfuscated wrapper/library class and method names. Airlock, the privacy kit, weather alert
+    // push (push_library) and Remove ads are untouched. Runtime NOT_RUN.
     val COMPATIBILITY_WUNDERGROUND = Compatibility(
         name = "Weather Underground",
         packageName = "com.wunderground.android.weather",
@@ -3123,6 +3134,19 @@ object Constants {
     // subscription but the premium gates are obfuscated; premium deep-dive parked -
     // ads only.
     // 2026-10-14: Disable ads also neutralises the other MobileAds statics (rule 9).
+    // 2026-12-15: Disable telemetry added on the same 10.5.8 APK (SHA-256 68d63438..., signer
+    // unchanged; SoundHoundSmokeTest, FingerprintProbe 8/8, CLI without -f and full comparison
+    // (12 changed methods = targets)): Firebase Analytics, Crashlytics and
+    // Sessions switches (shared helper); the first-party logger's LoggerBase.log returns early and
+    // FileUploader.uploadFile answers true without sending (queued files are dropped, the logger
+    // service still gets its completion notice); LoggerMgr.setLLProfileAttribute (both overloads)
+    // returns early; the update check's partner list (UpdateInformation.getPartners) is empty and
+    // its "partners" makeRequest is a nop, while the update request/response stays stock; the
+    // Facebook SDK's auto app events and advertiser id flags answer false. Anchors are the kept
+    // com.soundhound.logger / appcommon class and method names and the public Facebook API. The
+    // Localytics SDK itself keeps running (it registers and shows the app's push notifications), so its
+    // own sessions, the customer id and two other profile writers (media provider, play count) still
+    // reach Localytics. Runtime NOT_RUN.
     val COMPATIBILITY_SOUNDHOUND = Compatibility(
         name = "SoundHound",
         packageName = "com.melodis.midomiMusicIdentifier.freemium",
