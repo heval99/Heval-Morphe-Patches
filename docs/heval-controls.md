@@ -432,6 +432,7 @@ switches: each switch is registered only when its anchor exists in the app. Swit
 | `sofascore.spoiler_lists` | Spoiler-free mode | on | no | EventListScoreTextView.setText (`scoreText`), the match row binder's start (`markRow`); read in Java: the search row binder's return (`maskSearchScore`, 2026-11-23) |
 | `sofascore.spoiler_widget` | Spoiler-free mode | on | no | the widget row builder's return (`maskWidgetRow`) |
 | `sofascore.spoiler_match_page` | Spoiler-free mode | on | no | read in Java (2026-11-29: also the Details module adder's list, `DetailModules.filterModules` drops the momentum, form, aggregate, shootout, summary, best-player and graph modules of a hidden page; they return after the page is reopened): every match header setEvent start (`onHeader`), the header base's setResultView (`onResultView`), setFootballGoals (gate, `hidesHeaderGoals`), the Details module base's setVisibility (`moduleVisibility`), the period score tables' and points graph's binds (`maskModule`), the share header bind (`maskShareHeader`) (2026-11-22); the tab builder (`filterTabs`), navigateToTab (`blocksTab`), the incidents adapter fill (`incidents`), the period groupings (`clearIfHidden`) and the share modal's incident reads (`shareIncidents`) (2026-11-23) |
+| `sofascore.spoiler_standings` | Spoiler-free mode | on | no | `StandingsResponse.getStandings` and `CupTreesResponse.getCupTrees` returns (`SpoilerStandings.standings` / `cupTrees`): a table or knockout tree is dropped while a marked match of its competition is live, and after full time only with `spoiler_keep_final`; Calm mode |
 | `sofascore.spoiler_keep_final` | Spoiler-free mode | off | no | no gate of its own: read by the shared decision `SpoilerFree.hidesScore` (lists, Compose rows, widget, match page) and the push rule; off = a marked match shows its score (and its full-time push) once its status is `finished` (2026-11-22) |
 | `sofascore.spoiler_events` (list) | Spoiler-free mode | off | no | read by every spoiler hook; filled by the match page item |
 | `sofascore.spoiler_competitions` (list) | Spoiler-free mode | off | no | read by every spoiler hook; filled by the competition page item |
@@ -1237,15 +1238,15 @@ never replaces the baseline with a state that is already calm. If some calm swit
 hand after Calm, a new tap counts as a new activation and saves that state as the baseline. The flag is set
 on (checked against the code 2026-11-23):
 
-- FotMob (9): `spoiler_free`, `spoiler_notifications`, `spoiler_lists`, `spoiler_match_page`, `spoiler_widget`,
+- FotMob (9, plus `hide_predictor_promos` since 2026-12-14): `spoiler_free`, `spoiler_notifications`, `spoiler_lists`, `spoiler_match_page`, `spoiler_widget`,
   `hide_betting_content`, `disable_rating_prompts`, `disable_plus_promo_popup`, `hide_promo_cards` (2026-11-29).
   Not `spoiler_keep_final`.
-- Sofascore (14): `spoiler_free`, `spoiler_notifications`, `spoiler_lists`, `spoiler_widget`,
+- Sofascore (14, plus `spoiler_standings` since 2026-12-15): `spoiler_free`, `spoiler_notifications`, `spoiler_lists`, `spoiler_widget`,
   `spoiler_match_page`, `hide_betting_content`, `disable_rating_prompts`, `block_marketing_notifications` and the
   six `hide_modal_*` pop-up switches. Not `spoiler_keep_final`.
 - 365Scores (6): `spoiler_free`, `spoiler_notifications`, `spoiler_lists`, `spoiler_match_header`,
   `spoiler_status`, `spoiler_winner`.
-- Flashscore (5): `hide_betting`, `spoiler_free`, `spoiler_notifications`, `spoiler_lists` and, since 2026-11-23,
+- Flashscore (5, plus `spoiler_match_page` and `spoiler_standings` since 2026-12-15): `hide_betting`, `spoiler_free`, `spoiler_notifications`, `spoiler_lists` and, since 2026-11-23,
   `block_marketing_notifications` (a promotional push is noise, like Sofascore's).
 
 Truecaller has no Calm switches. Not run on a device.

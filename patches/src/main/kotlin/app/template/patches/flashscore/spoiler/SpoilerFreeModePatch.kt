@@ -213,7 +213,7 @@ private fun BytecodePatchContext.single(type: String, what: String, filter: (Met
 //
 // Stage C (2026-12-15, owner: "spoiler-free means everywhere"; 26.12.1 static evidence, runtime not run):
 // Full time: like Sofascore and FotMob, a marked match is hidden until it is over; flashscore.spoiler_keep_final
-// (off by default) keeps it hidden after full time too. "Over" is the stage type (the enum named Scheduled 1,
+// (on by default, as Flashscore always kept marks hidden) keeps it hidden after full time too. "Over" is the stage type (the enum named Scheduled 1,
 // Live 2, Finished 3; EventModel's int field passed to its lookup) a list row shows. Each bind of a marked row and
 // the mark itself keep a side record (SpoilerMarks: stage id, season id, template id, last stage type) in the
 // app's private prefs; screens without an event model (match page, standings) use it, and a match never seen
