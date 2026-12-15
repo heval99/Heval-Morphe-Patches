@@ -4271,9 +4271,21 @@ object Constants {
         // 2026-11-27: updated to version 3.3.0 (versionCode 3474951). The Facebook SDK is gone from 3.3.0, so step 3 of
         // "Block telemetry & trackers" was removed. Smoke test passed; CLI without -f applied every patch. Runtime not run. 3.2.8 dropped.
         // 2026-12-11: Play now serves 3.5.0 (3507000), but its Hermes bytecode is v99; the patch
-        // parser supports only v96 (HermesBytecode.kt), so 3.5.0 is BLOCKED pending v99 support.
-        // The target stays at the last verified build.
-        targets = listOf(AppTarget(version = "3.3.0", versionCode = 3474951))
+        // parser supported only v96 (HermesBytecode.kt), so 3.5.0 was blocked.
+        // 2026-12-15: updated to 3.5.0 (versionCode 3507000, goopdl arm64-v8a, same signer). The bundle
+        // is Hermes V1 bytecode v99, so HermesBytecode now reads v96 and v99 (anything else fails):
+        // v99 has a 12-byte SmallFuncHeader (offset:25 paramCount:5 loopDepth:2 | size:14 name:8
+        // numberRegs:5 nonPtrRegs:5 | frameSize, caches, flags), a 36-byte large header found at
+        // (name << 24) | offset, and 20 header u32 fields; the string table is unchanged. Format from
+        // facebook/hermes tag hermes-v260318099.0.0 (a2004344) vs the v96 tag
+        // hermes-2025-09-01-RNv0.82.0 (265ef62f). v99 opcodes: LoadConstTrue 0x95, Ret 0x76, so
+        // Unlock Pro writes 95 00 76 00. The three strings still pick exactly one function, "get
+        // isPro" (#19848 at 0x1379bfe, 95 bytes, not shared), which still reads the override,
+        // subscription.is_pro and the grace period and returns booleans in r0. Telemetry anchors
+        // unchanged. Smoke test and real matcher passed; CLI 2.7.0 without -f applied both patches and the full
+        // comparison shows only the getter's 4 bytes + SHA-1 footer, the 15 dex hook methods and the 2 Sentry manifest
+        // attributes changed. Runtime not run. 3.3.0 dropped.
+        targets = listOf(AppTarget(version = "3.5.0", versionCode = 3507000))
     )
 
     // Verified 2026-10-13 against easy.launcher 1.10.28 (versionCode 11028, the owner's APKMirror
