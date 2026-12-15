@@ -4038,6 +4038,9 @@ object Constants {
     //   Hide family button featureFamilyPlan, Disable nags featureMessagingShortcutNudge, Hide Assistant tab the two
     //   EnableAssistantHintFor*Calls experiments (all through the shared toggle override, read check included).
     //   Parked keys and the reasons: docs/patch-candidates.md (owner survey 2026-12-14).
+    //   Verified 2026-12-15: CLI 2.7.0 without -f 16/16; vs the batch build exactly 7 methods changed (the three
+    //   toggle resolvers with 13 new forced-off keys each, the tracker's three methods, the controls registry text);
+    //   resources identical. The dispatch early return also drops the tracker's Firebase logEvent branch.
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",
