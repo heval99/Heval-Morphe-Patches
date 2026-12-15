@@ -4289,7 +4289,10 @@ object Constants {
         // 2026-12-11: updated to 1.10.36 (versionCode 11036, same Play signer). EasyLauncherSmokeTest 1/0;
         // CLI 2.1.1 without -f applied all six (output A0E8BECD386D4A57631D41E9C2A682ECC7D260404840657F28EDF313C616DA9C);
         // independent verification PASS (byte-identical output). Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "1.10.36", versionCode = 11036))
+        // 2026-12-15: updated to 1.10.37 (versionCode 11037, same Play signer, goopdl arm64-v8a, sha256 533f9018...0982).
+        // FingerprintProbe 21/21 OK-unique; EasyLauncherSmokeTest 1/0; CLI 2.7.0 without -f applied 6/6; full comparison
+        // 78 changed methods = the 78 targets, manifest edits as intended; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "1.10.37", versionCode = 11037))
     )
 
     // Verified 2026-10-13 against in.cricketexchange.app.cricketexchange 26.10.06 (versionCode
