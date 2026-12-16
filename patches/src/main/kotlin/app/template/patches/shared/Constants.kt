@@ -2922,6 +2922,11 @@ object Constants {
     // same signer); PiMusicPlayerSmokeTest passes on patcher 2.0.0; anchors unchanged.
     // 2026-11-11: updated to version 3.2.3.0_release_1 (versionCode 32301; Play arm64 build via
     // gplaydl, same signer); anchors unchanged; PiMusicPlayerSmokeTest passes.
+    // 2026-12-16: new Disable telemetry on 3.2.3.0_release_1 (same signer): the shared Firebase
+    // switches for Analytics (deactivated/ad-ID reads in zzag), Crashlytics (unshrunk
+    // DataCollectionArbiter, log-line search), Sessions (LocalOverrideSettings.getSessionEnabled)
+    // and Performance (ConfigResolver collection reader); no other tracker in the dex.
+    // PiMusicPlayerSmokeTest asserts each switch and the stock bodies; runtime NOT_RUN.
     val COMPATIBILITY_PIMUSICPLAYER = Compatibility(
         name = "Pi Music Player",
         packageName = "com.Project100Pi.themusicplayer",
@@ -4513,6 +4518,11 @@ object Constants {
     // Updated to version 6.8.0 (680) 2026-11-25: Google Play arm64 build, signer matches the hash
     // below; the same anchors (LicenseClient.checkLicense, AdvertPlugin handlers, MobileAds statics)
     // are asserted by VesselFinderSmokeTest. Runtime not re-run on 6.8.0.
+    // 2026-12-16: new Disable telemetry on 6.8.0 (same signer): Firebase Analytics switches (the only
+    // Firebase telemetry SDK bundled) plus every @PluginMethod handler of the kept Capacitor plugin
+    // com.getcapacitor.community.firebaseanalytics.FirebaseAnalytics (the web layer sends the login
+    // e-mail as user id, user properties and events) resolves its call and returns; load() stays
+    // stock. VesselFinderSmokeTest asserts both steps and the stock bodies; runtime NOT_RUN.
     val COMPATIBILITY_VESSELFINDER = Compatibility(
         name = "VesselFinder",
         packageName = "com.astrapaging.vff",
@@ -6443,6 +6453,10 @@ object Constants {
         // 2026-12-07: updated to 26.12.2 (261202, Play arm64, same signer). 26.12.2 moved the
         // Premium tab into the tab factory; Hide Premium tab now forces the feature guard false.
         // TaskitoSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        // 2026-12-16: new Disable telemetry on 26.12.2 (same signer): the shared Firebase switches for
+        // Analytics, Crashlytics (R8 arbiter found by its log line) and Sessions; Performance is not
+        // bundled and there is no ad SDK. TaskitoSmokeTest asserts each switch and the stock bodies;
+        // runtime NOT_RUN.
         targets = listOf(AppTarget(version = "26.12.2", versionCode = 261202))
     )
 
