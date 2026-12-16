@@ -3326,6 +3326,16 @@ object Constants {
     // FingerprintProbe N/A (no Fingerprint declarations), CLI 2.7.0 without -f applied both patches with --validate;
     // comparison: 53 of 53 targeted methods changed (MobileAds and Companion, every void ad load,
     // LicenseClient.checkLicense), no other method changed.
+    // 2026-12-16: new Disable telemetry on 6.8.0 (same APK). Firebase manifest switches through the shared
+    // helper (Analytics deactivated + ad ID off, Sessions and Performance off); the Crashlytics arbiter's
+    // log line is stripped, so its getter is the synchronized instance ()Z with Log.isLoggable("FirebaseCrashlytics")
+    // in the class holding the collection key. AppsFlyer (public names): start, logEvent, logSession and
+    // logAdRevenue return on every AppsFlyerLib implementation; updateServerUninstallToken stays for push.
+    // Facebook (R8-renamed): the App Events core logEvent (parameter shape + "app_events_killswitch")
+    // returns, and UserSettings' auto-log getter ("auto_log_app_events_enabled") and advertiser ID getter
+    // (the static ()Z reading the field <clinit> fills with the AdvertiserIDCollectionEnabled key) answer
+    // false. The bundled TikTok SDK is never initialised by the app. BeSoccerSmokeTest asserts every step
+    // with stock bodies behind each early return; not runtime-tested.
     val COMPATIBILITY_BESOCCER = Compatibility(
         name = "BeSoccer",
         packageName = "com.resultadosfutbol.mobile",
