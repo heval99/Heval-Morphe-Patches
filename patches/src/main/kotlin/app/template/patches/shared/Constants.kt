@@ -7941,6 +7941,7 @@ object Constants {
         appIconColor = 0xE91E63, // pink
         signatures = setOf("538fbf04f304c4a9a6dc48638bcab88620e445c3be2b1d671bb3228fb04ff6d8"), // O=fillobotto
         // 2026-12-07: updated to 2.4.8 (810, Play arm64-v8a, same signer). The native helpers.Auth.isOriginal launch check is bypassed by "Disable signature check" (issue #224); Mp3TaggerSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        // 2026-12-16: issue #261: tag saving failed with errorCode 24 from lib/arm64-v8a/libtaglib.so's own signer-certificate gate (FUN_001f37e4, file offset 0xf37e4). "Disable signature check" now also applies the dependent arm64 native patch, rewriting the gate entry to return true; Mp3TaggerSmokeTest and CLI without -f verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "2.4.8", versionCode = 810))
     )
 
