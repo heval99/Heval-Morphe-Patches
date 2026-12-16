@@ -5166,9 +5166,16 @@ object Constants {
     // The Yandex SDK init, the PREF_PREMIUM / billing logic and Play Integrity are untouched.
     // CloudActivity sends a Play Integrity token with cloud catalogue requests, so the server
     // may reject re-signed builds there; that is a signing effect, not caused by the patch.
-    // Not patched (optional later): AppMetrica telemetry, where both public static void
-    // AppMetricaLibraryAdapter.activate overloads and AppMetrica.activateReporter are clean
-    // returnEarly() targets. IrCodeFinderSmokeTest asserts both hooks. CLI (no -f) changes only m6
+    // 2026-12-15: "Disable telemetry" added on the same 14.17.0 APK: shared forceFirebaseManifestSwitches
+    // (Analytics deactivated/ad-ID reads, the Crashlytics key holder's only synchronized ()Z getter since
+    // R8 stripped the log line, the Sessions override; no Performance), and AppMetrica's kept static API:
+    // both AppMetricaLibraryAdapter.activate overloads (the Yandex ads SDK's anonymous activation with
+    // session auto-tracking), AppMetricaLibraryAdapter.reportEvent and AppMetrica.activate return at once.
+    // Not covered: the ads SDK's own stats reporter. It calls activateReporter and then getReporter, and
+    // getReporter activates the reporter with a default config by itself, so an activateReporter hook
+    // would change nothing; getReporter must return a usable IReporter, so it is left alone.
+    // Smoke test, probe and CLI: see the round-3 entry in docs/patch-candidates.md; runtime NOT_RUN.
+    // IrCodeFinderSmokeTest asserts the ads and telemetry hooks. 2026-10-15 CLI (no -f, Disable ads) changed only m6
     // and xd2. Emulator: stock shows Yandex "Test Ad" banners on the Remotes and Excluded tabs and on
     // the no-IR notice; patched has ad_container GONE, no BannerAdView, and no crash across
     // rotations. The scan screens need IR hardware and were not reached; the interstitial did not
@@ -6781,8 +6788,8 @@ object Constants {
     // No ad SDK is used at all: there is no ad-unit string and the app code never references a
     // public ad API, so there is nothing for "Disable ads". Telemetry: Firebase Analytics,
     // Crashlytics, Performance and Sessions are registered as components and collect
-    // automatically; Mixpanel is bundled but never referenced, and AppsFlyer/Adjust/Branch/
-    // Amplitude appear only as strings. "Disable telemetry" sets the five Firebase/ad-ID manifest
+    // automatically; AppsFlyer/Adjust/Branch/Amplitude appear only as strings (the old note that
+    // Mixpanel is never referenced was wrong on 13.13.0, see 2026-12-15). "Disable telemetry" sets the five Firebase/ad-ID manifest
     // switches and removes Google Analytics from the Firebase component list; the other Firebase
     // components stay declared. The smoke test and the CLI without -f pass; not run on a device.
     // 2026-11-08: the manifest switches moved to the bytecode (shared forceFirebaseManifestSwitches:
@@ -6800,6 +6807,15 @@ object Constants {
         // 2026-12-11: updated to 13.13.0 (build 22073) (130130000, Play arm64-v8a, same signer).
         // YouSeeSmokeTest 1/0; CLI 1/1 (output 99591C178D902DACD569EAA992B72A25FA2AC3156BB87C47B9F5E6066B4A7F93);
         // independent verification PASS (byte-identical output); rc=0 without -f. Runtime NOT_RUN.
+        // 2026-12-15: "Disable telemetry" extended on the same 13.13.0 APK. The app does use Mixpanel 8.9.0
+        // (MixpanelAPI built from the "mixpanel.token" config, used by its tracker hub and the uncaught
+        // exception handler): hasOptedOutTracking() answers true, found as the only ()Z caller of the opt-out
+        // reader with the library log "Cannot read opt out flag from sharedPreferences." + "opt_out_". Nielsen
+        // DCR: the app's wrapper (found as the constructor outside com.nielsen that builds
+        // com.nielsen.app.sdk.AppSdk) returns before building the AppSdk, and its five AppSdk users (loadMetadata,
+        // play, progress, stop, end) return at once. The tracker hub itself (bookmark resume points) is untouched.
+        // Anchors checked with dexindex; smoke test, probe, CLI and runtime: see the round-3 entry in
+        // docs/patch-candidates.md (runtime NOT_RUN).
         targets = listOf(AppTarget(version = "13.13.0 (build 22073)", versionCode = 130130000))
     )
 
@@ -7125,6 +7141,13 @@ object Constants {
         appIconColor = 0x0096D6, // Allente blue.
         signatures = setOf("2497860f6d690d0178f76d9ee637c9ae7a38e03c7dd790fd8645850c74d0d39d"), // O=Canal Digital AS
         // 2026-11-28: updated to 6.3.0.0 (1000006076), Play arm64-v8a split set as before, same signer; anchors unchanged (FingerprintProbe OK-unique), smoke-tested and CLI without -f; runtime NOT_RUN.
+        // 2026-12-15: "Disable telemetry" extended on the same 6.3.0.0 APK: New Relic (with session replay) is
+        // started only from JS through the RN bridge Lcom/NewRelic/NRMModularAgentModule;->startAgent (kept
+        // library name; its impl is the only NewRelic.start caller), which now returns at once; the bridge's
+        // other methods call New Relic's static API, which was checked to tolerate an agent that never started.
+        // ReactNativeFirebasePerfModule.setPerformanceCollectionEnabled is pinned to FALSE like the analytics
+        // switch. Anchors checked with dexindex (OK-unique); smoke test, probe and CLI: see the round-3 entry in
+        // docs/patch-candidates.md; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "6.3.0.0", versionCode = 1000006076))
     )
 
