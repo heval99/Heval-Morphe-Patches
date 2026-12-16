@@ -1,3 +1,26 @@
+## 3.5.0-dev.4 (2026-12-16)
+
+> Pre-release on the dev channel. Changes since v3.5.0-dev.3. Stable users get these changes with the next stable release.
+
+### Automatic Tag Editor · 2.4.8
+
+- **Automatic Tag Editor - Fixed:** Disable signature check also covers the tag-write gate
+
+### Brave Browser · 1.101.63
+
+- **Brave Browser - Fixed:** Userscripts menu entry on the Play build
+
+### CamScanner · 7.30.5.2611260000
+
+- **CamScanner - Fixed:** Apply Magic Pro filter and auto crop to imported scans
+- **CamScanner - Fixed:** Never crash on launch if the CREATOR wrap fails
+
+### Download and verify
+
+[patches-3.5.0-dev.4.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.4/patches-3.5.0-dev.4.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.4/SHA256SUMS.txt) · [All changes since v3.5.0-dev.3](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0-dev.3...v3.5.0-dev.4)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.4.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.5.0-dev.3 (2026-12-16)
 
 > Pre-release on the dev channel. Changes since v3.5.0-dev.2. Stable users get these changes with the next stable release.

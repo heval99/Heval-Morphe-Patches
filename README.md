@@ -45,7 +45,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 [open an issue](https://github.com/heval99/Heval-Morphe-Patches/issues/new/choose).
 
 <!-- PATCHES_START EXPANDED -->
-> **[v3.5.0-dev.3](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.5.0-dev.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**117** apps&nbsp;&nbsp;•&nbsp;&nbsp;**512** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-16
+> **[v3.5.0-dev.4](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.5.0-dev.4)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**117** apps&nbsp;&nbsp;•&nbsp;&nbsp;**512** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-16
 
 🚫 ads&nbsp;&nbsp;🛡️ telemetry / tracking&nbsp;&nbsp;💎 premium / pro&nbsp;&nbsp;🔑 license check&nbsp;&nbsp;🔕 prompts / notifications&nbsp;&nbsp;🧪 experimental
 
@@ -941,7 +941,7 @@ Verified on: `2.4.8`
 |---|---|:-:|
 | 🚫 **Disable ads** | Removes ads. | ✅ |
 | 🧩 **Disable nags** | Hides the rate-the-app prompt. | ✅ |
-| 🧩 **Disable signature check** | Stops the "not an original version" launch block. | ✅ |
+| 🧩 **Disable signature check** | Stops the "not an original version" launch block and the license error when saving tags. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics and crash reporting. | ✅ |
 | 💎 **Enable Premium** | Unlocks the premium features that are checked on the device. | ✅ |
 

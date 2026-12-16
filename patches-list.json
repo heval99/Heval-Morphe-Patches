@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.5.0-dev.3",
+  "version": "3.5.0-dev.4",
   "patches": [
     {
       "name": "24-hour time",
@@ -5558,9 +5558,11 @@
     },
     {
       "name": "Disable signature check",
-      "description": "Stops the \"not an original version\" launch block.",
+      "description": "Stops the \"not an original version\" launch block and the license error when saving tags.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "RawResourcePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.fillobotto.mp3tagger",
