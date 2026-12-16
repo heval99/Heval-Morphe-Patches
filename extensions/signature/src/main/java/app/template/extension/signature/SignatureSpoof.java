@@ -75,7 +75,8 @@ public final class SignatureSpoof {
                     return original.newArray(size);
                 }
             });
-        } catch (ReflectiveOperationException ex) {
+        } catch (Throwable ex) {
+            // Runs before the app starts: never let a restricted ROM or a missing class crash it.
             Log.w(TAG, "PackageInfo.CREATOR could not be replaced", ex);
         }
     }

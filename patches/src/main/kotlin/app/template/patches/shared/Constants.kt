@@ -7648,14 +7648,15 @@ object Constants {
     //                      defaulting to Google Play. 15/15 present installer getter call sites are
     //                      patched (12 PackageManager + 3 InstallSourceInfo); absent
     //                      getUpdateOwnerPackageName/SessionInfo/getPackageSource variants are
-    //                      future-proofing. Caveat: scanner engine libscannercs.so and
-    //                      libnative-encrypt.so also inspect the signature through JNI, which the
-    //                      dex route does not reach; static/CLI verified only, runtime NOT_RUN.
-    //   Spoof signature (2026-12-16, #228): libnative-encrypt.so checks the signature through
-    //                      JNI before signing the Magic Pro request, so CsApplication also spoofs
-    //                      PackageInfo.CREATOR. Device run on 7.30.5 (Android 16): Magic Pro, import
-    //                      and camera crop work, also after an update over v3.5.0-dev.3. Not tested:
-    //                      page edge detection from the camera.
+    //                      future-proofing. The dex route alone did not reach the signature checks
+    //                      that libscannercs.so and libnative-encrypt.so make through JNI (#228).
+    //   Spoof signature (2026-12-16, #228): CsApplication.attachBaseContext also wraps
+    //                      PackageInfo.CREATOR, so PackageInfo read by native code is spoofed too
+    //                      (libnative-encrypt.so checks it before signing the Magic Pro request).
+    //                      Contributor (PR #266) reports a device run on 7.30.5 (Android 16): Magic
+    //                      Pro, import and camera crop work, also after an update over
+    //                      v3.5.0-dev.3; page edge detection (libscannercs.so) was not tested.
+    //                      Ours: smoke, CLI without -f and a targeted bytecode check; runtime NOT_RUN.
     // Smoke-tested, CLI without -f and decompiled. Runtime (2026-11-28, local emulator): no relogin
     // dialog after launch, Prestige shown in Me, email login screen opens; with GmsCore support
     // (whole-app mode) Sign in with Google opens MicroG RE's account picker (MicroG RE was installed, so the

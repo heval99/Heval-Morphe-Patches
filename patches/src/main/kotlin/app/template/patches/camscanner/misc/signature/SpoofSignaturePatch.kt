@@ -12,7 +12,8 @@ import app.template.patches.shared.misc.signature.spoofSignaturePatch
 // user reports another bundle works. That working Doom build applies Spoof app signature and
 // Spoof install source. CamScanner hashes its own signature in AppHelper (getPackageInfo ->
 // PackageInfo.signatures) and reads the installer in IntentUtil, so both are spoofed here.
-// CamScanner's native code also reads the signature, so CsApplication spoofs PackageInfo.CREATOR too.
+// libnative-encrypt.so also reads the signature (Magic Pro request), so CsApplication spoofs
+// PackageInfo.CREATOR too; libscannercs.so (edge detection) is untested.
 // On by default because it targets core scanning.
 internal const val CAMSCANNER_CERTIFICATE =
     "MIICfzCCAeigAwIBAgIES0U8+jANBgkqhkiG9w0BAQUFADCBgjELMAkGA1UEBhMCQ04xETAPBgNVBAgTCFNoYW5naGFpMREwDwYDVQQHEwhTaGFuZ2hhaTEXMBUGA1UEChMOd3d3LmludHNpZy5jb20xIzAhBgNVBAsTGkludFNpZyBJbmZvcm1hdGlvbiBDby4sTHRkMQ8wDQYDVQQDEwZJbnRTaWcwIBcNMTAwMTA3MDE0NjM0WhgPMjA2NDEwMTAwMTQ2MzRaMIGCMQswCQYDVQQGEwJDTjERMA8GA1UECBMIU2hhbmdoYWkxETAPBgNVBAcTCFNoYW5naGFpMRcwFQYDVQQKEw53d3cuaW50c2lnLmNvbTEjMCEGA1UECxMaSW50U2lnIEluZm9ybWF0aW9uIENvLixMdGQxDzANBgNVBAMTBkludFNpZzCBnzANBgkqhkiG9w0BAQEFAAOBjQAwgYkCgYEAvMgvr/2fG+XEeiox6XS+J2SvYGc+PcdSr0IyqbwIh9euwBgDjU6isu3dfFCM3HWGVuByAqwJCH9RdwS8fxRC8iSutzzbw77LTYETQzStcO2iUKXT5z9jicOhGarSceD3kuHZO8dcvZX7eko8tBP6AeDBhRF4KSdnemlH5DlWB7cCAwEAATANBgkqhkiG9w0BAQUFAAOBgQAqSIlyOic1J7DkoF7A/UPDByPA5a+3yawIkLT7TEVpdGJoVwmpa1GgWG2MZ/S14Y0oluE5T6gpdCogO7IuKJocgndaNhHvojPh5TaZSViXsBIz3XJoPRaSsesNkhkwWNp9aPUndtvqDUR8bpHgkXJ8SLeeh9NdBDZXMfS9RchuiQ=="
