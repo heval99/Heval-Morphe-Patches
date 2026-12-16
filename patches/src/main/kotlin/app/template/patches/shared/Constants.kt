@@ -1994,6 +1994,16 @@ object Constants {
     // 2026-11-25: updated to version 2.8.2 (versionCode 200802033, arm64 Play build via gplaydl, same
     // signer O=Hypnotica). Disassembled LicenseManager, LicenseData and LockFeatures in 2.8.1 and 2.8.2:
     // LicenseData and LockFeatures are identical and LicenseManager differs in 56 of 3507 lines (the first 20 read were R8-renamed call sites; the rest were not read).
+    // 2026-12-15: Disable telemetry and Disable ads added on the same 2.8.2 APK (SHA-256 3a767992..., signer
+    // da3a9396... per provenance, unchanged). Telemetry: Firebase Analytics/Crashlytics/Sessions switches
+    // (shared helper); the two privacy prefs (prefsAnalyticsEnable, prefsCrashReportsEnable) read false in
+    // the methods holding the "TrackersHelper" tag; the AppsFlyer init/start method (log "AppsFlyer will NOT
+    // be initialized") and the Adjust.onCreate wrapper ("sandbox"/"production") return early. Ads:
+    // PromoManager_Market's static ads-allowed check (one debug flag + the free-user check found by the
+    // UnlockerMarket/UnlockerPayPro strings) returns false and the AppExitAdActivity companion's
+    // (Activity)Z show check (calls LicenseManager.isLicensedVersion) returns false. Anchors chosen by static
+    // analysis (dexindex); AquaMailSmokeTest asserts every step but has not run yet (smoke and probe were
+    // BLOCKED on low memory on 2026-12-15), so these two patches are not verified.
     val COMPATIBILITY_AQUAMAIL = Compatibility(
         name = "Aqua Mail",
         packageName = "org.kman.AquaMail",
