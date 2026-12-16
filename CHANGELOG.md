@@ -1,3 +1,134 @@
+## 3.5.0-dev.2 (2026-12-16)
+
+> Pre-release on the dev channel. Changes since v3.5.0-dev.1. Stable users get these changes with the next stable release.
+
+In this release: 2 new apps, 25 new patches for existing apps, 27 apps with patch changes.
+
+### New apps
+- **LWP+:** `3.83` · Disable ads, Disable telemetry, Enable Premium
+- **WeNote:** `6.95` · Disable ads, Disable telemetry, Enable Premium
+
+### #Notepad · 5.4.4.19080
+
+- **#Notepad - Added:** Disable telemetry — Disables analytics, attribution and crash reporting
+
+### Allente · 6.3.0.0
+
+- **Allente - Improved:** Add Disable telemetry
+
+### Aqua Mail · 2.8.2
+
+- **Aqua Mail - Added:** Disable ads — Removes ads
+- **Aqua Mail - Added:** Disable telemetry — Turns off analytics, crash reporting and tracking
+
+### BeSoccer · 6.8.0
+
+- **BeSoccer - Added:** Disable telemetry — Disables analytics, tracking and crash reporting
+
+### Bookly · 2.4.5
+
+- **Bookly - Added:** Disable ads — Removes all ads
+- **Bookly - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### EasyNotes · 1.3.67.1118
+
+- **EasyNotes - Added:** Disable telemetry — Disables analytics and crash reporting
+
+### Fishing Points · 4.8.3
+
+- **Fishing Points - Added:** Disable ads — Removes all ads
+- **Fishing Points - Added:** Disable telemetry — Disables analytics and crash reporting
+
+### Futbin · 27.19
+
+- **Futbin - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### Hevy · 3.5.0
+
+- **Hevy - Fixed:** Stop Sentry providers in bytecode instead of editing the manifest
+
+### Hyperion Launcher · 2.2.20
+
+- **Hyperion Launcher - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### IrCode Finder · 14.17.0 build 206 InAPP
+
+- **IrCode Finder - Added:** Disable telemetry — Disables analytics and crash reporting
+
+### Jyllands Posten · 2026.10.15
+
+- **Jyllands Posten - Improved:** Block video prerolls, Gemius, Adobe and Snowplow auto-events
+
+### Minimalist Launcher · 2.0.1v242
+
+- **Minimalist Launcher - Added:** Disable telemetry — Turns off analytics, tracking and crash reporting
+
+### Pi Music Player · 3.2.3.0_release_1
+
+- **Pi Music Player - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### Pro Launcher · v2.4.5
+
+- **Pro Launcher - Added:** Disable telemetry — Turns off crash reporting
+
+### RTÉ News · 10.0.5
+
+- **RTÉ News - Added:** Disable telemetry — Turns off crash reporting
+
+### Simple Radio · 6.3.2
+
+- **Simple Radio - Added:** Disable telemetry — Disables analytics and crash reporting
+
+### Taskito · 26.12.2
+
+- **Taskito - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### TimeTune · 5.6.3
+
+- **TimeTune - Added:** Disable telemetry — Turns off analytics
+
+### Truecaller · 26.48.7
+
+- **Truecaller - Added:** Return to call log after calls — Stops the contact page from opening after calls you make in Truecaller
+- **Truecaller - Improved:** Turn Heval Controls patches on by default and add Return to call log after calls ([#254](https://github.com/heval99/Heval-Morphe-Patches/issues/254), [#232](https://github.com/heval99/Heval-Morphe-Patches/issues/232))
+- **Truecaller - Changed:** Disable call button haptics, Disable Who viewed me, Fix T9 contact search, Floating navigation bar, Hide after-call screen for contacts, Hide Assistant tab, Hide Blocking tab, Hide business media, Hide call log filters, Hide family button, Hide frequently called contacts, Hide important senders, Hide inbox cards, Hide inbox categories, Hide Messages tab, Hide poor network warning, Hide Premium tab, Hide profile menu items, Hide Scam feed, Hide subscription offers, Hide You tab, Restore classic call log, Show caller number in call log, Swap call answer and decline buttons and Tap call history to call are now on by default
+
+### TV 2 Nyheder · 2026.12.1-10191:RELEASE
+
+- **TV 2 Nyheder - Improved:** Block video prerolls, Gemius, Adobe and Snowplow auto-events
+
+### TV 2 Play · 2026.12
+
+- **TV 2 Play - Added:** Disable ads — Removes the ads played before videos
+- **TV 2 Play - Added:** Disable rating prompts — Disables the rating prompt
+- **TV 2 Play - Improved:** Add Disable ads and Disable rating prompts, extend Disable telemetry
+
+### UpNote · 9.22.8
+
+- **UpNote - Added:** Disable telemetry — Turns off crash reporting
+
+### VesselFinder · 6.8.0
+
+- **VesselFinder - Added:** Disable telemetry — Turns off analytics
+
+### Via · 7.6.1
+
+- **Via - Improved:** Add Disable telemetry
+
+### Wink · 3.22.5
+
+- **Wink - Added:** Disable telemetry — Disables analytics and event tracking
+
+### YouSee Play · 13.13.0 (build 22073)
+
+- **YouSee Play - Improved:** Add Disable telemetry
+
+### Download and verify
+
+[patches-3.5.0-dev.2.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.2/patches-3.5.0-dev.2.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.2/SHA256SUMS.txt) · [All changes since v3.5.0-dev.1](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0-dev.1...v3.5.0-dev.2)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.2.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.5.0-dev.1 (2026-12-15)
 
 > Pre-release on the dev channel. Changes since v3.4.0. Stable users get these changes with the next stable release.

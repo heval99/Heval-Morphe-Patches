@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.5.0-dev.1",
+  "version": "3.5.0-dev.2",
   "patches": [
     {
       "name": "24-hour time",
@@ -867,9 +867,7 @@
       "name": "Block telemetry & trackers",
       "description": "Disables analytics, tracking and crash reporting.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "dependencies": [],
       "compatiblePackages": [
         {
           "packageName": "com.hevy",
@@ -1670,7 +1668,7 @@
     {
       "name": "Disable Who viewed me",
       "description": "Stops Truecaller telling others you viewed their profile.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -1829,6 +1827,40 @@
                 "ARMEABI_V7A": 70004221,
                 "X86_64": 70004221,
                 "X86": 70004221
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable ads",
+      "description": "Removes ads.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.kman.AquaMail",
+          "name": "Aqua Mail",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00B0FF",
+          "signatures": [
+            "da3a93962f82949130f2869637f7abbd0d8f4fff3527a089b06a1078acb7d684"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8.2",
+              "versionCodes": {
+                "ARM64_V8A": 200802033,
+                "ARMEABI_V7A": 200802033,
+                "X86_64": 200802033,
+                "X86": 200802033
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2162,6 +2194,40 @@
                 "ARMEABI_V7A": 261,
                 "X86_64": 261,
                 "X86": 261
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable ads",
+      "description": "Removes all ads.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.twodoor.bookly",
+          "name": "Bookly",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2E7D5B",
+          "signatures": [
+            "abe821f2d1f04d226fe1e994f68e13929c2b75745a8c0ed08fffa7bd1a362255"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.5",
+              "versionCodes": {
+                "ARM64_V8A": 509,
+                "ARMEABI_V7A": 509,
+                "X86_64": 509,
+                "X86": 509
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2685,6 +2751,40 @@
       "dependencies": [],
       "compatiblePackages": [
         {
+          "packageName": "com.gregacucnik.fishingpoints",
+          "name": "Fishing Points",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1565C0",
+          "signatures": [
+            "4e8e4f711a222f9c9c75b4fa1560bb3cb09d7a25b1ce26db1808b2b0e042ca15"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.8.3",
+              "versionCodes": {
+                "ARM64_V8A": 414,
+                "ARMEABI_V7A": 414,
+                "X86_64": 414,
+                "X86": 414
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable ads",
+      "description": "Removes all ads.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
           "packageName": "eu.livesport.FlashScore_com",
           "name": "Flashscore",
           "description": null,
@@ -3178,6 +3278,42 @@
                 "ARMEABI_V7A": 2304,
                 "X86_64": 2304,
                 "X86": 2304
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable ads",
+      "description": "Removes ads.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.lb.lwp_plus",
+          "name": "LWP+",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3F51B5",
+          "signatures": [
+            "daee083fa21a4e1d0dadcd3ef0e23d7bc155285aff34272594863fa6dcd3b592"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.83",
+              "versionCodes": {
+                "ARM64_V8A": 283,
+                "ARMEABI_V7A": 283,
+                "X86_64": 283,
+                "X86": 283
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4042,7 +4178,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes every Google Ad Manager ad.",
+      "description": "Removes display and video ads.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -4064,6 +4200,40 @@
                 "ARMEABI_V7A": 10191,
                 "X86_64": 10191,
                 "X86": 10191
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable ads",
+      "description": "Removes the ads played before videos.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "dk.tv2.tv2play",
+          "name": "TV 2 Play",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "ed472cfc59a2e354adafd9198e72ab1ada44ce088d77c5d0b58fbe8c233ee819"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.12",
+              "versionCodes": {
+                "ARM64_V8A": 90853,
+                "ARMEABI_V7A": 90853,
+                "X86_64": 90853,
+                "X86": 90853
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4136,6 +4306,40 @@
                 "ARMEABI_V7A": 151,
                 "X86_64": 151,
                 "X86": 151
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable ads",
+      "description": "Removes all ads.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.yocto.wenote",
+          "name": "WeNote",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFC107",
+          "signatures": [
+            "e39838040fdf12b12adea86a14feea20691716a178d19caa7382afb6c0e97d64"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.95",
+              "versionCodes": {
+                "ARM64_V8A": 695,
+                "ARMEABI_V7A": 695,
+                "X86_64": 695,
+                "X86": 695
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4423,7 +4627,7 @@
     {
       "name": "Disable call button haptics",
       "description": "Stops the vibration when you answer or decline a call.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -5283,6 +5487,40 @@
       "options": []
     },
     {
+      "name": "Disable rating prompts",
+      "description": "Disables the rating prompt.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "dk.tv2.tv2play",
+          "name": "TV 2 Play",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "ed472cfc59a2e354adafd9198e72ab1ada44ce088d77c5d0b58fbe8c233ee819"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.12",
+              "versionCodes": {
+                "ARM64_V8A": 90853,
+                "ARMEABI_V7A": 90853,
+                "X86_64": 90853,
+                "X86": 90853
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable screenshot prompt",
       "description": "Hides the prompt to share a screenshot.",
       "default": true,
@@ -5460,7 +5698,7 @@
     },
     {
       "name": "Disable telemetry",
-      "description": "Disables analytics.",
+      "description": "Disables analytics and app monitoring.",
       "default": true,
       "dependencies": [
         "ResourcePatch"
@@ -5484,6 +5722,40 @@
                 "ARMEABI_V7A": 1000006076,
                 "X86_64": 1000006076,
                 "X86": 1000006076
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Turns off analytics, crash reporting and tracking.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.kman.AquaMail",
+          "name": "Aqua Mail",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00B0FF",
+          "signatures": [
+            "da3a93962f82949130f2869637f7abbd0d8f4fff3527a089b06a1078acb7d684"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8.2",
+              "versionCodes": {
+                "ARM64_V8A": 200802033,
+                "ARMEABI_V7A": 200802033,
+                "X86_64": 200802033,
+                "X86": 200802033
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5579,6 +5851,40 @@
                 "ARMEABI_V7A": 117085,
                 "X86_64": 117085,
                 "X86": 117085
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Disables analytics, tracking and crash reporting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.resultadosfutbol.mobile",
+          "name": "BeSoccer",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2E7D32",
+          "signatures": [
+            "97f9d6deb3d9d3ca623528b77dddc530c49516c90e948628e0354bb530cc3b6f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.8.0",
+              "versionCodes": {
+                "ARM64_V8A": 23005556,
+                "ARMEABI_V7A": 23005556,
+                "X86_64": 23005556,
+                "X86": 23005556
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5753,6 +6059,40 @@
                 "ARMEABI_V7A": 261,
                 "X86_64": 261,
                 "X86": 261
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Turns off analytics and crash reporting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.twodoor.bookly",
+          "name": "Bookly",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2E7D5B",
+          "signatures": [
+            "abe821f2d1f04d226fe1e994f68e13929c2b75745a8c0ed08fffa7bd1a362255"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.5",
+              "versionCodes": {
+                "ARM64_V8A": 509,
+                "ARMEABI_V7A": 509,
+                "X86_64": 509,
+                "X86": 509
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6040,6 +6380,40 @@
       "name": "Disable telemetry",
       "description": "Disables analytics and crash reporting.",
       "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "easynotes.notes.notepad.notebook.privatenotes.note",
+          "name": "EasyNotes",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00ACFF",
+          "signatures": [
+            "6591e7c2a62f9db462192e5417921fb74ecfd72f660e5270ef512b9a5fa4267a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.3.67.1118",
+              "versionCodes": {
+                "ARM64_V8A": 10574,
+                "ARMEABI_V7A": 10574,
+                "X86_64": 10574,
+                "X86": 10574
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Disables analytics and crash reporting.",
+      "default": true,
       "dependencies": [
         "ResourcePatch"
       ],
@@ -6279,6 +6653,40 @@
       "name": "Disable telemetry",
       "description": "Disables analytics and crash reporting.",
       "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.gregacucnik.fishingpoints",
+          "name": "Fishing Points",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1565C0",
+          "signatures": [
+            "4e8e4f711a222f9c9c75b4fa1560bb3cb09d7a25b1ce26db1808b2b0e042ca15"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.8.3",
+              "versionCodes": {
+                "ARM64_V8A": 414,
+                "ARMEABI_V7A": 414,
+                "X86_64": 414,
+                "X86": 414
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Disables analytics and crash reporting.",
+      "default": true,
       "dependencies": [
         "ResourcePatch"
       ],
@@ -6451,6 +6859,40 @@
     },
     {
       "name": "Disable telemetry",
+      "description": "Turns off analytics and crash reporting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.futbin",
+          "name": "Futbin",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#26A69A",
+          "signatures": [
+            "1cf7ff75f2e364c2e671321af98f86d35979fe8f3575da508b90d530df75e904"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "27.19",
+              "versionCodes": {
+                "ARM64_V8A": 7019,
+                "ARMEABI_V7A": 7019,
+                "X86_64": 7019,
+                "X86": 7019
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
       "description": "Disables analytics, tracking and crash reporting.",
       "default": true,
       "dependencies": [
@@ -6487,6 +6929,40 @@
     },
     {
       "name": "Disable telemetry",
+      "description": "Turns off analytics and crash reporting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "projekt.launcher",
+          "name": "Hyperion Launcher",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#3C59AD",
+          "signatures": [
+            "b83ad17c73dc062be4dc188f2b91e7f7632f69f85f962616e6866effe43bf603"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.20",
+              "versionCodes": {
+                "ARM64_V8A": 20220,
+                "ARMEABI_V7A": 20220,
+                "X86_64": 20220,
+                "X86": 20220
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
       "description": "Disables analytics and crash reporting.",
       "default": true,
       "dependencies": [],
@@ -6509,6 +6985,40 @@
                 "ARMEABI_V7A": 239031,
                 "X86_64": 239031,
                 "X86": 239031
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Disables analytics and crash reporting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "ru.wasiliysoft.ircodefindernec",
+          "name": "IrCode Finder",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#009688",
+          "signatures": [
+            "79131c22b4d86ad2ab256d9fca57e7b7ffea7b84b09a67b4b26226ac7d92c2c3"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "14.17.0 build 206 InAPP",
+              "versionCodes": {
+                "ARM64_V8A": 206,
+                "ARMEABI_V7A": 206,
+                "X86_64": 206,
+                "X86": 206
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6657,6 +7167,40 @@
     },
     {
       "name": "Disable telemetry",
+      "description": "Turns off analytics and crash reporting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.lb.lwp_plus",
+          "name": "LWP+",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3F51B5",
+          "signatures": [
+            "daee083fa21a4e1d0dadcd3ef0e23d7bc155285aff34272594863fa6dcd3b592"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.83",
+              "versionCodes": {
+                "ARM64_V8A": 283,
+                "ARMEABI_V7A": 283,
+                "X86_64": 283,
+                "X86": 283
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
       "description": "Disables the app's usage tracking (Tracking2, Brain), INFOnline audience measurement, app monitoring and Sentry crash reporting. Push notifications keep working.",
       "default": true,
       "dependencies": [],
@@ -6713,6 +7257,40 @@
                 "ARMEABI_V7A": 75,
                 "X86_64": 75,
                 "X86": 75
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Turns off analytics, tracking and crash reporting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.qqlabs.minimalistlauncher",
+          "name": "Minimalist Launcher",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1B1B1B",
+          "signatures": [
+            "30ab0a6a032881270eed4c161fc304d3d5c22f5822dcf4505708f97e6fb6a47a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.1v242",
+              "versionCodes": {
+                "ARM64_V8A": 242,
+                "ARMEABI_V7A": 242,
+                "X86_64": 242,
+                "X86": 242
               },
               "isExperimental": false,
               "minSdk": null,
@@ -7109,6 +7687,40 @@
     },
     {
       "name": "Disable telemetry",
+      "description": "Turns off analytics and crash reporting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.Project100Pi.themusicplayer",
+          "name": "Pi Music Player",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#3F51B5",
+          "signatures": [
+            "f1b56e1d0e7901712e4ed9be385a34b7a11b696c60c9f458cf804ae3cf0f8636"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3.0_release_1",
+              "versionCodes": {
+                "ARM64_V8A": 32301,
+                "ARMEABI_V7A": 32301,
+                "X86_64": 32301,
+                "X86": 32301
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
       "description": "Turns off analytics, crash reporting and tracking.",
       "default": true,
       "dependencies": [],
@@ -7179,6 +7791,74 @@
     },
     {
       "name": "Disable telemetry",
+      "description": "Turns off crash reporting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "app.prolauncher",
+          "name": "Pro Launcher",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#111111",
+          "signatures": [
+            "07fd559fb0d1e34ee71433f11e1ca05945a069f8009d7214f74c3770a6bd6da7"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v2.4.5",
+              "versionCodes": {
+                "ARM64_V8A": 276,
+                "ARMEABI_V7A": 276,
+                "X86_64": 276,
+                "X86": 276
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Turns off crash reporting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "ie.rte.news",
+          "name": "RTÉ News",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0B6E69",
+          "signatures": [
+            "fe9b87e61648c71b5ecc586907a04698334f953c450bfc076c518d50f9112117"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.0.5",
+              "versionCodes": {
+                "ARM64_V8A": 442,
+                "ARMEABI_V7A": 442,
+                "X86_64": 442,
+                "X86": 442
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
       "description": "Turns off Samsung Analytics, crash reports and typed-text collection.",
       "default": true,
       "dependencies": [],
@@ -7235,6 +7915,40 @@
                 "ARMEABI_V7A": 1700300,
                 "X86_64": 1700300,
                 "X86": 1700300
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Disables analytics and crash reporting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.streema.simpleradio",
+          "name": "Simple Radio",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF6D00",
+          "signatures": [
+            "e9dc74df7439ad7a73c7cb916b7dd5697281e0a3f6bfac93208ec7bd9f70725a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.3.2",
+              "versionCodes": {
+                "ARM64_V8A": 908,
+                "ARMEABI_V7A": 908,
+                "X86_64": 908,
+                "X86": 908
               },
               "isExperimental": false,
               "minSdk": null,
@@ -7419,6 +8133,74 @@
     },
     {
       "name": "Disable telemetry",
+      "description": "Turns off analytics and crash reporting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.fenchtose.reflog",
+          "name": "Taskito",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2E7D32",
+          "signatures": [
+            "5ab419834c1f5279b1ccaf262d75a6db2c2dcd9e8c1dab9bead92a640cf26727"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.2",
+              "versionCodes": {
+                "ARM64_V8A": 261202,
+                "ARMEABI_V7A": 261202,
+                "X86_64": 261202,
+                "X86": 261202
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Turns off analytics.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.gmail.jmartindev.timetune",
+          "name": "TimeTune",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "e7d2d2abeead23bb674aaf5524bced66325b5e57d53e5f3b332ed684931f4e87"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.3",
+              "versionCodes": {
+                "ARM64_V8A": 584,
+                "ARMEABI_V7A": 584,
+                "X86_64": 584,
+                "X86": 584
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
       "description": "Disables analytics and tracking.",
       "default": true,
       "dependencies": [
@@ -7559,11 +8341,79 @@
     },
     {
       "name": "Disable telemetry",
-      "description": "Disables analytics.",
+      "description": "Turns off crash reporting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.getupnote.android",
+          "name": "UpNote",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2F6FED",
+          "signatures": [
+            "2b546d93493095f7314f6b26d17fb238a8c94d95594a52d76db78e81f73ed196"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.22.8",
+              "versionCodes": {
+                "ARM64_V8A": 360,
+                "ARMEABI_V7A": 360,
+                "X86_64": 360,
+                "X86": 360
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Turns off analytics.",
       "default": true,
       "dependencies": [
-        "ResourcePatch"
+        "BytecodePatch"
       ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.astrapaging.vff",
+          "name": "VesselFinder",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#112D5A",
+          "signatures": [
+            "d24b40de530cd622a604740c9dd036475ee6acfb326d29e34a06adcd1f6c6a1f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.8.0",
+              "versionCodes": {
+                "ARM64_V8A": 680,
+                "ARMEABI_V7A": 680,
+                "X86_64": 680,
+                "X86": 680
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Turns off analytics and crash reporting.",
+      "default": true,
+      "dependencies": [],
       "compatiblePackages": [
         {
           "packageName": "mark.via.gp",
@@ -7654,6 +8504,74 @@
                 "ARMEABI_V7A": 151,
                 "X86_64": 151,
                 "X86": 151
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Turns off analytics and crash reporting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.yocto.wenote",
+          "name": "WeNote",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFC107",
+          "signatures": [
+            "e39838040fdf12b12adea86a14feea20691716a178d19caa7382afb6c0e97d64"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.95",
+              "versionCodes": {
+                "ARM64_V8A": 695,
+                "ARMEABI_V7A": 695,
+                "X86_64": 695,
+                "X86": 695
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Disables analytics and event tracking.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.meitu.wink",
+          "name": "Wink",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F48FB1",
+          "signatures": [
+            "5fff7312661f889266713284367684b0356f63ef52a7ed00200dbad5c6244652"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.22.5",
+              "versionCodes": {
+                "ARM64_V8A": 32205,
+                "ARMEABI_V7A": 32205,
+                "X86_64": 32205,
+                "X86": 32205
               },
               "isExperimental": false,
               "minSdk": null,
@@ -7826,6 +8744,40 @@
                 "ARMEABI_V7A": 130130000,
                 "X86_64": 130130000,
                 "X86": 130130000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Disables analytics, attribution and crash reporting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.ztnstudio.notepad",
+          "name": "#Notepad",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFC107",
+          "signatures": [
+            "d7508eb3c26f90cbf457dc823b6008f4927d78bf0e64edcde5472fff9564bde5"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.4.4.19080",
+              "versionCodes": {
+                "ARM64_V8A": 19080,
+                "ARMEABI_V7A": 19080,
+                "X86_64": 19080,
+                "X86": 19080
               },
               "isExperimental": false,
               "minSdk": null,
@@ -8981,6 +9933,42 @@
     },
     {
       "name": "Enable Premium",
+      "description": "Unlocks the ad-free purchase.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.lb.lwp_plus",
+          "name": "LWP+",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3F51B5",
+          "signatures": [
+            "daee083fa21a4e1d0dadcd3ef0e23d7bc155285aff34272594863fa6dcd3b592"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.83",
+              "versionCodes": {
+                "ARM64_V8A": 283,
+                "ARMEABI_V7A": 283,
+                "X86_64": 283,
+                "X86": 283
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable Premium",
       "description": "Unlocks Mango Pro.",
       "default": true,
       "dependencies": [],
@@ -9665,6 +10653,40 @@
     },
     {
       "name": "Enable Premium",
+      "description": "Unlocks the Premium features.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.yocto.wenote",
+          "name": "WeNote",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFC107",
+          "signatures": [
+            "e39838040fdf12b12adea86a14feea20691716a178d19caa7382afb6c0e97d64"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.95",
+              "versionCodes": {
+                "ARM64_V8A": 695,
+                "ARMEABI_V7A": 695,
+                "X86_64": 695,
+                "X86": 695
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable Premium",
       "description": "Unlocks the locked content and removes the ads.",
       "default": true,
       "dependencies": [],
@@ -10120,7 +11142,7 @@
     {
       "name": "Fix T9 contact search",
       "description": "Fixes T9 search not finding new contacts.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -10294,7 +11316,7 @@
     {
       "name": "Floating navigation bar",
       "description": "Turns the bottom bar into a floating glass bar.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -10994,7 +12016,7 @@
     {
       "name": "Hide Assistant tab",
       "description": "Turns off Call Assistant and hides its tab.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -11030,7 +12052,7 @@
     {
       "name": "Hide Blocking tab",
       "description": "Hides the Blocking tab from the bottom navigation bar.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -11175,7 +12197,7 @@
     {
       "name": "Hide Messages tab",
       "description": "Hides the Messages tab from the bottom navigation bar.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -11351,7 +12373,7 @@
     {
       "name": "Hide Premium tab",
       "description": "Hides the Premium tab and the Premium entry in settings.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -11457,7 +12479,7 @@
     {
       "name": "Hide Scam feed",
       "description": "Turns off the Scam feed, its tab and its notifications.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -11709,7 +12731,7 @@
     {
       "name": "Hide You tab",
       "description": "Hides the You tab and puts the profile button back in the search bar.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -11781,7 +12803,7 @@
     {
       "name": "Hide after-call screen for contacts",
       "description": "Hides the after-call screen for saved contacts.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -12130,7 +13152,7 @@
     {
       "name": "Hide business media",
       "description": "Hides brand images, videos and campaign cards on business contacts.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -12166,7 +13188,7 @@
     {
       "name": "Hide call log filters",
       "description": "Hides the filter bar above the call log.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -12531,7 +13553,7 @@
     {
       "name": "Hide family button",
       "description": "Turns off Family Protection and the Family plan and hides their button.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -12603,7 +13625,7 @@
     {
       "name": "Hide frequently called contacts",
       "description": "Hides the row of frequently called contacts above the call log.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -12712,7 +13734,7 @@
     {
       "name": "Hide important senders",
       "description": "Hides the Important senders section in the Messages tab.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -12748,7 +13770,7 @@
     {
       "name": "Hide inbox cards",
       "description": "Hides the info and promo cards above the Messages inbox.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -12784,7 +13806,7 @@
     {
       "name": "Hide inbox categories",
       "description": "Hides the Categories section on the Messages tab.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -13251,7 +14273,7 @@
     {
       "name": "Hide poor network warning",
       "description": "Hides the \"Your network is poor\" tooltip on the in-call screen.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -13361,7 +14383,7 @@
     {
       "name": "Hide profile menu items",
       "description": "Adds switches to hide items in the profile menu.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -13948,7 +14970,7 @@
     {
       "name": "Hide subscription offers",
       "description": "Hides the plan purchase buttons in Premium settings.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -14918,7 +15940,7 @@
     {
       "name": "Restore classic call log",
       "description": "Experimental: restores the classic call log.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -14977,6 +15999,42 @@
                 "ARMEABI_V7A": 595048400,
                 "X86_64": 595048400,
                 "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Return to call log after calls",
+      "description": "Stops the contact page from opening after calls you make in Truecaller.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.truecaller",
+          "name": "Truecaller",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0087FF",
+          "signatures": [
+            "7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.48.7",
+              "versionCodes": {
+                "ARM64_V8A": 2648007,
+                "ARMEABI_V7A": 2648007,
+                "X86_64": 2648007,
+                "X86": 2648007
               },
               "isExperimental": false,
               "minSdk": null,
@@ -15060,7 +16118,7 @@
     {
       "name": "Show caller number in call log",
       "description": "Shows the caller's number in the new call log for callers who aren't in your contacts.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -16122,7 +17180,7 @@
     {
       "name": "Swap call answer and decline buttons",
       "description": "Puts the answer button on the left and the decline button on the right for incoming calls.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch"
@@ -16231,7 +17289,7 @@
     {
       "name": "Tap call history to call",
       "description": "Tapping a call in the new call log calls the number instead of opening the profile.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
