@@ -4847,6 +4847,9 @@ object Constants {
         // 2026-11-18: updated to version 2.2.17 (versionCode 20217, same signer).
         // 2026-11-20: updated to version 2.2.19 (versionCode 20219, same signer). Smoke test + CLI without -f + whole-APK method diff; runtime not run.
         // 2026-12-07: updated to 2.2.20 (20220, Play arm64-v8a, same signer). The reset filter was broadened to the new boolean setter; HyperionSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        // 2026-12-15: Disable telemetry added on 2.2.20 (Firebase Analytics, Crashlytics, Sessions via forceFirebaseManifestSwitches;
+        // the arbiter getter is the single synchronized ()Z of the class whose constructor reads the Crashlytics key, log line
+        // stripped). Readers checked with dexindex only; smoke test and real matcher BLOCKED (low memory), not yet compiled; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "2.2.20", versionCode = 20220))
     )
 
@@ -6058,6 +6061,10 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x2F6FED,
         signatures = setOf("2b546d93493095f7314f6b26d17fb238a8c94d95594a52d76db78e81f73ed196"),
+        // 2026-12-15: Disable telemetry added on 9.22.8 (Crashlytics arbiter getter false and Firebase Sessions override false via
+        // forceFirebaseManifestSwitches; no Analytics). App.onCreate force-enables Crashlytics at every start, the forced getter
+        // still wins; App has no synchronized ()Z, so the holder search stays unique. Readers checked with dexindex only; smoke
+        // test and real matcher BLOCKED (low memory), not yet compiled; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "9.22.8", versionCode = 360))
     )
 
@@ -6131,6 +6138,11 @@ object Constants {
         signatures = setOf("30ab0a6a032881270eed4c161fc304d3d5c22f5822dcf4505708f97e6fb6a47a"),
         // 2026-11-22: updated to 1.22.10v238 (versionCode 238, same signer); MinimalistSmokeTest passes, anchors unchanged. APK from APKPure (Play only has 1.22.8v236); smoke test, CLI 2.1.1 without -f and a 2-method whole-APK diff done; not run on a device.
         // 2026-11-27: updated to 2.0.1v242 (versionCode 242, same signer); FullVersion getter/setter anchors unchanged (bump only); smoke test + CLI without -f verified.
+        // 2026-12-15: Disable telemetry added on 2.0.1v242: Firebase Analytics, Crashlytics and Sessions (forceFirebaseManifestSwitches);
+        // Mixpanel hasOptedOutTracking() true (the only ()Z caller of the opt-out reader found by "Cannot read opt out flag from
+        // sharedPreferences." + "opt_out_"); Branch tracking-state field reads forced true (field from the Branch constructor's
+        // "bnc_tracking_state" load, 7 reads). Branch only carries purchase/trial attribution events. Anchors checked with dexindex
+        // only; smoke test and real matcher BLOCKED (low memory), not yet compiled; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "2.0.1v242", versionCode = 242))
     )
 
@@ -6499,6 +6511,9 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x1E88E5, // The blue of the icon.
         signatures = setOf("e7d2d2abeead23bb674aaf5524bced66325b5e57d53e5f3b332ed684931f4e87"), // CN=Joaquin Martin
+        // 2026-12-15: Disable telemetry added on 5.6.3: Firebase Analytics switches only (forceFirebaseManifestSwitches; no
+        // Crashlytics, Sessions, Performance or other analytics SDK). Readers checked with dexindex only; smoke test and real
+        // matcher BLOCKED (low memory), not yet compiled; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "5.6.3", versionCode = 584))
     )
 
