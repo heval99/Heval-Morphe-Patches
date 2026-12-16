@@ -1923,6 +1923,13 @@ object Constants {
             // 2026-11-22: updated to 1.3.66.1117 (versionCode 10573, same signer); EasyNotesSmokeTest passes, anchors unchanged. APK from Play via gplay; smoke test, CLI 2.1.1 without -f and a 3-method whole-APK diff done; not run on a device.
             // 2026-12-07: updated to 1.3.67.1118 (10574, Play arm64-v8a, same signer). EasyNotesSmokeTest passed;
             // CLI without -f applied Disable ads and Enable Premium; runtime NOT_RUN.
+            // 2026-12-16: new Disable telemetry on 1.3.67.1118 (same APK and signer): shared Firebase
+            // manifest-switch helper (Analytics, Crashlytics, Sessions; Performance not bundled) plus
+            // Facebook App Events (FacebookSdk getAutoLogAppEventsEnabled / getAdvertiserIDCollectionEnabled
+            // false, publishInstallAsync, the core logEvent by shape + kill-switch log line and the
+            // "fb_mobile_activate_app" enqueue return early). Anchors OK-unique in dexindex only;
+            // EasyNotesSmokeTest extended but not yet run, real probe, CLI apply, full comparison and
+            // runtime not yet run.
             AppTarget(
                 version = "1.3.67.1118",
                 versionCode = 10574
@@ -2888,6 +2895,13 @@ object Constants {
         signatures = setOf("e9dc74df7439ad7a73c7cb916b7dd5697281e0a3f6bfac93208ec7bd9f70725a"), // OU=Streema
         // 2026-11-11: updated to 6.3.1 (versionCode 901): all fingerprints unique on the real matcher; smoke test passed.
         // 2026-12-07: updated to 6.3.2 (908, Play arm64-v8a, same signer). SimpleRadioSmokeTest and CLI without -f verified; runtime NOT_RUN.
+        // 2026-12-16: new Disable telemetry on 6.3.2 (same APK and signer): shared Firebase manifest-switch
+        // helper on the R8-shrunk Analytics, Crashlytics, Sessions and Performance readers plus Facebook
+        // App Events (FacebookSdk getAutoLogAppEventsEnabled / getAdvertiserIDCollectionEnabled false,
+        // publishInstallAsync, the core logEvent by shape + kill-switch log line and the
+        // "fb_mobile_activate_app" enqueue return early); AppLovin MAX untouched. Anchors OK-unique
+        // in dexindex only; SimpleRadioSmokeTest extended but not yet run, real probe, CLI apply, full
+        // comparison and runtime not yet run.
         targets = listOf(AppTarget(version = "6.3.2", versionCode = 908))
     )
 
