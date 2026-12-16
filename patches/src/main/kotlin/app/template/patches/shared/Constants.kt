@@ -6107,7 +6107,7 @@ object Constants {
     // listener sets SubscriptionManager's StateFlow to Active when that product is active and Free
     // otherwise; every Pro gate reads that flow. Enable Premium returns true from the entitlement
     // check and seeds the manager with Active, so both the pre-callback frames and the listener are
-    // Pro. Ads (GMA) are not touched.
+    // Pro. Disable ads and Disable telemetry were added 2026-12-15 (see the dated line below).
     val COMPATIBILITY_BOOKLY = Compatibility(
         name = "Bookly",
         packageName = "com.twodoor.bookly",
@@ -6118,6 +6118,7 @@ object Constants {
         // 2026-11-18: updated to version 2.4.4 (versionCode 508). Source changed from APKPure (v7a-only
         // build) to Google Play (arm64); same signer.
         // 2026-11-20: updated to version 2.4.5 (versionCode 509, same signer). R8 removed the constructor of SubscriptionState$Active, so Enable Premium now seeds it with Object.<init> like SubscriptionManager.b (do not restore Active.<init>). Smoke test + CLI without -f + whole-APK method diff verified; runtime: cold start matched stock on the emulator but both stalled at the splash screen, so the entitlement effect was not observed.
+        // 2026-12-15: added Disable ads and Disable telemetry on 2.4.5 (509, same signer). Ads: the app's own interstitial and rewarded helpers call GMA directly (AppLovin/Meta are only GMA mediation adapters), so every GMA load entry point returns at once (shared GMA_LOAD_HOOKS, SDK names); MobileAds.initialize and the UMP consent flow are left alone. Telemetry: Firebase Analytics/Crashlytics/Sessions switches forced in the bytecode (Crashlytics getter by kept class DataCollectionArbiter + synchronized ()Z shape, the log line is stripped; no Performance SDK) and Superwall's EventsQueue.addIfAllowed answers false (no event upload; triggers unaffected). Anchors checked OK-unique with dexindex only; smoke test and real matcher BLOCKED by low memory when written (update this line once they pass); CLI without -f, full comparison and runtime NOT_RUN.
         targets = listOf(AppTarget(version = "2.4.5", versionCode = 509))
     )
 
