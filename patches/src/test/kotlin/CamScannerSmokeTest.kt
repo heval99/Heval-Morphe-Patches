@@ -33,6 +33,7 @@ private val PATCHES = setOf(
 private const val SIGNATURE_SHA1 = "3573b53feb45b6bc34f56abcae5584c0071df854"
 
 private const val MAIN_ACTIVITY = "Lcom/intsig/camscanner/mainmenu/mainactivity/MainActivity;"
+private const val APPLICATION = "Lcom/intsig/camscanner/launch/CsApplication;"
 private const val GMS_EXTENSION_CLASS = "Lapp/template/extension/gmscore/GmsCoreSupport;"
 private const val SIGN_IN_START = "com.google.android.gms.auth.api.signin.service.START"
 private const val GOOGLE_SIGN_IN = "com.google.android.gms.auth.GOOGLE_SIGN_IN"
@@ -207,7 +208,7 @@ class CamScannerSmokeTest {
         }
 
         // Issue #228: signature and install-source spoofs.
-        assertSpoofSignature(classes, PKG, SIGNATURE_SHA1)
+        assertSpoofSignature(classes, PKG, SIGNATURE_SHA1, APPLICATION)
         assertInstallSourceSpoofed(classes, "com.android.vending")
     }
 }
