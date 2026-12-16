@@ -2602,6 +2602,11 @@ object Constants {
         // (anchors are strings/shapes). FutbinSmokeTest passed; CLI without -f applied Disable ads
         // (output 23E3308EE413A00A3247CDF41FE76709D242BA9A16D9A73458D5645000F0AA60); independent
         // apply byte-identical, 35 intended methods. Runtime NOT_RUN.
+        // 2026-12-15: added Disable telemetry: forceFirebaseManifestSwitches (Analytics deactivated TRUE + ad ID
+        // FALSE, Crashlytics arbiter getter false; Sessions/Performance absent), anchored on the Firebase key
+        // strings and the arbiter log line, plus the app's comScore starter (publisher ID "7161055" with
+        // Analytics.getConfiguration and Analytics.start calls) returning at once. OneSignal untouched.
+        // FutbinSmokeTest asserts the forced reads and the starter (stock body behind the return).
         targets = listOf(AppTarget(version = "27.19", versionCode = 7019))
     )
 
@@ -5210,6 +5215,11 @@ object Constants {
         appIconColor = 0x111111, // The icon's near-black background (white glyph).
         signatures = setOf("07fd559fb0d1e34ee71433f11e1ca05945a069f8009d7214f74c3770a6bd6da7"), // Google Play app signing key
         // 2026-11-25: updated to version v2.4.5 (versionCode 276, Play via gplaydl, same signer); smoke test + CLI verified. The IS_PRO prefs getter class rotated (4 readers, plus a fifth read in MyApp.onCreate that the patch does not touch); the fingerprint still matches once and the three changed methods were disassembled.
+        // 2026-12-15: added Disable telemetry (forceFirebaseManifestSwitches: Crashlytics arbiter getter false,
+        // Sessions local override FALSE; no Analytics or Performance in the dex, the helper fails if they appear).
+        // R8 stripped the arbiter log line and inlined its key read into the registrar, so the getter is found
+        // by its own shape (synchronized instance ()Z with the "FirebaseCrashlytics" tag and Log.isLoggable;
+        // its class is R8-merged, so it is never the anchor). ProLauncherSmokeTest asserts both hooks.
         targets = listOf(AppTarget(version = "v2.4.5", versionCode = 276))
     )
 
@@ -5309,7 +5319,8 @@ object Constants {
     // app and the bundled Firebase SDK are R8-renamed (FirebaseAnalytics keeps its class name, but
     // logEvent is a(String, Bundle) and setAnalyticsCollectionEnabled is stripped). Telemetry is
     // Firebase Analytics only; the tracker's crash method logs locally and Crashlytics never starts
-    // (no FirebaseInitProvider). Disable telemetry: the tracker's event sink (7.3.3: t8/b.a;
+    // (no FirebaseInitProvider) [wrong, corrected 2026-12-15 below: Crashlytics does start, and the
+    // manifest edit is gone]. Disable telemetry: the tracker's event sink (7.3.3: t8/b.a;
     // 7.6.1: n81.a, found by its (String, Map)V shape plus its call to FirebaseAnalytics' only
     // (String, Bundle)V method) returns at once, and the manifest gets firebase_analytics_collection_deactivated =
     // true for the automatic events. The tracker init (t8/f.i) is left alone, because the hub
@@ -5333,6 +5344,13 @@ object Constants {
         // 2026-12-10: updated to 7.6.1 (versionCode 20261210, same signer). ViaSmokeTest passed; CLI 2.1.1
         // without -f applied Disable telemetry (output C4B36943D40008C6EFFB68B3507E711627FCB9AAFA844A9BAD8EDF48F581FDD4);
         // independent apply byte-identical, resource table ID/value-equivalent. Runtime NOT_RUN.
+        // 2026-12-15: Disable telemetry corrected. The claim above that Crashlytics never starts was wrong: the
+        // tracker's constructor calls FirebaseApp.initializeApp (R8-renamed) and ComponentDiscoveryService
+        // registers CrashlyticsRegistrar. The AndroidManifest.xml edit (a resource patch, rule 12) is replaced by
+        // forceFirebaseManifestSwitches (Analytics deactivated TRUE + ad ID FALSE, Crashlytics arbiter getter
+        // false; Sessions/Performance absent), anchored on the Firebase key strings and the "Crashlytics
+        // automatic data collection " log line; the tracker sink hook stays. ViaSmokeTest asserts the forced
+        // reads, the sink, and that no resource patch runs (manifest and resources.arsc byte-identical).
         targets = listOf(AppTarget(version = "7.6.1", versionCode = 20261210))
     )
 
@@ -6255,6 +6273,11 @@ object Constants {
         // 2026-12-14: updated to version 10.0.5 (versionCode 442, Play merged, same signer). RteNewsSmokeTest passes, real
         // probe PASS, CLI 2.7.0 without -f applied Disable ads; full comparison 2/2 methods (the ad block composable and
         // its loadAd call), none unintended; independent semantic review PASS. Runtime NOT_RUN.
+        // 2026-12-15: added Disable telemetry for Raygun crash reporting (com.raygun.raygun4android, names kept;
+        // no Firebase Analytics/Crashlytics in the app): every RaygunClient enableCrashReporting (2), send (4)
+        // and enableRUM (2) overload returns at once, and CrashReporting.postCachedMessages (the stored-report
+        // flush at the end of init) returns too; init and setVersion stay stock. XtremePush, OneTrust and
+        // Gigya untouched. RteNewsSmokeTest asserts every hook and the stock init path.
         targets = listOf(AppTarget(version = "10.0.5", versionCode = 442))
     )
 
