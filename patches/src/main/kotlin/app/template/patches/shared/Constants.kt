@@ -7813,4 +7813,32 @@ object Constants {
         signatures = setOf("e39838040fdf12b12adea86a14feea20691716a178d19caa7382afb6c0e97d64"), // CN=Android, O=Google Inc. (Play app-signing key)
         targets = listOf(AppTarget(version = "6.95", versionCode = 695))
     )
+
+    // 2026-12-15: new app, LWP+ - Live Wallpaper Plus 3.83 (versionCode 283), Google Play universal APK
+    // (single APK, all four ABIs), SHA-256 746f27c4..., Play App Signing cert (CN=Android). Fully
+    // R8-renamed; anchors are the constant names in three small enums' <clinit>s, the one static
+    // (Context)V reading the ad SDK "Initialization" state, the ad providers' kept manifest class names
+    // and the Firebase manifest keys. Field cross references were checked with dexindex on this APK.
+    //   - Disable ads: the ad state enum's Loading and NotDonated fields point at its Donated instance
+    //     (Loading is read only by the ad LiveData's initial value, NotDonated only by its one writer),
+    //     so the ad state is always Donated; the ad SDK starter returns at once; the Yandex Ads, AdMob
+    //     integrity, Audience Network and Vungle providers' onCreate return true at once. The rewarded
+    //     "ad-free time" screen has no ad to load.
+    //   - Enable Premium: the same ad-free state (shared patch) plus the purchase state enum's
+    //     NotDonatedYet field pointing at Donated (read only by its two compare-then-set writers). The
+    //     app's own signing-certificate check, which blocks a Donated purchase from reaching the ad state
+    //     on a patched build and gates extra crash data, is not forced. The purchase screen's
+    //     per-product rows still show Play's real answer.
+    //   - Disable telemetry: forceFirebaseManifestSwitches (Analytics, Crashlytics, Sessions; no
+    //     Performance in this build).
+    //   Verified so far: LwpPlusSmokeTest PASS. Not yet run: the real matcher (blocked by low memory on
+    //   2026-12-15), CLI apply without -f with a full comparison, and runtime.
+    val COMPATIBILITY_LWPPLUS = Compatibility(
+        name = "LWP+",
+        packageName = "com.lb.lwp_plus",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x3F51B5,
+        signatures = setOf("daee083fa21a4e1d0dadcd3ef0e23d7bc155285aff34272594863fa6dcd3b592"), // Play app signing, CN=Android
+        targets = listOf(AppTarget(version = "3.83", versionCode = 283))
+    )
 }
