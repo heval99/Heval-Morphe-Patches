@@ -6803,6 +6803,12 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xC8102E, // JP red.
         signatures = setOf("ceca81c9c7ab3bd9327c1a33189d3511910f2e1191a97d8aebcb9c7a71d415d0"), // CN=Rune Lippert, O=Jyllands-Posten
+        // 2026-12-16: Disable telemetry's Snowplow hook moved one level down. The SDK's automatic screen-view,
+        // lifecycle, install, crash and diagnostic observers call the tracker's track(Event): UUID directly and
+        // bypassed the old wrapper-controller no-op; that tracker method (reached from the controller's only
+        // UUID-returning call) now returns null at once, as stock does while paused, and the controller is stock
+        // again. Same held 2026.10.15 APK and signer. JyllandspostenSmokeTest PASS; no Fingerprint declarations (anchors
+        // are the endpoint string and call shape, matcher N/A). CLI apply, full comparison and runtime NOT_RUN yet.
         targets = listOf(AppTarget(version = "2026.10.15", versionCode = 90353255))
     )
 
@@ -6932,6 +6938,15 @@ object Constants {
         // so Disable telemetry keeps the client and makes Bugsnag's single HTTP delivery (DefaultDelivery.deliver) return
         // DELIVERED without a request. Tv2NyhederSmokeTest PASS; no Fingerprint declarations (matcher N/A); CLI 2.7.0 without
         // -f with --validate applied both patches; full comparison (15 intended methods) and semantic review PASS. Runtime NOT_RUN.
+        // 2026-12-16: Chartbeat was not the only analytics SDK. Disable telemetry now also no-ops the Gemius audience
+        // events (shared helper; NyhedscenterApplication starts Gemius and the app sends AudienceEvents) and forces
+        // Adobe's setPrivacyStatus (found by its own log text) to OPT_OUT, so Analytics, Media, Identity and Campaign
+        // Classic stop sending. Disable ads also drops IMA video prerolls: in media3's createMediaSource (found by its
+        // two "Playing media without ads" logs) the ads-loader provider reads as null, so the content plays alone; no
+        // server-side ad insertion is used. Airship push analytics, the Datadog stub and the review prompt stay.
+        // Same held 10191 APK and signer. Tv2NyhederSmokeTest PASS; real probe OK-unique for both new fingerprints (the
+        // 2026-12-13 probe "FAIL" only meant the package had no Fingerprint declarations). CLI apply, full comparison and
+        // runtime NOT_RUN yet.
         targets = listOf(AppTarget(version = "2026.12.1-10191:RELEASE", versionCode = 10191))
     )
 
