@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.5.0-dev.2",
+  "version": "3.5.0-dev.3",
   "patches": [
     {
       "name": "24-hour time",
@@ -16509,6 +16509,55 @@
       "options": []
     },
     {
+      "name": "Spoof install source",
+      "description": "Makes CamScanner think it was installed from the Play Store, so its cloud scanner accepts the re-signed build.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.intsig.camscanner",
+          "name": "CamScanner",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#19BCAA",
+          "signatures": [
+            "7fb4c4f789b7258fc63d300a8e94f393a6a8ec2f29d86dd0cafd1f36347ea23f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.30.5.2611260000",
+              "versionCodes": {
+                "ARM64_V8A": 73051,
+                "ARMEABI_V7A": 73051,
+                "X86_64": 73051,
+                "X86": 73051
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "installerPackageName",
+          "title": "Installer package",
+          "description": "The installer package CamScanner should see. Google Play is the default.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "com.android.vending",
+          "values": {
+            "Google Play Store": "com.android.vending",
+            "Samsung Galaxy Store": "com.sec.android.app.samsungapps",
+            "Huawei AppGallery": "com.huawei.appmarket",
+            "Amazon Appstore": "com.amazon.venezia"
+          }
+        }
+      ]
+    },
+    {
       "name": "Spoof signature",
       "description": "Fixes push notifications (goal alerts).",
       "default": true,
@@ -16566,6 +16615,40 @@
                 "ARMEABI_V7A": 10007114,
                 "X86_64": 10007114,
                 "X86": 10007114
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Spoof signature",
+      "description": "Fixes CamScanner's signature checks and its cloud scanner after re-signing.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.intsig.camscanner",
+          "name": "CamScanner",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#19BCAA",
+          "signatures": [
+            "7fb4c4f789b7258fc63d300a8e94f393a6a8ec2f29d86dd0cafd1f36347ea23f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.30.5.2611260000",
+              "versionCodes": {
+                "ARM64_V8A": 73051,
+                "ARMEABI_V7A": 73051,
+                "X86_64": 73051,
+                "X86": 73051
               },
               "isExperimental": false,
               "minSdk": null,

@@ -1,3 +1,22 @@
+## 3.5.0-dev.3 (2026-12-16)
+
+> Pre-release on the dev channel. Changes since v3.5.0-dev.2. Stable users get these changes with the next stable release.
+
+### CamScanner · 7.30.5.2611260000
+
+- **CamScanner - Added:** Spoof install source — Makes CamScanner think it was installed from the Play Store, so its cloud scanner accepts the re-signed build
+- **CamScanner - Added:** Spoof signature — Fixes CamScanner's signature checks and its cloud scanner after re-signing
+
+### TV Smarters Player Expert · 11.9.0
+
+- **TV Smarters Player Expert - Fixed:** Unlock premium without a RevenueCat entitlement entry
+
+### Download and verify
+
+[patches-3.5.0-dev.3.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.3/patches-3.5.0-dev.3.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.3/SHA256SUMS.txt) · [All changes since v3.5.0-dev.2](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0-dev.2...v3.5.0-dev.3)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.3.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.5.0-dev.2 (2026-12-16)
 
 > Pre-release on the dev channel. Changes since v3.5.0-dev.1. Stable users get these changes with the next stable release.
