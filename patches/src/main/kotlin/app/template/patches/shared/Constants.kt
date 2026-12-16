@@ -2001,9 +2001,10 @@ object Constants {
     // be initialized") and the Adjust.onCreate wrapper ("sandbox"/"production") return early. Ads:
     // PromoManager_Market's static ads-allowed check (one debug flag + the free-user check found by the
     // UnlockerMarket/UnlockerPayPro strings) returns false and the AppExitAdActivity companion's
-    // (Activity)Z show check (calls LicenseManager.isLicensedVersion) returns false. Anchors chosen by static
-    // analysis (dexindex); AquaMailSmokeTest asserts every step but has not run yet (smoke and probe were
-    // BLOCKED on low memory on 2026-12-15), so these two patches are not verified.
+    // (Activity)Z show check (calls LicenseManager.isLicensedVersion) returns false. AquaMailSmokeTest asserts every
+    // step; FingerprintProbe 13 OK-unique plus the TrackersHelper fingerprint matching its 3 intended methods
+    // (matchAll, guarded to one class); CLI without -f and the full stock-vs-patched comparison (11 methods
+    // changed, manifest and resources unchanged) verified; runtime NOT_RUN.
     val COMPATIBILITY_AQUAMAIL = Compatibility(
         name = "Aqua Mail",
         packageName = "org.kman.AquaMail",
@@ -4260,7 +4261,8 @@ object Constants {
     // 2026-12-15 (#232): new "Return to call log after calls" (selected by default, switch off): while on,
     //   the experiment toggles showDVPostInAppCall_53449 and showDVPostPSTNCallFromACS_56352 read false, so
     //   the contact details page no longer opens after calls placed from Truecaller (the stock Play build does
-    //   it for accounts in the experiment).
+    //   it for accounts in the experiment). TruecallerSmokeTest, CLI without -f and the full comparison (the same
+    //   gated check in all 3 toggle resolvers, plus the controls row) verified; runtime NOT_RUN.
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",
@@ -4370,6 +4372,8 @@ object Constants {
         // 2026-12-15: Block telemetry no longer edits the manifest; SentryInitProvider/SentryPerformanceProvider
         // onCreate return true at once instead. Any resource patch re-encodes the whole resource table, which
         // renamed four long react-navigation drawable names (the header back icon React Native finds by name).
+        // HevySmokeTest, CLI without -f and the full stock-vs-patched comparison (17 methods changed: the 15 earlier
+        // telemetry hooks and the two Sentry onCreate; manifest and resources unchanged) verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "3.5.0", versionCode = 3507000))
     )
 
@@ -4864,7 +4868,8 @@ object Constants {
         // 2026-12-07: updated to 2.2.20 (20220, Play arm64-v8a, same signer). The reset filter was broadened to the new boolean setter; HyperionSmokeTest and CLI without -f verified; runtime NOT_RUN.
         // 2026-12-15: Disable telemetry added on 2.2.20 (Firebase Analytics, Crashlytics, Sessions via forceFirebaseManifestSwitches;
         // the arbiter getter is the single synchronized ()Z of the class whose constructor reads the Crashlytics key, log line
-        // stripped). Readers checked with dexindex only; smoke test and real matcher BLOCKED (low memory), not yet compiled; runtime NOT_RUN.
+        // stripped). HyperionSmokeTest, FingerprintProbe (2 OK-unique), CLI without -f and the full comparison (5 methods changed,
+        // manifest and resources unchanged) verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "2.2.20", versionCode = 20220))
     )
 
@@ -6098,8 +6103,9 @@ object Constants {
         signatures = setOf("2b546d93493095f7314f6b26d17fb238a8c94d95594a52d76db78e81f73ed196"),
         // 2026-12-15: Disable telemetry added on 9.22.8 (Crashlytics arbiter getter false and Firebase Sessions override false via
         // forceFirebaseManifestSwitches; no Analytics). App.onCreate force-enables Crashlytics at every start, the forced getter
-        // still wins; App has no synchronized ()Z, so the holder search stays unique. Readers checked with dexindex only; smoke
-        // test and real matcher BLOCKED (low memory), not yet compiled; runtime NOT_RUN.
+        // still wins; App has no synchronized ()Z, so the holder search stays unique. UpNoteSmokeTest,
+        // FingerprintProbe (1 OK-unique), CLI without -f and the full comparison (2 methods changed, manifest and resources
+        // unchanged) verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "9.22.8", versionCode = 360))
     )
 
@@ -6153,7 +6159,7 @@ object Constants {
         // 2026-11-18: updated to version 2.4.4 (versionCode 508). Source changed from APKPure (v7a-only
         // build) to Google Play (arm64); same signer.
         // 2026-11-20: updated to version 2.4.5 (versionCode 509, same signer). R8 removed the constructor of SubscriptionState$Active, so Enable Premium now seeds it with Object.<init> like SubscriptionManager.b (do not restore Active.<init>). Smoke test + CLI without -f + whole-APK method diff verified; runtime: cold start matched stock on the emulator but both stalled at the splash screen, so the entitlement effect was not observed.
-        // 2026-12-15: added Disable ads and Disable telemetry on 2.4.5 (509, same signer). Ads: the app's own interstitial and rewarded helpers call GMA directly (AppLovin/Meta are only GMA mediation adapters), so every GMA load entry point returns at once (shared GMA_LOAD_HOOKS, SDK names); MobileAds.initialize and the UMP consent flow are left alone. Telemetry: Firebase Analytics/Crashlytics/Sessions switches forced in the bytecode (Crashlytics getter by kept class DataCollectionArbiter + synchronized ()Z shape, the log line is stripped; no Performance SDK) and Superwall's EventsQueue.addIfAllowed answers false (no event upload; triggers unaffected). Anchors checked OK-unique with dexindex only; smoke test and real matcher BLOCKED by low memory when written (update this line once they pass); CLI without -f, full comparison and runtime NOT_RUN.
+        // 2026-12-15: added Disable ads and Disable telemetry on 2.4.5 (509, same signer). Ads: the app's own interstitial and rewarded helpers call GMA directly (AppLovin/Meta are only GMA mediation adapters), so every GMA load entry point returns at once (shared GMA_LOAD_HOOKS, SDK names); MobileAds.initialize and the UMP consent flow are left alone. Telemetry: Firebase Analytics/Crashlytics/Sessions switches forced in the bytecode (Crashlytics getter by kept class DataCollectionArbiter + synchronized ()Z shape, the log line is stripped; no Performance SDK) and Superwall's EventsQueue.addIfAllowed answers false (no event upload; triggers unaffected). BooklySmokeTest, FingerprintProbe (3 OK-unique), CLI without -f and the full comparison (17 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "2.4.5", versionCode = 509))
     )
 
@@ -6177,8 +6183,9 @@ object Constants {
         // 2026-12-15: Disable telemetry added on 2.0.1v242: Firebase Analytics, Crashlytics and Sessions (forceFirebaseManifestSwitches);
         // Mixpanel hasOptedOutTracking() true (the only ()Z caller of the opt-out reader found by "Cannot read opt out flag from
         // sharedPreferences." + "opt_out_"); Branch tracking-state field reads forced true (field from the Branch constructor's
-        // "bnc_tracking_state" load, 7 reads). Branch only carries purchase/trial attribution events. Anchors checked with dexindex
-        // only; smoke test and real matcher BLOCKED (low memory), not yet compiled; runtime NOT_RUN.
+        // "bnc_tracking_state" load, 6 reads in this build). Branch only carries purchase/trial attribution events. MinimalistSmokeTest,
+        // FingerprintProbe (4 OK-unique), CLI without -f and the full comparison (11 methods changed, manifest and resources
+        // unchanged) verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "2.0.1v242", versionCode = 242))
     )
 
@@ -6531,7 +6538,7 @@ object Constants {
         // 2026-12-16: new Disable telemetry on 26.12.2 (same signer): the shared Firebase switches for
         // Analytics, Crashlytics (R8 arbiter found by its log line) and Sessions; Performance is not
         // bundled and there is no ad SDK. TaskitoSmokeTest asserts each switch and the stock bodies;
-        // FingerprintProbe OK-unique, CLI without -f and the full stock-vs-patched comparison (4 methods
+        // no Fingerprint declarations in this patch (matcher N/A; the 2 OK-unique belong to the other patches), CLI without -f and the full stock-vs-patched comparison (4 methods
         // changed, manifest and resources unchanged) verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "26.12.2", versionCode = 261202))
     )
@@ -6553,8 +6560,9 @@ object Constants {
         appIconColor = 0x1E88E5, // The blue of the icon.
         signatures = setOf("e7d2d2abeead23bb674aaf5524bced66325b5e57d53e5f3b332ed684931f4e87"), // CN=Joaquin Martin
         // 2026-12-15: Disable telemetry added on 5.6.3: Firebase Analytics switches only (forceFirebaseManifestSwitches; no
-        // Crashlytics, Sessions, Performance or other analytics SDK). Readers checked with dexindex only; smoke test and real
-        // matcher BLOCKED (low memory), not yet compiled; runtime NOT_RUN.
+        // Crashlytics, Sessions, Performance or other analytics SDK). TimeTuneSmokeTest, FingerprintProbe
+        // (1 OK-unique), CLI without -f and the full comparison (2 methods changed, manifest and resources unchanged)
+        // verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "5.6.3", versionCode = 584))
     )
 
@@ -7077,7 +7085,7 @@ object Constants {
         // live paths stock, so ads stitched into live channels remain) and Disable rating prompts
         // (InAppReviewHelper.requestReview); Disable telemetry now also stops Adobe (trackState/trackAction/
         // lifecycleStart, AdobeMediaTrackerWrapper; push registration kept), the Nielsen wrapper and NPAW (initNpaw,
-        // feature-flag NpawPlugin components). Anchors are kept dk.tv2 class/method names plus SDK call filters,
+        // feature-flag NpawPlugin components). Anchors are kept dk.tv2 class/method names plus SDK call filters.
         // Tv2PlaySmokeTest, FingerprintProbe (4 OK-unique), CLI without -f and the full stock-vs-patched comparison
         // (23 methods changed, all intended; resources unchanged, the manifest edit is the existing telemetry
         // meta-data) verified; runtime NOT_RUN.
@@ -7985,8 +7993,8 @@ object Constants {
     //   - Disable ads: the ad state enum's Loading and NotDonated fields point at its Donated instance
     //     (Loading is read only by the ad LiveData's initial value, NotDonated only by its one writer),
     //     so the ad state is always Donated; the ad SDK starter returns at once; the Yandex Ads, AdMob
-    //     integrity, Audience Network and Vungle providers' onCreate return true at once. The rewarded
-    //     "ad-free time" screen has no ad to load.
+    //     integrity, Audience Network and Vungle providers' onCreate return true at once. Not traced: whether the
+    //     opt-in "ad-free time" screen asks the never-started SDK for a rewarded ad (runtime risk).
     //   - Enable Premium: the same ad-free state (shared patch) plus the purchase state enum's
     //     NotDonatedYet field pointing at Donated (read only by its two compare-then-set writers). The
     //     app's own signing-certificate check, which blocks a Donated purchase from reaching the ad state
