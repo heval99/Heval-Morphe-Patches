@@ -7624,6 +7624,24 @@ object Constants {
     //                      after this patch, the server or native code may validate it too, which
     //                      needs a logcat to tell. The duplicate guards in AccountUtil and
     //                      CaptureModeMenuFactory only hide menu entrances and are left alone.
+    //   Spoof signature / Spoof install source (2026-12-16, issue #228, both on by default):
+    //                      a zero-patch re-signed 7.30.5 still loops then errors on scan and fails
+    //                      crop (reporter matrix and Weegley); a relocated decompile shows
+    //                      CamScanner hashes its own signature in AppHelper (getPackageInfo ->
+    //                      PackageInfo.signatures) and reads the installer in IntentUtil. Doom's
+    //                      working build applies Spoof app signature + Spoof install source.
+    //                      Spoof signature uses the shared builder with the original IntSig
+    //                      certificate (DER from META-INF/BNDLTOOL.RSA; SHA-1 3573b53f...df854,
+    //                      SHA-256 matches the Compatibility signer), routing every dex
+    //                      getPackageInfo call through the extension. Spoof install source replaces
+    //                      every present installer getter result with com.android.vending (2 for
+    //                      InstallSourceInfo.getPackageSource), with an installerPackageName option
+    //                      defaulting to Google Play. 15/15 present installer getter call sites are
+    //                      patched (12 PackageManager + 3 InstallSourceInfo); absent
+    //                      getUpdateOwnerPackageName/SessionInfo/getPackageSource variants are
+    //                      future-proofing. Caveat: scanner engine libscannercs.so and
+    //                      libnative-encrypt.so also inspect the signature through JNI, which the
+    //                      dex route does not reach; static/CLI verified only, runtime NOT_RUN.
     // Smoke-tested, CLI without -f and decompiled. Runtime (2026-11-28, local emulator): no relogin
     // dialog after launch, Prestige shown in Me, email login screen opens; with GmsCore support
     // (whole-app mode) Sign in with Google opens MicroG RE's account picker (MicroG RE was installed, so the
