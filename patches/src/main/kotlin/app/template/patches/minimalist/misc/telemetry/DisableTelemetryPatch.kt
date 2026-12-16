@@ -17,7 +17,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-// 2.0.1v242 has seven reads of the Branch tracking-state field (request queue, network task,
+// 2.0.1v242 has six reads of the Branch tracking-state field (request queue, network task,
 // lifecycle callbacks, disableTracking, consumer-protection setter); fewer means the SDK changed.
 private const val MIN_TRACKING_READS = 5
 

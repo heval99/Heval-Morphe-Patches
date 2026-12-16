@@ -2607,7 +2607,8 @@ object Constants {
         // FALSE, Crashlytics arbiter getter false; Sessions/Performance absent), anchored on the Firebase key
         // strings and the arbiter log line, plus the app's comScore starter (publisher ID "7161055" with
         // Analytics.getConfiguration and Analytics.start calls) returning at once. OneSignal untouched.
-        // FutbinSmokeTest asserts the forced reads and the starter (stock body behind the return).
+        // FutbinSmokeTest asserts the forced reads and the starter (stock body behind the return); FingerprintProbe
+        // (8 OK-unique), CLI without -f and the full stock-vs-patched comparison (4 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "27.19", versionCode = 7019))
     )
 
@@ -5179,7 +5180,7 @@ object Constants {
     // Not covered: the ads SDK's own stats reporter. It calls activateReporter and then getReporter, and
     // getReporter activates the reporter with a default config by itself, so an activateReporter hook
     // would change nothing; getReporter must return a usable IReporter, so it is left alone.
-    // Smoke test, probe and CLI: see the round-3 entry in docs/patch-candidates.md; runtime NOT_RUN.
+    // 2026-12-15 Disable telemetry: IrCodeFinderSmokeTest, FingerprintProbe (3 OK-unique), CLI without -f and the full stock-vs-patched comparison (9 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
     // IrCodeFinderSmokeTest asserts the ads and telemetry hooks. 2026-10-15 CLI (no -f, Disable ads) changed only m6
     // and xd2. Emulator: stock shows Yandex "Test Ad" banners on the Remotes and Excluded tabs and on
     // the no-IR notice; patched has ad_container GONE, no BannerAdView, and no crash across
@@ -5231,7 +5232,8 @@ object Constants {
         // Sessions local override FALSE; no Analytics or Performance in the dex, the helper fails if they appear).
         // R8 stripped the arbiter log line and inlined its key read into the registrar, so the getter is found
         // by its own shape (synchronized instance ()Z with the "FirebaseCrashlytics" tag and Log.isLoggable;
-        // its class is R8-merged, so it is never the anchor). ProLauncherSmokeTest asserts both hooks.
+        // its class is R8-merged, so it is never the anchor). ProLauncherSmokeTest asserts both hooks;
+        // FingerprintProbe (3 OK-unique), CLI without -f and the full stock-vs-patched comparison (2 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "v2.4.5", versionCode = 276))
     )
 
@@ -5362,7 +5364,8 @@ object Constants {
         // forceFirebaseManifestSwitches (Analytics deactivated TRUE + ad ID FALSE, Crashlytics arbiter getter
         // false; Sessions/Performance absent), anchored on the Firebase key strings and the "Crashlytics
         // automatic data collection " log line; the tracker sink hook stays. ViaSmokeTest asserts the forced
-        // reads, the sink, and that no resource patch runs (manifest and resources.arsc byte-identical).
+        // reads, the sink, and that no resource patch runs (manifest and resources.arsc byte-identical);
+        // FingerprintProbe (1 OK-unique), CLI without -f and the full stock-vs-patched comparison (4 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "7.6.1", versionCode = 20261210))
     )
 
@@ -6291,7 +6294,8 @@ object Constants {
         // no Firebase Analytics/Crashlytics in the app): every RaygunClient enableCrashReporting (2), send (4)
         // and enableRUM (2) overload returns at once, and CrashReporting.postCachedMessages (the stored-report
         // flush at the end of init) returns too; init and setVersion stay stock. XtremePush, OneTrust and
-        // Gigya untouched. RteNewsSmokeTest asserts every hook and the stock init path.
+        // Gigya untouched. RteNewsSmokeTest asserts every hook and the stock init path; FingerprintProbe
+        // (2 OK-unique), CLI without -f and the full stock-vs-patched comparison (9 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "10.0.5", versionCode = 442))
     )
 
@@ -6822,8 +6826,7 @@ object Constants {
         // DCR: the app's wrapper (found as the constructor outside com.nielsen that builds
         // com.nielsen.app.sdk.AppSdk) returns before building the AppSdk, and its five AppSdk users (loadMetadata,
         // play, progress, stop, end) return at once. The tracker hub itself (bookmark resume points) is untouched.
-        // Anchors checked with dexindex; smoke test, probe, CLI and runtime: see the round-3 entry in
-        // docs/patch-candidates.md (runtime NOT_RUN).
+        // YouSeeSmokeTest, FingerprintProbe (2 OK-unique), CLI without -f and the full stock-vs-patched comparison (14 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "13.13.0 (build 22073)", versionCode = 130130000))
     )
 
@@ -7154,8 +7157,7 @@ object Constants {
         // library name; its impl is the only NewRelic.start caller), which now returns at once; the bridge's
         // other methods call New Relic's static API, which was checked to tolerate an agent that never started.
         // ReactNativeFirebasePerfModule.setPerformanceCollectionEnabled is pinned to FALSE like the analytics
-        // switch. Anchors checked with dexindex (OK-unique); smoke test, probe and CLI: see the round-3 entry in
-        // docs/patch-candidates.md; runtime NOT_RUN.
+        // switch. AllenteSmokeTest, FingerprintProbe (3 OK-unique), CLI without -f and the full stock-vs-patched comparison (3 methods changed, resources unchanged; the manifest delta is the existing telemetry manifest patch) verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "6.3.0.0", versionCode = 1000006076))
     )
 
