@@ -7782,4 +7782,35 @@ object Constants {
         signatures = setOf("ff7a74e94b17df3d02c69e1abfe0893fc1bc8f10f7fcbde8ca1594e41b8e8956"), // Play app signing, CN=Android
         targets = listOf(AppTarget(version = "6.3.5.8", versionCode = 355))
     )
+
+    // WeNote 6.95 (versionCode 695), added 2026-12-15 on the merged Play split set (base + arm64-v8a +
+    // xxhdpi, sha256 0dc57f63...b682f, two R8-renamed dex files). Signer: the Play App Signing certificate
+    // (CN=Android, O=Google Inc.) taken from the original Play base split. Anchors are strings, kept field
+    // names and method shape only:
+    //   - Disable ads: the static ()Z "should display ad" gate (the only method with "ads_enabled_key_v3",
+    //     "ads_activity_launched_count_key" and "ads_app_first_launched_duration_key") answers false; the
+    //     main screen's banner, native and interstitial paths ask it first. The opt-in rewarded "watch an
+    //     ad" free trial in the shop does not ask it and is left alone, as is the lazy MobileAds init it uses.
+    //   - Enable Premium: the Gson-kept options flags premiumUser and paidUser (each getter is a
+    //     non-static ()Z whose body is iget-boolean of that field on its own class) answer true. The
+    //     central feature check asks premiumUser for every feature except Cloud, so ads also go. cloudUser
+    //     stays stock: WeNote Cloud is checked by cloud-storage.wenote.me against the Play purchase token
+    //     (server-side). Google Drive backup sign-in will likely fail on a re-signed build because Google
+    //     ties the OAuth client to the original certificate (server-side, not patchable).
+    //   - Disable telemetry: forceFirebaseManifestSwitches (Analytics, Crashlytics, Sessions; no
+    //     Performance). The a.wenote.me/app_access ping (random install id + hash, answer only counted,
+    //     sent from MainActivity.onCreate until "SHARED_PREFERENCES_APP_ACCESS_DONE_COUNT" reaches 4) is
+    //     stopped by reading that count as Integer.MAX_VALUE; affiliate signup/claim and the push-token
+    //     signups on notification/cloud-notification.wenote.me are left alone.
+    // No licence, Integrity or PairIP checks found (the signature reads are Google/AndroidX library code).
+    // Anchors were checked OK-unique with dexindex only; WeNoteSmokeTest and the real matcher were BLOCKED
+    // (low memory) when this was written, so nothing beyond that is verified yet. Runtime NOT_RUN.
+    val COMPATIBILITY_WENOTE = Compatibility(
+        name = "WeNote",
+        packageName = "com.yocto.wenote",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xFFC107, // amber
+        signatures = setOf("e39838040fdf12b12adea86a14feea20691716a178d19caa7382afb6c0e97d64"), // CN=Android, O=Google Inc. (Play app-signing key)
+        targets = listOf(AppTarget(version = "6.95", versionCode = 695))
+    )
 }

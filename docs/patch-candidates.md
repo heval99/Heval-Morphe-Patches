@@ -255,3 +255,9 @@ and a full stock-vs-patched comparison passed; runtime NOT_RUN.
 | BBC News | `bbc.mobile.news.ww` | **Built 2026-12-15 on 2026.11.0 (unreleased)**: "Disable telemetry" through the React Native bridge modules (Echo/ATI, comScore, Chartbeat, Permutive, AppsFlyer; every Promise/Callback is settled), Firebase and RN Crashlytics. Piano, FedIdManager, Airship, consent untouched. Other AppsFlyer setters judged inert without init. Review/push/autoplay live in the JS bundle: not patched. |
 | Transfermarkt | `de.transfermarkt.v2` | **Built 2026-12-15 on 4.4.1 (unreleased)**: "Disable rating prompts" (raw-asset: CSS rule + `checkAppRatingStatus` returns at once). Rumours hide and exact times considered, not built (niche / one widget only). |
 | Hevy | `com.hevy` | **Updated 2026-12-15 to 3.5.0 (unreleased)**: Hermes bytecode v99 support added to our reader, so Unlock Pro works again (`95 00 76 00` at "get isPro"). Lead: on Windows the resource re-encode renames four long react-navigation drawable names (likely pre-existing, maybe Windows-only); check with a Linux/Manager build. |
+
+## New apps (2026-12-15)
+
+| App | Package | Notes |
+|---|---|---|
+| WeNote | `com.yocto.wenote` | **Written 2026-12-15 on 6.95 (unreleased, owner-approved request)**: "Disable ads" (the one "should display ad" gate answers false; the opt-in rewarded "watch an ad" trial stays), "Enable Premium" (premiumUser/paidUser option getters true; cloudUser stays stock because WeNote Cloud is checked server-side with the Play purchase token), "Disable telemetry" (Firebase Analytics/Crashlytics/Sessions plus the a.wenote.me/app_access affiliate usage ping; push-token signups untouched). Google Drive backup sign-in likely fails on re-signed builds (OAuth tied to the original cert). Smoke and probe were BLOCKED by low memory when written: not verified yet. |
