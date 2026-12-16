@@ -3391,6 +3391,12 @@ object Constants {
     // run through Appvestor's ad SDK (com.appvestor.adssdk AvAds: AppLovin MAX + Google Mobile Ads),
     // started with the appvestor data partners from the app's ThirdPartyManager; only Calldorado's
     // lookup/opt-in/in-app-update modules remain. Disable ads needs new research and a runtime check.
+    // 2026-12-16: Disable telemetry added on 5.4.4.19080 (same APK and signer): Firebase Analytics,
+    // Crashlytics and Sessions manifest switches forced (shared helper; no Performance); the app's Meta
+    // logging setup (log line "Initialised (isLoggingEnabled=", (Application)V) and event sender ("Logging
+    // Meta event: ") return at once, so the Facebook SDK (manifest auto-init off) never initialises; and
+    // every Appvestor stats/billing-stats setup and dispatch void (kept public names) returns at once.
+    // ZtnNotepadSmokeTest; matcher/CLI/runtime state in docs/patch-candidates.md (round 4).
     val COMPATIBILITY_ZTNNOTEPAD = Compatibility(
         name = "#Notepad",
         packageName = "com.ztnstudio.notepad",
@@ -7502,10 +7508,18 @@ object Constants {
     // other shield. Ads run through Google Mobile Ads and AppLovin MAX mediation; the app's own
     // com.meitu.business.ads wraps them. Disable ads neuters the public GMA/MAX load and show
     // hooks and keeps MaxAdView GONE. Premium (AccountSdkLoginSsoCheckBean/AccountVipBean) is
-    // server-populated and is not patched. No third-party telemetry SDK classes were found (no
-    // Firebase, AppsFlyer, Adjust, Facebook, Sentry, Braze, Segment, Umeng, Bugly or Crashlytics);
-    // the com.meitu.*Analytics/TechReporter classes are local diagnostics. Smoke-tested, CLI
-    // without -f and decompiled; runtime NOT_RUN.
+    // server-populated and is not patched. (The 2026-11-28 note that no third-party telemetry SDK
+    // was found was wrong for 3.22.5, see below.) Smoke-tested, CLI without -f and decompiled;
+    // runtime NOT_RUN.
+    // 2026-12-16: Disable telemetry added on 3.22.5 (same APK and signer). 3.22.5 bundles Firebase
+    // Analytics (no Crashlytics/Sessions/Performance), Adjust and the Facebook SDK (kept for login).
+    // Firebase Analytics switches forced (shared helper); FacebookSdk.getAutoLogAppEventsEnabled /
+    // getAdvertiserIDCollectionEnabled answer false, publishInstallAsync and the App Events core
+    // logEvent ("app_events_killswitch") + enqueue ("fb_mobile_activate_app") return at once. Adjust
+    // is left stock: wink-global.go.link deep links resolve via processAndResolveDeeplink, which
+    // only calls back from an initialised SDK, and the app never calls trackEvent/trackAdRevenue.
+    // Meitu first-party analytics untouched. WinkSmokeTest; matcher/CLI/runtime state in
+    // docs/patch-candidates.md (round 4).
     val COMPATIBILITY_WINK = Compatibility(
         name = "Wink",
         packageName = "com.meitu.wink",
