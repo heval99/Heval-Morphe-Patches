@@ -3235,6 +3235,11 @@ object Constants {
         // FingerprintProbe, CLI without -f for all three patches (GmsCore support enabled explicitly) and a full
         // stock-vs-patched comparison (218 methods changed, all intended; manifest only the GmsCore additions) verified;
         // runtime NOT_RUN.
+        // 2026-12-15, 4.8.3: added "Disable ads" (ad manager's consent entry and SDK starter return at once, found
+        // from the AdMob app-ID coroutine; Audience Network provider off) and "Disable telemetry" (Firebase switches,
+        // Adjust initSdk/trackEvent, Amplitude opt-out reads, Facebook auto-log/advertiser-ID getters, core logEvent and
+        // install ping; CleverTap kept for push). Anchors checked with dexindex only; smoke test and FingerprintProbe
+        // BLOCKED (low memory), CLI apply and comparison NOT_RUN, runtime NOT_RUN: provisional.
         targets = listOf(AppTarget(version = "4.8.3", versionCode = 414))
     )
 
