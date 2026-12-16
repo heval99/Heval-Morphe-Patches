@@ -2858,6 +2858,15 @@ object Constants {
         // when the fingerprint is absent. FingerprintProbe: EntitlementInfo toString OK-unique;
         // PairIP absent. ExpertPlayerSmokeTest 2/0; CLI 2.1.1 without -f Applied both; independent
         // bytecode verification PASS (outputs byte-identical); runtime NOT_RUN.
+        // 2026-12-16: Enable Premium fix on 11.9.0 (323). Forcing EntitlementInfo.isActive alone
+        // does nothing for a never-purchased account because RevenueCat has no EntitlementInfo
+        // entries to mark active, so EntitlementInfos' active map stayed empty. The patch now also
+        // injects a synthetic active "premium" EntitlementInfo into both the all and active maps
+        // from the EntitlementInfos(Map, Verification) constructor; the constructor is found by
+        // shape (Map first parameter plus an isActive field read of EntitlementInfo), and the two
+        // helpers are added to the toString-resolved EntitlementInfo class, so no R8 name is pinned.
+        // Smoke PASS; CLI 2.7.0 without -f Applied Enable Premium; bytecode comparison PASS; runtime
+        // NOT_RUN (Dart premium UI unverified).
         targets = listOf(AppTarget(version = "11.9.0", versionCode = 323))
     )
 
