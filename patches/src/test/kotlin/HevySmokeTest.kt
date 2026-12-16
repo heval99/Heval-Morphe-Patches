@@ -17,10 +17,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.w3c.dom.Element
 import java.io.File
 import java.util.zip.ZipFile
-import javax.xml.parsers.DocumentBuilderFactory
 
 private const val PKG = "com.hevy"
 private const val PROMISE = "Lcom/facebook/react/bridge/Promise;"
@@ -220,17 +218,21 @@ class HevySmokeTest {
                 "no tracking read in RNBranchModule.isTrackingDisabled; sites: ${stockSites.map { it.first }}")
         }
 
-        // Sentry's content providers are disabled in the manifest.
-        val manifestFile = workDir.walkTopDown()
-            .filter { it.name == "AndroidManifest.xml" && it.readText().contains("io.sentry.android.core.SentryInitProvider") }
-            .firstOrNull() ?: error("no decoded AndroidManifest.xml with the Sentry providers under $workDir")
-        val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifestFile).documentElement
-        val providers = manifest.getElementsByTagName("provider").let { list ->
-            (0 until list.length).map { list.item(it) as Element }
-        }.associateBy { it.getAttribute("android:name") }
-        for (name in listOf("io.sentry.android.core.SentryInitProvider", "io.sentry.android.core.SentryPerformanceProvider")) {
-            val enabled = providers[name]?.getAttribute("android:enabled")
-            check(enabled == "false") { "$name android:enabled is '$enabled', expected 'false'" }
+        // Sentry's content providers: onCreate returns true at once, the stock body follows untouched,
+        // and the manifest is no longer edited (no resource patch, so the resource table is not re-encoded).
+        val stockClasses = patchedApkClasses(apk).associateBy { it.type }
+        for (type in listOf("Lio/sentry/android/core/SentryInitProvider;", "Lio/sentry/android/core/SentryPerformanceProvider;")) {
+            val patchedOnCreate = method(type, "onCreate", emptyList())
+            val insns = patchedOnCreate.instructions()
+            val load = insns.getOrNull(0)
+            val ret = insns.getOrNull(1)
+            check(
+                load != null && load.opcode == Opcode.CONST_4 && (load as NarrowLiteralInstruction).narrowLiteral == 1 &&
+                    ret?.opcode == Opcode.RETURN && (ret as OneRegisterInstruction).registerA == (load as OneRegisterInstruction).registerA,
+            ) { "$type.onCreate does not start with const/4 vX, 1; return vX: ${load?.opcode} ${ret?.opcode}\n$diagnostics" }
+            val stockInsns = stockClasses[type]?.methods?.singleOrNull { it.name == "onCreate" && it.params().isEmpty() }
+                ?.instructions() ?: error("stock $type.onCreate not found")
+            check(insns.drop(2).map { it.opcode } == stockInsns.map { it.opcode }) { "$type.onCreate stock body changed after the early return" }
         }
     }
 

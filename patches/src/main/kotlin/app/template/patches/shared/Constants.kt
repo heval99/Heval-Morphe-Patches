@@ -4307,6 +4307,9 @@ object Constants {
         // unchanged. Smoke test and real matcher passed; CLI 2.7.0 without -f applied both patches and the full
         // comparison shows only the getter's 4 bytes + SHA-1 footer, the 15 dex hook methods and the 2 Sentry manifest
         // attributes changed. Runtime not run. 3.3.0 dropped.
+        // 2026-12-15: Block telemetry no longer edits the manifest; SentryInitProvider/SentryPerformanceProvider
+        // onCreate return true at once instead. Any resource patch re-encodes the whole resource table, which
+        // renamed four long react-navigation drawable names (the header back icon React Native finds by name).
         targets = listOf(AppTarget(version = "3.5.0", versionCode = 3507000))
     )
 
