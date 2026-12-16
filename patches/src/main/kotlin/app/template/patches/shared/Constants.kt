@@ -1927,9 +1927,9 @@ object Constants {
             // manifest-switch helper (Analytics, Crashlytics, Sessions; Performance not bundled) plus
             // Facebook App Events (FacebookSdk getAutoLogAppEventsEnabled / getAdvertiserIDCollectionEnabled
             // false, publishInstallAsync, the core logEvent by shape + kill-switch log line and the
-            // "fb_mobile_activate_app" enqueue return early). Anchors OK-unique in dexindex only;
-            // EasyNotesSmokeTest extended but not yet run, real probe, CLI apply, full comparison and
-            // runtime not yet run.
+            // "fb_mobile_activate_app" enqueue return early). EasyNotesSmokeTest,
+            // FingerprintProbe (8 OK-unique), CLI without -f and the full stock-vs-patched comparison (9
+            // methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
             AppTarget(
                 version = "1.3.67.1118",
                 versionCode = 10574
@@ -2899,9 +2899,9 @@ object Constants {
         // helper on the R8-shrunk Analytics, Crashlytics, Sessions and Performance readers plus Facebook
         // App Events (FacebookSdk getAutoLogAppEventsEnabled / getAdvertiserIDCollectionEnabled false,
         // publishInstallAsync, the core logEvent by shape + kill-switch log line and the
-        // "fb_mobile_activate_app" enqueue return early); AppLovin MAX untouched. Anchors OK-unique
-        // in dexindex only; SimpleRadioSmokeTest extended but not yet run, real probe, CLI apply, full
-        // comparison and runtime not yet run.
+        // "fb_mobile_activate_app" enqueue return early); AppLovin MAX untouched. SimpleRadioSmokeTest,
+        // FingerprintProbe (7 OK-unique), CLI without -f and the full stock-vs-patched comparison (10
+        // methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "6.3.2", versionCode = 908))
     )
 
@@ -2940,7 +2940,9 @@ object Constants {
     // switches for Analytics (deactivated/ad-ID reads in zzag), Crashlytics (unshrunk
     // DataCollectionArbiter, log-line search), Sessions (LocalOverrideSettings.getSessionEnabled)
     // and Performance (ConfigResolver collection reader); no other tracker in the dex.
-    // PiMusicPlayerSmokeTest asserts each switch and the stock bodies; runtime NOT_RUN.
+    // PiMusicPlayerSmokeTest asserts each switch and the stock bodies; no Fingerprint declarations (matcher N/A);
+    // CLI without -f and the full stock-vs-patched comparison (5 methods changed, manifest and resources
+    // unchanged) verified; runtime NOT_RUN.
     val COMPATIBILITY_PIMUSICPLAYER = Compatibility(
         name = "Pi Music Player",
         packageName = "com.Project100Pi.themusicplayer",
@@ -3257,8 +3259,9 @@ object Constants {
         // 2026-12-15, 4.8.3: added "Disable ads" (ad manager's consent entry and SDK starter return at once, found
         // from the AdMob app-ID coroutine; Audience Network provider off) and "Disable telemetry" (Firebase switches,
         // Adjust initSdk/trackEvent, Amplitude opt-out reads, Facebook auto-log/advertiser-ID getters, core logEvent and
-        // install ping; CleverTap kept for push). Anchors checked with dexindex only; smoke test and FingerprintProbe
-        // BLOCKED (low memory), CLI apply and comparison NOT_RUN, runtime NOT_RUN: provisional.
+        // install ping; CleverTap kept for push). FishingPointsSmokeTest, FingerprintProbe (8 OK-unique), CLI without -f
+        // and the full stock-vs-patched comparison (16 methods changed, all intended; no resource change from these
+        // patches) verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "4.8.3", versionCode = 414))
     )
 
@@ -3354,7 +3357,9 @@ object Constants {
     // returns, and UserSettings' auto-log getter ("auto_log_app_events_enabled") and advertiser ID getter
     // (the static ()Z reading the field <clinit> fills with the AdvertiserIDCollectionEnabled key) answer
     // false. The bundled TikTok SDK is never initialised by the app. BeSoccerSmokeTest asserts every step
-    // with stock bodies behind each early return; not runtime-tested.
+    // with stock bodies behind each early return; FingerprintProbe OK-unique, CLI without -f and the full
+    // stock-vs-patched comparison (15 methods changed, manifest and resources unchanged) verified;
+    // runtime NOT_RUN.
     val COMPATIBILITY_BESOCCER = Compatibility(
         name = "BeSoccer",
         packageName = "com.resultadosfutbol.mobile",
@@ -4536,7 +4541,10 @@ object Constants {
     // Firebase telemetry SDK bundled) plus every @PluginMethod handler of the kept Capacitor plugin
     // com.getcapacitor.community.firebaseanalytics.FirebaseAnalytics (the web layer sends the login
     // e-mail as user id, user properties and events) resolves its call and returns; load() stays
-    // stock. VesselFinderSmokeTest asserts both steps and the stock bodies; runtime NOT_RUN.
+    // stock. VesselFinderSmokeTest asserts both steps and the stock bodies; no Fingerprint declarations
+    // (matcher N/A); CLI without -f and the full stock-vs-patched comparison (13 methods changed: the 10
+    // handlers, 2 analytics reads and the existing licence hook; manifest and resources unchanged)
+    // verified; runtime NOT_RUN.
     val COMPATIBILITY_VESSELFINDER = Compatibility(
         name = "VesselFinder",
         packageName = "com.astrapaging.vff",
@@ -6470,7 +6478,8 @@ object Constants {
         // 2026-12-16: new Disable telemetry on 26.12.2 (same signer): the shared Firebase switches for
         // Analytics, Crashlytics (R8 arbiter found by its log line) and Sessions; Performance is not
         // bundled and there is no ad SDK. TaskitoSmokeTest asserts each switch and the stock bodies;
-        // runtime NOT_RUN.
+        // FingerprintProbe OK-unique, CLI without -f and the full stock-vs-patched comparison (4 methods
+        // changed, manifest and resources unchanged) verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "26.12.2", versionCode = 261202))
     )
 
@@ -6836,7 +6845,8 @@ object Constants {
         // bypassed the old wrapper-controller no-op; that tracker method (reached from the controller's only
         // UUID-returning call) now returns null at once, as stock does while paused, and the controller is stock
         // again. Same held 2026.10.15 APK and signer. JyllandspostenSmokeTest PASS; no Fingerprint declarations (anchors
-        // are the endpoint string and call shape, matcher N/A). CLI apply, full comparison and runtime NOT_RUN yet.
+        // are the endpoint string and call shape, matcher N/A). CLI without -f and the full stock-vs-patched
+        // comparison (6 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "2026.10.15", versionCode = 90353255))
     )
 
@@ -6973,8 +6983,8 @@ object Constants {
         // two "Playing media without ads" logs) the ads-loader provider reads as null, so the content plays alone; no
         // server-side ad insertion is used. Airship push analytics, the Datadog stub and the review prompt stay.
         // Same held 10191 APK and signer. Tv2NyhederSmokeTest PASS; real probe OK-unique for both new fingerprints (the
-        // 2026-12-13 probe "FAIL" only meant the package had no Fingerprint declarations). CLI apply, full comparison and
-        // runtime NOT_RUN yet.
+        // 2026-12-13 probe "FAIL" only meant the package had no Fingerprint declarations). CLI without -f and the full
+        // stock-vs-patched comparison (20 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "2026.12.1-10191:RELEASE", versionCode = 10191))
     )
 
@@ -7003,8 +7013,9 @@ object Constants {
         // (InAppReviewHelper.requestReview); Disable telemetry now also stops Adobe (trackState/trackAction/
         // lifecycleStart, AdobeMediaTrackerWrapper; push registration kept), the Nielsen wrapper and NPAW (initNpaw,
         // feature-flag NpawPlugin components). Anchors are kept dk.tv2 class/method names plus SDK call filters,
-        // dexindex-checked only: smoke test and FingerprintProbe were BLOCKED (low memory, exit 76); CLI, full
-        // comparison and runtime NOT_RUN.
+        // Tv2PlaySmokeTest, FingerprintProbe (4 OK-unique), CLI without -f and the full stock-vs-patched comparison
+        // (23 methods changed, all intended; resources unchanged, the manifest edit is the existing telemetry
+        // meta-data) verified; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "2026.12", versionCode = 90853))
     )
 
@@ -7883,8 +7894,8 @@ object Constants {
     //     stopped by reading that count as Integer.MAX_VALUE; affiliate signup/claim and the push-token
     //     signups on notification/cloud-notification.wenote.me are left alone.
     // No licence, Integrity or PairIP checks found (the signature reads are Google/AndroidX library code).
-    // Anchors were checked OK-unique with dexindex only; WeNoteSmokeTest and the real matcher were BLOCKED
-    // (low memory) when this was written, so nothing beyond that is verified yet. Runtime NOT_RUN.
+    // WeNoteSmokeTest, FingerprintProbe (4 OK-unique), CLI without -f and the full stock-vs-patched comparison
+    // (11 methods changed, all intended; manifest and resources unchanged) verified; runtime NOT_RUN.
     val COMPATIBILITY_WENOTE = Compatibility(
         name = "WeNote",
         packageName = "com.yocto.wenote",
@@ -7911,8 +7922,9 @@ object Constants {
     //     per-product rows still show Play's real answer.
     //   - Disable telemetry: forceFirebaseManifestSwitches (Analytics, Crashlytics, Sessions; no
     //     Performance in this build).
-    //   Verified so far: LwpPlusSmokeTest PASS. Not yet run: the real matcher (blocked by low memory on
-    //   2026-12-15), CLI apply without -f with a full comparison, and runtime.
+    //   LwpPlusSmokeTest, FingerprintProbe (7 OK-unique), CLI without -f and the full stock-vs-patched
+    //   comparison (12 methods changed, all intended; manifest and resources unchanged) verified;
+    //   runtime NOT_RUN.
     val COMPATIBILITY_LWPPLUS = Compatibility(
         name = "LWP+",
         packageName = "com.lb.lwp_plus",
