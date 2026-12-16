@@ -1,4 +1,5 @@
 import app.template.patches.shared.hevalcontrols.HEVAL_REGISTRY_CLASS
+import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import app.template.patches.truecaller.layout.navigation.FLOATING_NAVIGATION_BAR
 import app.template.patches.truecaller.layout.navigation.FLOATING_NAVIGATION_BAR_CLASS
@@ -22,6 +23,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.util.ReferenceUtil
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -115,6 +117,28 @@ class TruecallerFloatingNavigationBarSmokeTest {
         assertTrue(AccessFlags.STATIC.isSet(install.accessFlags) && AccessFlags.PUBLIC.isSet(install.accessFlags), "install is public static")
         // FloatingNavigationBar.FEATURE (a compile-time constant, inlined into install) is the registered id.
         assertTrue(FLOATING_NAVIGATION_BAR.id in install.strings(), "install does not read the ${FLOATING_NAVIGATION_BAR.id} switch")
+        // The switch starts off (#254), so install must return before any other call while it is off:
+        // the isEnabled read is install's first call, and a branch on its result leads to return-void.
+        val installInsns = install.instructions()
+        val firstCall = installInsns.indexOfFirst { it.methodRef() != null }
+        val firstRef = installInsns.getOrNull(firstCall)?.methodRef()
+        assertTrue(
+            firstRef?.definingClass == HEVAL_SETTINGS_CLASS && firstRef.name == "isEnabled",
+            "install's first call is $firstRef, not HevalSettings.isEnabled",
+        )
+        val gateResult = (installInsns.getOrNull(firstCall + 1) as? OneRegisterInstruction)?.registerA
+        val gateBranch = installInsns.getOrNull(firstCall + 2)
+        assertTrue(
+            installInsns.getOrNull(firstCall + 1)?.opcode == Opcode.MOVE_RESULT &&
+                (gateBranch?.opcode == Opcode.IF_EQZ || gateBranch?.opcode == Opcode.IF_NEZ) &&
+                (gateBranch as OneRegisterInstruction).registerA == gateResult,
+            "install does not branch on the isEnabled result right away",
+        )
+        val targets = branchTargets(installInsns)
+        var offPath = if (gateBranch!!.opcode == Opcode.IF_EQZ) targets.getValue(firstCall + 2).single() else firstCall + 3
+        // d8 may share one return-void behind a goto.
+        while (installInsns[offPath].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)) offPath = targets.getValue(offPath).single()
+        assertEquals(Opcode.RETURN_VOID, installInsns[offPath].opcode, "install's switch-off path does not return at once")
     }
 
     private fun assertRegistered(byType: Map<String, ClassDef>, patchDefault: Boolean?, patchDescription: String?) {
@@ -122,8 +146,9 @@ class TruecallerFloatingNavigationBarSmokeTest {
         assertEquals("Floating navigation bar", FLOATING_NAVIGATION_BAR.name)
         assertEquals("Turns the bottom bar into a floating glass bar.", FLOATING_NAVIGATION_BAR.description)
         assertEquals(FLOATING_NAVIGATION_BAR.description, patchDescription, "patch description")
-        assertEquals(false, patchDefault, "the patch is opt-in")
-        assertTrue(FLOATING_NAVIGATION_BAR.default, "the feature is on once the patch is applied")
+        // #254: selected by default, with the switch off until the user turns it on.
+        assertEquals(true, patchDefault, "the patch is selected by default")
+        assertFalse(FLOATING_NAVIGATION_BAR.default, "the switch starts off")
         assertTrue(FLOATING_NAVIGATION_BAR.restartRequired, "the bar is wrapped at launch, so a restart is needed")
 
         // Only this feature patch is applied, so the registry holds exactly its record.

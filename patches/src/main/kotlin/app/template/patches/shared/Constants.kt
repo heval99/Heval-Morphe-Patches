@@ -4179,6 +4179,28 @@ object Constants {
     //   Verified 2026-12-15: CLI 2.7.0 without -f 16/16; vs the batch build exactly 7 methods changed (the three
     //   toggle resolvers with 13 new forced-off keys each, the tracker's three methods, the controls registry text);
     //   resources identical. The dispatch early return also drops the tracker's Firebase logEvent branch.
+    // 2026-12-15 (#254, #249; owner-delegated; no AppTarget change, runtime NOT_RUN): every patch with a
+    //   Patch settings switch is now selected by default, and its switch starts off unless listed as on
+    //   below, so a fresh install is stock until the user turns a feature on (supersedes the "opt-in" /
+    //   "switch on once patched" wording above). Audit: each hook asks the switch at run time and keeps the
+    //   stock path or value while it is off. Patch default false -> true and switch default on -> off:
+    //   Hide Assistant tab, Hide Blocking tab, Hide Premium tab, Hide Scam feed, Hide family button, Hide You
+    //   tab, Hide Messages tab, Hide after-call screen for contacts, Hide business media, Hide call log
+    //   filters, Hide frequently called contacts, Hide important senders, Hide inbox categories, Hide
+    //   subscription offers, Restore classic call log, Show caller number in call log, Floating navigation
+    //   bar, Hide poor network warning, Disable call button haptics, Fix T9 contact search. Patch default
+    //   false -> true, switches already off: Hide inbox cards, Swap call answer and decline buttons (its
+    //   resource dependency only adds *_heval_swapped layout copies; the stock layouts stay in use while the
+    //   switch is off), Tap call history to call, Disable Who viewed me, Hide profile menu items (six row
+    //   switches). Unchanged, patch and switch on: Hide promotions, Disable nags, Disable auto-launch, Disable
+    //   update prompts, Hide surveys, Privacy defaults (four switches). Unchanged and still opt-in (no
+    //   switch, build-time change): Turn off Ad Campaign Analytics, Use SMS for verification codes. A switch
+    //   the user never touched has no stored value and follows the new default, so users who had one of
+    //   these patches on must turn its switch on once after repatching.
+    // 2026-12-15 (#232): new "Return to call log after calls" (selected by default, switch off): while on,
+    //   the experiment toggles showDVPostInAppCall_53449 and showDVPostPSTNCallFromACS_56352 read false, so
+    //   the contact details page no longer opens after calls placed from Truecaller (the stock Play build does
+    //   it for accounts in the experiment).
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",

@@ -110,6 +110,7 @@ private const val SWAP_CALL_LAYOUTS = "Lapp/template/extension/truecaller/SwapCa
 private const val DISABLE_WHO_VIEWED_ME = "truecaller.disable_who_viewed_me"
 private const val HIDE_INBOX_CARDS = "truecaller.hide_inbox_cards"
 private const val TAP_CALL_HISTORY = "truecaller.tap_call_history_to_call"
+private const val RETURN_TO_CALL_LOG = "truecaller.return_to_call_log"
 private const val BANNER_ITEM = "Lcom/truecaller/messaging/messaginglist/v2/model/BannerItem;"
 
 // Disable telemetry step 8: first-party reporting toggles, off in every resolver.
@@ -153,12 +154,16 @@ private val HEVAL_FEATURES = listOf(
     Triple("Hide surveys", HIDE_SURVEYS, "Contacts & business" to false),
     Triple("Disable call button haptics", DISABLE_CALL_HAPTICS, "Call screen" to false),
     Triple("Swap call answer and decline buttons", SWAP_CALL_BUTTONS, "Call screen" to false),
-    // On once the patch is selected, like the others (2026-11-07; it was off in Patch settings too).
     Triple("Hide poor network warning", HIDE_POOR_NETWORK_WARNING, "Call screen" to false),
+    Triple("Return to call log after calls", RETURN_TO_CALL_LOG, "Call log & search" to false),
 )
 
-// Controls that stay off in the app until the user turns them on (patch and registry default to
-// false).
+// #254 (2026-12-15): every Truecaller feature patch is selected by default, and only these switches
+// start on; all other switches start off, so a fresh install is stock until the user turns them on.
+private val SWITCHES_ON_BY_DEFAULT = setOf(HIDE_PROMOTIONS, DISABLE_NAGS, DISABLE_AUTO_LAUNCH, DISABLE_UPDATE_PROMPTS, HIDE_SURVEYS)
+
+// Controls that stay off in the app until the user turns them on (registry default false; the patch
+// is selected by default since #254).
 private val OPT_IN_FEATURES = listOf(
     Triple("Disable Who viewed me", DISABLE_WHO_VIEWED_ME, "Privacy"),
     Triple("Hide inbox cards", HIDE_INBOX_CARDS, "Promotions & nags"),
@@ -312,14 +317,14 @@ class TruecallerSmokeTest {
             check(strings.none { "Heval Controls" in it }) { "$type still shows \"Heval Controls\"" }
         }
 
-        // 2. The registry lists exactly the twenty converted features, with each patch's Manager name
-        // and description, default on, the opt-in controls (default off) and the five profile menu
-        // switches (default off). They are written in registration (patch execution) order, so the
-        // records are compared as a set.
+        // 2. The registry lists exactly the converted features, with each patch's Manager name and
+        // description, on by default only for SWITCHES_ON_BY_DEFAULT (#254: the rest start off; Swap
+        // call buttons was already off, owner 2026-11-23), the opt-in controls (default off) and the
+        // profile menu switches (default off). They are written in registration (patch execution)
+        // order, so the records are compared as a set.
         val expected = HEVAL_FEATURES.map { (name, id, rest) ->
             val patch = allPatches.single { p -> p.name == name && p.compatibility.orEmpty().any { it.packageName == PKG } }
-            // Swap call buttons registers off (owner 2026-11-23: a swap nobody asked for can cost a call).
-            HevalFeature(id, name, patch.description!!, rest.first, default = id != SWAP_CALL_BUTTONS, restartRequired = rest.second)
+            HevalFeature(id, name, patch.description!!, rest.first, default = id in SWITCHES_ON_BY_DEFAULT, restartRequired = rest.second)
         } + OPT_IN_FEATURES.map { (name, id, category) ->
             val patch = allPatches.single { p -> p.name == name && p.compatibility.orEmpty().any { it.packageName == PKG } }
             HevalFeature(id, name, patch.description!!, category, default = false)
@@ -328,6 +333,12 @@ class TruecallerSmokeTest {
             "Also hides the after-call screen for missed calls from saved contacts.",
             "Contacts & business", default = false, dependencies = listOf(HIDE_AFTER_CALL_CONTACTS),
         )
+        // #254: every patch with a Patch settings switch is selected by default (its switch decides).
+        val switchPatches = HEVAL_FEATURES.map { it.first } + OPT_IN_FEATURES.map { it.first } + PROFILE_MENU_PATCH + "Floating navigation bar"
+        val notSelected = switchPatches.filter { name ->
+            !allPatches.single { p -> p.name == name && p.compatibility.orEmpty().any { it.packageName == PKG } }.default
+        }
+        check(notSelected.isEmpty()) { "Patch settings feature patches not selected by default: $notSelected" }
         val registry = byType.getValue("${HEVAL_EXTENSION}Registry;").methods.single { it.name == "encoded" }.instructions()
         check(registry.getOrNull(0)?.opcode == Opcode.CONST_STRING_JUMBO && registry.getOrNull(1)?.opcode == Opcode.RETURN_OBJECT) {
             "Registry.encoded() was not rewritten"
@@ -425,6 +436,7 @@ class TruecallerSmokeTest {
                 "Swap call answer and decline buttons",
                 "Disable call button haptics",
                 "Hide poor network warning",
+                "Return to call log after calls",
                 "Disable Who viewed me",
                 "Hide inbox cards",
                 "Tap call history to call",
@@ -1920,6 +1932,9 @@ class TruecallerSmokeTest {
             "featureMessagingShortcutNudge" to 0,
             "EnableAssistantHintForIncomingCalls_44218" to 0,
             "EnableAssistantHintForOngoingCalls_44401" to 0,
+            // 2026-12-15 (#232): Return to call log after calls.
+            "showDVPostInAppCall_53449" to 0,
+            "showDVPostPSTNCallFromACS_56352" to 0,
         ) + TELEMETRY_TOGGLE_KEYS.associateWith { 0 }
         // The overrides of Heval Controls features apply only while their feature is on; the rest
         // (Disable ads, Disable contact upload, Disable telemetry) are unconditional.
@@ -1937,6 +1952,8 @@ class TruecallerSmokeTest {
             "featureMessagingShortcutNudge" to DISABLE_NAGS,
             "EnableAssistantHintForIncomingCalls_44218" to HIDE_ASSISTANT_TAB,
             "EnableAssistantHintForOngoingCalls_44401" to HIDE_ASSISTANT_TAB,
+            "showDVPostInAppCall_53449" to RETURN_TO_CALL_LOG,
+            "showDVPostPSTNCallFromACS_56352" to RETURN_TO_CALL_LOG,
         ) + listOf(
             "featureBizVerifiedCampaigns", "featureBizVerifiedCampaignForOutgoingCalls", "featureBizVerifiedCampaignInRevampedInCallUi",
             "featureBizVerifiedCampaignsCarouselACS", "featureBizVerifiedCampaignsDetailsView",
@@ -1962,6 +1979,7 @@ class TruecallerSmokeTest {
             "featureBizPriorityCallAwareness", "featureCtTabsMigrationTooltip",
             "ShowSocialProofBanner_60490", "EnableACSPremiumPromo_45105", "featureFamilyPlan", "featureMessagingShortcutNudge",
             "EnableAssistantHintForIncomingCalls_44218", "EnableAssistantHintForOngoingCalls_44401",
+            "showDVPostInAppCall_53449", "showDVPostPSTNCallFromACS_56352",
         ) + TELEMETRY_TOGGLE_KEYS) {
             assertPassesKeyToResolver(classes, resolvers, key)
         }
@@ -2717,7 +2735,8 @@ class TruecallerSmokeTest {
         // invoke-static/range {vState}, State.morpheHideInboxCategories(State)Z and move-result vR, so
         // the stock if-nez also skips the item while the helper answers true.
         val patch = allPatches.single { p -> p.name == "Hide inbox categories" && p.compatibility.orEmpty().any { it.packageName == PKG } }
-        check(!patch.default) { "Hide inbox categories is selected by default" }
+        // #254: selected by default; its switch (registry default off) keeps it stock.
+        check(patch.default) { "Hide inbox categories is not selected by default" }
         val key = "available-filters"
         val (cls, builder) = classes.singleMethod("$key list builder") { _, m ->
             m.name == "invoke" && m.returnType == "Ljava/lang/Object;" && m.params() == listOf("Ljava/lang/Object;") && key in m.strings()
@@ -2851,7 +2870,7 @@ class TruecallerSmokeTest {
         val label = "${cls.type}.${builder.name} (inbox cards)"
         for (name in listOf("Hide inbox cards", "Disable Who viewed me")) {
             val patch = allPatches.single { p -> p.name == name && p.compatibility.orEmpty().any { it.packageName == PKG } }
-            check(!patch.default) { "$name is selected by default" }
+            check(patch.default) { "$name is not selected by default (#254)" }
         }
         val insns = builder.instructions()
         val isEmpty = insns.indices.filter {
@@ -2908,7 +2927,7 @@ class TruecallerSmokeTest {
 
     private fun assertHideProfileMenuItems(classes: List<ClassDef>, byType: Map<String, ClassDef>, allPatches: Set<Patch>, apk: File) {
         val patch = allPatches.single { p -> p.name == PROFILE_MENU_PATCH && p.compatibility.orEmpty().any { it.packageName == PKG } }
-        check(!patch.default) { "$PROFILE_MENU_PATCH is selected by default" }
+        check(patch.default) { "$PROFILE_MENU_PATCH is not selected by default (#254)" }
         fun isEnabledCall(insn: Instruction?, register: Int) = insn?.call()?.let {
             it.definingClass == HEVAL_SETTINGS_CLASS && it.name == "isEnabled"
         } == true && insn.arguments() == listOf(register)

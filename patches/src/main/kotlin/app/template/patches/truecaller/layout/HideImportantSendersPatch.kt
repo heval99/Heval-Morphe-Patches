@@ -26,8 +26,9 @@ val hideImportantSendersPatch = truecallerControls.featurePatch(
         name = "Hide important senders",
         description = "Hides the Important senders section in the Messages tab.",
         category = TruecallerControlsCategory.CONTACTS,
+        default = false,
     ),
-    default = false,
+    default = true,
 ) {
     // 1. The screen state's importantSenders field, mapped through its toString.
     val state = BusinessHomeScreenStateToStringFingerprint

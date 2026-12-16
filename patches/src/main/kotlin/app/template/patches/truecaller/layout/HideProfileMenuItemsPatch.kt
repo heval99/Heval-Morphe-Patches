@@ -71,13 +71,14 @@ internal val PROFILE_MENU_ROW_FEATURES: List<Pair<String, HevalFeature>> = listO
 
 // Several Patch settings features in one patch, so featurePatch (one feature) is not used: the
 // features are registered once every site is patched. All start off, so the menu is stock until the
-// user hides a row. The menu (UsersHomeActivity) builds its state each time it opens, and the
-// banner check runs when the row is drawn, so no restart is needed.
+// user hides a row; the patch is therefore selected by default (#254). The menu (UsersHomeActivity)
+// builds its state each time it opens, and the banner check runs when the row is drawn, so no
+// restart is needed.
 @Suppress("unused")
 val hideProfileMenuItemsPatch = bytecodePatch(
     name = "Hide profile menu items",
     description = "Adds switches to hide items in the profile menu.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_TRUECALLER)
 

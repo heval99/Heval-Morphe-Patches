@@ -28,8 +28,9 @@ val hideYouTabPatch = truecallerControls.featurePatch(
         description = "Hides the You tab and puts the profile button back in the search bar.",
         category = TruecallerControlsCategory.TABS,
         restartRequired = true,
+        default = false,
     ),
-    default = false,
+    default = true,
 ) {
     // The tab assembler is the class of the tab list call in the bottom bar builder
     // ((Z, Family$MemberRole, I, I, I, Z) -> List). Its You tab switch is the one no-argument

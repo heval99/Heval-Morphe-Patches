@@ -30,16 +30,18 @@ internal val FLOATING_NAVIGATION_BAR = HevalFeature(
     category = TruecallerControlsCategory.TABS,
     // The bar is wrapped once, when the main screen is created.
     restartRequired = true,
+    // Off until the user turns it on, since it changes the look of the whole main screen.
+    default = false,
 )
 
-// A Heval Controls feature, on when the patch is applied. The patch itself is opt-in, since it
-// changes the look of the whole main screen. Everything else happens at run time in the extension:
-// it moves the inflated bar into the glass wrapper and leaves a placeholder with the bar's id and
-// stock layout params behind, so no layout is edited.
+// A Heval Controls feature: the patch is selected by default and its switch starts off (#254), so the
+// bar stays stock until the user turns it on (install() returns at once while it is off). Everything
+// else happens at run time in the extension: it moves the inflated bar into the glass wrapper and
+// leaves a placeholder with the bar's id and stock layout params behind, so no layout is edited.
 @Suppress("unused")
 val floatingNavigationBarPatch = truecallerControls.featurePatch(
     FLOATING_NAVIGATION_BAR,
-    default = false,
+    default = true,
 ) {
     classDefBy(FLOATING_NAVIGATION_BAR_CLASS)
 
