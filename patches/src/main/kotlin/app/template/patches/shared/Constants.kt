@@ -6926,9 +6926,9 @@ object Constants {
     //     switched off through the manifest switches. Bugsnag stays on: this app builds the Client
     //     inline in PlayApplication.onCreate, so there is no start call to drop (unlike TV 2
     //     Nyheder). Firebase Messaging (push) is left alone.
-    //   - No ads and no billing client: the only play-services-ads classes are the advertising-ID
-    //     client pulled in by Analytics, and the subscription is a TV 2 account state, so there is
-    //     nothing for Disable ads or Enable Premium to hook.
+    //   - No billing client: the subscription is a TV 2 account state, so there is nothing for
+    //     Enable Premium to hook. (The 2026-11-08 "no ads" finding missed the player library's
+    //     client-side IMA prerolls; see 2026-12-15 below.)
     // Smoke-tested; not run on a device.
     val COMPATIBILITY_TV2PLAY = Compatibility(
         name = "TV 2 Play",
@@ -6938,6 +6938,14 @@ object Constants {
         signatures = setOf("ed472cfc59a2e354adafd9198e72ab1ada44ce088d77c5d0b58fbe8c233ee819"), // O=TV 2
         // 2026-11-22: updated to 2026.11 (versionCode 90852, Play arm64, same signer). Smoke test passes, no anchor changes. Smoke test, CLI 2.1.1 without -f and a 1-method whole-APK diff done; not run on a device.
         // 2026-11-28: updated to 2026.12 (90853), Play, same signer; anchors unchanged (FingerprintProbe OK-unique), smoke-tested and CLI without -f; runtime NOT_RUN.
+        // 2026-12-15 (same 2026.12 APK, signer checked): added Disable ads (ImaAdStreamController.verify: the ad URL
+        // isBlank checks answer true, so client-side IMA ad breaks end through the app's empty-ad path; "Dai"/Yospace
+        // live paths stock, so ads stitched into live channels remain) and Disable rating prompts
+        // (InAppReviewHelper.requestReview); Disable telemetry now also stops Adobe (trackState/trackAction/
+        // lifecycleStart, AdobeMediaTrackerWrapper; push registration kept), the Nielsen wrapper and NPAW (initNpaw,
+        // feature-flag NpawPlugin components). Anchors are kept dk.tv2 class/method names plus SDK call filters,
+        // dexindex-checked only: smoke test and FingerprintProbe were BLOCKED (low memory, exit 76); CLI, full
+        // comparison and runtime NOT_RUN.
         targets = listOf(AppTarget(version = "2026.12", versionCode = 90853))
     )
 
