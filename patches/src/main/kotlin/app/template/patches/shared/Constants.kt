@@ -1369,7 +1369,10 @@ object Constants {
         // 2026-12-11: updated to 26.49.0 (51812, Play arm64-v8a, same signer). MyFitnessPalSmokeTest 1/0;
         // CLI 3/3 (output 15F7C882698F6F803FD6C47526F75223DB9A9046E15234A165137617CB1A094D); independent
         // verification PASS (byte-identical output); rc=0 without -f. Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "26.49.0", versionCode = 51812))
+        // 2026-12-17: updated to version 26.50.0 (Play arm64 build, versionCode 51889, same signer).
+        // MyFitnessPalSmokeTest PASS; CLI 2.7.0 without -f; full comparison: 21 changed methods + 1 helper, the same
+        // set as 26.49.0. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "26.50.0", versionCode = 51889))
     )
 
     // Verified 2026-09-18 against club.boxbox.android 5.4.9 (versionCode 251, the current
