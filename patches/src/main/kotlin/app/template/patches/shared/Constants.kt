@@ -4273,6 +4273,16 @@ object Constants {
     //   the contact details page no longer opens after calls placed from Truecaller (the stock Play build does
     //   it for accounts in the experiment). TruecallerSmokeTest, CLI without -f and the full comparison (the same
     //   gated check in all 3 toggle resolvers, plus the controls row) verified; runtime NOT_RUN.
+    // 2026-12-17 (26.48.7 same fixture; no AppTarget change; runtime NOT_RUN): new switches, patch selected and
+    //   switch off: "Hide Search in Truecaller" (#257; ProcessTextMenu.apply(this) right after the single
+    //   setContentView(View) of TruecallerInit.onCreate, so the GmsCore check keeps index 0, disables/defaults ProcessTextActivity through PackageManager, no manifest edit),
+    //   "Hide ad controls in Privacy Center" (#252; skip gate on the static row builder call taking the kept
+    //   PrivacySettings$Activity$ControlAds singleton, matched by field type), "Hide floating bar labels" (#260,
+    //   extension only). Patch settings: SearchBarView.onAttachedToWindow calls addAvatarShortcut(p0) after super
+    //   (#264, long press on id/avatar). The floating bar hides floatingToolbarGradient (#262). "Turn off Ad
+    //   Campaign Analytics" passes the fallback through a per-class (Z)Z switch helper, and "Use SMS for
+    //   verification codes" gates the GOOGLE load in the OtpSmsApi selection branch (scratch = the load's own
+    //   register); both selected by default with switches off (#256; supersedes "still opt-in" above).
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",

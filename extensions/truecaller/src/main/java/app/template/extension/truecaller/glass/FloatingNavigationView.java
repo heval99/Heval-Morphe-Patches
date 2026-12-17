@@ -25,6 +25,7 @@
  * resolved at run time, unused helpers (wrap, settings preview) removed, tab-count guard added.
  * Every override and listener is guarded: the first failure is reported once and the view stops
  * drawing glass and handling touches (GlassFailure); tab ripples, labels and widths stay as set.
+ * 2026-12-17: the labels mode follows the Hide labels switch (FloatingNavigationBar.showsLabels).
  */
 package app.template.extension.truecaller.glass;
 
@@ -229,7 +230,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     }
 
     private void loadSettings(Context context) {
-        this.labelsMode = LabelsMode.of(GlassConfig.SHOW_LABELS);
+        this.labelsMode = LabelsMode.of(FloatingNavigationBar.showsLabels());
         this.dragsIndicator = GlassConfig.SWIPE_BETWEEN_TABS;
         this.ticksOnTabCrossing = GlassConfig.HAPTIC_FEEDBACK;
         this.switchesWhileDragging = GlassConfig.SWIPE_BETWEEN_TABS && GlassConfig.SWITCH_WHILE_DRAGGING;

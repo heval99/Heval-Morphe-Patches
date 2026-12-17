@@ -34,6 +34,18 @@ internal val FLOATING_NAVIGATION_BAR = HevalFeature(
     default = false,
 )
 
+// FloatingNavigationBar.HIDE_LABELS in the extension must match the id. Read in place of
+// GlassConfig.SHOW_LABELS when the bar is created (#260); only takes effect with the bar on.
+internal val FLOATING_NAVIGATION_BAR_HIDE_LABELS = HevalFeature(
+    id = "truecaller.floating_navigation_bar_hide_labels",
+    name = "Hide floating bar labels",
+    description = "Shows only icons in the floating navigation bar.",
+    category = TruecallerControlsCategory.TABS,
+    restartRequired = true,
+    default = false,
+    dependencies = listOf(FLOATING_NAVIGATION_BAR.id),
+)
+
 // A Heval Controls feature: the patch is selected by default and its switch starts off (#254), so the
 // bar stays stock until the user turns it on (install() returns at once while it is off). Everything
 // else happens at run time in the extension: it moves the inflated bar into the glass wrapper and
@@ -79,4 +91,6 @@ val floatingNavigationBarPatch = truecallerControls.featurePatch(
         store + 1,
         "invoke-static { v$bar }, $FLOATING_NAVIGATION_BAR_CLASS->install(Landroid/view/View;)V",
     )
+    // The layout option is read by the extension; it has no hook of its own.
+    truecallerControls.register(FLOATING_NAVIGATION_BAR_HIDE_LABELS)
 }

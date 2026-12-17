@@ -42,7 +42,7 @@ public final class GlassConfig {
     /** A tick when a drag crosses a tab. */
     public static final boolean HAPTIC_FEEDBACK = true;
 
-    /** Labels under the icons. */
+    /** Labels under the icons, unless the Hide labels switch is on (FloatingNavigationBar.showsLabels). */
     public static final boolean SHOW_LABELS = true;
 
     /** Gap between the bar and the system navigation bar (gesture handle or buttons), in dp. */

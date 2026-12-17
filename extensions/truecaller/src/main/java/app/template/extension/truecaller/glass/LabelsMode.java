@@ -22,6 +22,7 @@
  * Modified for Heval's Morphe Patches on 2026-12-14 from hxreborn/morphe-patches (commit 55f4dc7),
  * extensions/shared/src/main/java/app/hxreborn/extension/shared/glass/LabelsMode.java:
  * package renamed; the settings keys and lookups removed (labels are always shown).
+ * 2026-12-17: labels follow the Hide labels switch in Patch settings (FloatingNavigationBar).
  */
 package app.template.extension.truecaller.glass;
 
