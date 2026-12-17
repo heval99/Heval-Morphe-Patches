@@ -7,6 +7,7 @@ import app.template.patches.sofascore.controls.SOFASCORE_EXTERNAL_LINKS
 import app.template.patches.sofascore.controls.SOFASCORE_HOUR_FORMAT
 import app.template.patches.sofascore.controls.SOFASCORE_SCREEN_CALM
 import app.template.patches.sofascore.controls.SOFASCORE_SHARE_LINKS
+import app.template.patches.sofascore.controls.SOFASCORE_SHORTCUT
 import app.template.patches.sofascore.layout.HIDE_AI_INSIGHTS
 import app.template.patches.sofascore.layout.HIDE_TICKET_TRACKER
 import app.template.patches.sofascore.misc.font.CUSTOM_FONT_BOLD_RESOURCE
@@ -209,6 +210,7 @@ private const val GLOBAL_SETTINGS = "Landroid/provider/Settings\$Global;"
 private const val WIDGET_REFRESH_WORKER = "Lcom/sofascore/results/service/WidgetPeriodicRefreshWorker;"
 
 private const val SETTINGS_FRAGMENT = "Lcom/sofascore/results/settings/SettingsFragment;"
+private const val MAIN_ACTIVITY = "Lcom/sofascore/results/main/MainActivity;"
 private const val HEVAL_EXTENSION = "Lapp/template/extension/hevalcontrols/"
 
 /**
@@ -455,6 +457,29 @@ class SofascoreSmokeTest {
         check(onViewCreated.instructions().count { it.call()?.definingClass == SOFASCORE_CONTROLS_ENTRY } == 1) {
             "addRow is called more than once"
         }
+
+        // 5. #264: MainActivity.onCreateOptionsMenu passes the Menu (p1, the stock inflate target)
+        // to addToMenu right after the single MenuInflater.inflate; the stock findItem code follows.
+        val optionsMenu = (byType[MAIN_ACTIVITY] ?: error("$MAIN_ACTIVITY not found")).methods.single {
+            it.name == "onCreateOptionsMenu" && it.params() == listOf("Landroid/view/Menu;")
+        }
+        val menuInsns = optionsMenu.instructions()
+        val menuP1 = optionsMenu.implementation!!.registerCount - 1
+        val inflates = menuInsns.withIndex().filter { it.value.call()?.let { c -> c.definingClass == "Landroid/view/MenuInflater;" && c.name == "inflate" } == true }
+        check(inflates.size == 1) { "onCreateOptionsMenu inflates ${inflates.size} menus" }
+        val inflateAt = inflates.single().index
+        check((menuInsns[inflateAt] as FiveRegisterInstruction).registerE == menuP1) { "the stock inflate no longer targets p1" }
+        val shortcut = menuInsns.getOrNull(inflateAt + 1)
+        check(shortcut?.opcode == Opcode.INVOKE_STATIC_RANGE && shortcut.call()?.definingClass == SOFASCORE_SHORTCUT &&
+            shortcut.call()?.name == "addToMenu" && shortcut.call()?.parameterTypes?.map(CharSequence::toString) == listOf("Landroid/view/Menu;") &&
+            (shortcut as RegisterRangeInstruction).startRegister == menuP1 && shortcut.registerCount == 1
+        ) { "onCreateOptionsMenu does not call addToMenu(p1) after inflate; got ${shortcut?.opcode} ${shortcut?.call()}" }
+        check(menuInsns.getOrNull(inflateAt + 3)?.call()?.name == "findItem") { "onCreateOptionsMenu: stock findItem moved" }
+        check(menuInsns.count { it.call()?.definingClass == SOFASCORE_SHORTCUT } == 1) { "addToMenu is called more than once" }
+        check("menu_profile" in byType.getValue(SOFASCORE_SHORTCUT).methods.flatMap { it.strings() }) {
+            "PatchSettingsShortcut does not look up menu_profile"
+        }
+        check("${HEVAL_EXTENSION}ui/ProfileShortcut;" in byType) { "ProfileShortcut is not in the patched dex" }
     }
 
     /**

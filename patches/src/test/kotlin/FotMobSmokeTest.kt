@@ -767,6 +767,23 @@ class FotMobSmokeTest {
             "SettingsActivity.onCreate does not call addRow(p0) after setContentView; got ${entry.opcode} ${entry.methodRef()}"
         )
         assertEquals(1, insns.count { it.methodRef()?.definingClass == FOTMOB_CONTROLS_ENTRY }, "addRow calls")
+
+        // #264: on every resume, ActivityHooks (registered from FotMobApp.onCreate, a dependency of
+        // Patch settings) calls PatchSettingsShortcut.onResumed, which puts the long press on the
+        // More tab of the bottom bar and the navigation rail through the core's ProfileShortcut.
+        val shortcut = "Lapp/template/extension/fotmob/PatchSettingsShortcut;"
+        val resumed = byType.getValue(ACTIVITY_HOOKS).method("onActivityResumed", listOf("Landroid/app/Activity;")).instructions()
+        assertEquals(1, resumed.count { it.methodRef()?.let { r -> r.definingClass == shortcut && r.name == "onResumed" } == true },
+            "ActivityHooks.onActivityResumed does not call PatchSettingsShortcut.onResumed once")
+        val shortcutStrings = byType[shortcut]?.methods?.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+            ?: error("$shortcut is not in the patched dex")
+        for (name in listOf("navigation_more", "bottomNavigationView", "navigationRailView")) {
+            assertTrue(name in shortcutStrings, "PatchSettingsShortcut does not look up $name")
+        }
+        assertTrue(byType[shortcut]!!.methods.flatMap { it.instructions() }.any {
+            it.methodRef()?.let { r -> r.definingClass == "${HEVAL_EXTENSION}ui/ProfileShortcut;" && r.name == "attach" } == true
+        }, "PatchSettingsShortcut does not attach the long press")
+        assertTrue("${HEVAL_EXTENSION}ui/ProfileShortcut;" in byType, "ProfileShortcut is not in the patched dex")
     }
 
     // Spoiler-free mode. 1: onMessageReceived starts with the switch gate, then reads RemoteMessage's

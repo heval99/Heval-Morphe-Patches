@@ -396,6 +396,11 @@ object Constants {
     // have no app callers); SpoilerStandings.cupTrees drops a whole tree holding a marked match's tie (event id or both
     // teams) while the tie is live (CupTreeBlock.eventInProgress) or the match was seen live, or from kick-off on with
     // final scores kept hidden; a marked competition's tree while any tie is live (unknown competition counts as marked).
+    // 2026-12-17 (issue #264, no AppTarget change, static only on 26.11.30, runtime NOT_RUN): Patch settings also opens
+    // on a long press of the toolbar's profile picture (a tap stays stock). Anchor: the kept
+    // MainActivity.onCreateOptionsMenu(Menu)Z and its single MenuInflater.inflate(int, Menu) into p1; right after it
+    // PatchSettingsShortcut.addToMenu(p1) finds the menu_profile item's action view by entry name and sets the long press
+    // (the core's ProfileShortcut). SofascoreSmokeTest checks the call, p1 and the stock findItem that follows.
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",
@@ -1145,6 +1150,11 @@ object Constants {
     //   fotmob extension keeps its default minSdk (Java 17 language level only). Glass code shared with
     //   Truecaller's port of hxreborn/morphe-patches 55f4dc7 (GPL-3.0, §7(b) credit kept, see NOTICE); any glass
     //   failure falls back to the stock bar.
+    // 2026-12-17 (issue #264, no AppTarget change, static only on 245.18750.20261204, runtime NOT_RUN): FotMob's main
+    // screen has no profile picture, so a long press on the bottom bar's More tab (navigation_more; also on the
+    // navigation rail) opens Patch settings; a tap stays stock, the tab's tooltip gives way. No new bytecode site: Patch
+    // settings now depends on the activity hooks (FotMobApp.onCreate after super), and ActivityHooks.onActivityResumed
+    // calls PatchSettingsShortcut.onResumed on every MainActivity resume (the bar can rebuild its tab views).
     val COMPATIBILITY_FOTMOB = Compatibility(
         name = "FotMob",
         packageName = "com.mobilefootie.wc2010",
@@ -1478,6 +1488,11 @@ object Constants {
     // resources stock vs patched, PUBLIC flags ignored): no string, plural or array value changes
     // and no entry is lost. Only the case-twin ids subTitle/subtitle, tvSubTitle/tvSubtitle and
     // tvToolTipText/tvTooltipText come back as id_0x... names (same IDs).
+    // 2026-12-17 (issue #264, no AppTarget change, static only on 15.0.4, runtime NOT_RUN): Patch settings also opens
+    // on a long press of the dashboard top bar's profile picture (iv_top_profile_avatar) or the logo beside it
+    // (iv_app_logo, for when the picture is hidden); taps stay stock. Anchor: the kept
+    // DashboardTopBarBrandView.onAttachedToWindow()V, right after its single super call (p0, the brand view).
+    // Scores365SmokeTest checks the call, p0 and the stock flag read that follows.
     val COMPATIBILITY_365SCORES = Compatibility(
         name = "365Scores",
         packageName = "com.scores365",
