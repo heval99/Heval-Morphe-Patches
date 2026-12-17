@@ -40,7 +40,7 @@ class AquaMailSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "2.8.2",
+            version = "2.8.3",
             patchNames = setOf("Enable Premium", "Disable telemetry", "Disable ads"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

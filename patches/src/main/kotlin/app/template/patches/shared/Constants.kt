@@ -2057,7 +2057,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x00B0FF,
         signatures = setOf("da3a93962f82949130f2869637f7abbd0d8f4fff3527a089b06a1078acb7d684"), // CN=Kostya Vasilyev, O="Hypnotica, Inc."
-        targets = listOf(AppTarget(version = "2.8.2", versionCode = 200802033))
+        // 2026-12-17 updated to 2.8.3 (200803038): smoke test PASS; CLI 2.7.0 without -f; full comparison shows the 20 intended premium, telemetry and ad hooks only. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "2.8.3", versionCode = 200803038))
     )
 
     // Verified 2026-09-17 against com.wunderground.android.weather 6.20.1
