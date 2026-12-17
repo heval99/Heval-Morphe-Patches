@@ -4,6 +4,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_TV2NYHEDER
 import app.template.patches.shared.addInstructionChecked
+import app.template.patches.shared.isInvoke
 import app.template.patches.shared.misc.ads.GMA_LOAD_HOOKS
 import app.template.patches.shared.misc.ads.neuterAdHooks
 import app.template.patches.shared.requireNoBranchTargetAt
@@ -50,7 +51,7 @@ val disableAdsPatch = bytecodePatch(
             ?: throw PatchException("Disable ads: ${create.definingClass}->${create.name} has no content return before the ads tail")
         fun Instruction.usesAsObject(register: Int) = when (this) {
             is FiveRegisterInstruction -> registerCount > 0 && registerC == register &&
-                opcode.name.startsWith("INVOKE")
+                opcode.isInvoke
             is RegisterRangeInstruction -> registerCount > 0 && startRegister == register
             is TwoRegisterInstruction -> opcode == Opcode.IGET_OBJECT && registerB == register
             else -> false

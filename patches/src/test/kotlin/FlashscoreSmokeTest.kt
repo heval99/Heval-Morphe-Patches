@@ -1,4 +1,6 @@
 import app.template.patches.flashscore.competitions.COMPETITION_FEATURES
+import app.template.patches.shared.isGoto
+import app.template.patches.shared.isReturn
 import app.template.patches.flashscore.competitions.COMPETITION_FILTER
 import app.template.patches.flashscore.competitions.HIDE_COMPETITIONS
 import app.template.patches.flashscore.competitions.hideCompetitionsPatch
@@ -881,8 +883,7 @@ class FlashscoreSmokeTest {
                             "$where stores a forced key's value in ${field.definingClass}, which reads value holders directly\n$diagnostics"
                         )
                     }
-                    if (use.opcode.name.startsWith("RETURN") || use.opcode == Opcode.THROW ||
-                        use.opcode.name.startsWith("GOTO") ||
+                    if (use.opcode.isReturn || use.opcode == Opcode.THROW || use.opcode.isGoto ||
                         (use.opcode.setsRegister() && (use as? OneRegisterInstruction)?.registerA == instance)
                     ) break
                 }

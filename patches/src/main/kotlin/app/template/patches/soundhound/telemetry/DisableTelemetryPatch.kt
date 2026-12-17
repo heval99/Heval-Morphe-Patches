@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_SOUNDHOUND
 import app.template.patches.shared.addInstructionsChecked
+import app.template.patches.shared.isMoveResult
 import app.template.patches.shared.misc.telemetry.forceFirebaseManifestSwitches
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -63,7 +64,7 @@ val disableTelemetryPatch = bytecodePatch(
         if (call.opcode != Opcode.INVOKE_INTERFACE || target?.name != "makeRequest") {
             throw PatchException("Disable telemetry: the \"partners\" report in ${update.definingClass}->update is not an interface makeRequest call")
         }
-        if (instructions.getOrNull(upload + 1)?.opcode?.name?.startsWith("MOVE_RESULT") == true) {
+        if (instructions.getOrNull(upload + 1)?.opcode?.isMoveResult == true) {
             throw PatchException("Disable telemetry: ${update.definingClass}->update now uses the \"partners\" report result")
         }
         // The call's result is unused; without it the retry loop falls through to its exit.
