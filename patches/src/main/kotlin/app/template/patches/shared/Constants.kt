@@ -7463,7 +7463,10 @@ object Constants {
         // ListonicSmokeTest passes (asserts the warm-up returns early), real probe PASS, CLI 2.7.0 without -f applied
         // both patches; after the fix CLI 2.7.0 without -f + full comparison: 25/25 methods changed as intended (the 24
         // earlier ones plus initializeEager$AdCompanion_core), none unintended; independent semantic review of the rest. Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "9.27.0", versionCode = 240092700))
+        // 2026-12-17: updated to version 9.27.1 (versionCode 240092701, Google Play merged, same signer). ListonicSmokeTest PASS, FingerprintProbe
+        // 19/19 OK-unique, CLI 2.7.0 without -f applied both patches; full comparison: 25 methods changed, the same 25 as on 9.27.0 (R8 renames
+        // only, identical instruction counts), manifest unchanged, only the baseline profiles differ; semantic review done. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "9.27.1", versionCode = 240092701))
     )
 
     // 2026-11-26 (GitHub #180): My Talking Tom 26.5.4.9664 (merged Play splits, arm64; signer
