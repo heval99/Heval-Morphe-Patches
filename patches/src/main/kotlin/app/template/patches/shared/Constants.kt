@@ -2663,7 +2663,8 @@ object Constants {
         // Analytics.getConfiguration and Analytics.start calls) returning at once. OneSignal untouched.
         // FutbinSmokeTest asserts the forced reads and the starter (stock body behind the return); FingerprintProbe
         // (8 OK-unique), CLI without -f and the full stock-vs-patched comparison (4 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "27.19", versionCode = 7019))
+        // 2026-12-17 updated to 27.20 (7020): smoke test PASS; CLI 2.7.0 without -f; full comparison shows the 39 intended ad and telemetry hooks only. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "27.20", versionCode = 7020))
     )
 
     // Verified 2026-09-27 against com.pocketcolorwheel.PCW 3.26 (versionCode 57,
