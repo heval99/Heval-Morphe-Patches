@@ -7585,6 +7585,12 @@ object Constants {
     // build of 4.16.2 (42422002, same signer; a rebuild with a different SHA-256 than the GitHub asset).
     // Smoke tests, FingerprintProbe, CLI 2.7.0 without -f, full comparison and semantic review PASS on
     // both builds for both patches; runtime NOT_RUN.
+    // 2026-12-17 (issue #221): opt-in "Log filter update errors" for both builds. The filter library
+    // (com.adguard.flm, not obfuscated) sends its errors to FlmLogger, whose callback the app never
+    // sets, and the app drops UpdateResult.filters_errors; the patch logs both under the tag
+    // "AdGuardFLM" (FlmLogger.error$flm_release at index 0; FlmAdapterImpl.updateFilters /
+    // updateFiltersByIds / forceUpdateFiltersByIds before each return-object). Anchors are those
+    // library class and method names, identical in the phone and TV builds.
     val COMPATIBILITY_ADGUARD = Compatibility(
         name = "AdGuard",
         packageName = "com.adguard.android",

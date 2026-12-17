@@ -32,4 +32,12 @@ class AdGuardTvSmokeTest {
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
         assertAdGuardUpdateCheckDisabled(root, File(workDir, "update"), apk, 42422002)
     }
+
+    @Test
+    fun `AdGuard TV filter update errors are logged`() {
+        val root = repoRoot()
+        val apk = File(root, "apks/adguard-tv/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        assertAdGuardFilterUpdateLogging(root, File(workDir, "flm"), apk, 42422002)
+    }
 }
