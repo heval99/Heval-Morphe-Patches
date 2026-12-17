@@ -5620,7 +5620,9 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xF1FF00, // The adaptive icon's neon yellow background.
         signatures = setOf("87a49808a3bbed73e6af698a594f2ef984d35a36bda298eb400a5b2ed29fb2d0"), // Google Play app signing key
-        targets = listOf(AppTarget(version = "2.3.674", versionCode = 994))
+        // 2026-12-17: updated to version 2.3.688 (Play arm64 build, versionCode 1008, same signer). Football433SmokeTest
+        // PASS; CLI 2.7.0 without -f; full comparison: 31 changed methods + 2 helpers, as on 2.3.674. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "2.3.688", versionCode = 1008))
     )
 
     // Same app, used only by "Disable telemetry", so Morphe Manager flags it as experimental
@@ -5663,7 +5665,9 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xF1FF00,
         signatures = setOf("87a49808a3bbed73e6af698a594f2ef984d35a36bda298eb400a5b2ed29fb2d0"), // Google Play app signing key
-        targets = listOf(AppTarget(version = "2.3.674", versionCode = 994, isExperimental = true))
+        // 2026-12-17: updated to version 2.3.688 together with the main entry; CLI without -f and the
+        // full comparison show only the intended telemetry hooks and io.sentry.enabled=false. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "2.3.688", versionCode = 1008, isExperimental = true))
     )
 
     // Written 2026-10-17 against com.mail.mobile.android.mail 9.18.3 (versionCode
