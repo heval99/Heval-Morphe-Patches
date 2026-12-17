@@ -3,6 +3,7 @@ import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import app.template.patches.truecaller.layout.navigation.FLOATING_NAVIGATION_BAR
 import app.template.patches.truecaller.layout.navigation.FLOATING_NAVIGATION_BAR_CLASS
+import app.template.patches.truecaller.layout.navigation.FLOATING_NAVIGATION_BAR_HIDE_LABELS
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -151,14 +152,19 @@ class TruecallerFloatingNavigationBarSmokeTest {
         assertFalse(FLOATING_NAVIGATION_BAR.default, "the switch starts off")
         assertTrue(FLOATING_NAVIGATION_BAR.restartRequired, "the bar is wrapped at launch, so a restart is needed")
 
-        // Only this feature patch is applied, so the registry holds exactly its record.
+        // Only this feature patch is applied, so the registry holds exactly its record and that of the
+        // "Hide floating bar labels" switch it registers (#260), in registration order.
         val registry = byType.getValue(HEVAL_REGISTRY_CLASS).methods.single { it.name == "encoded" }.instructions()
         assertTrue(
             registry.getOrNull(0)?.opcode == Opcode.CONST_STRING_JUMBO && registry.getOrNull(1)?.opcode == Opcode.RETURN_OBJECT,
             "Registry.encoded() was not rewritten",
         )
         val encoded = ((registry[0] as ReferenceInstruction).reference as StringReference).string
-        assertEquals(HevalRegistryCodec.encode(listOf(FLOATING_NAVIGATION_BAR)), encoded, "Registry.encoded()")
+        assertEquals(
+            HevalRegistryCodec.encode(listOf(FLOATING_NAVIGATION_BAR_HIDE_LABELS, FLOATING_NAVIGATION_BAR)),
+            encoded,
+            "Registry.encoded()",
+        )
     }
 
     @Test
