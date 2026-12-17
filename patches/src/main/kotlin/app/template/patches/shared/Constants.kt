@@ -2492,7 +2492,11 @@ object Constants {
             // 15.151.0 dropped (latest verified version only). Runtime NOT_RUN.
             // 2026-12-07: updated to 15.153.1 (1045087335, Play arm64-v8a, same signer). OneFootballSmokeTest passed;
             // CLI without -f applied Disable ads, Disable telemetry and Hide betting content; runtime NOT_RUN.
-            AppTarget(version = "15.153.1", versionCode = 1045087335)
+            // 2026-12-17: updated to 15.155.0 (1045100638, Play arm64-v8a, same signer), no patch code change. OneFootballSmokeTest
+            // (both tests) PASS, FingerprintProbe 14/14 OK-unique, CLI 2.7.0 without -f applied all four patches; full comparison: 99 methods
+            // changed, all intended (GMA/Flutter ad loads and parsers, Adjust/comScore/Facebook/Firebase/Flutter tracking handlers, betting flags,
+            // Exact times redirects), manifest unchanged, only the baseline profiles differ. Runtime NOT_RUN.
+            AppTarget(version = "15.155.0", versionCode = 1045100638)
         )
     )
 

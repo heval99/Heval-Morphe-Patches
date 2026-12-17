@@ -69,7 +69,7 @@ class OneFootballSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "15.153.1",
+            version = "15.155.0",
             patchNames = setOf("Disable ads", "Disable telemetry", "Hide betting content"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -175,7 +175,7 @@ class OneFootballSmokeTest {
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
         val stock = patchedApkClasses(apk)
         val patched = applyPatches(
-            apk = apk, workDir = workDir, pkg = PKG, version = "15.153.1",
+            apk = apk, workDir = workDir, pkg = PKG, version = "15.155.0",
             patchNames = setOf("Exact times"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
