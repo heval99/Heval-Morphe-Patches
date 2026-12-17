@@ -84,6 +84,8 @@ public class GlassConfigTest {
         assertArrayEquals(
                 new String[] { "floating_action_button", "toastTextView", "floatingToolbarGroup", "container" },
                 FloatingNavigationBar.LIFTED_IDS);
-        assertArrayEquals(new String[] { "bottom_bar_revamp_divider" }, FloatingNavigationBar.HIDDEN_IDS);
+        assertArrayEquals(
+                new String[] { "bottom_bar_revamp_divider", "floatingToolbarGradient" },
+                FloatingNavigationBar.HIDDEN_IDS);
     }
 }
