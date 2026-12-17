@@ -228,11 +228,19 @@ class EyeconSmokeTest {
         val stockAiInsns = aiButton.instructions()
         val stockAiAt = aiCheckIndex(stockAiInsns)
         val stockAiRegister = (stockAiInsns[stockAiAt + 1] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
-        check(stockAiInsns[stockAiAt + 2].opcode != Opcode.CONST_4) { "stock AI button already has a const after the check" }
+        // 4.2026.12.14.1611 puts a const of another register (the hidden-state value) between the move-result
+        // and the branch; it must never write the check's register, or the forced 0 below would be dead.
+        val stockAiNext = stockAiInsns[stockAiAt + 2]
+        val stockSkip = if (stockAiNext.opcode == Opcode.CONST_4 || stockAiNext.opcode == Opcode.CONST_16) {
+            check((stockAiNext as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA != stockAiRegister) {
+                "stock AI button already writes the check register after the check"
+            }
+            1
+        } else 0
 
         var patchedApkFile: File? = null
         val patched = applyPatches(
-            apk = apk, workDir = workDir, pkg = PKG, version = "4.2026.12.10.1545",
+            apk = apk, workDir = workDir, pkg = PKG, version = "4.2026.12.14.1611",
             patchNames = setOf(
                 "Enable Premium", "Disable ads", "Disable telemetry", "Disable nags",
                 "Disable contact upload", "Hide AI chat button", "Disable update prompts", "Skip contacts consent prompt",
@@ -263,7 +271,13 @@ class EyeconSmokeTest {
         val aiNames = aiInsns.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name }
         check("isFocused" in aiNames && "setVisibility" in aiNames) { "AI button method lost isFocused/setVisibility" }
         // The forced result feeds the stock branch on the same register (the patch refuses anything else).
-        val aiBranch = aiInsns[aiAt + 3]
+        val aiBranch = aiInsns[aiAt + 3 + stockSkip]
+        if (stockSkip == 1) {
+            val kept = aiInsns[aiAt + 3]
+            check(kept.opcode == stockAiNext.opcode && (kept as NarrowLiteralInstruction).narrowLiteral == (stockAiNext as NarrowLiteralInstruction).narrowLiteral &&
+                (kept as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA ==
+                (stockAiNext as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA) { "stock const after the AI check changed" }
+        }
         check(
             (aiBranch.opcode == Opcode.IF_EQZ || aiBranch.opcode == Opcode.IF_NEZ) &&
                 (aiBranch as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA == stockAiRegister

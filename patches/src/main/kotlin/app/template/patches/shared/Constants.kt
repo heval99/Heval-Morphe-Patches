@@ -7984,7 +7984,11 @@ object Constants {
         // without -f 7/7, and the whole APK vs the previous verified build with the same selection changes only
         // DBContacts.j0 (one dispatch call removed, branch targets kept) and RegistrationActivity.O0 (returns false);
         // resources identical to stock. Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "4.2026.12.10.1545", versionCode = 816))
+        // 2026-12-17: updated to version 4.2026.12.14.1611 (Play arm64 build, versionCode 817, same signer). R8 now
+        // puts a const of another register between the AI check's move-result and its branch; Hide AI chat button
+        // skips that const (only when it leaves the check register alone). CLI 2.7.0 without -f applied the five
+        // default patches (77 changed methods in 35 classes). EyeconSmokeTest PASS with the fix; with Hide AI chat button selected too, 78 methods (the ad-free gates are now l7/l.o and l7/l.r). Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "4.2026.12.14.1611", versionCode = 817))
     )
 
     // Yara Kids 44 (versionCode 44), verified 2026-12-04 on the merged Play split set (arm64-v8a,
