@@ -2809,7 +2809,8 @@ object Constants {
         // so IsShowAdsInApp matches its parameter by the android.content.Context prefix. LibreraSmokeTest, FingerprintProbe
         // (IsShowAdsInApp OK-unique, IsRewardActivated two matches by design), CLI without -f and a full stock-vs-patched
         // comparison (3 methods changed, no new ad or analytics SDK, resources identical) verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "10.2.39", versionCode = 7860))
+        // 2026-12-17 updated to 10.2.51 (7908): smoke test PASS; CLI 2.7.0 without -f; full comparison shows the 3 intended ad hooks only. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "10.2.51", versionCode = 7908))
     )
 
     // Verified 2026-10-10 against com.alarmclock.xtreme.free 26.06.0 (versionCode 70004221) from
