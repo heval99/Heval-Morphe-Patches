@@ -6442,7 +6442,11 @@ object Constants {
         // callers take their own no-ad branch (the audio picker raises NO_AD_OPEN_PURCHASE_ACTIVITY, which opens the purchase screen) and the
         // reward callback is not called with true; a few screens have their own fallback (e.g. DenoisePreview "ad_vanished_fallback"), not
         // checked per screen. Banner slots keep their reserved height but stay empty. The UMP consent form is not an ad and is left alone.
-        targets = listOf(AppTarget(version = "9.8", versionCode = 124))
+        // 2026-12-17: updated to version 9.9 (versionCode 125, Google Play arm64 merged, same signer). AddMusicSmokeTest PASS, FingerprintProbe
+        // 6/6 OK-unique, CLI 2.7.0 without -f applied all three patches; full stock-vs-patched comparison: 16 methods changed, all intended
+        // (5 ads cuts, 3 premium edits, 8 telemetry reads incl. the Firebase switch reads), manifest unchanged, only the baseline profiles differ;
+        // semantic review of that comparison done. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "9.9", versionCode = 125))
     )
 
     // Verified 2026-11-05 against com.soosu.notialarm 1.3.29 (versionCode 350103236; Google Play
