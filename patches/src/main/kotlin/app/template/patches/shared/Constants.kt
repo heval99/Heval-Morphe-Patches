@@ -350,6 +350,14 @@ object Constants {
     // (system/emoji fallbacks are not changed); bold, condensed and score digits use the same file.
     // SofascoreSmokeTest (a stock TTF as the custom file; all nine emitted fonts equal it) and CLI without -f;
     // runtime NOT_RUN.
+    // 2026-12-17 (issue #213 follow-up, no AppTarget change, runtime NOT_RUN): a variable font rendered at its default
+    // weight everywhere. "Use custom font" now adds the file once as font/heval_custom_font (optional medium/bold
+    // files as font/heval_custom_font_medium/_bold) and turns each of the nine fonts into a same-name font-family XML
+    // (ids 0x7f090000-8 unchanged) with the resource's weight (400/500/700); a variable font gets 'wght' clamped to its
+    // fvar axis and condensed fonts 'wdth' 75 (clamped) when the font has that axis; static files keep their OS/2
+    // weight. SofascoreSmokeTest (stock optimistic_vf as the variable file, stock bold OTF as the bold file) checks
+    // the ids, entries and decoded XML attributes; CLI 2.7.0 without -f (a variable TTF, wght 300-700, wdth 75-100)
+    // and an aapt2 dump showed only the nine .xml entries and font/heval_custom_font 0x7f090009 as changes.
     // 2026-12-14 (no AppTarget change): removed the "Hide Sevilla and Marseille promotion" switch. Its key only gates a
     // PromotionBannerView on the Sevilla (2833) and Marseille (1641) team pages, and Block marketing notifications already
     // keeps every PromotionBannerView GONE.

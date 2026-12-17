@@ -9,7 +9,15 @@ import app.template.patches.sofascore.controls.SOFASCORE_SCREEN_CALM
 import app.template.patches.sofascore.controls.SOFASCORE_SHARE_LINKS
 import app.template.patches.sofascore.layout.HIDE_AI_INSIGHTS
 import app.template.patches.sofascore.layout.HIDE_TICKET_TRACKER
-import app.template.patches.sofascore.misc.font.SOFASCORE_FONT_FILES
+import app.template.patches.sofascore.misc.font.CUSTOM_FONT_BOLD_RESOURCE
+import app.template.patches.sofascore.misc.font.CUSTOM_FONT_MEDIUM_RESOURCE
+import app.template.patches.sofascore.misc.font.CUSTOM_FONT_RESOURCE
+import app.template.patches.sofascore.misc.font.FontSlotWeight
+import app.template.patches.sofascore.misc.font.SOFASCORE_FONTS
+import app.template.patches.sofascore.misc.font.fontFamilyXml
+import app.template.patches.sofascore.misc.font.readFontInfo
+import com.reandroid.arsc.chunk.TableBlock
+import com.reandroid.arsc.chunk.xml.ResXmlDocument
 import app.template.patches.sofascore.misc.links.OPEN_LINKS_IN_BROWSER
 import app.template.patches.sofascore.misc.lists.COMPACT_MATCH_LISTS
 import app.template.patches.sofascore.misc.screen.KEEP_SCREEN_ON
@@ -449,6 +457,102 @@ class SofascoreSmokeTest {
         }
     }
 
+    /**
+     * Use custom font: every stock font resource keeps its name and id but now holds a font-family XML that points
+     * at the added custom font resource with the weight the resource stands for. [variable] is the variable font
+     * file (wght 300-800, wdth 80-100), [staticBold] the static bold file.
+     */
+    private fun assertCustomFont(stock: File, patched: File, variable: File, staticBold: File) {
+        fun table(apk: File) = ZipFile(apk).use { zip -> zip.getInputStream(zip.getEntry("resources.arsc")).use { TableBlock.load(it) } }
+        val stockTable = table(stock)
+        val patchedTable = table(patched)
+        fun font(table: TableBlock, name: String) = table.getLocalResource("font", name) ?: error("font/$name is not in resources.arsc")
+        val stockIds = SOFASCORE_FONTS.map { font(stockTable, it.name).resourceId }.toSet()
+        check(stockIds.size == 9) { "expected nine stock font ids, got $stockIds" }
+
+        // The added resources: the variable font (.ttf) and the static bold file (.otf, CFF); no medium file was given.
+        val added = mapOf(
+            "res/font/$CUSTOM_FONT_RESOURCE.ttf" to variable.readBytes(),
+            "res/font/$CUSTOM_FONT_BOLD_RESOURCE.otf" to staticBold.readBytes(),
+        )
+        for ((name, path) in listOf(CUSTOM_FONT_RESOURCE to added.keys.first(), CUSTOM_FONT_BOLD_RESOURCE to added.keys.last())) {
+            val entry = font(patchedTable, name)
+            check(entry.resourceId !in stockIds && entry.resourceId ushr 16 == 0x7f09) { "font/$name got id 0x%08x".format(entry.resourceId) }
+            check(entry.stringValues.asSequence().toList() == listOf(path)) { "font/$name points at ${entry.stringValues.asSequence().toList()}" }
+        }
+        check(patchedTable.getLocalResource("font", CUSTOM_FONT_MEDIUM_RESOURCE) == null) { "a medium font was added without a medium file" }
+
+        // Expected weight, variation settings and target per stock font. The condensed width is clamped to the
+        // font's 80 minimum; the static bold file keeps its own weight (OS/2 700) and gets no variation settings.
+        val expected = mapOf(
+            "optimistic_vf" to Triple(CUSTOM_FONT_RESOURCE, 400, "'wght' 400"),
+            "roboto_medium_numbers" to Triple(CUSTOM_FONT_RESOURCE, 500, "'wght' 500"),
+            "sofascore_mono_regular" to Triple(CUSTOM_FONT_RESOURCE, 400, "'wght' 400"),
+            "sofascore_sans_bold" to Triple(CUSTOM_FONT_BOLD_RESOURCE, 700, null),
+            "sofascore_sans_bold_condensed" to Triple(CUSTOM_FONT_BOLD_RESOURCE, 700, null),
+            "sofascore_sans_medium" to Triple(CUSTOM_FONT_RESOURCE, 500, "'wght' 500"),
+            "sofascore_sans_medium_condensed" to Triple(CUSTOM_FONT_RESOURCE, 500, "'wght' 500, 'wdth' 80"),
+            "sofascore_sans_regular" to Triple(CUSTOM_FONT_RESOURCE, 400, "'wght' 400"),
+            "sofascore_sans_regular_condensed" to Triple(CUSTOM_FONT_RESOURCE, 400, "'wght' 400, 'wdth' 80"),
+        )
+        check(expected.keys == SOFASCORE_FONTS.map { it.name }.toSet()) { "font list changed: ${SOFASCORE_FONTS.map { it.name }}" }
+        val attribute = Regex("""(?:android:)?(\w+)="([^"]*)"""")
+        val fontAttributeIds = mapOf(
+            "r0x01010532" to "font", "r0x01010533" to "fontWeight", "r0x0101053f" to "fontStyle", "r0x01010570" to "fontVariationSettings",
+        )
+        ZipFile(patched).use { zip ->
+            for ((path, bytes) in added) {
+                val entry = zip.getEntry(path) ?: error("$path missing from patched APK")
+                check(zip.getInputStream(entry).use { it.readBytes() }.contentEquals(bytes)) { "$path is not the custom font file" }
+            }
+            for (font in SOFASCORE_FONTS) {
+                val (target, weight, variation) = expected.getValue(font.name)
+                check(zip.getEntry(font.path) == null) { "${font.path} is still in the patched APK" }
+                // Same name and id as stock; the entry now names the XML.
+                val entry = font(patchedTable, font.name)
+                check(entry.resourceId == font(stockTable, font.name).resourceId) {
+                    "font/${font.name} id changed: 0x%08x -> 0x%08x".format(font(stockTable, font.name).resourceId, entry.resourceId)
+                }
+                check(entry.stringValues.asSequence().toList() == listOf(font.xmlPath)) {
+                    "font/${font.name} points at ${entry.stringValues.asSequence().toList()}"
+                }
+                val xmlEntry = zip.getEntry(font.xmlPath) ?: error("${font.xmlPath} missing from patched APK")
+                val document = ResXmlDocument()
+                zip.getInputStream(xmlEntry).use { document.readBytes(it) }
+                document.setPackageBlock(patchedTable.pickOne())
+                val xml = document.serializeToXml()
+                check(Regex("<font-family\\s").containsMatchIn(xml) && Regex("<font\\s").findAll(xml).count() == 1) {
+                    "${font.xmlPath} is not a one-font font-family:\n$xml"
+                }
+                // Without the framework table ARSCLib prints android attributes by id (r0x0101xxxx).
+                val fontElement = Regex("<font\\s[^>]*>").find(xml)!!.value
+                val attributes = attribute.findAll(fontElement).associate { (fontAttributeIds[it.groupValues[1]] ?: it.groupValues[1]) to it.groupValues[2] }
+                check(attributes["font"] == "@font/$target") { "${font.xmlPath}: font=${attributes["font"]}, want @font/$target\n$xml" }
+                check(attributes["fontWeight"] == "$weight") { "${font.xmlPath}: fontWeight=${attributes["fontWeight"]}, want $weight\n$xml" }
+                check(attributes["fontStyle"] == "0" || attributes["fontStyle"] == "normal") { "${font.xmlPath}: fontStyle=${attributes["fontStyle"]}\n$xml" }
+                check(attributes["fontVariationSettings"] == variation) {
+                    "${font.xmlPath}: fontVariationSettings=${attributes["fontVariationSettings"]}, want $variation\n$xml"
+                }
+            }
+        }
+
+        // A single static font keeps its own weight in every resource and gets no variation settings: Android
+        // would not make it bold, so the bold resources do not claim 700.
+        val staticRegular = ZipFile(stock).use { zip -> zip.getInputStream(zip.getEntry("res/font/sofascore_sans_regular.otf")).use { it.readBytes() } }
+        val staticInfo = readFontInfo(staticRegular)
+        check(staticInfo.axes.isEmpty() && staticInfo.weightClass == 400) { "static test font: axes=${staticInfo.axes.keys} weight=${staticInfo.weightClass}" }
+        for (slot in FontSlotWeight.entries) {
+            val xml = fontFamilyXml(CUSTOM_FONT_RESOURCE, staticInfo, slot, condensed = true)
+            check("android:fontWeight=\"400\"" in xml && "fontVariationSettings" !in xml && "@font/$CUSTOM_FONT_RESOURCE\"" in xml) {
+                "static font XML for $slot:\n$xml"
+            }
+        }
+        val variableInfo = readFontInfo(variable.readBytes())
+        check(variableInfo.axes["wght"]?.let { it.min == 300f && it.max == 800f } == true && variableInfo.axes["wdth"]?.min == 80f) {
+            "variable test font axes: ${variableInfo.axes.mapValues { "${it.value.min}..${it.value.max}" }}"
+        }
+    }
+
     @Test
     fun `all Sofascore patches apply and mutate the expected bytecode`() {
         val root = repoRoot()
@@ -459,11 +563,15 @@ class SofascoreSmokeTest {
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
         var patchedApkFile: File? = null
+        // Use custom font: Sofascore's own variable font (wght 300-800, wdth 80-100) as the font file and its
+        // static bold file as the bold font file, so both kinds are checked in one run.
         val customFont = File(workDir, "custom-font.ttf")
+        val customBoldFont = File(workDir, "custom-font-bold.otf")
         ZipFile(apk).use { zip ->
-            val entry = zip.getEntry("res/font/roboto_medium_numbers.ttf")
-                ?: error("stock font res/font/roboto_medium_numbers.ttf not found")
-            zip.getInputStream(entry).use { input -> customFont.outputStream().use { input.copyTo(it) } }
+            for ((path, copy) in listOf("res/font/optimistic_vf.ttf" to customFont, "res/font/sofascore_sans_bold.otf" to customBoldFont)) {
+                val entry = zip.getEntry(path) ?: error("stock font $path not found")
+                zip.getInputStream(entry).use { input -> copy.outputStream().use { input.copyTo(it) } }
+            }
         }
         val allPatches = loadAllPatches(newestPatchBundle(root))
         val classes = applyPatches(
@@ -476,17 +584,10 @@ class SofascoreSmokeTest {
             onPatchedApk = { patchedApkFile = File(workDir, "kept-chelsea.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
             options = mapOf(
                 "Accent colours" to mapOf("scheme" to "Chelsea"),
-                "Use custom font" to mapOf("fontFile" to customFont.absolutePath),
+                "Use custom font" to mapOf("fontFile" to customFont.absolutePath, "boldFontFile" to customBoldFont.absolutePath),
             ),
         )
-        val fontBytes = customFont.readBytes()
-        ZipFile(patchedApkFile ?: error("patched APK missing")).use { zip ->
-            for (path in SOFASCORE_FONT_FILES) {
-                val entry = zip.getEntry(path) ?: error("$path missing from patched APK")
-                val bytes = zip.getInputStream(entry).use { it.readBytes() }
-                check(bytes.contentEquals(fontBytes)) { "$path was not replaced with the custom font" }
-            }
-        }
+        assertCustomFont(apk, patchedApkFile ?: error("patched APK missing"), customFont, customBoldFont)
         assertMountHost(classes, "com.facebook.CustomTabMainActivity")
         val byType = classes.associateBy { it.type }
         val diagnostics = "emitted classes=${classes.size}"
