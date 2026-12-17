@@ -7167,7 +7167,12 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0057B8, // Blockbuster blue.
         signatures = setOf("a0b7ba546cc4a358aaf11d1055523c98d90b2e09d326c620864e8f34e25ae4e7"), // O=Visualized
-        targets = listOf(AppTarget(version = "7.1.27", versionCode = 610000900))
+        // 2026-12-17: updated to version 7.1.29 (versionCode 639954290, same O=Visualized signer). 7.1.29 ships no Sentry SDK (no io.sentry
+        // classes, native libraries or JS bundle references), so Disable telemetry dropped its SentryAndroid.init step; the smoke test now asserts
+        // Sentry is absent. BlockbusterSmokeTest PASS, FingerprintProbe 1/1 OK-unique, CLI 2.7.0 without -f applied Disable telemetry; full
+        // comparison: 1 method changed (setAnalyticsCollectionEnabled forced false), manifest gains the Firebase switches, aapt2 resource dump
+        // unchanged. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "7.1.29", versionCode = 639954290))
     )
 
     // Verified 2026-11-08 against com.nordiskfilmplus.android 1.5.4 (versionCode 1050401, Google
