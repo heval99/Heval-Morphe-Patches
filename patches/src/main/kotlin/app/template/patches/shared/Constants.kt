@@ -6133,7 +6133,12 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x1A1A1A, // The adaptive icon's background colour.
         signatures = setOf("60baa40540f4950406f327d85761d6e4c533a169d7129e20dfac56fb3124a4f0"), // CN=Sam Parnell, O=Bleacher Report
-        targets = listOf(AppTarget(version = "11.14.0.35", versionCode = 54488))
+        // 2026-12-17: updated to version 11.16.0.40 (versionCode 55089, same signer). AdContentInserterImpl.insert gained a seventh String
+        // parameter; the fingerprint now accepts the six known parameters plus an optional trailing String (p2 and p5 keep their meaning).
+        // BleacherReportSmokeTest PASS, FingerprintProbe 16 fingerprints OK (Branch tracking-state reader 3 matches by design), CLI 2.7.0 without -f
+        // applied all three patches; full comparison: 52 methods changed, all intended (20 ads, 28 telemetry, 4 betting), manifest unchanged,
+        // only the baseline profiles differ. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "11.16.0.40", versionCode = 55089))
     )
 
     // Verified 2026-10-27 against com.getupnote.android 9.22.8 (versionCode 360, APKPure XAPK merged
