@@ -7590,7 +7590,10 @@ object Constants {
     // sets, and the app drops UpdateResult.filters_errors; the patch logs both under the tag
     // "AdGuardFLM" (FlmLogger.error$flm_release at index 0; FlmAdapterImpl.updateFilters /
     // updateFiltersByIds / forceUpdateFiltersByIds before each return-object). Anchors are those
-    // library class and method names, identical in the phone and TV builds.
+    // library class and method names, identical in the phone and TV builds. AdGuardSmokeTest and
+    // AdGuardTvSmokeTest pass; FingerprintProbe OK-unique for the new fingerprints on both builds; CLI
+    // without -f applied it on both, and a whole-APK method comparison showed only those 4 methods
+    // changed. The opcode-guard fix leaves Disable update check's output identical. Runtime NOT_RUN.
     val COMPATIBILITY_ADGUARD = Compatibility(
         name = "AdGuard",
         packageName = "com.adguard.android",
