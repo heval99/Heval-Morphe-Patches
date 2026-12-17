@@ -1756,6 +1756,16 @@ object Constants {
             // no VPN callout in Settings, no rate dialog with qa_force_rate_dialog set, speed dial kept with Show
             // top sites off. Userscripts runtime NOT_RUN: the x86_64 build lays out its Exit row differently, so
             // the clone refuses it there (the arm64 build is verified at bytecode level).
+            // 2026-12-17 (#263): the Origin switch binder skipped Brave's native read, so a switch turned off
+            // showed on again (XML default) when the page reopened while the feature stayed off. The binder now
+            // sets the switch from the listener's brave_origin_off_<policy> key before returning; setChecked is
+            // TwoStatePreference's (Z)V found by shape above ChromeSwitchPreference (reads, then stores its
+            // argument into, the same own boolean field). All eight Brave smoke tests and the CLI without -f
+            // (Origin + News, and all 21 Brave patches) pass on the GitHub Universal and the Play/Mono build of
+            // 1.101.63. FingerprintProbe is OK-unique except the known double PlainTextShareFingerprint match; it
+            // does not cover the binder or the setChecked lookup, which BraveSmokeTest asserts. Stock-vs-patched
+            // comparison on the GitHub build (only the binder changes); on Mono only the binder was compared.
+            // Runtime NOT_RUN.
             AppTarget(version = "1.101.63"),
         )
     )
@@ -1906,6 +1916,10 @@ object Constants {
                 // CompositorViewHolder, SplitChromeApplication.onCreate and the page-menu fingerprints. Fullscreen,
                 // Keep toolbar visible and Userscripts smoke tests pass on the GitHub Universal and the Play build;
                 // FingerprintProbe OK-unique on both; runtime NOT_RUN.
+                // 2026-12-17 (#250 follow-up): Turn off Brave News applies on the Play/Mono build too (alone, with
+                // the #263 reporter's patch set and with every Brave patch; CLI 2.7.0 without -f), so the reported
+                // failure did not reproduce here. All Brave smoke tests now take MORPHE_BRAVE_APK and pass on both
+                // builds; runtime NOT_RUN.
                 version = "1.101.63",
                 isExperimental = true,
             ),
