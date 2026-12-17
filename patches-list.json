@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.5.0-dev.4",
+  "version": "3.5.0-dev.5",
   "patches": [
     {
       "name": "24-hour time",
@@ -1753,12 +1753,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.8",
+              "version": "9.9",
               "versionCodes": {
-                "ARM64_V8A": 124,
-                "ARMEABI_V7A": 124,
-                "X86_64": 124,
-                "X86": 124
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2052,12 +2052,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "11.14.0.35",
+              "version": "11.16.0.40",
               "versionCodes": {
-                "ARM64_V8A": 54488,
-                "ARMEABI_V7A": 54488,
-                "X86_64": 54488,
-                "X86": 54488
+                "ARM64_V8A": 55089,
+                "ARMEABI_V7A": 55089,
+                "X86_64": 55089,
+                "X86": 55089
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3034,12 +3034,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.244.23684",
+              "version": "6.244.23717",
               "versionCodes": {
-                "ARM64_V8A": 23684,
-                "ARMEABI_V7A": 23684,
-                "X86_64": 23684,
-                "X86": 23684
+                "ARM64_V8A": 23717,
+                "ARMEABI_V7A": 23717,
+                "X86_64": 23717,
+                "X86": 23717
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3238,12 +3238,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.27.0",
+              "version": "9.27.1",
               "versionCodes": {
-                "ARM64_V8A": 240092700,
-                "ARMEABI_V7A": 240092700,
-                "X86_64": 240092700,
-                "X86": 240092700
+                "ARM64_V8A": 240092701,
+                "ARMEABI_V7A": 240092701,
+                "X86_64": 240092701,
+                "X86": 240092701
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3690,12 +3690,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.153.1",
+              "version": "15.155.0",
               "versionCodes": {
-                "ARM64_V8A": 1045087335,
-                "ARMEABI_V7A": 1045087335,
-                "X86_64": 1045087335,
-                "X86": 1045087335
+                "ARM64_V8A": 1045100638,
+                "ARMEABI_V7A": 1045100638,
+                "X86_64": 1045100638,
+                "X86": 1045100638
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4572,12 +4572,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.244.23684",
+              "version": "6.244.23717",
               "versionCodes": {
-                "ARM64_V8A": 23684,
-                "ARMEABI_V7A": 23684,
-                "X86_64": 23684,
-                "X86": 23684
+                "ARM64_V8A": 23717,
+                "ARMEABI_V7A": 23717,
+                "X86_64": 23717,
+                "X86": 23717
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5646,12 +5646,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.8",
+              "version": "9.9",
               "versionCodes": {
-                "ARM64_V8A": 124,
-                "ARMEABI_V7A": 124,
-                "X86_64": 124,
-                "X86": 124
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5951,12 +5951,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "11.14.0.35",
+              "version": "11.16.0.40",
               "versionCodes": {
-                "ARM64_V8A": 54488,
-                "ARMEABI_V7A": 54488,
-                "X86_64": 54488,
-                "X86": 54488
+                "ARM64_V8A": 55089,
+                "ARMEABI_V7A": 55089,
+                "X86_64": 55089,
+                "X86": 55089
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5987,12 +5987,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.1.27",
+              "version": "7.1.29",
               "versionCodes": {
-                "ARM64_V8A": 610000900,
-                "ARMEABI_V7A": 610000900,
-                "X86_64": 610000900,
-                "X86": 610000900
+                "ARM64_V8A": 639954290,
+                "ARMEABI_V7A": 639954290,
+                "X86_64": 639954290,
+                "X86": 639954290
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6913,12 +6913,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.244.23684",
+              "version": "6.244.23717",
               "versionCodes": {
-                "ARM64_V8A": 23684,
-                "ARMEABI_V7A": 23684,
-                "X86_64": 23684,
-                "X86": 23684
+                "ARM64_V8A": 23717,
+                "ARMEABI_V7A": 23717,
+                "X86_64": 23717,
+                "X86": 23717
               },
               "isExperimental": false,
               "minSdk": null,
@@ -7117,12 +7117,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.27.0",
+              "version": "9.27.1",
               "versionCodes": {
-                "ARM64_V8A": 240092700,
-                "ARMEABI_V7A": 240092700,
-                "X86_64": 240092700,
-                "X86": 240092700
+                "ARM64_V8A": 240092701,
+                "ARMEABI_V7A": 240092701,
+                "X86_64": 240092701,
+                "X86": 240092701
               },
               "isExperimental": false,
               "minSdk": null,
@@ -7424,12 +7424,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.16.40",
+              "version": "1.16.41",
               "versionCodes": {
-                "ARM64_V8A": 1646,
-                "ARMEABI_V7A": 1646,
-                "X86_64": 1646,
-                "X86": 1646
+                "ARM64_V8A": 1648,
+                "ARMEABI_V7A": 1648,
+                "X86_64": 1648,
+                "X86": 1648
               },
               "isExperimental": false,
               "minSdk": null,
@@ -7637,12 +7637,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.153.1",
+              "version": "15.155.0",
               "versionCodes": {
-                "ARM64_V8A": 1045087335,
-                "ARMEABI_V7A": 1045087335,
-                "X86_64": 1045087335,
-                "X86": 1045087335
+                "ARM64_V8A": 1045100638,
+                "ARMEABI_V7A": 1045100638,
+                "X86_64": 1045100638,
+                "X86": 1045100638
               },
               "isExperimental": false,
               "minSdk": null,
@@ -9177,12 +9177,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.8",
+              "version": "9.9",
               "versionCodes": {
-                "ARM64_V8A": 124,
-                "ARMEABI_V7A": 124,
-                "X86_64": 124,
-                "X86": 124
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
               },
               "isExperimental": false,
               "minSdk": null,
@@ -10193,12 +10193,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.16.40",
+              "version": "1.16.41",
               "versionCodes": {
-                "ARM64_V8A": 1646,
-                "ARMEABI_V7A": 1646,
-                "X86_64": 1646,
-                "X86": 1646
+                "ARM64_V8A": 1648,
+                "ARMEABI_V7A": 1648,
+                "X86_64": 1648,
+                "X86": 1648
               },
               "isExperimental": false,
               "minSdk": null,
@@ -11051,12 +11051,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.153.1",
+              "version": "15.155.0",
               "versionCodes": {
-                "ARM64_V8A": 1045087335,
-                "ARMEABI_V7A": 1045087335,
-                "X86_64": 1045087335,
-                "X86": 1045087335
+                "ARM64_V8A": 1045100638,
+                "ARMEABI_V7A": 1045100638,
+                "X86_64": 1045100638,
+                "X86": 1045100638
               },
               "isExperimental": false,
               "minSdk": null,
@@ -11229,12 +11229,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.16.40",
+              "version": "1.16.41",
               "versionCodes": {
-                "ARM64_V8A": 1646,
-                "ARMEABI_V7A": 1646,
-                "X86_64": 1646,
-                "X86": 1646
+                "ARM64_V8A": 1648,
+                "ARMEABI_V7A": 1648,
+                "X86_64": 1648,
+                "X86": 1648
               },
               "isExperimental": false,
               "minSdk": null,
@@ -11536,6 +11536,38 @@
                 "X86": 202605042
               },
               "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fullscreen mode",
+      "description": "Adds a menu switch that hides the toolbars and system bars while you browse.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.brave.browser",
+          "name": "Brave Browser",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF4500",
+          "signatures": [
+            "9c2db70513515fdbfbbc585b3edf3d7123d4dc67c94ffd306361c1d79bbf18ac"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.101.63",
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -12515,6 +12547,42 @@
       "options": []
     },
     {
+      "name": "Hide Search in Truecaller",
+      "description": "Removes \"Search in Truecaller\" from the text selection menu.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.truecaller",
+          "name": "Truecaller",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0087FF",
+          "signatures": [
+            "7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.48.7",
+              "versionCodes": {
+                "ARM64_V8A": 2648007,
+                "ARMEABI_V7A": 2648007,
+                "X86_64": 2648007,
+                "X86": 2648007
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Spam tab",
       "description": "Hides the Spam tab in the bottom bar.",
       "default": false,
@@ -12803,6 +12871,42 @@
       "options": []
     },
     {
+      "name": "Hide ad controls in Privacy Center",
+      "description": "Hides the \"Control how ads appear to you\" row in Privacy Center.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.truecaller",
+          "name": "Truecaller",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0087FF",
+          "signatures": [
+            "7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.48.7",
+              "versionCodes": {
+                "ARM64_V8A": 2648007,
+                "ARMEABI_V7A": 2648007,
+                "X86_64": 2648007,
+                "X86": 2648007
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide after-call screen for contacts",
       "description": "Hides the after-call screen for saved contacts.",
       "default": true,
@@ -12856,12 +12960,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "11.14.0.35",
+              "version": "11.16.0.40",
               "versionCodes": {
-                "ARM64_V8A": 54488,
-                "ARMEABI_V7A": 54488,
-                "X86_64": 54488,
-                "X86": 54488
+                "ARM64_V8A": 55089,
+                "ARMEABI_V7A": 55089,
+                "X86_64": 55089,
+                "X86": 55089
               },
               "isExperimental": false,
               "minSdk": null,
@@ -13031,12 +13135,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.153.1",
+              "version": "15.155.0",
               "versionCodes": {
-                "ARM64_V8A": 1045087335,
-                "ARMEABI_V7A": 1045087335,
-                "X86_64": 1045087335,
-                "X86": 1045087335
+                "ARM64_V8A": 1045100638,
+                "ARMEABI_V7A": 1045100638,
+                "X86_64": 1045100638,
+                "X86": 1045100638
               },
               "isExperimental": false,
               "minSdk": null,
@@ -15183,7 +15287,9 @@
       "name": "Keep toolbar visible",
       "description": "Stops the toolbars from hiding while you scroll.",
       "default": false,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.brave.browser",
@@ -15200,6 +15306,65 @@
               "version": "1.101.63",
               "versionCodes": null,
               "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Log filter update errors",
+      "description": "Writes AdGuard's filter update errors to the system log.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.adguard.android",
+          "name": "AdGuard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#68BC71",
+          "signatures": [
+            "bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 42422001,
+                "ARMEABI_V7A": 42422001,
+                "X86_64": 42422001,
+                "X86": 42422001
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.adguard.android",
+          "name": "AdGuard (Android TV)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#68BC71",
+          "signatures": [
+            "bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "4.16.2",
+              "versionCodes": {
+                "ARM64_V8A": 42422002,
+                "ARMEABI_V7A": 42422002,
+                "X86_64": 42422002,
+                "X86": 42422002
+              },
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }
@@ -15813,12 +15978,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.16.40",
+              "version": "1.16.41",
               "versionCodes": {
-                "ARM64_V8A": 1646,
-                "ARMEABI_V7A": 1646,
-                "X86_64": 1646,
-                "X86": 1646
+                "ARM64_V8A": 1648,
+                "ARMEABI_V7A": 1648,
+                "X86_64": 1648,
+                "X86": 1648
               },
               "isExperimental": false,
               "minSdk": null,
@@ -16849,12 +17014,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.244.23684",
+              "version": "6.244.23717",
               "versionCodes": {
-                "ARM64_V8A": 23684,
-                "ARMEABI_V7A": 23684,
-                "X86_64": 23684,
-                "X86": 23684
+                "ARM64_V8A": 23717,
+                "ARMEABI_V7A": 23717,
+                "X86_64": 23717,
+                "X86": 23717
               },
               "isExperimental": false,
               "minSdk": null,
@@ -17461,9 +17626,11 @@
     },
     {
       "name": "Turn off Ad Campaign Analytics",
-      "description": "Turns the \"Ad Campaign Analytics\" privacy toggle off by default. You can still turn it on in Settings > Privacy Center.",
-      "default": false,
-      "dependencies": [],
+      "description": "Turns Ad Campaign Analytics off unless you turn it on in Privacy Center.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.truecaller",
@@ -17839,9 +18006,11 @@
     },
     {
       "name": "Use SMS for verification codes",
-      "description": "Reads the verification code from SMS. Verification can still fail on patched apps.",
-      "default": false,
-      "dependencies": [],
+      "description": "Reads the verification code from SMS instead of Google Play services.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.truecaller",
@@ -17873,7 +18042,7 @@
     },
     {
       "name": "Use custom font",
-      "description": "Replaces Sofascore's font resources with a TTF or OTF file you choose.",
+      "description": "Replaces Sofascore's fonts with TTF or OTF files you choose.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -17907,8 +18076,26 @@
         {
           "key": "fontFile",
           "title": "Font file",
-          "description": "TTF or OTF file to use for every Sofascore text style.",
+          "description": "TTF or OTF file to use for Sofascore's text. A variable font also gives the medium and bold weights.",
           "required": true,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "mediumFontFile",
+          "title": "Medium font file",
+          "description": "Optional TTF or OTF file for medium text. Without it, medium text uses the font file.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "boldFontFile",
+          "title": "Bold font file",
+          "description": "Optional TTF or OTF file for bold text. Without it, bold text uses the font file.",
+          "required": false,
           "type": "kotlin.String",
           "default": "",
           "values": null

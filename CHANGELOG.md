@@ -1,3 +1,46 @@
+## 3.5.0-dev.5 (2026-12-17)
+
+> Pre-release on the dev channel. Changes since v3.5.0-dev.4. Stable users get these changes with the next stable release.
+
+In this release: 4 new patches for existing apps, 4 apps with patch changes, 7 compatibility updates.
+
+### AdGuard (Android TV) · 4.16.2
+
+- **AdGuard (Android TV) - Added:** Log filter update errors — Writes AdGuard's filter update errors to the system log
+
+### Brave Browser · 1.101.63
+
+- **Brave Browser - Added:** Fullscreen mode — Adds a menu switch that hides the toolbars and system bars while you browse
+
+### Sofascore · 26.11.30
+
+- **Sofascore - Fixed:** Apply font weights in Use custom font ([#213](https://github.com/heval99/Heval-Morphe-Patches/issues/213))
+
+### Truecaller · 26.48.7
+
+- **Truecaller - Added:** Hide ad controls in Privacy Center — Hides the "Control how ads appear to you" row in Privacy Center
+- **Truecaller - Added:** Hide Search in Truecaller — Removes "Search in Truecaller" from the text selection menu
+- **Truecaller - Improved:** Add requested Patch settings features ([#257](https://github.com/heval99/Heval-Morphe-Patches/issues/257), [#264](https://github.com/heval99/Heval-Morphe-Patches/issues/264), [#262](https://github.com/heval99/Heval-Morphe-Patches/issues/262), [#252](https://github.com/heval99/Heval-Morphe-Patches/issues/252), [#256](https://github.com/heval99/Heval-Morphe-Patches/issues/256), [#260](https://github.com/heval99/Heval-Morphe-Patches/issues/260))
+- **Truecaller - Changed:** Turn off Ad Campaign Analytics and Use SMS for verification codes are now on by default
+
+### Compatibility updates
+- **Add Music:** `9.8` → `9.9`
+- **Bleacher Report:** `11.14.0.35` → `11.16.0.40`
+- **Blockbuster:** `7.1.27` → `7.1.29`
+- **Listonic:** `9.27.0` → `9.27.1`
+- **Niagara Launcher:** `1.16.40` → `1.16.41`
+- **OneFootball:** `15.153.1` → `15.155.0`
+- **The Guardian:** `6.244.23684` → `6.244.23717`
+
+### Other changes
+- **Fixed:** Compare opcodes by value in branch and invoke guards
+
+### Download and verify
+
+[patches-3.5.0-dev.5.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.5/patches-3.5.0-dev.5.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.5/SHA256SUMS.txt) · [All changes since v3.5.0-dev.4](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0-dev.4...v3.5.0-dev.5)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.5.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.5.0-dev.4 (2026-12-16)
 
 > Pre-release on the dev channel. Changes since v3.5.0-dev.3. Stable users get these changes with the next stable release.
