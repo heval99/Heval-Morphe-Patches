@@ -6018,7 +6018,11 @@ object Constants {
         // installing Cookie-Editor, its menu entry and its popup all work; no crash, no reflection errors.
         // Not exercised: opening a tab from an add-on (AddonsManager's AddTab default method and
         // AppStore.dispatch lookups). Not observed: the install permission prompt (setPromptDelegate wrap).
-        targets = listOf(AppTarget(version = "162.0", versionCode = 403381903))
+        // 2026-12-17: updated to version 162.0.1 (Play arm64 build, versionCode 403481955, same signer). R8 renamed
+        // the Android Components classes again (BrowserState is now Lgg0;); Add-on support resolves them unchanged.
+        // FirefoxFocusSmokeTest and FirefoxFocusAddonsSmokeTest (names updated) PASS; CLI 2.7.0 without -f applied
+        // all seven; full comparison: 20 changed methods in 15 classes plus the extension classes. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "162.0.1", versionCode = 403481955))
     )
 
     // Written 2026-10-18 against org.mozilla.firefox 158.0 (versionCode 2016189054 for x86_64 and
