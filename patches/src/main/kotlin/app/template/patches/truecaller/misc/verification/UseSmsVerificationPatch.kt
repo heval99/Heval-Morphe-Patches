@@ -15,7 +15,9 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 internal const val USE_SMS_VERIFICATION = "truecaller.use_sms_verification"
 
 // A Heval Controls feature since 2026-12-17 (#256): the patch is selected by default and its switch
-// starts off. The selection is made each time verification starts, so no restart is needed.
+// starts ON. Sign-up verification runs before Patch settings can be opened, and a re-signed build
+// needs the SMS path there (#273), so this is one of the switches that start on. The selection is
+// made each time verification starts, so no restart is needed.
 @Suppress("unused")
 val useSmsVerificationPatch = truecallerControls.featurePatch(
     HevalFeature(
@@ -23,7 +25,7 @@ val useSmsVerificationPatch = truecallerControls.featurePatch(
         name = "Use SMS for verification codes",
         description = "Reads the verification code from SMS instead of Google Play services.",
         category = TruecallerControlsCategory.SIGN_IN,
-        default = false,
+        default = true,
     ),
     default = true,
 ) {

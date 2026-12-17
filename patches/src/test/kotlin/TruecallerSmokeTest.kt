@@ -185,6 +185,10 @@ private val OPT_IN_FEATURES = listOf(
     Triple("Hide ad controls in Privacy Center", HIDE_AD_CONTROLS_ROW, "Privacy"),
 )
 
+// Of the controls above, the ones whose switch starts on: SMS verification is needed during sign-up,
+// before Patch settings can be opened (#273).
+private val OPT_IN_FEATURES_ON_BY_DEFAULT = setOf(USE_SMS_VERIFICATION)
+
 // "Hide profile menu items" (#120): six switches in one patch (Fraud insurance added for #252), all off by default, no restart.
 private const val PROFILE_MENU_PATCH = "Hide profile menu items"
 private const val HIDE_PROFILE_PREMIUM_BANNER = "truecaller.hide_profile_premium_banner"
@@ -342,7 +346,7 @@ class TruecallerSmokeTest {
             HevalFeature(id, name, patch.description!!, rest.first, default = id in SWITCHES_ON_BY_DEFAULT, restartRequired = rest.second)
         } + OPT_IN_FEATURES.map { (name, id, category) ->
             val patch = allPatches.single { p -> p.name == name && p.compatibility.orEmpty().any { it.packageName == PKG } }
-            HevalFeature(id, name, patch.description!!, category, default = false)
+            HevalFeature(id, name, patch.description!!, category, default = id in OPT_IN_FEATURES_ON_BY_DEFAULT)
         } + PROFILE_MENU_FEATURES + PRIVACY_FEATURES + SHOW_CALLER_NUMBER_CONTACTS + HevalFeature(
             "truecaller.floating_navigation_bar", "Floating navigation bar", "Turns the bottom bar into a floating glass bar.",
             "Tabs & buttons", default = false, restartRequired = true,
