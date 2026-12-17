@@ -89,7 +89,7 @@ class HyperionSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "2.2.20",
+            version = "2.2.22",
             patchNames = setOf("Enable Premium", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

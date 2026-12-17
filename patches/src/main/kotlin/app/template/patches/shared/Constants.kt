@@ -4952,7 +4952,8 @@ object Constants {
         // the arbiter getter is the single synchronized ()Z of the class whose constructor reads the Crashlytics key, log line
         // stripped). HyperionSmokeTest, FingerprintProbe (2 OK-unique), CLI without -f and the full comparison (5 methods changed,
         // manifest and resources unchanged) verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "2.2.20", versionCode = 20220))
+        // 2026-12-17 updated to 2.2.22 (20222): smoke test PASS; CLI 2.7.0 without -f; full comparison shows the 8 intended premium and telemetry hooks only. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "2.2.22", versionCode = 20222))
     )
 
     // Checked 2026-11-21 against ginlemon.flowerfree 6.6 build 026 (versionCode 660260; Play arm64
