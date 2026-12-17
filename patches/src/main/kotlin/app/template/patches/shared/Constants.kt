@@ -1882,6 +1882,11 @@ object Constants {
                 // 2026-12-07: updated to 1.100.62 together with the stable entry; all six Brave
                 // smoke tests and the combined CLI without -f verified; runtime NOT_RUN.
                 // 2026-12-13: updated to 1.101.63 together with the stable entry (see there).
+                // 2026-12-17: "Fullscreen mode" added (#237) and "Keep toolbar visible" moved onto the same shared
+                // constraints hook; anchors: the constraints helper (kept OffsetTag types + J.N.VIIOOZ), the kept
+                // CompositorViewHolder, SplitChromeApplication.onCreate and the page-menu fingerprints. Fullscreen,
+                // Keep toolbar visible and Userscripts smoke tests pass on the GitHub Universal and the Play build;
+                // FingerprintProbe OK-unique on both; runtime NOT_RUN.
                 version = "1.101.63",
                 isExperimental = true,
             ),
