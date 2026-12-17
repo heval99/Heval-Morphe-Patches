@@ -5068,7 +5068,13 @@ object Constants {
         appIconColor = 0x052962, // Guardian navy.
         signatures = setOf("4965429ead99251c84c2d557d4e6f36c7bc3b35c1ea18e1996bcca13e55a9e7d"), // CN=Android, O=Guardian News and Media
         // 2026-12-13: updated to 6.244.23684 (23684). Autopilot: smoke test PASS, matcher (CLI --validate) PASS, CLI without -f PASS, stock-vs-patched comparison PASS, semantic review PASS (decompile-verifier); runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "6.244.23684", versionCode = 23684))
+        // 2026-12-17: updated to version 6.244.23717 (versionCode 23717, same signer). The remote-switch key class moved from
+        // com.guardian.util.switches.RemoteSwitches$Companion$Key to com.theguardian.remoteswitches.RemoteSwitches$Key, so ShouldLoadAds and the
+        // SdkManager gate fingerprints (and the smoke test) now use the new name. GuardianSmokeTest PASS, FingerprintProbe 10/10 OK-unique, CLI 2.7.0
+        // without -f applied all four patches; full comparison: 89 methods changed, all intended (getPackageInfo routed through the spoof extension,
+        // ad load + ShouldLoadAds, metering, Firebase/Crashlytics/Ophan/push beacon/SDK gate), manifest gains only the analytics-deactivated
+        // switch; the aapt2 resource dump differs only by the Windows case-insensitive id renames (rule 12). Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "6.244.23717", versionCode = 23717))
     )
 
     // Updated 2026-10-23 to com.yahoo.mobile.client.android.sportacular 12.26.1 (versionCode
