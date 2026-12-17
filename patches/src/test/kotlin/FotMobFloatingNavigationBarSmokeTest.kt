@@ -2,6 +2,8 @@ import app.template.patches.shared.hevalcontrols.HEVAL_REGISTRY_CLASS
 import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import app.template.patches.fotmob.navigation.FLOATING_NAVIGATION_BAR
 import app.template.patches.fotmob.navigation.FLOATING_NAVIGATION_BAR_CLASS
+import app.template.patches.fotmob.navigation.FLOATING_NAVIGATION_BAR_PAGE
+import app.template.patches.shared.hevalcontrols.HevalFeatureKind
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -41,6 +43,9 @@ private val FMB_GLASS_CLASSES = listOf(
     "BottomSpace", "FloatingNavigationBar", "GlassFailure", "FloatingNavigationView", "GlassBackdrop", "GlassConfig", "GlassLens",
     "GlassRim", "GlassShaders", "GlassSurface", "GlassUnits", "LabelsMode", "LensLayer", "NavigationTabs", "Spring",
     "TabBadges", "TabIndicator", "TabLens",
+    // #260 Navigation bar page (2026-12-17).
+    "NavigationBarPage", "GlassPreview", "FloatingBarSetting", "GlassSetting", "LabelsSetting", "SelectionSetting",
+    "SliderSetting",
 )
 
 /**
@@ -118,6 +123,28 @@ class FotMobFloatingNavigationBarSmokeTest {
         assertTrue(AccessFlags.STATIC.isSet(install.accessFlags) && AccessFlags.PUBLIC.isSet(install.accessFlags), "install is public static")
         // FloatingNavigationBar.FEATURE (a compile-time constant, inlined into install) is the registered id.
         assertTrue(FLOATING_NAVIGATION_BAR.id in install.strings(), "install does not read the ${FLOATING_NAVIGATION_BAR.id} switch")
+
+        // #260: the glass view reads the Navigation bar page settings (GlassConfig holds their defaults),
+        // the installed bar is handed to the page preview, and the page has its public factory.
+        fun Method.calls() = instructions().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+            .filter { it.definingClass.startsWith(FMB_GLASS_PACKAGE) }
+            .map { it.definingClass.removePrefix(FMB_GLASS_PACKAGE).removeSuffix(";") + "." + it.name }.toSet()
+        val reads = byType.getValue("${FMB_GLASS_PACKAGE}FloatingNavigationView;").methods.single { it.name == "loadSettings" }.calls()
+        for (read in listOf("LabelsSetting.isShown", "SelectionSetting.isActive", "FloatingBarSetting.value",
+            "GlassSetting.blurStrengthDp", "GlassSetting.tintAlpha")) {
+            assertTrue(read in reads, "FloatingNavigationView.loadSettings does not read $read; reads $reads")
+        }
+        assertTrue("GlassPreview.remember" in byType.getValue(FLOATING_NAVIGATION_BAR_CLASS).methods.flatMap { it.calls() },
+            "FloatingNavigationBar does not hand the installed bar to the page preview")
+        val pageClass = "L" + FLOATING_NAVIGATION_BAR_PAGE.page.replace('.', '/') + ";"
+        val page = byType.getValue(pageClass)
+        val create = page.methods.singleOrNull {
+            it.name == "create" && it.parameterTypes.map(CharSequence::toString) ==
+                listOf("Landroid/app/Activity;", "Ljava/lang/Runnable;", "Ljava/lang/Runnable;")
+        }
+        assertTrue(create != null && create.returnType == "Landroid/view/View;" && AccessFlags.STATIC.isSet(create.accessFlags) &&
+            AccessFlags.PUBLIC.isSet(create.accessFlags) && AccessFlags.PUBLIC.isSet(page.accessFlags),
+            "NavigationBarPage.create(Activity, Runnable, Runnable) is not a public static View factory")
     }
 
     private fun assertRegistered(byType: Map<String, ClassDef>, patchDefault: Boolean?, patchDescription: String?) {
@@ -129,14 +156,22 @@ class FotMobFloatingNavigationBarSmokeTest {
         assertEquals(false, FLOATING_NAVIGATION_BAR.default, "the switch is off by default (stock look)")
         assertTrue(FLOATING_NAVIGATION_BAR.restartRequired, "the bar is wrapped at launch, so a restart is needed")
 
-        // Only this feature patch is applied, so the registry holds exactly its record.
+        // #260: the Navigation bar page row, a page (never on) that needs the bar.
+        assertEquals("fotmob.floating_navigation_bar_page", FLOATING_NAVIGATION_BAR_PAGE.id)
+        assertEquals(HevalFeatureKind.PAGE, FLOATING_NAVIGATION_BAR_PAGE.kind)
+        assertEquals("app.template.extension.fotmob.glass.NavigationBarPage", FLOATING_NAVIGATION_BAR_PAGE.page)
+        assertEquals(listOf(FLOATING_NAVIGATION_BAR.id), FLOATING_NAVIGATION_BAR_PAGE.dependencies)
+        assertEquals(false, FLOATING_NAVIGATION_BAR_PAGE.default, "a page row is never on")
+
+        // Only this feature patch is applied, so the registry holds exactly its record and the page row
+        // it registers, in registration order.
         val registry = byType.getValue(HEVAL_REGISTRY_CLASS).methods.single { it.name == "encoded" }.instructions()
         assertTrue(
             registry.getOrNull(0)?.opcode == Opcode.CONST_STRING_JUMBO && registry.getOrNull(1)?.opcode == Opcode.RETURN_OBJECT,
             "Registry.encoded() was not rewritten",
         )
         val encoded = ((registry[0] as ReferenceInstruction).reference as StringReference).string
-        assertEquals(HevalRegistryCodec.encode(listOf(FLOATING_NAVIGATION_BAR)), encoded, "Registry.encoded()")
+        assertEquals(HevalRegistryCodec.encode(listOf(FLOATING_NAVIGATION_BAR_PAGE, FLOATING_NAVIGATION_BAR)), encoded, "Registry.encoded()")
     }
 
     @Test

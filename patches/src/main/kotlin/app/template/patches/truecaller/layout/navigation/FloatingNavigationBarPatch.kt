@@ -4,6 +4,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.template.patches.shared.addInstructionChecked
 import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.HevalPageFeature
 import app.template.patches.shared.hevalcontrols.featurePatch
 import app.template.patches.shared.requireNoBranchTargetAt
 import app.template.patches.truecaller.controls.TruecallerControlsCategory
@@ -34,16 +35,20 @@ internal val FLOATING_NAVIGATION_BAR = HevalFeature(
     default = false,
 )
 
-// FloatingNavigationBar.HIDE_LABELS in the extension must match the id. Read in place of
-// GlassConfig.SHOW_LABELS when the bar is created (#260); only takes effect with the bar on.
-internal val FLOATING_NAVIGATION_BAR_HIDE_LABELS = HevalFeature(
-    id = "truecaller.floating_navigation_bar_hide_labels",
-    name = "Hide floating bar labels",
-    description = "Shows only icons in the floating navigation bar.",
+// The bar's settings page (#260, ported from hxreborn): glass, labels, selection and size, with a
+// live preview. The page saves its values in the app's own preferences file and the bar reads them
+// when it is created; with nothing changed the bar looks as before. Its Show labels switch replaces
+// the earlier "Hide floating bar labels" switch (truecaller.floating_navigation_bar_hide_labels).
+internal const val NAVIGATION_BAR_PAGE_CLASS = "app.template.extension.truecaller.glass.NavigationBarPage"
+
+internal val FLOATING_NAVIGATION_BAR_PAGE = HevalPageFeature(
+    id = "truecaller.floating_navigation_bar_page",
+    name = "Navigation bar",
+    description = "Glass, labels and size of the floating navigation bar.",
     category = TruecallerControlsCategory.TABS,
-    restartRequired = true,
-    default = false,
+    page = NAVIGATION_BAR_PAGE_CLASS,
     dependencies = listOf(FLOATING_NAVIGATION_BAR.id),
+    icon = "sliders",
 )
 
 // A Heval Controls feature: the patch is selected by default and its switch starts off (#254), so the
@@ -91,6 +96,7 @@ val floatingNavigationBarPatch = truecallerControls.featurePatch(
         store + 1,
         "invoke-static { v$bar }, $FLOATING_NAVIGATION_BAR_CLASS->install(Landroid/view/View;)V",
     )
-    // The layout option is read by the extension; it has no hook of its own.
-    truecallerControls.register(FLOATING_NAVIGATION_BAR_HIDE_LABELS)
+    // The settings page is read by the extension; it has no hook of its own.
+    classDefBy("L${NAVIGATION_BAR_PAGE_CLASS.replace('.', '/')};")
+    truecallerControls.register(FLOATING_NAVIGATION_BAR_PAGE)
 }

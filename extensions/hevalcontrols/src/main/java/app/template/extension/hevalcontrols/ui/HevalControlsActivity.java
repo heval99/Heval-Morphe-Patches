@@ -8,6 +8,7 @@
 // 2026-11-11: readability: larger, higher-contrast descriptions cut at two lines, sentence-case headings,
 // an accent "on" marker and bold "On" per row, an "N of M on" count per section, and sections that start
 // collapsed unless one of their features is on.
+// 2026-12-17: page rows (Feature.KIND_PAGE) that show a page built by the app's own extension.
 
 package app.template.extension.hevalcontrols.ui;
 
@@ -69,6 +70,10 @@ import app.template.extension.hevalcontrols.SettingsTransfer;
  * <p>A list feature gets a row with an "N hidden" summary; tapping it shows {@link ListPicker} in
  * place of the main screen (back or Done returns).
  *
+ * <p>A page feature ({@link Feature#isPage()}) gets a row that opens a page built by the app's own
+ * extension ({@link Feature#page}, see {@link #openPage}) in place of the main screen; back or the
+ * page's own close returns.
+ *
  * <p>Each category is a collapsible section with an icon and an "N of M on" count. A section starts
  * collapsed unless one of its features is on (an app with fewer than {@link #SEARCH_FROM} features
  * keeps every section open). Every row has an icon (its own or its category's) and, while on, an
@@ -120,9 +125,16 @@ public final class HevalControlsActivity extends Activity {
     private ScrollView scroll;
     /** The open list picker, or null. */
     private ListPicker picker;
+    /** The open app page and its feature, or null. */
+    private View pageView;
+    private Feature pageFeature;
 
     private static final String STATE_PICKER = "heval_picker";
     private static final String STATE_QUERY = "heval_picker_query";
+    private static final String STATE_PAGE = "heval_page";
+
+    /** The static factory a page class provides: {@code View create(Activity, Runnable close, Runnable restart)}. */
+    static final String PAGE_FACTORY = "create";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -165,6 +177,9 @@ public final class HevalControlsActivity extends Activity {
         String open = savedInstanceState == null ? null : savedInstanceState.getString(STATE_PICKER);
         Feature reopen = open == null ? null : Registry.get().feature(open);
         if (reopen != null && reopen.isList()) openPicker(reopen, savedInstanceState.getString(STATE_QUERY));
+        String openPage = savedInstanceState == null ? null : savedInstanceState.getString(STATE_PAGE);
+        Feature reopenPage = openPage == null ? null : Registry.get().feature(openPage);
+        if (reopenPage != null && reopenPage.isPage()) openPage(reopenPage);
     }
 
     @Override
@@ -174,6 +189,7 @@ public final class HevalControlsActivity extends Activity {
             outState.putString(STATE_PICKER, picker.feature.id);
             outState.putString(STATE_QUERY, picker.query());
         }
+        if (pageFeature != null) outState.putString(STATE_PAGE, pageFeature.id);
     }
 
     /** Gives the task our name in recents; the host's manifest label would show otherwise. */
@@ -388,6 +404,7 @@ public final class HevalControlsActivity extends Activity {
         for (Feature feature : registry.features()) {
             if (feature.buildTimeOnly) buildTime++;
             else if (feature.isList()) lists++;
+            else if (feature.isPage()) continue;
             else runtime++;
         }
         return runtime + " runtime, " + (lists > 0 ? lists + (lists == 1 ? " list, " : " lists, ") : "")
@@ -633,6 +650,49 @@ public final class HevalControlsActivity extends Activity {
         return row;
     }
 
+    /** A page row is never "on" in its section's count. */
+    private static final OnState NEVER_ON = new OnState() {
+        @Override
+        public boolean isOn() {
+            return false;
+        }
+    };
+
+    /**
+     * A page feature: name, description and an "Open" action; tapping shows the app's page. A page
+     * whose dependency is missing from this APK cannot open. Spoken as a button.
+     */
+    private View pageRow(final Feature feature) {
+        final LinearLayout row = switchRow(feature.name, feature.description, null, iconKey(feature), true, DESCRIPTION_LINES);
+        TextView open = views.text("Open", 14, palette.accent, true);
+        open.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMarginStart(views.dp(12));
+        row.addView(open, params);
+        final String missing = HevalSettings.missingDependency(feature);
+        if (missing != null) {
+            row.setAlpha(0.6f);
+            open.setText("Unsupported");
+        }
+        row.setClickable(true);
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (HevalSettings.missingDependency(feature) != null) return;
+                openPage(feature);
+            }
+        });
+        row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
+        return row;
+    }
+
     /** The icon key of a row: its own, else its category's. */
     private static String iconKey(Feature feature) {
         return feature.icon.isEmpty() ? Icons.forCategory(feature.category) : feature.icon;
@@ -782,8 +842,13 @@ public final class HevalControlsActivity extends Activity {
                 for (Feature option : options) text.append(' ').append(option.name).append(' ').append(option.description);
                 searchText = text.toString();
             } else {
-                rowView = feature.isList() ? listRow(feature) : featureRow(feature);
-                state = rows.get(rows.size() - 1);
+                if (feature.isPage()) {
+                    rowView = pageRow(feature);
+                    state = NEVER_ON;
+                } else {
+                    rowView = feature.isList() ? listRow(feature) : featureRow(feature);
+                    state = rows.get(rows.size() - 1);
+                }
             }
             LinearLayout box = views.column();
             View divider = new View(this);
@@ -1197,10 +1262,69 @@ public final class HevalControlsActivity extends Activity {
         }
     }
 
-    /** Back closes the picker, then the reset confirmation; otherwise the system back applies. */
+    // -------------------------------------------------------------------------------------------
+    // App pages
+    // -------------------------------------------------------------------------------------------
+
+    /**
+     * Shows the page of a page feature in place of the main screen. The page class comes from the
+     * patch-time registry (never from the intent) and is loaded from the app's own class loader; any
+     * failure leaves the main screen as it is.
+     */
+    void openPage(Feature feature) {
+        if (feature == null || !feature.isPage()) return;
+        if (picker != null) closePicker(false);
+        if (pageView != null) closePage();
+        View page;
+        try {
+            Class<?> type = Class.forName(feature.page, true, getClassLoader());
+            Object made = type.getMethod(PAGE_FACTORY, Activity.class, Runnable.class, Runnable.class)
+                    .invoke(null, this, new Runnable() {
+                        @Override
+                        public void run() {
+                            closePage();
+                        }
+                    }, new Runnable() {
+                        @Override
+                        public void run() {
+                            restartApp();
+                        }
+                    });
+            page = made instanceof View ? (View) made : null;
+        } catch (Throwable failure) {
+            page = null;
+        }
+        if (page == null) {
+            toast("Could not open " + feature.name);
+            return;
+        }
+        pageView = page;
+        pageFeature = feature;
+        scroll.setVisibility(View.GONE);
+        root.addView(page, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        updateBackCallback();
+    }
+
+    /** Back to the main screen. */
+    void closePage() {
+        View open = pageView;
+        if (open == null) return;
+        pageView = null;
+        pageFeature = null;
+        root.removeView(open);
+        scroll.setVisibility(View.VISIBLE);
+        refresh();
+        updateBackCallback();
+    }
+
+    /** Back closes the picker or page, then the reset confirmation; otherwise the system back applies. */
     boolean handleBack() {
         if (picker != null) {
             closePicker(true);
+            return true;
+        }
+        if (pageView != null) {
+            closePage();
             return true;
         }
         if (resetConfirm != null && resetConfirm.getVisibility() == View.VISIBLE) {
@@ -1212,7 +1336,7 @@ public final class HevalControlsActivity extends Activity {
 
     private void updateBackCallback() {
         if (Build.VERSION.SDK_INT < 33) return;
-        boolean wanted = picker != null || (resetConfirm != null && resetConfirm.getVisibility() == View.VISIBLE);
+        boolean wanted = picker != null || pageView != null || (resetConfirm != null && resetConfirm.getVisibility() == View.VISIBLE);
         if (wanted && backCallback == null) backCallback = Api33.register(this);
         else if (!wanted && backCallback != null) {
             Api33.unregister(this, backCallback);

@@ -23,6 +23,9 @@
  * extensions/shared/src/main/java/app/hxreborn/extension/shared/glass/FloatingNavigationView.java:
  * package renamed; the settings and patch-time stubs replaced by GlassConfig constants and ids
  * resolved at run time, unused helpers (wrap, settings preview) removed, tab-count guard added.
+ * 2026-12-17: the settings are read again from the Navigation bar page (FloatingBarSetting,
+ * GlassSetting, SelectionSetting, LabelsSetting; GlassConfig holds the defaults), with reload() for
+ * the page's preview. A long press released over a long-clickable tab no longer also opens it.
  * Every override and listener is guarded: the first failure is reported once and the view stops
  * drawing glass and handling touches (GlassFailure); tab ripples, labels and widths stay as set.
  */
@@ -213,7 +216,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         this.labelledTabWidth = dpExact(context, LABELLED_TAB_WIDTH_DP);
         this.labelledBarHeight = dp(context, LABELLED_BAR_HEIGHT_DP);
         setWillNotDraw(!this.enabled);
-        this.surface = new GlassSurface(context, GlassConfig.BLUR_STRENGTH_DP);
+        this.surface = new GlassSurface(context, GlassSetting.blurStrengthDp(context));
         this.indicator = new TabIndicator(this, this.surface.indicatorInk());
         this.lens = new TabLens(context, this.surface.isDark());
         this.pressedBarGrowth = dpExact(context, PRESSED_BAR_GROWTH_DP);
@@ -228,19 +231,45 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         loadSettings(context);
     }
 
+    /** Re-reads the Navigation bar page settings (the page's live preview). */
+    void reload() {
+        loadSettings(getContext());
+        requestLayout();
+        invalidate();
+    }
+
+    /** The Navigation bar page settings, read when the bar is created; defaults are GlassConfig's. */
     private void loadSettings(Context context) {
-        this.labelsMode = LabelsMode.of(GlassConfig.SHOW_LABELS);
-        this.dragsIndicator = GlassConfig.SWIPE_BETWEEN_TABS;
-        this.ticksOnTabCrossing = GlassConfig.HAPTIC_FEEDBACK;
-        this.switchesWhileDragging = GlassConfig.SWIPE_BETWEEN_TABS && GlassConfig.SWITCH_WHILE_DRAGGING;
-        this.indicator.setGrowsIntoLens(GlassConfig.GLASS_LENS && GlassShaders.isSupported());
-        this.heightFraction = GlassConfig.fraction(GlassConfig.HEIGHT_PERCENT);
-        this.widthFraction = GlassConfig.WIDTH_STEP / (float) GlassConfig.WIDTH_STEPS;
-        this.bottomMargin = Math.round(dpExact(context, GlassConfig.BOTTOM_MARGIN_DP));
-        this.buttonSpacing = dpExact(context, GlassConfig.BUTTON_SPACING_DP);
-        this.surface.setBlurStrengthDp(GlassConfig.BLUR_STRENGTH_DP);
-        this.surface.setEdgeStrength(GlassConfig.fraction(GlassConfig.EDGE_PERCENT));
-        this.surface.setTintAlpha(GlassConfig.TINT_ALPHA);
+        this.labelsMode = LabelsMode.of(LabelsSetting.isShown(context));
+        this.dragsIndicator = SelectionSetting.SWIPE.isActive(context);
+        this.ticksOnTabCrossing = SelectionSetting.HAPTICS.isActive(context);
+        this.switchesWhileDragging = SelectionSetting.SWITCH_WHILE_DRAGGING.isActive(context);
+        this.indicator.setGrowsIntoLens(SelectionSetting.LENS.isActive(context));
+        this.heightFraction = GlassConfig.fraction(FloatingBarSetting.HEIGHT.value(context));
+        this.widthFraction = FloatingBarSetting.WIDTH.fractionOfRange(FloatingBarSetting.WIDTH.value(context));
+        this.bottomMargin = Math.round(dpExact(context, FloatingBarSetting.BOTTOM_MARGIN.value(context)));
+        this.buttonSpacing = dpExact(context, FloatingBarSetting.BUTTON_SPACING.value(context));
+        this.surface.setBlurStrengthDp(GlassSetting.blurStrengthDp(context));
+        this.surface.setEdgeStrength(GlassConfig.fraction(FloatingBarSetting.EDGE.value(context)));
+        this.surface.setTintAlpha(GlassSetting.tintAlpha(context));
+    }
+
+    /** The visible tabs of the wrapped bar (for the page's preview). */
+    List<View> tabItems() {
+        final View navigation = getChildAt(0);
+        if (navigation == null) {
+            return new java.util.ArrayList<>();
+        }
+        this.tabs.refresh(navigation);
+        return new java.util.ArrayList<>(this.tabs.items());
+    }
+
+    int iconId() {
+        return this.iconId;
+    }
+
+    int labelId() {
+        return this.labelId;
     }
 
     private int sourceId() {
@@ -902,7 +931,10 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
                 final View switched = this.switchedItem;
                 final View item = tracked ? releasedItem(event.getX(), event.getY()) : null;
                 release();
-                if (item != null && !(dragged && (item == this.selected || item == switched))) {
+                // A long press in place (the tab's own long-click action, for example Patch settings) is
+                // not a tap; a slow drag that ends on a tab still opens it.
+                if (item != null && !(dragged && (item == this.selected || item == switched))
+                        && (dragged || !longPressed(item, event))) {
                     open(item);
                 }
                 return true;

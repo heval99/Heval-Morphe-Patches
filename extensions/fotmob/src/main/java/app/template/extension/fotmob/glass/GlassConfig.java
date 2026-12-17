@@ -1,9 +1,10 @@
 package app.template.extension.fotmob.glass;
 
 /**
- * The floating glass bar's fixed look and the plain decisions around it. Upstream these came from
- * slider settings; here they are hxreborn's defaults as constants (there is one on/off switch, in
- * Patch settings). Plain Java, so a JVM unit test can check it.
+ * The floating glass bar's default look and the plain decisions around it. The look can be changed
+ * on the Navigation bar page of Patch settings (NavigationBarPage, ported from hxreborn); these
+ * constants are its defaults, so with nothing changed on the page the bar looks as it did before
+ * the page existed. Plain Java, so a JVM unit test can check it.
  */
 public final class GlassConfig {
     /** Blur radius of the page behind the bar, in dp (upstream FloatingNavigationView default). */
@@ -11,6 +12,9 @@ public final class GlassConfig {
 
     /** Alpha (0-255) of the stock bar colour drawn over the blur (upstream FloatingNavigationView default). */
     public static final int TINT_ALPHA = 150;
+
+    /** The Bar opacity slider position (percent) that gives TINT_ALPHA: round(59 * 255 / 100) = 150. */
+    public static final int TINT_OPACITY_PERCENT = 59;
 
     /** Bar height relative to the stock bar's own row height, in percent (upstream HEIGHT default). */
     public static final int HEIGHT_PERCENT = 100;

@@ -1128,6 +1128,10 @@ object Constants {
     //   (green_04..green_70) stay green; the dark palette's second slot that held #00985f (the Compose switch
     //   track) gets the night variant, see above; the light theme's bi5 slot that held #33c771 is untouched. Compose slots mapped by simulating the clinit
     //   (register moves), not observed on a device.
+    // 2026-12-17 (245.18750.20261204 same fixture; no AppTarget change; runtime NOT_RUN): #260 "Navigation bar"
+    //   page row (id fotmob.floating_navigation_bar_page, needs the floating bar), the same hxreborn
+    //   NavigationBarPage port as Truecaller: settings in the app's heval_navigation_bar preferences, read when
+    //   the bar is created, GlassConfig constants as defaults. Extension only; the install() hook is unchanged.
     // 2026-12-14 (245.18750.20261204; runtime NOT_RUN, no emulator approval): "Floating navigation bar" (opt-in
     //   patch, switch fotmob.floating_navigation_bar off by default, restart required): one invoke-static
     //   FloatingNavigationBar.install(bar) right after MainActivity.onCreate's iput-object of the
@@ -4290,12 +4294,19 @@ object Constants {
     //   the contact details page no longer opens after calls placed from Truecaller (the stock Play build does
     //   it for accounts in the experiment). TruecallerSmokeTest, CLI without -f and the full comparison (the same
     //   gated check in all 3 toggle resolvers, plus the controls row) verified; runtime NOT_RUN.
+    // 2026-12-17 (26.48.7 same fixture; no AppTarget change; runtime NOT_RUN): #260 "Navigation bar" page row
+    //   (Heval Controls page kind, id truecaller.floating_navigation_bar_page, needs the floating bar): opens the
+    //   hxreborn NavigationBarPage port (commit 51cd782) with a live preview; glass, labels, selection and size
+    //   are saved in the app's heval_navigation_bar preferences and read when the bar is created (GlassConfig
+    //   constants are the defaults, so the untouched bar is unchanged). Its Show labels switch replaces the
+    //   "Hide floating bar labels" switch (id no longer registered; a saved choice is not carried over).
+    //   Extension only, no new hook: the existing install() call is unchanged.
     // 2026-12-17 (26.48.7 same fixture; no AppTarget change; runtime NOT_RUN): new switches, patch selected and
     //   switch off: "Hide Search in Truecaller" (#257; ProcessTextMenu.apply(this) right after the single
     //   setContentView(View) of TruecallerInit.onCreate, so the GmsCore check keeps index 0, disables/defaults ProcessTextActivity through PackageManager, no manifest edit),
     //   "Hide ad controls in Privacy Center" (#252; skip gate on the static row builder call taking the kept
     //   PrivacySettings$Activity$ControlAds singleton, matched by field type), "Hide floating bar labels" (#260,
-    //   extension only). Patch settings: SearchBarView.onAttachedToWindow calls addAvatarShortcut(p0) after super
+    //   extension only; replaced the same day by the Navigation bar page below). Patch settings: SearchBarView.onAttachedToWindow calls addAvatarShortcut(p0) after super
     //   (#264, long press on id/avatar). The floating bar hides floatingToolbarGradient (#262). "Turn off Ad
     //   Campaign Analytics" passes the fallback through a per-class (Z)Z switch helper, and "Use SMS for
     //   verification codes" gates the GOOGLE load in the OtpSmsApi selection branch (scratch = the load's own

@@ -61,12 +61,6 @@ public final class FloatingNavigationBar {
             "floating_action_button", "toastTextView", "floatingToolbarGroup", "container" };
 
     /**
-     * Hide labels switch (#260): only icons in the floating bar. Read when the bar is created (the
-     * main screen), so it needs a restart like the bar itself.
-     */
-    static final String HIDE_LABELS = "truecaller.floating_navigation_bar_hide_labels";
-
-    /**
      * The stock bar's top divider line, which has no place on a floating bar, and the dark shade
      * (#262) at the bottom of floatingToolbarGroup (a FrameLayout lifted above the bar; the shade is a
      * plain View with background_floating_toolbar_gradient that sat over the stock bar's top edge).
@@ -74,15 +68,6 @@ public final class FloatingNavigationBar {
     static final String[] HIDDEN_IDS = { "bottom_bar_revamp_divider", "floatingToolbarGradient" };
 
     private FloatingNavigationBar() {
-    }
-
-    /** Whether the floating bar shows labels under the icons: yes unless Hide labels is on. */
-    static boolean showsLabels() {
-        try {
-            return GlassConfig.SHOW_LABELS && !HevalSettings.isEnabled(HIDE_LABELS);
-        } catch (Throwable failure) {
-            return GlassConfig.SHOW_LABELS;
-        }
     }
 
     /**
@@ -148,6 +133,7 @@ public final class FloatingNavigationBar {
         final int gap = GlassUnits.dp(context, GlassConfig.SYSTEM_BAR_GAP_DP);
         glass.setOnApplyWindowInsetsListener((view, insets) -> placeAboveSystemBars(view, insets, gap, space));
         parent.getViewTreeObserver().addOnGlobalLayoutListener(space);
+        GlassPreview.remember(glass);
         glass.requestApplyInsets();
         parent.requestLayout();
     }

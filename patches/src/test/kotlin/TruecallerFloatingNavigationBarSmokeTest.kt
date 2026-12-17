@@ -3,7 +3,8 @@ import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import app.template.patches.truecaller.layout.navigation.FLOATING_NAVIGATION_BAR
 import app.template.patches.truecaller.layout.navigation.FLOATING_NAVIGATION_BAR_CLASS
-import app.template.patches.truecaller.layout.navigation.FLOATING_NAVIGATION_BAR_HIDE_LABELS
+import app.template.patches.truecaller.layout.navigation.FLOATING_NAVIGATION_BAR_PAGE
+import app.template.patches.shared.hevalcontrols.HevalFeatureKind
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -152,8 +153,21 @@ class TruecallerFloatingNavigationBarSmokeTest {
         assertFalse(FLOATING_NAVIGATION_BAR.default, "the switch starts off")
         assertTrue(FLOATING_NAVIGATION_BAR.restartRequired, "the bar is wrapped at launch, so a restart is needed")
 
+        // #260: the Navigation bar page row, a page (never on, no restart flag of its own) that needs the bar.
+        assertEquals("truecaller.floating_navigation_bar_page", FLOATING_NAVIGATION_BAR_PAGE.id)
+        assertEquals(HevalFeatureKind.PAGE, FLOATING_NAVIGATION_BAR_PAGE.kind)
+        assertEquals("app.template.extension.truecaller.glass.NavigationBarPage", FLOATING_NAVIGATION_BAR_PAGE.page)
+        assertEquals(listOf(FLOATING_NAVIGATION_BAR.id), FLOATING_NAVIGATION_BAR_PAGE.dependencies)
+        assertFalse(FLOATING_NAVIGATION_BAR_PAGE.default, "a page row is never on")
+        val pageClass = "L" + FLOATING_NAVIGATION_BAR_PAGE.page.replace('.', '/') + ";"
+        val create = byType[pageClass]?.methods?.singleOrNull { it.name == "create" }
+        assertTrue(create != null && create.returnType == "Landroid/view/View;" &&
+            create.parameterTypes.map(CharSequence::toString) ==
+                listOf("Landroid/app/Activity;", "Ljava/lang/Runnable;", "Ljava/lang/Runnable;"),
+            "the page class is merged with create(Activity, Runnable, Runnable): View")
+
         // Only this feature patch is applied, so the registry holds exactly its record and that of the
-        // "Hide floating bar labels" switch it registers (#260), in registration order.
+        // Navigation bar page it registers (#260), in registration order.
         val registry = byType.getValue(HEVAL_REGISTRY_CLASS).methods.single { it.name == "encoded" }.instructions()
         assertTrue(
             registry.getOrNull(0)?.opcode == Opcode.CONST_STRING_JUMBO && registry.getOrNull(1)?.opcode == Opcode.RETURN_OBJECT,
@@ -161,7 +175,7 @@ class TruecallerFloatingNavigationBarSmokeTest {
         )
         val encoded = ((registry[0] as ReferenceInstruction).reference as StringReference).string
         assertEquals(
-            HevalRegistryCodec.encode(listOf(FLOATING_NAVIGATION_BAR_HIDE_LABELS, FLOATING_NAVIGATION_BAR)),
+            HevalRegistryCodec.encode(listOf(FLOATING_NAVIGATION_BAR_PAGE, FLOATING_NAVIGATION_BAR)),
             encoded,
             "Registry.encoded()",
         )

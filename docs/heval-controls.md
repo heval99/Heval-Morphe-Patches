@@ -1280,10 +1280,28 @@ Rules:
   any other value is a switch. The encoder writes it only for lists, so a registry of switches
   encodes byte-for-byte as before and stays version 1. A list record is always default off; one
   with buildTimeOnly `1` is skipped as malformed.
+- A page row (2026-12-17) has the kind `page` and a thirteenth field, the fully qualified class in
+  the app's extension that builds the page (fields ten to twelve are written as usual). A page
+  record without a valid class, or with buildTimeOnly `1`, is skipped.
+
+## Page rows
+
+A page row (`HevalPageFeature`, kind `PAGE`) opens a settings page that the app's own extension
+builds, for settings that are not on/off switches (for example the floating bar's "Navigation bar"
+page with sliders and a live preview, Truecaller and FotMob, #260). The class named by `page` must
+have `public static View create(Activity activity, Runnable close, Runnable restart)`. The settings
+screen loads it from the app's class loader (the name comes from the patch-time registry, never from
+an intent) and shows the view in place of the main screen; back or `close` returns, `restart`
+restarts the app. A page row is never on, is not saved, exported or imported, and is not part of
+profiles or Calm mode: the page keeps its own values (the Navigation bar page uses the app's
+`heval_navigation_bar` preferences) and shows its own restart note. Dependencies work as for any row:
+one missing from the APK makes the row Unsupported. The registering patch should `classDefBy` the
+page class so a missing class fails at patch time.
 
 The fixture `extensions/hevalcontrols/core/src/test/resources/registry-v1.txt` pins the format on
 both sides (switches only, unchanged since version 1), and `registry-v1-lists.txt` pins a registry
-with lists. The Kotlin encoder test and the Java decoder test both read them.
+with lists, `registry-v1-pages.txt` one with a page row. The Kotlin encoder test and the Java decoder
+test both read them.
 
 ## Testing
 

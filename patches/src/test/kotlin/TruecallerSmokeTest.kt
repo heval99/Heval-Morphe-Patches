@@ -1,6 +1,7 @@
 import app.morphe.patcher.patch.Patch
 import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.HevalPageFeature
 import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import app.template.patches.truecaller.controls.TRUECALLER_CONTROLS_ENTRY
 import app.template.patches.truecaller.misc.privacy.PRIVACY_FEATURES
@@ -115,7 +116,9 @@ private const val HIDE_SEARCH_IN_TEXT_MENU = "truecaller.hide_search_in_text_men
 private const val AD_CAMPAIGN_ANALYTICS = "truecaller.turn_off_ad_campaign_analytics"
 private const val USE_SMS_VERIFICATION = "truecaller.use_sms_verification"
 private const val HIDE_AD_CONTROLS_ROW = "truecaller.hide_ad_controls_row"
-private const val FLOATING_BAR_HIDE_LABELS = "truecaller.floating_navigation_bar_hide_labels"
+private const val FLOATING_BAR_PAGE = "truecaller.floating_navigation_bar_page"
+private const val NAVIGATION_BAR_PAGE = "Lapp/template/extension/truecaller/glass/NavigationBarPage;"
+private const val GLASS_PACKAGE = "Lapp/template/extension/truecaller/glass/"
 private const val PROCESS_TEXT_MENU = "Lapp/template/extension/truecaller/ProcessTextMenu;"
 private const val FLOATING_BAR = "Lapp/template/extension/truecaller/glass/FloatingNavigationBar;"
 private const val FLOATING_VIEW = "Lapp/template/extension/truecaller/glass/FloatingNavigationView;"
@@ -350,9 +353,10 @@ class TruecallerSmokeTest {
         } + PROFILE_MENU_FEATURES + PRIVACY_FEATURES + SHOW_CALLER_NUMBER_CONTACTS + HevalFeature(
             "truecaller.floating_navigation_bar", "Floating navigation bar", "Turns the bottom bar into a floating glass bar.",
             "Tabs & buttons", default = false, restartRequired = true,
-        ) + HevalFeature(
-            FLOATING_BAR_HIDE_LABELS, "Hide floating bar labels", "Shows only icons in the floating navigation bar.",
-            "Tabs & buttons", default = false, restartRequired = true, dependencies = listOf("truecaller.floating_navigation_bar"),
+        ) + HevalPageFeature(
+            FLOATING_BAR_PAGE, "Navigation bar", "Glass, labels and size of the floating navigation bar.",
+            "Tabs & buttons", page = "app.template.extension.truecaller.glass.NavigationBarPage",
+            dependencies = listOf("truecaller.floating_navigation_bar"), icon = "sliders",
         ) + HevalFeature(
             "truecaller.hide_after_call_missed_contacts", "Also hide after-call for missed calls from contacts",
             "Also hides the after-call screen for missed calls from saved contacts.",
@@ -1086,8 +1090,10 @@ class TruecallerSmokeTest {
 
     /**
      * The floating bar install call right after TruecallerInit.onCreate stores the bar in the
-     * BottomBarView (the iput's bar register), the #262 shade in HIDDEN_IDS and the #260 Hide labels
-     * switch read when the glass view loads its settings.
+     * BottomBarView (the iput's bar register), the #262 shade in HIDDEN_IDS, and the #260 Navigation
+     * bar page: its public create(Activity, Runnable, Runnable) factory, the settings the glass view
+     * reads when it loads, and the live-bar hand-off to
+     * the preview.
      */
     private fun assertFloatingNavigationBar(byType: Map<String, ClassDef>) {
         val onCreate = byType.getValue(TRUECALLER_INIT).method("onCreate", listOf("Landroid/os/Bundle;"))
@@ -1100,10 +1106,26 @@ class TruecallerSmokeTest {
         ) { "TruecallerInit.onCreate does not pass the bar (v$bar) to FloatingNavigationBar.install after the store; got ${install.opcode} ${install.call()}" }
         val barStrings = (byType[FLOATING_BAR] ?: error("$FLOATING_BAR not merged")).methods.flatMap { it.strings() }
         check("floatingToolbarGradient" in barStrings && "bottom_bar_revamp_divider" in barStrings) { "the floating toolbar shade is not hidden (#262)" }
-        check(FLOATING_BAR_HIDE_LABELS in barStrings) { "FloatingNavigationBar does not read the Hide labels switch" }
+        check("truecaller.floating_navigation_bar_hide_labels" !in barStrings) { "the replaced Hide labels switch is still read" }
+        val installChecked = byType.getValue(FLOATING_BAR).methods.single { it.name == "installChecked" }
+        check(installChecked.instructions().any { it.call()?.definingClass == "${GLASS_PACKAGE}GlassPreview;" && it.call()?.name == "remember" }) {
+            "FloatingNavigationBar does not hand the installed bar to the page preview"
+        }
         val loadSettings = (byType[FLOATING_VIEW] ?: error("$FLOATING_VIEW not merged")).methods.single { it.name == "loadSettings" }
-        check(loadSettings.instructions().any { it.call()?.definingClass == FLOATING_BAR && it.call()?.name == "showsLabels" }) {
-            "FloatingNavigationView.loadSettings does not ask FloatingNavigationBar.showsLabels"
+        val reads = loadSettings.instructions().mapNotNull { it.call() }.filter { it.definingClass.startsWith(GLASS_PACKAGE) }
+            .map { it.definingClass.removePrefix(GLASS_PACKAGE).removeSuffix(";") + "." + it.name }.toSet()
+        for (read in listOf("LabelsSetting.isShown", "SelectionSetting.isActive", "FloatingBarSetting.value",
+            "GlassSetting.blurStrengthDp", "GlassSetting.tintAlpha")) {
+            check(read in reads) { "FloatingNavigationView.loadSettings does not read $read; reads $reads" }
+        }
+        val page = byType[NAVIGATION_BAR_PAGE] ?: error("$NAVIGATION_BAR_PAGE not merged")
+        val create = page.methods.singleOrNull {
+            it.name == "create" && it.parameterTypes.map(CharSequence::toString) ==
+                listOf("Landroid/app/Activity;", "Ljava/lang/Runnable;", "Ljava/lang/Runnable;")
+        } ?: error("NavigationBarPage has no create(Activity, Runnable, Runnable)")
+        check(create.returnType == "Landroid/view/View;" && AccessFlags.STATIC.isSet(create.accessFlags) &&
+            AccessFlags.PUBLIC.isSet(create.accessFlags) && AccessFlags.PUBLIC.isSet(page.accessFlags)) {
+            "NavigationBarPage.create is not a public static View factory"
         }
     }
 
