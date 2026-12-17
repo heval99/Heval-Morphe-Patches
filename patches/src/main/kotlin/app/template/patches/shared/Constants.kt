@@ -6106,9 +6106,12 @@ object Constants {
             // AB78D3F559D1161D9160EBEEAB4F7BAC9E22095B4FFFCF5B36BCC84EF31369F9); independent apply
             // byte-identical (33 changed methods in 17 classes + 1 helper; the two 2026-12-11 fixes are
             // the only differences from the earlier output). Runtime NOT_RUN.
+            // 2026-12-17: updated to version 162.0.1 (Play arm64 build, versionCode 2016202079, same signer). FirefoxSmokeTest PASS;
+            // CLI 2.7.0 without -f applied all seven; full comparison: 33 changed methods in 17 classes + 1 helper,
+            // the same set as 162.0 (only R8 rename: the default-browser guard is now yc2$a.b). Runtime NOT_RUN.
             AppTarget(
-                version = "162.0",
-                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 2016200159),
+                version = "162.0.1",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 2016202079),
             )
         )
     )
