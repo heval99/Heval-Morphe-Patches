@@ -1976,9 +1976,12 @@ object Constants {
             // "fb_mobile_activate_app" enqueue return early). EasyNotesSmokeTest,
             // FingerprintProbe (8 OK-unique), CLI without -f and the full stock-vs-patched comparison (9
             // methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
+            // 2026-12-17: updated to version 1.3.68.1207 (Play arm64 build, versionCode 10575, same signer).
+            // EasyNotesSmokeTest PASS; CLI 2.7.0 without -f; full comparison: 12 changed methods (9 telemetry + 3 App
+            // gates), manifest and resources unchanged. Runtime NOT_RUN.
             AppTarget(
-                version = "1.3.67.1118",
-                versionCode = 10574
+                version = "1.3.68.1207",
+                versionCode = 10575
             )
         )
     )
