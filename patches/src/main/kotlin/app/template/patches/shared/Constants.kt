@@ -6726,7 +6726,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xBB1919, // BBC News red.
         signatures = setOf("fd76b3b8df5fe8fd590957eb0f78a996967dd3c8bd87aff41f47e7799d065dc7"), // O=BBC Worldwide Limited
-        targets = listOf(AppTarget(version = "2026.11.0", versionCode = 10007114))
+        // 2026-12-17 updated to 2026.12.0 (10007115): smoke test PASS; CLI 2.7.0 without -f; full comparison shows the Spoof signature call swaps and the ad and telemetry hooks only. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "2026.12.0", versionCode = 10007115))
     )
 
     // Verified 2026-10-29 against dk.dr.webplayer 4.39.0 (versionCode 439000, APKMirror bundle

@@ -99,7 +99,7 @@ class BbcNewsSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "2026.11.0",
+            version = "2026.12.0",
             patchNames = setOf("Disable ads", "Disable telemetry", "Spoof signature"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
