@@ -1,3 +1,17 @@
+## 3.5.0-dev.6 (2026-12-17)
+
+> Pre-release on the dev channel. Changes since v3.5.0-dev.5. Stable users get these changes with the next stable release.
+
+### Truecaller · 26.48.7
+
+- **Truecaller - Fixed:** Start the SMS verification switch on ([#273](https://github.com/heval99/Heval-Morphe-Patches/issues/273))
+
+### Download and verify
+
+[patches-3.5.0-dev.6.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.6/patches-3.5.0-dev.6.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.6/SHA256SUMS.txt) · [All changes since v3.5.0-dev.5](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0-dev.5...v3.5.0-dev.6)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.6.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.5.0-dev.5 (2026-12-17)
 
 > Pre-release on the dev channel. Changes since v3.5.0-dev.4. Stable users get these changes with the next stable release.
