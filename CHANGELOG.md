@@ -1,3 +1,29 @@
+## 3.5.0-dev.8 (2026-12-18)
+
+> Pre-release on the dev channel. Changes since v3.5.0-dev.7. Stable users get these changes with the next stable release.
+
+### Truecaller · 26.49.9
+
+**Compatibility:** `26.48.7` → `26.49.9`
+
+- **Truecaller - Added:** Hide Verify on LinkedIn — Hides the Verify on LinkedIn promo on your profile
+
+### Compatibility updates
+- **Forza Football:** `6.15.10` → `7.0.1`
+- **Moneycontrol:** `14.6.3.RC0` → `14.6.4`
+- **My Talking Tom:** `26.5.4.9664` → `26.6.2.9859`
+- **Sofascore:** `26.11.30` → `26.12.07`
+- **The Wall Street Journal:** `15.14.0.44975` → `15.15.0.46456`
+
+### Shared patches
+- **Improved:** Show full feature descriptions in an info dialog ([#274](https://github.com/heval99/Heval-Morphe-Patches/issues/274))
+
+### Download and verify
+
+[patches-3.5.0-dev.8.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.8/patches-3.5.0-dev.8.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.8/SHA256SUMS.txt) · [All changes since v3.5.0-dev.7](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0-dev.7...v3.5.0-dev.8)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.8.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.5.0-dev.7 (2026-12-18)
 
 > Pre-release on the dev channel. Changes since v3.5.0-dev.6. Stable users get these changes with the next stable release.
