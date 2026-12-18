@@ -1,3 +1,26 @@
+## 3.5.0-dev.9 (2026-12-18)
+
+> Pre-release on the dev channel. Changes since v3.5.0-dev.8. Stable users get these changes with the next stable release.
+
+### FotMob · 245.18750.20261204
+
+- **FotMob - Fixed:** Smaller floating navigation bar without labels, no inner indicator box or icon jump ([#260](https://github.com/heval99/Heval-Morphe-Patches/issues/260))
+
+### Truecaller · 26.49.9
+
+- **Truecaller - Fixed:** Smaller floating navigation bar without labels, no inner indicator box or icon jump ([#260](https://github.com/heval99/Heval-Morphe-Patches/issues/260))
+
+### Compatibility updates
+- **Brave Browser:** `1.101.63` → `1.101.66`
+- **mail.com:** `9.22.1` → `9.23.4`
+- **Structured:** `4.1.1` → `4.1.2`
+
+### Download and verify
+
+[patches-3.5.0-dev.9.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.9/patches-3.5.0-dev.9.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.9/SHA256SUMS.txt) · [All changes since v3.5.0-dev.8](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0-dev.8...v3.5.0-dev.9)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.9.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.5.0-dev.8 (2026-12-18)
 
 > Pre-release on the dev channel. Changes since v3.5.0-dev.7. Stable users get these changes with the next stable release.
