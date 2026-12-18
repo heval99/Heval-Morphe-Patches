@@ -46,6 +46,8 @@ private val FMB_GLASS_CLASSES = listOf(
     // #260 Navigation bar page (2026-12-17).
     "NavigationBarPage", "GlassPreview", "FloatingBarSetting", "GlassSetting", "LabelsSetting", "SelectionSetting",
     "SliderSetting",
+    // Presets and look choices of the page (2026-12-18).
+    "GlassChoice", "GlassPreset", "GlassSheen",
 )
 
 /**
@@ -130,8 +132,9 @@ class FotMobFloatingNavigationBarSmokeTest {
             .filter { it.definingClass.startsWith(FMB_GLASS_PACKAGE) }
             .map { it.definingClass.removePrefix(FMB_GLASS_PACKAGE).removeSuffix(";") + "." + it.name }.toSet()
         val reads = byType.getValue("${FMB_GLASS_PACKAGE}FloatingNavigationView;").methods.single { it.name == "loadSettings" }.calls()
-        for (read in listOf("LabelsSetting.isShown", "SelectionSetting.isActive", "FloatingBarSetting.value",
-            "GlassSetting.blurStrengthDp", "GlassSetting.tintAlpha")) {
+        for (read in listOf("LabelsSetting.mode", "SelectionSetting.isActive", "FloatingBarSetting.value",
+            "GlassSetting.blurStrengthDp", "GlassSetting.tintAlpha", "GlassSetting.refraction", "GlassChoice.read",
+            "GlassChoice.hasRoundEnds")) {
             assertTrue(read in reads, "FloatingNavigationView.loadSettings does not read $read; reads $reads")
         }
         assertTrue("GlassPreview.remember" in byType.getValue(FLOATING_NAVIGATION_BAR_CLASS).methods.flatMap { it.calls() },

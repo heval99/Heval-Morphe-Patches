@@ -24,22 +24,35 @@
  * package renamed; defaults tied to GlassConfig (blur 7 dp, opacity 59% = tint alpha 150, the bar
  * as it shipped); blurStrengthDp and tintAlpha moved here from the per-app FloatingNavigationBar;
  * icons and translated strings removed.
+ * 2026-12-18: Refraction, Shine and Grain sliders; no blur with the Tinted style.
  */
 package app.template.extension.truecaller.glass;
 
 import android.content.Context;
 import android.content.SharedPreferences;
 
-/** The Glass sliders of the Navigation bar page: blur radius and bar opacity. */
+/** The Glass sliders of the Navigation bar page: blur, opacity, refraction, shine and grain. */
 enum GlassSetting implements SliderSetting {
 
     BLUR_RADIUS("blur_radius", "Blur radius", "Sets how strongly the page behind the bar blurs",
             GlassConfig.BLUR_STRENGTH_DP, 25),
 
     OPACITY("surface_tint", "Bar opacity", "Sets how solid the bar is. Lower values show more of the page",
-            GlassConfig.TINT_OPACITY_PERCENT, 100);
+            GlassConfig.TINT_OPACITY_PERCENT, 100),
+
+    REFRACTION("refraction", "Refraction", "Sets how much the edge of the glass bends the page behind it",
+            GlassConfig.REFRACTION_PERCENT, 200),
+
+    SHINE("shine", "Shine", "Adds a soft light along the top and the edge of the bar", GlassConfig.SHINE_PERCENT, 100),
+
+    GRAIN("grain", "Grain", "Adds a fine grain to the glass", GlassConfig.GRAIN_PERCENT, 100);
 
     private static final String BLUR_UNSUPPORTED_DESCRIPTION = "Requires Android 12 or later";
+
+    private static final String REFRACTION_UNSUPPORTED_DESCRIPTION = "Requires Android 13 or later";
+
+    /** Shown while the Tinted style turns the blur (and so the refraction) off. */
+    static final String FROSTED_REQUIREMENT = "Requires the Frosted style";
 
     private static final int OPAQUE_ALPHA = 255;
 
@@ -61,9 +74,19 @@ enum GlassSetting implements SliderSetting {
         this.max = max;
     }
 
-    /** Blur radius of the page behind the bar, in dp; 0 is no blur. */
+    /** Blur radius of the page behind the bar, in dp; 0 is no blur (always with the Tinted style). */
     static int blurStrengthDp(Context context) {
-        return BLUR_RADIUS.read(context);
+        return GlassChoice.isFrosted(context) ? BLUR_RADIUS.read(context) : 0;
+    }
+
+    /** Edge refraction relative to the shipped strength (1 = as shipped, 0 = none). */
+    static float refraction(Context context) {
+        return GlassConfig.fraction(REFRACTION.read(context));
+    }
+
+    /** True for the sliders that only work on frosted glass (they need the blurred page). */
+    boolean needsFrosted() {
+        return this == BLUR_RADIUS || this == REFRACTION;
     }
 
     /** Alpha (0-255) of the stock bar colour drawn over the blur. */
@@ -87,7 +110,10 @@ enum GlassSetting implements SliderSetting {
 
     @Override
     public String description() {
-        return isSupported() ? this.description : BLUR_UNSUPPORTED_DESCRIPTION;
+        if (isSupported()) {
+            return this.description;
+        }
+        return (this == REFRACTION) ? REFRACTION_UNSUPPORTED_DESCRIPTION : BLUR_UNSUPPORTED_DESCRIPTION;
     }
 
     @Override
@@ -127,7 +153,11 @@ enum GlassSetting implements SliderSetting {
             case BLUR_RADIUS:
                 return (value == 0) ? "Off" : value + " / " + this.max;
             case OPACITY:
+            case REFRACTION:
                 return value + "%";
+            case SHINE:
+            case GRAIN:
+                return (value == 0) ? "Off" : value + "%";
             default:
                 throw new IllegalStateException("Unknown glass setting " + this);
         }
@@ -135,7 +165,14 @@ enum GlassSetting implements SliderSetting {
 
     @Override
     public boolean isSupported() {
-        return this != BLUR_RADIUS || GlassBackdrop.isSupported();
+        switch (this) {
+            case BLUR_RADIUS:
+                return GlassBackdrop.isSupported();
+            case REFRACTION:
+                return GlassShaders.isSupported();
+            default:
+                return true;
+        }
     }
 
 }

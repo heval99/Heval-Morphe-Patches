@@ -24,6 +24,7 @@
  * NavigationBarPageTest.java: the cases that do not need Robolectric (defaults, the Switch tabs
  * while dragging requirement, distinct keys, reset keeps other values), as plain JUnit with an
  * in-memory SharedPreferences; plus checks that the defaults are the GlassConfig constants.
+ * 2026-12-18: presets, My preset, the look choices and the three labels modes.
  */
 package app.template.extension.fotmob.glass;
 
@@ -197,6 +198,192 @@ public class NavigationBarSettingsTest {
         assertTrue(LabelsSetting.isShown(null));
         assertTrue(SelectionSetting.HAPTICS.isEnabled(null));
         assertTrue(this.preferences.getBoolean("unrelated", false));
+    }
+
+    @Test
+    public void unsavedLookIsTheDefaultPreset() {
+        assertEquals("Default", GlassPreset.summary(null));
+        assertEquals(GlassPreset.DEFAULT, GlassPreset.matching(GlassPreset.current(null)));
+        assertTrue(GlassChoice.isFrosted(null));
+        assertTrue(GlassChoice.hasRoundEnds(null));
+        assertEquals("auto", GlassChoice.TINT.read(null));
+        assertEquals(1f, GlassSetting.refraction(null), 0f);
+        assertEquals(0, GlassSetting.SHINE.read(null));
+        assertEquals(0, GlassSetting.GRAIN.read(null));
+        assertEquals(LabelsMode.ALWAYS, LabelsSetting.mode(null));
+        assertTrue(this.preferences.values.isEmpty());
+    }
+
+    @Test
+    public void iosPresetSetsItsValuesAndIsShownUntilAValueChanges() {
+        GlassPreset.IOS.apply(null);
+        assertEquals("iOS", GlassPreset.summary(null));
+        assertEquals(19, GlassSetting.blurStrengthDp(null));
+        assertEquals(45, GlassSetting.OPACITY.read(null));
+        assertEquals(30, GlassSetting.REFRACTION.read(null));
+        assertEquals(70, GlassSetting.SHINE.read(null));
+        assertEquals(10, GlassSetting.GRAIN.read(null));
+        assertEquals(40, FloatingBarSetting.WIDTH.read(null));
+        assertEquals(8, FloatingBarSetting.BOTTOM_MARGIN.value(null));
+        assertTrue(GlassChoice.hasRoundEnds(null));
+        assertEquals(LabelsMode.ALWAYS, LabelsSetting.mode(null));
+
+        GlassSetting.SHINE.write(null, 60);
+        assertEquals(GlassPreset.CUSTOM_TITLE, GlassPreset.summary(null));
+
+        GlassPreset.DEFAULT.apply(null);
+        assertEquals("Default", GlassPreset.summary(null));
+        assertEquals(GlassConfig.BLUR_STRENGTH_DP, GlassSetting.blurStrengthDp(null));
+        assertEquals(GlassConfig.WIDTH_STEP, FloatingBarSetting.WIDTH.value(null));
+    }
+
+    @Test
+    public void eachPresetMatchesOnlyItself() {
+        for (GlassPreset preset : GlassPreset.values()) {
+            assertEquals(preset, GlassPreset.matching(preset.look()));
+            preset.apply(null);
+            assertEquals(preset.title(), GlassPreset.summary(null));
+        }
+    }
+
+    @Test
+    public void solidPresetIsTintedAndOpaque() {
+        GlassPreset.SOLID.apply(null);
+        assertFalse(GlassChoice.isFrosted(null));
+        assertEquals(0, GlassSetting.blurStrengthDp(null));
+        assertEquals(255, GlassSetting.tintAlpha(null));
+    }
+
+    @Test
+    public void tintedStyleTurnsTheBlurOffAndKeepsItsValue() {
+        GlassSetting.BLUR_RADIUS.write(null, 12);
+        GlassChoice.STYLE.write(null, GlassChoice.TINTED);
+        assertEquals(0, GlassSetting.blurStrengthDp(null));
+        GlassChoice.STYLE.write(null, GlassChoice.FROSTED);
+        assertEquals(12, GlassSetting.blurStrengthDp(null));
+    }
+
+    @Test
+    public void choicesIgnoreUnknownValues() {
+        GlassChoice.TINT.write(null, "purple");
+        assertNull(this.preferences.getString(GlassChoice.TINT.key(), null));
+        this.preferences.edit().putString(GlassChoice.ROUND_ENDS.key(), "oval").commit();
+        assertTrue(GlassChoice.hasRoundEnds(null));
+        GlassChoice.ROUND_ENDS.write(null, "corners");
+        assertFalse(GlassChoice.hasRoundEnds(null));
+    }
+
+    @Test
+    public void tintColourDecidesDarkGlass() {
+        assertTrue(GlassChoice.isDarkGlass("auto", true));
+        assertFalse(GlassChoice.isDarkGlass("auto", false));
+        assertTrue(GlassChoice.isDarkGlass(GlassChoice.DARK, false));
+        assertFalse(GlassChoice.isDarkGlass(GlassChoice.LIGHT, true));
+        assertTrue(GlassChoice.isDarkGlass(null, true));
+    }
+
+    @Test
+    public void myPresetRoundTrips() {
+        assertNull(GlassPreset.myPreset(null));
+        GlassSetting.SHINE.write(null, 30);
+        GlassChoice.ROUND_ENDS.write(null, "corners");
+        GlassChoice.TINT.write(null, GlassChoice.DARK);
+        LabelsSetting.setMode(null, LabelsMode.SELECTED);
+        FloatingBarSetting.HEIGHT.write(null, 20);
+        final Map<String, String> saved = GlassPreset.current(null);
+        assertEquals(GlassPreset.CUSTOM_TITLE, GlassPreset.summary(null));
+
+        GlassPreset.saveMyPreset(null);
+        assertEquals(GlassPreset.MY_PRESET_TITLE, GlassPreset.summary(null));
+        assertEquals(saved, GlassPreset.myPreset(null));
+
+        GlassPreset.DEFAULT.apply(null);
+        assertEquals("Default", GlassPreset.summary(null));
+
+        GlassPreset.apply(null, GlassPreset.myPreset(null));
+        assertEquals(GlassPreset.MY_PRESET_TITLE, GlassPreset.summary(null));
+        assertEquals(30, GlassSetting.SHINE.read(null));
+        assertFalse(GlassChoice.hasRoundEnds(null));
+        assertEquals(LabelsMode.SELECTED, LabelsSetting.mode(null));
+        assertEquals(80, FloatingBarSetting.HEIGHT.value(null));
+
+        GlassPreset.removeMyPreset(null);
+        assertNull(GlassPreset.myPreset(null));
+        assertEquals(GlassPreset.CUSTOM_TITLE, GlassPreset.summary(null));
+    }
+
+    @Test
+    public void myPresetEncodingDropsUnknownAndMalformedPairs() {
+        final Map<String, String> look = GlassPreset.IOS.look();
+        assertEquals(look, GlassPreset.decode(GlassPreset.encode(look)));
+        assertNull(GlassPreset.decode(null));
+        assertNull(GlassPreset.decode(""));
+        assertNull(GlassPreset.decode("unknown=1;;=2;broken"));
+        final Map<String, String> one = GlassPreset.decode("unknown=1;" + GlassSetting.SHINE.key() + "=40;broken");
+        assertEquals(1, one.size());
+        assertEquals("40", one.get(GlassSetting.SHINE.key()));
+
+        // A saved preset with fewer values sets the others to their defaults.
+        GlassSetting.OPACITY.write(null, 10);
+        GlassPreset.apply(null, one);
+        assertEquals(40, GlassSetting.SHINE.read(null));
+        assertEquals(GlassConfig.TINT_OPACITY_PERCENT, GlassSetting.OPACITY.read(null));
+        assertTrue(GlassPreset.same(GlassPreset.current(null), one));
+    }
+
+    @Test
+    public void labelsModesParseAndDecide() {
+        for (LabelsMode mode : LabelsMode.values()) {
+            assertEquals(mode, LabelsMode.parse(mode.saved));
+        }
+        assertNull(LabelsMode.parse("bogus"));
+        assertNull(LabelsMode.parse(null));
+        assertEquals(LabelsSetting.ALWAYS, LabelsMode.ALWAYS.saved);
+        assertEquals(LabelsSetting.SELECTED, LabelsMode.SELECTED.saved);
+        assertEquals(LabelsSetting.NONE, LabelsMode.NONE.saved);
+        assertEquals(LabelsMode.NONE, LabelsSetting.resolve(null, true));
+        assertEquals(LabelsMode.ALWAYS, LabelsSetting.resolve(null, false));
+        assertEquals(LabelsMode.SELECTED, LabelsSetting.resolve("selected", true));
+        assertEquals(LabelsMode.ALWAYS, LabelsSetting.resolve("bogus", true));
+        assertTrue(LabelsMode.SELECTED.showsLabels());
+        assertTrue(LabelsMode.SELECTED.showsLabel(true));
+        assertFalse(LabelsMode.SELECTED.showsLabel(false));
+        assertTrue(LabelsMode.ALWAYS.showsLabel(false));
+        assertFalse(LabelsMode.NONE.showsLabel(true));
+        assertEquals(-1, LabelsMode.ALWAYS.materialMode());
+        assertEquals(0, LabelsMode.SELECTED.materialMode());
+        assertEquals(GlassConfig.LABEL_VISIBILITY_UNLABELED, LabelsMode.NONE.materialMode());
+        assertEquals(NavigationBarPage.LABELS_MODE_TITLES.length, LabelsMode.values().length);
+
+        LabelsSetting.setMode(null, LabelsMode.SELECTED);
+        assertEquals("selected", this.preferences.getString(LabelsSetting.key(), null));
+        assertTrue(LabelsSetting.isShown(null));
+    }
+
+    @Test
+    public void newLookKeysAreDistinct() {
+        final Set<String> keys = new HashSet<>();
+        for (GlassPreset.Entry entry : GlassPreset.entries()) {
+            assertTrue(entry.key(), keys.add(entry.key()));
+        }
+        assertTrue(keys.add(GlassPreset.myPresetKey()));
+        for (SelectionSetting selection : SelectionSetting.values()) {
+            assertTrue(selection.key(), keys.add(selection.key()));
+        }
+    }
+
+    @Test
+    public void resetRestoresTheNewLookValues() {
+        GlassPreset.IOS.apply(null);
+        GlassChoice.TINT.write(null, GlassChoice.LIGHT);
+        GlassChoice.ROUND_ENDS.write(null, "corners");
+        LabelsSetting.setMode(null, LabelsMode.SELECTED);
+        GlassPreset.saveMyPreset(null);
+
+        NavigationBarPage.resetAll(null);
+
+        assertEquals("Default", GlassPreset.summary(null));
+        assertTrue(GlassPreset.myPreset(null) != null);
     }
 
     /** A synchronous in-memory SharedPreferences. */

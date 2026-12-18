@@ -25,6 +25,7 @@
  * 2026-12-18: Material's own active indicator is kept invisible inside the glass selection
  * (hideIndicators), an icon Material already centred is left alone, icon sizes for the bar without
  * labels (iconWidth, tallestIcon).
+ * 2026-12-18: the selected tab's label only (LabelsMode.SELECTED) where Material cannot do it.
  */
 package app.template.extension.truecaller.glass;
 
@@ -193,12 +194,18 @@ final class NavigationTabs {
         return this.items.size();
     }
 
-    boolean showLabels(LabelsMode mode) {
+    /**
+     * Shows or hides the tab labels for the mode; true when something changed.
+     *
+     * @param selected with the SELECTED mode, the tab whose label stays; null when Material already
+     *                 shows only the selected label (every label is then left to Material)
+     */
+    boolean showLabels(LabelsMode mode, View selected) {
         boolean changed = false;
         final float fontScale = this.items.isEmpty() ? 1f
                 : this.items.get(0).getResources().getConfiguration().fontScale;
         for (View item : this.items) {
-            changed |= showLabel(item, mode.showsLabels());
+            changed |= showLabel(item, (selected == null) ? mode.showsLabels() : mode.showsLabel(item == selected));
             if (fontScale > 1f) {
                 changed |= fitLabel(item, fontScale);
             }

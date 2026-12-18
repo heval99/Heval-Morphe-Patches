@@ -25,6 +25,8 @@
  * Patch settings screen (a page row opens it through create(Activity, Runnable, Runnable)) instead
  * of hxreborn's patches menu; the restart reminder is a note with a Restart now action; translated
  * strings and icons removed.
+ * 2026-12-18: a Preset row (Default, iOS, Clear, Solid and My preset), Style and Tint colour
+ * choices, Refraction, Shine and Grain sliders, a Rounded ends switch and a three-way Labels row.
  */
 package app.template.extension.fotmob.glass;
 
@@ -90,6 +92,29 @@ public final class NavigationBarPage {
     private final LinearLayout settingsColumn;
 
     private final Map<SelectionSetting, LinearLayout> dependentRows = new EnumMap<>(SelectionSetting.class);
+
+    /** The sliders that need the Frosted style, greyed out while the style is Tinted. */
+    private final List<SliderRow> frostedRows = new ArrayList<>();
+
+    private TextView presetSummary;
+
+    /** One slider row's views, kept to grey it out. */
+    private static final class SliderRow {
+        final SliderSetting slider;
+
+        final LinearLayout row;
+
+        final SeekBar bar;
+
+        final TextView description;
+
+        SliderRow(SliderSetting slider, LinearLayout row, SeekBar bar, TextView description) {
+            this.slider = slider;
+            this.row = row;
+            this.bar = bar;
+            this.description = description;
+        }
+    }
 
     private NavigationBarPage(Activity activity, Runnable close, Runnable restart) {
         this.activity = activity;
@@ -166,13 +191,43 @@ public final class NavigationBarPage {
 
     private void showSettings() {
         this.settingsColumn.removeAllViews();
+        this.frostedRows.clear();
         this.settingsColumn.addView(note());
-        final List<SliderSetting> glass = new ArrayList<>(Arrays.asList(GlassSetting.values()));
-        glass.add(FloatingBarSetting.EDGE);
-        addSliders("Glass", glass);
+        final LinearLayout look = card();
+        this.presetSummary = choiceRow(look, "Preset", "Sets the glass, edge, labels and size at once",
+                GlassPreset.summary(this.activity), (view) -> showPresets());
+        this.settingsColumn.addView(look);
+
+        final LinearLayout glass = card();
+        addChoice(glass, GlassChoice.STYLE);
+        addChoice(glass, GlassChoice.TINT);
+        for (GlassSetting slider : Arrays.asList(GlassSetting.BLUR_RADIUS, GlassSetting.OPACITY,
+                GlassSetting.REFRACTION)) {
+            sliderRow(glass, slider);
+        }
+        this.settingsColumn.addView(sectionHeader("Glass"));
+        this.settingsColumn.addView(glass);
+
+        final LinearLayout edge = card();
+        sliderRow(edge, GlassSetting.SHINE);
+        sliderRow(edge, GlassSetting.GRAIN);
+        sliderRow(edge, FloatingBarSetting.EDGE);
+        switchRow(edge, GlassChoice.ROUND_ENDS.title(), GlassChoice.ROUND_ENDS.description(),
+                GlassChoice.hasRoundEnds(this.activity), true, (round) -> GlassChoice.ROUND_ENDS.write(this.activity,
+                        GlassChoice.ROUND_ENDS.valueAt(round ? 0 : 1)));
+        this.settingsColumn.addView(sectionHeader("Edge and shine"));
+        this.settingsColumn.addView(edge);
+        showFrostedAvailability();
+
         final LinearLayout labels = card();
-        switchRow(labels, "Show labels", "Shows the tab names under the icons",
-                LabelsSetting.isShown(this.activity), true, (shown) -> LabelsSetting.setShown(this.activity, shown));
+        final LabelsMode[] modes = LabelsMode.values();
+        choiceRow(labels, "Labels", "Shows the tab names under the icons",
+                LABELS_MODE_TITLES[LabelsSetting.mode(this.activity).ordinal()],
+                (view) -> pick("Labels", LABELS_MODE_TITLES, LabelsSetting.mode(this.activity).ordinal(), (which) -> {
+                    LabelsSetting.setMode(this.activity, modes[which]);
+                    ((TextView) view.findViewWithTag(VALUE_TAG)).setText(LABELS_MODE_TITLES[which]);
+                    stateDescription(view, LABELS_MODE_TITLES[which]);
+                }));
         this.settingsColumn.addView(sectionHeader("Labels"));
         this.settingsColumn.addView(labels);
         addSelectionRows();
@@ -244,6 +299,117 @@ public final class NavigationBarPage {
         this.settingsColumn.addView(group);
     }
 
+    /** Titles of the Labels row, in LabelsMode order. */
+    static final String[] LABELS_MODE_TITLES = { "Always", "Selected tab only", "Off" };
+
+    private static final String VALUE_TAG = "value";
+
+    interface ChoiceListener {
+        void onPicked(int which);
+    }
+
+    /** A row with a title, a description and the current value; a tap runs the click listener. */
+    private TextView choiceRow(LinearLayout group, String title, String description, String value,
+            View.OnClickListener click) {
+        final LinearLayout row = new LinearLayout(this.activity);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), dp(12), dp(16), dp(12));
+        row.setMinimumHeight(dp(56));
+        final LinearLayout labels = column();
+        labels.addView(text(title, 16, this.textColor, false));
+        labels.addView(text(description, 13, this.secondaryColor, false));
+        row.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView shown = text(value, 14, this.accentColor, true);
+        shown.setTag(VALUE_TAG);
+        final LinearLayout.LayoutParams valueParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        valueParams.setMarginStart(dp(12));
+        row.addView(shown, valueParams);
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setContentDescription(title);
+        stateDescription(row, value);
+        row.setOnClickListener(click);
+        group.addView(row);
+        return shown;
+    }
+
+    private void addChoice(LinearLayout group, GlassChoice choice) {
+        final String[] labels = choice.labels();
+        choiceRow(group, choice.title(), choice.description(), choice.label(choice.read(this.activity)),
+                (view) -> pick(choice.title(), labels, choice.indexOf(choice.read(this.activity)), (which) -> {
+                    choice.write(this.activity, choice.valueAt(which));
+                    ((TextView) view.findViewWithTag(VALUE_TAG)).setText(labels[which]);
+                    stateDescription(view, labels[which]);
+                    if (choice == GlassChoice.STYLE) {
+                        showFrostedAvailability();
+                    }
+                }));
+    }
+
+    /** A single-choice dialog; picking an entry saves it through the listener and updates the preview. */
+    private void pick(String title, String[] entries, int checked, ChoiceListener listener) {
+        new AlertDialog.Builder(this.activity)
+                .setTitle(title)
+                .setSingleChoiceItems(entries, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    if (which != checked) {
+                        listener.onPicked(which);
+                        updatePreview();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /** The Preset dialog: the presets, My preset when saved, and a button to save or remove My preset. */
+    private void showPresets() {
+        final Map<String, String> mine = GlassPreset.myPreset(this.activity);
+        final String current = GlassPreset.summary(this.activity);
+        final List<String> titles = GlassPreset.titles();
+        if (mine != null) {
+            titles.add(GlassPreset.MY_PRESET_TITLE);
+        }
+        final boolean currentIsMine = GlassPreset.MY_PRESET_TITLE.equals(current);
+        final AlertDialog.Builder dialog = new AlertDialog.Builder(this.activity)
+                .setTitle("Preset")
+                .setSingleChoiceItems(titles.toArray(new String[0]), titles.indexOf(current), (shown, which) -> {
+                    shown.dismiss();
+                    if (which < GlassPreset.values().length) {
+                        GlassPreset.values()[which].apply(this.activity);
+                    } else if (mine != null) {
+                        GlassPreset.apply(this.activity, mine);
+                    }
+                    showSettings();
+                    updatePreview();
+                })
+                .setNegativeButton(android.R.string.cancel, null);
+        if (currentIsMine) {
+            dialog.setNeutralButton("Remove My preset", (shown, which) -> {
+                GlassPreset.removeMyPreset(this.activity);
+                updatePreview();
+            });
+        } else {
+            dialog.setNeutralButton("Save as My preset", (shown, which) -> {
+                GlassPreset.saveMyPreset(this.activity);
+                updatePreview();
+            });
+        }
+        dialog.show();
+    }
+
+    /** Greys out the sliders that need the Frosted style while it is Tinted. */
+    private void showFrostedAvailability() {
+        final boolean frosted = GlassChoice.isFrosted(this.activity);
+        for (SliderRow row : this.frostedRows) {
+            final boolean available = frosted && row.slider.isSupported();
+            row.bar.setEnabled(available);
+            row.row.setAlpha(available ? 1f : 0.5f);
+            row.description.setText(!row.slider.isSupported() || frosted ? row.slider.description()
+                    : GlassSetting.FROSTED_REQUIREMENT);
+        }
+    }
+
     private void sliderRow(LinearLayout group, SliderSetting slider) {
         final LinearLayout row = column();
         row.setPadding(dp(16), dp(12), dp(16), dp(8));
@@ -255,7 +421,8 @@ public final class NavigationBarPage {
         final TextView value = text(slider.label(start), 14, this.accentColor, true);
         top.addView(value);
         row.addView(top);
-        row.addView(text(slider.description(), 13, this.secondaryColor, false));
+        final TextView description = text(slider.description(), 13, this.secondaryColor, false);
+        row.addView(description);
         final SeekBar bar = new SeekBar(this.activity);
         bar.setMax(slider.max());
         bar.setProgress(start);
@@ -286,6 +453,9 @@ public final class NavigationBarPage {
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         if (!slider.isSupported()) {
             row.setAlpha(0.5f);
+        }
+        if (slider instanceof GlassSetting glass && glass.needsFrosted()) {
+            this.frostedRows.add(new SliderRow(slider, row, bar, description));
         }
         group.addView(row);
     }
@@ -368,6 +538,9 @@ public final class NavigationBarPage {
         for (FloatingBarSetting slider : FloatingBarSetting.values()) {
             slider.write(context, slider.defaultValue());
         }
+        for (GlassChoice choice : GlassChoice.values()) {
+            choice.write(context, choice.defaultValue());
+        }
         LabelsSetting.reset(context);
         for (SelectionSetting selection : SelectionSetting.values()) {
             selection.setEnabled(context, selection.isEnabledByDefault());
@@ -381,6 +554,11 @@ public final class NavigationBarPage {
     }
 
     private void updatePreview() {
+        if (this.presetSummary != null) {
+            final String summary = GlassPreset.summary(this.activity);
+            this.presetSummary.setText(summary);
+            stateDescription((View) this.presetSummary.getParent(), summary);
+        }
         if (this.preview != null) {
             this.preview.update();
         }

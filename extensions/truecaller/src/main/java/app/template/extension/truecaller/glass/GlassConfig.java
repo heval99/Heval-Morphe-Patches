@@ -37,6 +37,15 @@ public final class GlassConfig {
     /** Visibility of the thin edge around the bar, in percent (upstream EDGE default). */
     public static final int EDGE_PERCENT = 100;
 
+    /** Edge refraction of the blurred page, in percent of the shipped strength (GlassSurface). */
+    public static final int REFRACTION_PERCENT = 100;
+
+    /** Light along the top and the edge of the bar, in percent; off as shipped. */
+    public static final int SHINE_PERCENT = 0;
+
+    /** Fine grain on the glass, in percent; off as shipped. */
+    public static final int GRAIN_PERCENT = 0;
+
     /** The selection grows into a magnifying lens while pressed (Android 13+). */
     public static final boolean GLASS_LENS = true;
 
@@ -49,7 +58,7 @@ public final class GlassConfig {
     /** A tick when a drag crosses a tab. */
     public static final boolean HAPTIC_FEEDBACK = true;
 
-    /** Labels under the icons (the page's Show labels switch). */
+    /** Labels under the icons (the page's Labels choice: always, selected tab only or off). */
     public static final boolean SHOW_LABELS = true;
 
     /** Gap between the bar and the system navigation bar (gesture handle or buttons), in dp. */

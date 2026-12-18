@@ -23,13 +23,14 @@
  * extensions/shared/src/main/java/app/hxreborn/extension/shared/glass/LabelsSetting.java:
  * package renamed, saved in the Navigation bar page's preferences file, default from
  * GlassConfig.SHOW_LABELS, icons removed.
+ * 2026-12-18: a third choice, the selected tab's label only (LabelsMode.SELECTED).
  */
 package app.template.extension.truecaller.glass;
 
 import android.content.Context;
 import android.content.SharedPreferences;
 
-/** The Show labels switch of the Navigation bar page (labels under the icons, or icons only). */
+/** The Labels row of the Navigation bar page: labels under every icon, the selected one only, or none. */
 final class LabelsSetting {
 
     private static final String KEY_SUFFIX = "labels_mode";
@@ -38,6 +39,8 @@ final class LabelsSetting {
 
     static final String NONE = "none";
 
+    static final String SELECTED = "selected";
+
     private LabelsSetting() {
     }
 
@@ -45,23 +48,31 @@ final class LabelsSetting {
         return FloatingBarSetting.KEY_PREFIX + KEY_SUFFIX;
     }
 
+    /** Whether the bar keeps room for labels (on every tab or the selected one). */
     static boolean isShown(Context context) {
+        return mode(context).showsLabels();
+    }
+
+    static LabelsMode mode(Context context) {
         final SharedPreferences preferences = FloatingBarSetting.preferences(context);
         if (preferences == null) {
-            return GlassConfig.SHOW_LABELS;
+            return LabelsMode.of(GlassConfig.SHOW_LABELS);
         }
         try {
-            final String mode = preferences.getString(key(), null);
-            if (NONE.equals(mode)) {
-                return false;
-            }
-            if (mode == null && hidLabelsBefore(context)) {
-                return false;
-            }
-            return ALWAYS.equals(mode) || GlassConfig.SHOW_LABELS;
+            final String saved = preferences.getString(key(), null);
+            return resolve(saved, saved == null && hidLabelsBefore(context));
         } catch (ClassCastException wrongType) {
-            return GlassConfig.SHOW_LABELS;
+            return LabelsMode.of(GlassConfig.SHOW_LABELS);
         }
+    }
+
+    /** The mode of a saved value; with nothing saved, the old Hide labels switch, else the default. */
+    static LabelsMode resolve(String saved, boolean hidBefore) {
+        final LabelsMode mode = LabelsMode.parse(saved);
+        if (mode != null) {
+            return mode;
+        }
+        return (saved == null && hidBefore) ? LabelsMode.NONE : LabelsMode.of(GlassConfig.SHOW_LABELS);
     }
 
     // The "Hide floating bar labels" switch of v3.5.0-dev.5/6, read until this page saves a choice.
@@ -77,9 +88,13 @@ final class LabelsSetting {
     }
 
     static void setShown(Context context, boolean shown) {
+        setMode(context, LabelsMode.of(shown));
+    }
+
+    static void setMode(Context context, LabelsMode mode) {
         final SharedPreferences preferences = FloatingBarSetting.preferences(context);
-        if (preferences != null) {
-            preferences.edit().putString(key(), shown ? ALWAYS : NONE).commit(); // committed: "Restart now" exits the process right away
+        if (preferences != null && mode != null) {
+            preferences.edit().putString(key(), mode.saved).commit(); // committed: "Restart now" exits the process right away
         }
     }
 

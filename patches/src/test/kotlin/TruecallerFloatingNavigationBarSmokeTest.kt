@@ -41,7 +41,7 @@ private const val FNB_GLASS_PACKAGE = "Lapp/template/extension/truecaller/glass/
 private val FNB_GLASS_CLASSES = listOf(
     "BottomSpace", "FloatingNavigationBar", "GlassFailure", "FloatingNavigationView", "GlassBackdrop", "GlassConfig", "GlassLens",
     "GlassRim", "GlassShaders", "GlassSurface", "GlassUnits", "LabelsMode", "LensLayer", "NavigationTabs", "Spring",
-    "TabBadges", "TabIndicator", "TabLens",
+    "TabBadges", "TabIndicator", "TabLens", "GlassChoice", "GlassPreset", "GlassSheen",
 )
 
 /**

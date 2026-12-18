@@ -31,6 +31,8 @@
  * 2026-12-18: Material's active indicator is hidden inside the glass selection (shown again on
  * failure); with labels off Material itself lays the tabs out unlabelled (MaterialLabels, no icon
  * jump on tab switches), and the bar's narrowest width and lowest height come from the icons.
+ * 2026-12-18: the page's look choices (tint colour, rounded ends, refraction, shine, grain) and the
+ * selected-tab-only labels mode.
  */
 package app.template.extension.fotmob.glass;
 
@@ -107,7 +109,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
 
     private final TabIndicator indicator;
 
-    private final TabLens lens;
+    private TabLens lens;
 
     private final RectF lensBounds = new RectF();
 
@@ -225,6 +227,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         this.labelledBarHeight = dp(context, LABELLED_BAR_HEIGHT_DP);
         setWillNotDraw(!this.enabled);
         this.surface = new GlassSurface(context, GlassSetting.blurStrengthDp(context));
+        this.surface.setTintColor(GlassChoice.TINT.read(context));
         this.indicator = new TabIndicator(this, this.surface.indicatorInk());
         this.lens = new TabLens(context, this.surface.isDark());
         this.pressedBarGrowth = dpExact(context, PRESSED_BAR_GROWTH_DP);
@@ -242,13 +245,17 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     /** Re-reads the Navigation bar page settings (the page's live preview). */
     void reload() {
         loadSettings(getContext());
+        final View navigation = getChildAt(0);
+        if (navigation != null) {
+            navigation.invalidateOutline(); // Rounded ends changes the clip shape
+        }
         requestLayout();
         invalidate();
     }
 
     /** The Navigation bar page settings, read when the bar is created; defaults are GlassConfig's. */
     private void loadSettings(Context context) {
-        this.labelsMode = LabelsMode.of(LabelsSetting.isShown(context));
+        this.labelsMode = LabelsSetting.mode(context);
         this.dragsIndicator = SelectionSetting.SWIPE.isActive(context);
         this.ticksOnTabCrossing = SelectionSetting.HAPTICS.isActive(context);
         this.switchesWhileDragging = SelectionSetting.SWITCH_WHILE_DRAGGING.isActive(context);
@@ -260,6 +267,18 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         this.surface.setBlurStrengthDp(GlassSetting.blurStrengthDp(context));
         this.surface.setEdgeStrength(GlassConfig.fraction(FloatingBarSetting.EDGE.value(context)));
         this.surface.setTintAlpha(GlassSetting.tintAlpha(context));
+        final boolean wasDark = this.surface.isDark();
+        this.surface.setTintColor(GlassChoice.TINT.read(context));
+        if (this.surface.isDark() != wasDark) {
+            this.indicator.setInk(this.surface.indicatorInk());
+            this.lens = new TabLens(context, this.surface.isDark());
+        }
+        final boolean roundEnds = GlassChoice.hasRoundEnds(context);
+        this.surface.setRoundEnds(roundEnds);
+        this.indicator.setMaxRadius(roundEnds ? Float.MAX_VALUE
+                : Math.max(0f, this.surface.cornerRadius(Integer.MAX_VALUE) - this.indicatorInset));
+        this.surface.setRefraction(GlassSetting.refraction(context));
+        this.surface.setSheen(GlassSetting.SHINE.read(context), GlassSetting.GRAIN.read(context));
     }
 
     /** The visible tabs of the wrapped bar (for the page's preview). */
@@ -457,10 +476,10 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         this.tabs.makeRipplesTransparent();
         this.tabs.hideIndicators();
         this.selected = selected;
-        if (this.materialLabels.follow(navigation, this.labelsMode.showsLabels())) {
+        if (this.materialLabels.follow(navigation, this.labelsMode)) {
             return false;
         }
-        if (this.tabs.showLabels(this.labelsMode)) {
+        if (this.tabs.showLabels(this.labelsMode, this.materialLabels.handles(this.labelsMode) ? null : selected)) {
             return false;
         }
         if (!this.indicator.isLens()) {

@@ -13,50 +13,59 @@ import java.lang.reflect.Method;
  * <p>Material re-applies each tab's icon position on every selection change, inside a delayed
  * AutoTransition on its menu view. With Material still in a labelled mode it moved the icon back to
  * the labelled position and the bar re-centred it a frame later, so the transition animated the
- * icon up and back (the icon jump). In Material's own unlabelled mode both sides agree.
+ * icon up and back (the icon jump). In Material's own unlabelled mode both sides agree. The same
+ * goes for the selected-tab-only labels, which use Material's selected mode.
  */
 final class MaterialLabels {
     private static final String TAG = "Morphe-Glass";
 
-    /** The stock mode, saved when the bar switched Material to unlabelled. */
+    /** The stock mode, saved when the bar first changed Material's mode. */
     private int stockMode;
 
-    /** Material is in unlabelled mode because of the bar. */
-    private boolean unlabelled;
+    /** The Material mode the bar set, or -1 while Material is in its stock mode. */
+    private int applied = -1;
 
     /** Nothing to manage: no such Material method, or the app already shows no labels. */
     private boolean inactive;
 
     /**
-     * Matches Material's mode to the labels setting; true when it changed the mode (Material lays
-     * the tabs out again, so the current frame is skipped).
+     * Matches Material's mode to the labels mode (stock, selected only or unlabelled); true when it
+     * changed the mode (Material lays the tabs out again, so the current frame is skipped).
      */
-    boolean follow(View navigation, boolean showLabels) {
-        if (this.inactive || navigation == null || showLabels != this.unlabelled) {
+    boolean follow(View navigation, LabelsMode labels) {
+        final int wanted = labels.materialMode();
+        if (this.inactive || navigation == null || wanted == this.applied) {
             return false;
         }
         try {
             final Method setMode = navigation.getClass().getMethod("setLabelVisibilityMode", int.class);
-            if (showLabels) {
+            if (wanted < 0) {
                 setMode.invoke(navigation, this.stockMode);
-                this.unlabelled = false;
+                this.applied = -1;
                 return true;
             }
-            final Object stock = navigation.getClass().getMethod("getLabelVisibilityMode").invoke(navigation);
-            if (!(stock instanceof Integer mode) || mode == GlassConfig.LABEL_VISIBILITY_UNLABELED) {
-                this.inactive = true;
-                return false;
+            if (this.applied < 0) {
+                final Object stock = navigation.getClass().getMethod("getLabelVisibilityMode").invoke(navigation);
+                if (!(stock instanceof Integer mode) || mode == GlassConfig.LABEL_VISIBILITY_UNLABELED) {
+                    this.inactive = true;
+                    return false;
+                }
+                this.stockMode = mode;
             }
-            setMode.invoke(navigation, GlassConfig.LABEL_VISIBILITY_UNLABELED);
-            this.stockMode = mode;
-            this.unlabelled = true;
+            setMode.invoke(navigation, wanted);
+            this.applied = wanted;
             return true;
         } catch (ReflectiveOperationException | RuntimeException unavailable) {
             // Not a Material NavigationBarView (or renamed): labels are still hidden by NavigationTabs.
             this.inactive = true;
-            this.unlabelled = false;
+            this.applied = -1;
             Log.w(TAG, "Material label mode not available: " + unavailable);
             return false;
         }
+    }
+
+    /** Whether Material itself lays the tabs out for the labels mode (NavigationTabs leaves it alone). */
+    boolean handles(LabelsMode labels) {
+        return !this.inactive && this.applied == labels.materialMode();
     }
 }

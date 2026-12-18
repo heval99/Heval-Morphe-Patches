@@ -1120,8 +1120,9 @@ class TruecallerSmokeTest {
         val loadSettings = (byType[FLOATING_VIEW] ?: error("$FLOATING_VIEW not merged")).methods.single { it.name == "loadSettings" }
         val reads = loadSettings.instructions().mapNotNull { it.call() }.filter { it.definingClass.startsWith(GLASS_PACKAGE) }
             .map { it.definingClass.removePrefix(GLASS_PACKAGE).removeSuffix(";") + "." + it.name }.toSet()
-        for (read in listOf("LabelsSetting.isShown", "SelectionSetting.isActive", "FloatingBarSetting.value",
-            "GlassSetting.blurStrengthDp", "GlassSetting.tintAlpha")) {
+        for (read in listOf("LabelsSetting.mode", "SelectionSetting.isActive", "FloatingBarSetting.value",
+            "GlassSetting.blurStrengthDp", "GlassSetting.tintAlpha", "GlassSetting.refraction", "GlassChoice.read",
+            "GlassChoice.hasRoundEnds")) {
             check(read in reads) { "FloatingNavigationView.loadSettings does not read $read; reads $reads" }
         }
         val page = byType[NAVIGATION_BAR_PAGE] ?: error("$NAVIGATION_BAR_PAGE not merged")
