@@ -23,6 +23,7 @@
  * extensions/shared/src/main/java/app/hxreborn/extension/shared/glass/FloatingBarSetting.java:
  * package renamed; the patch-time preference stubs replaced by one preferences file of the app
  * (heval_navigation_bar), defaults tied to GlassConfig, icons and translated strings removed.
+ * 2026-12-18: the Height slider starts at 60% (for the bar without labels).
  */
 package app.template.extension.truecaller.glass;
 
@@ -40,9 +41,10 @@ import java.util.List;
  */
 enum FloatingBarSetting implements SliderSetting {
 
-    // Height is saved as 40..100 and shown as 100..160% (stored + offset 60), like upstream.
-    HEIGHT("height", "Height", "Sets the bar height relative to the app's own bar",
-            GlassConfig.HEIGHT_PERCENT - 60, 40, 100, 60),
+    // Height is saved as stored + offset 60 like upstream (40..100 = 100..160%); 0..39 (60..99%) was
+    // added for the bar without labels, which can be lower than the app's labelled row.
+    HEIGHT("height", "Height", "Sets the bar height; only with labels off can it go below the app's own bar",
+            GlassConfig.HEIGHT_PERCENT - 60, 0, 100, 60),
 
     WIDTH("width", "Width", "Sets the bar width, from the narrowest fit for its buttons to the full width",
             GlassConfig.WIDTH_STEP, 0, GlassConfig.WIDTH_STEPS, 0),

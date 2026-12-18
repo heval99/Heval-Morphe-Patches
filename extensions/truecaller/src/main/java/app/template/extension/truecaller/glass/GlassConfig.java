@@ -16,7 +16,10 @@ public final class GlassConfig {
     /** The Bar opacity slider position (percent) that gives TINT_ALPHA: round(59 * 255 / 100) = 150. */
     public static final int TINT_OPACITY_PERCENT = 59;
 
-    /** Bar height relative to the stock bar's own row height, in percent (upstream HEIGHT default). */
+    /**
+     * Bar height relative to the stock bar's own row height, in percent (upstream HEIGHT default).
+     * Values below 100 only shrink the bar while labels are off (contentHeight keeps the labelled row).
+     */
     public static final int HEIGHT_PERCENT = 100;
 
     /** Bar width from the narrowest fit (0) to the full width (50), upstream WIDTH default. */
@@ -88,5 +91,39 @@ public final class GlassConfig {
 
     static float fraction(int percent) {
         return percent / 100f;
+    }
+
+    /** Material's label visibility mode "unlabeled" (NavigationBarView.LABEL_VISIBILITY_UNLABELED). */
+    static final int LABEL_VISIBILITY_UNLABELED = 2;
+
+    /** Gravity.CENTER, kept as a plain constant for the JVM unit test. */
+    private static final int GRAVITY_CENTER = 0x11;
+
+    /**
+     * Whether an icon slot (Material's content container) is already centred: CENTER gravity with
+     * equal top and bottom margins, as Material's icon-only layout sets it.
+     */
+    static boolean centeredIcon(int gravity, int topMargin, int bottomMargin) {
+        return gravity == GRAVITY_CENTER && topMargin == bottomMargin;
+    }
+
+    /**
+     * The width a tab needs before the gap is added: with labels the whole Material item (label
+     * included), without labels only its icon, so hidden labels no longer widen the bar.
+     */
+    static int tabContentWidth(boolean labels, int itemWidth, int iconWidth) {
+        return (labels || iconWidth <= 0) ? itemWidth : iconWidth;
+    }
+
+    /**
+     * The lowest bar height that still fits the tabs: with labels the stock row (capped at the base
+     * height, as before), without labels the tallest icon with the pill padding around it; never
+     * below the minimum touch size.
+     */
+    static int contentHeight(boolean labels, int rowHeight, int baseHeight, int iconHeight, int padding,
+            int minimumTouch) {
+        final int content = (labels || iconHeight <= 0) ? Math.min(rowHeight, baseHeight)
+                : iconHeight + 2 * Math.max(0, padding);
+        return Math.max(content, minimumTouch);
     }
 }

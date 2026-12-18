@@ -28,6 +28,9 @@
  * the page's preview. A long press released over a long-clickable tab no longer also opens it.
  * Every override and listener is guarded: the first failure is reported once and the view stops
  * drawing glass and handling touches (GlassFailure); tab ripples, labels and widths stay as set.
+ * 2026-12-18: Material's active indicator is hidden inside the glass selection (shown again on
+ * failure); with labels off Material itself lays the tabs out unlabelled (MaterialLabels, no icon
+ * jump on tab switches), and the bar's narrowest width and lowest height come from the icons.
  */
 package app.template.extension.truecaller.glass;
 
@@ -94,6 +97,11 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     private static final long SELECTION_WAIT_MS = 300;
 
     private static final Object ACTION_ITEM = new Object();
+
+    /** Material's active indicator inside each tab, resolved in the icon id's package. */
+    private static final String ACTIVE_INDICATOR_ID = "navigation_bar_item_active_indicator_view";
+
+    private final MaterialLabels materialLabels = new MaterialLabels();
 
     private final GlassSurface surface;
 
@@ -221,7 +229,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         this.lens = new TabLens(context, this.surface.isDark());
         this.pressedBarGrowth = dpExact(context, PRESSED_BAR_GROWTH_DP);
         this.rubberBand = dpExact(context, RUBBER_BAND_DP);
-        this.tabs = new NavigationTabs(iconId, labelId);
+        this.tabs = new NavigationTabs(iconId, labelId, siblingId(context, iconId, ACTIVE_INDICATOR_ID));
         this.indicatorInset = dpExact(context, INDICATOR_INSET_DP);
         this.indicatorPadding = dpExact(context, INDICATOR_PADDING_DP);
         this.touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
@@ -278,6 +286,19 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
 
     private static int badgeId() {
         return 0;
+    }
+
+    /** The id named {@code name} in the same package as {@code knownId}, or 0. */
+    private static int siblingId(Context context, int knownId, String name) {
+        if (knownId == 0) {
+            return 0;
+        }
+        try {
+            final android.content.res.Resources resources = context.getResources();
+            return resources.getIdentifier(name, "id", resources.getResourcePackageName(knownId));
+        } catch (RuntimeException notFound) {
+            return 0;
+        }
     }
 
     @Override
@@ -368,6 +389,11 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
             // The tree observer may already be dead.
         }
         try {
+            this.tabs.restoreIndicators();
+        } catch (Throwable ignored) {
+            // Best effort: the stock bar then just lacks its indicator.
+        }
+        try {
             final View navigation = getChildAt(0);
             if (navigation != null) {
                 navigation.setClipToOutline(false);
@@ -429,7 +455,11 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         }
         final View selected = this.tabs.refresh(navigation);
         this.tabs.makeRipplesTransparent();
+        this.tabs.hideIndicators();
         this.selected = selected;
+        if (this.materialLabels.follow(navigation, this.labelsMode.showsLabels())) {
+            return false;
+        }
         if (this.tabs.showLabels(this.labelsMode)) {
             return false;
         }
@@ -509,8 +539,14 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         final int width = MeasureSpec.getSize(widthMeasureSpec);
         this.tabs.refresh(navigation);
         final int count = this.tabs.items().size();
-        final float roundPill = Math.round(baseHeight * this.heightFraction) - 2 * this.indicatorInset;
-        final float narrowestTab = this.labelsMode.showsLabels() ? this.labelledTabWidth : this.minimumTouch;
+        final boolean labels = this.labelsMode.showsLabels();
+        int pillHeight = Math.round(baseHeight * this.heightFraction);
+        if (!labels) {
+            // Without labels the bar may be lower than the stock row, but never below a touch target.
+            pillHeight = Math.max(pillHeight, Math.round(this.minimumTouch));
+        }
+        final float roundPill = pillHeight - 2 * this.indicatorInset;
+        final float narrowestTab = labels ? this.labelledTabWidth : this.minimumTouch;
         final int minimumWidth = (count == 0) ? width : Math.min(width,
                 Math.round(narrowestFit(Math.max(narrowestTab, roundPill)) + 2 * this.indicatorInset));
         final int fullWidth = Math.max(minimumWidth, Math.min(width, Math.round(this.maxBarWidth)));
@@ -522,7 +558,8 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         navigation.measure(MeasureSpec.makeMeasureSpec(barWidth, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
         final int rowHeight = rowHeight(navigation);
-        final int contentHeight = Math.max(Math.min(rowHeight, baseHeight), Math.round(this.minimumTouch));
+        final int contentHeight = GlassConfig.contentHeight(labels, rowHeight, baseHeight, this.tabs.tallestIcon(),
+                Math.round(this.indicatorInset + this.indicatorPadding), Math.round(this.minimumTouch));
         final int barHeight = Math.max(Math.round(baseHeight * this.heightFraction), contentHeight);
         centerRow(navigation, Math.max(0, barHeight - Math.max(rowHeight, Math.round(this.minimumTouch))));
         navigation.measure(MeasureSpec.makeMeasureSpec(barWidth, MeasureSpec.EXACTLY),
@@ -569,8 +606,11 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         final boolean weighted = sharesWidthByWeight();
         float widest = narrowestSlot;
         float total = 0f;
+        final boolean labels = this.labelsMode.showsLabels();
         for (View item : this.tabs.items()) {
-            final float slot = Math.max(narrowestSlot, tabWidth(item) + this.itemGap);
+            final int itemWidth = tabWidth(item);
+            final int content = GlassConfig.tabContentWidth(labels, itemWidth, labels ? 0 : this.tabs.iconWidth(item));
+            final float slot = Math.max(narrowestSlot, content + this.itemGap);
             widest = Math.max(widest, slot);
             total += slot;
             if (weighted) {

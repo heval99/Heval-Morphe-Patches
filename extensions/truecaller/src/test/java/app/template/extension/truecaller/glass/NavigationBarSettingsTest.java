@@ -94,6 +94,20 @@ public class NavigationBarSettingsTest {
     }
 
     @Test
+    public void heightGoesDownToSixtyPercentAndKeepsTheDefault() {
+        assertEquals(GlassConfig.HEIGHT_PERCENT,
+                FloatingBarSetting.HEIGHT.defaultValue() + 60);
+        assertEquals("100%", FloatingBarSetting.HEIGHT.label(FloatingBarSetting.HEIGHT.defaultValue()));
+        FloatingBarSetting.HEIGHT.write(null, 0);
+        assertEquals(0, this.preferences.getInt(FloatingBarSetting.HEIGHT.key(), -1));
+        assertEquals(60, FloatingBarSetting.HEIGHT.value(null));
+        assertEquals("60%", FloatingBarSetting.HEIGHT.label(0));
+        // A value saved by the 100..160% slider still reads the same.
+        this.preferences.edit().putInt(FloatingBarSetting.HEIGHT.key(), 40).apply();
+        assertEquals(100, FloatingBarSetting.HEIGHT.value(null));
+    }
+
+    @Test
     public void savedValuesAreClampedToTheSliderRange() {
         this.preferences.edit().putInt(FloatingBarSetting.BOTTOM_MARGIN.key(), 500).apply();
         this.preferences.edit().putInt(GlassSetting.BLUR_RADIUS.key(), -3).apply();
