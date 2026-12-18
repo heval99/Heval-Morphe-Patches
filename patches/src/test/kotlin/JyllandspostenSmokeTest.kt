@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 private const val PKG = "dk.jyllandsposten.jp"
-private const val VERSION = "2026.10.15"
+private const val VERSION = "2026.11.20"
 private const val SNOWPLOW_ENDPOINT = "https://c.jyllands-posten.dk"
 private const val WEBVIEW = "Landroid/webkit/WebView;"
 private const val AD_BLOCK = "Lapp/template/extension/webviewads/AdBlock;"
@@ -41,6 +41,7 @@ class JyllandspostenSmokeTest {
         return singleOrNull { cls ->
             cls.type.startsWith("L") && !cls.type.startsWith("Lcom/") &&
                 !cls.type.startsWith("Landroid") && !cls.type.startsWith("Lkotlin") &&
+                !cls.type.startsWith("Lads_mobile_sdk/") &&
                 cls.methods.any { method ->
                     val insns = method.implementation?.instructions?.toList().orEmpty()
                     insns.any { it.opcode == Opcode.NEW_INSTANCE && (it as? ReferenceInstruction)?.reference.let { ref -> (ref as? TypeReference)?.type in webViewTypes } } &&

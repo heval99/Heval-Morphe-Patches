@@ -7042,7 +7042,11 @@ object Constants {
         // again. Same held 2026.10.15 APK and signer. JyllandspostenSmokeTest PASS; no Fingerprint declarations (anchors
         // are the endpoint string and call shape, matcher N/A). CLI without -f and the full stock-vs-patched
         // comparison (6 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "2026.10.15", versionCode = 90353255))
+        // 2026-12-18: updated to 2026.11.20 (90405314, Play arm64-v8a, same signer). The app now bundles the
+        // next-gen GMA SDK (never initialised by app code), whose own WebView setup matched the Disable ads wrapper
+        // scan, so the scan skips ads_mobile_sdk/. JyllandspostenSmokeTest, CLI without -f and the full
+        // stock-vs-patched comparison (7 methods: 6 telemetry + the wrapper hook) verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "2026.11.20", versionCode = 90405314))
     )
 
     // Verified 2026-11-08 against dk.pol.news 4.1.4 (versionCode 300, Google Play arm64-v8a split set
