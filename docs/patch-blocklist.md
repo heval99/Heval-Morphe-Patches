@@ -145,6 +145,7 @@ The owner asked to drop any Danish app that is not worth it; the rule applied to
 ## Known fingerprint drift (re-anchor later, app stays supported)
 
 - OsmAnd (`net.osmand`) 5.5.2 deferred, stays on 5.4.11 (2026-11-27): the Google Play build is heavily R8-shrunk (no `net.osmand.plus.inapp` package, 3 dex). No unobfuscated 5.5.2 build is available yet (APKPure's newest is 5.4.11). Re-checked 2026-11-29: unchanged, still deferred on 5.4.11. 2026-12-03: 5.5.3 (Play) is fully R8-obfuscated and every Enable Premium anchor is gone; owner decision: OsmAnd is ignored from future updates (kept on 5.4.11, left out of the update scout via `ignored_packages` in `.claude/tools/update_sources.json`).
+- Moneycontrol (`com.divum.MoneyControl`) 14.6.4 (versionCode 639, Play, same signer) deferred, stays on 14.6.3.RC0 (2026-12-18): the app moved from the classic Google Mobile Ads SDK to the next-gen GMA SDK (`com.google.android.libraries.ads.mobile.sdk`, 868 call sites; `com.google.android.gms.ads.AdLoader`, `BaseAdView`, `AdManagerAdView` and `InterstitialAd` have no callers or are gone), so "Disable ads" step 4 (GMA backstops) throws `AdLoader not found`. Needs new next-gen load hooks (prior art: crex, besoccer) plus a re-check of the Flutter google_mobile_ads path, JJT and Utility callers; static only, runtime NOT_RUN. The 14.6.4 APK is held in the store.
 
 Re-anchored and bytecode-verified on 2026-09-18 (removed from this table):
 - FotMob 237.17536.20260911 (storage-agnostic getter search)
