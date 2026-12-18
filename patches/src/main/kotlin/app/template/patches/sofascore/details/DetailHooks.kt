@@ -71,6 +71,12 @@ private fun BytecodePatchContext.enumWith(anchor: String, names: Collection<Stri
     return found.singleOrNull() ?: throw PatchException("Expected one $what enum, found ${found.map { it.type }}")
 }
 
+/** The constant names of the Details module enum (its <clinit> strings), for features that drop modules by name. */
+internal fun BytecodePatchContext.detailModuleNames(): Set<String> =
+    enumWith("TV_CHANNELS", DETAIL_MODULE_HIDDEN_NAMES + DETAIL_MODULE_SPOILER_NAMES, "Details module")
+        .methods.single { it.name == "<clinit>" }.implementation!!.instructions
+        .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }.toSet()
+
 // EventDetailsFragment's module adder (26.11.16: p0(List, Z)V, called once by onViewCreated): the one
 // (List, Z)V method of the kept fragment class. It walks the module list and adds each module's view
 // by the enum's ordinal. The enum is checked in the patch (the cast of the list's elements).

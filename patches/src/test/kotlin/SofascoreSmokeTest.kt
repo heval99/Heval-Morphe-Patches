@@ -48,6 +48,14 @@ import app.template.patches.sofascore.layout.MAIN_TAB_FEATURES
 import app.template.patches.sofascore.layout.MATCH_TAB_FEATURES
 import app.template.patches.sofascore.layout.DEFAULT_MATCH_TAB_FEATURES
 import app.template.patches.sofascore.layout.DEFAULT_MATCH_TAB_TITLES
+import app.template.patches.sofascore.layout.DEFAULT_COMPETITION_TAB_FEATURES
+import app.template.patches.sofascore.layout.DEFAULT_COMPETITION_TAB_TITLES
+import app.template.patches.sofascore.layout.DEFAULT_TEAM_TAB_FEATURES
+import app.template.patches.sofascore.layout.DEFAULT_TEAM_TAB_TITLES
+import app.template.patches.sofascore.layout.LEAGUE_ACTIVITY_CLASS
+import app.template.patches.sofascore.layout.TEAM_ACTIVITY_CLASS
+import app.template.patches.sofascore.details.MATCH_CARDS
+import app.template.patches.sofascore.details.MATCH_CARD_FEATURES
 import app.template.patches.sofascore.misc.theme.COLOUR_BLIND_DAY
 import app.template.patches.sofascore.misc.theme.COLOUR_BLIND_NIGHT
 import app.template.patches.sofascore.misc.dates.DATE_ORDER_FEATURES
@@ -194,6 +202,9 @@ private val SOFASCORE_PATCHES = setOf(
     "Hide sports",
     "Start sport",
     "Default match tab",
+    "Default competition tab",
+    "Default team tab",
+    "Hide match cards",
     "Date order",
     "Slower widget refresh",
     "Spoiler-free mode",
@@ -229,6 +240,9 @@ private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     SPORT_FEATURES.map { it.second } +
     START_SPORT_FEATURES.map { it.second } +
     DEFAULT_MATCH_TAB_FEATURES.map { it.second } +
+    DEFAULT_COMPETITION_TAB_FEATURES.map { it.second } +
+    DEFAULT_TEAM_TAB_FEATURES.map { it.second } +
+    MATCH_CARD_FEATURES.map { it.second } +
     DATE_ORDER_FEATURES +
     DISABLE_RATING_PROMPTS +
     BLOCK_MARKETING_NOTIFICATIONS +
@@ -1215,6 +1229,9 @@ class SofascoreSmokeTest {
 
         // Default match tab (2026-12-13).
         assertMatchPageAdditions(classes, stockClasses)
+
+        // Default competition tab, Default team tab and Hide match cards (2026-12-18).
+        assertPageTabsAndCards(classes, stockClasses)
 
         // Hide from pages (2026-11-23): the Leagues tab's country row hook (the page gates are in assertSpoilerFree).
         assertQuickHideRow(classes, stockClasses)
@@ -2793,6 +2810,154 @@ class SofascoreSmokeTest {
         check(firstWrite >= 0 && (firstUse < 0 || firstWrite < firstUse)) { "v$scratch may still be live after the match tab seed" }
         DEFAULT_MATCH_TAB_TITLES.forEach { (tab, _) ->
             check(classes.single { it.type == field.type }.methods.single { it.name == "<clinit>" }.strings().contains(tab)) { "$tab not in ${field.type}" }
+        }
+    }
+
+    /**
+     * Default competition tab and Default team tab (2026-12-18), Hide match cards (2026-12-18).
+     * Both page onCreates start with `invoke-static/range {p0 .. p1} PageTabs.onCreate` before the stock
+     * invoke-super. Team: right after the INITIAL_TAB store (iput-object vV, p0, <field>) comes `if-nez vV;
+     * const-class vS; invoke-static {p0, vS} teamTab; move-result-object vS; if-eqz vS; check-cast vS;
+     * iput-object vS, p0, <field>`, vV untouched and vS dead in the stock code there. Competition: in the
+     * season observer, between the initialTab cast (vV) and its stock if-nez, `if-nez vV; const-class vT;
+     * invoke-static {vA, vT} competitionTab; move-result-object vT; if-eqz vT; check-cast vT; invoke-virtual
+     * {vA} <stock adapter getter>; move-result-object vS; invoke-virtual {vS, vT} <stock indexOf>; move-result
+     * vS; if-ltz vS; move-object vV, vT`, every skip landing on the stock if-nez; vT and vS are dead there in
+     * the stock code (the sport slug, the saved tab and the other live registers are not touched).
+     */
+    private fun assertPageTabsAndCards(classes: List<ClassDef>, stockClasses: List<ClassDef>) {
+        val pageTabs = "Lapp/template/extension/sofascore/PageTabs;"
+        fun List<ClassDef>.onCreate(type: String) = single { it.type == type }.methods
+            .single { it.name == "onCreate" && it.params() == listOf("Landroid/os/Bundle;") }
+        fun List<ClassDef>.enumNames(type: String) = single { it.type == type }.methods.single { it.name == "<clinit>" }.strings().toSet()
+
+        // 1. The fresh-page note at the start of both onCreates.
+        for (type in listOf(LEAGUE_ACTIVITY_CLASS, TEAM_ACTIVITY_CLASS)) {
+            val method = classes.onCreate(type)
+            val p = method.instructions()
+            val stock = stockClasses.onCreate(type).instructions()
+            val p0 = method.implementation!!.registerCount - 2
+            check(
+                p[0].opcode == Opcode.INVOKE_STATIC_RANGE && p[0].call()?.definingClass == pageTabs && p[0].call()?.name == "onCreate" &&
+                    (p[0] as RegisterRangeInstruction).startRegister == p0 && (p[0] as RegisterRangeInstruction).registerCount == 2 &&
+                    p[1].opcode == stock[0].opcode && p[1].call() == stock[0].call()
+            ) { "$type.onCreate does not start with PageTabs.onCreate(p0, p1) before the stock code: ${p.take(2).map { it.opcode }}" }
+        }
+
+        // 2. Team: the seed right after the INITIAL_TAB store.
+        run {
+            val method = classes.onCreate(TEAM_ACTIVITY_CLASS)
+            val stockMethod = stockClasses.onCreate(TEAM_ACTIVITY_CLASS)
+            val p = method.instructions()
+            val stock = stockMethod.instructions()
+            fun storeIndex(list: List<Instruction>): Int {
+                val key = list.indexOfFirst { it.opcode == Opcode.CONST_STRING && ((it as ReferenceInstruction).reference as StringReference).string == "INITIAL_TAB" }
+                return (key + 1 until list.size).first { list[it].opcode == Opcode.IPUT_OBJECT && list[it].field()?.definingClass == TEAM_ACTIVITY_CLASS }
+            }
+            val si = storeIndex(stock)
+            val pi = storeIndex(p)
+            val stockStore = stock[si] as TwoRegisterInstruction
+            val field = stock[si].field()!!
+            val value = stockStore.registerA
+            val activity = stockStore.registerB
+            val scratch = (p[pi + 2] as OneRegisterInstruction).registerA
+            val after = pi + 8
+            val call = p[pi + 3] as? FiveRegisterInstruction
+            check(
+                activity == method.implementation!!.registerCount - 2 &&
+                    (p[pi] as TwoRegisterInstruction).registerA == value && (p[pi] as TwoRegisterInstruction).registerB == activity &&
+                    p[pi + 1].opcode == Opcode.IF_NEZ && (p[pi + 1] as OneRegisterInstruction).registerA == value && p.branchTarget(pi + 1) == after &&
+                    p[pi + 2].opcode == Opcode.CONST_CLASS && ((p[pi + 2] as ReferenceInstruction).reference as TypeReference).type == field.type &&
+                    p[pi + 3].opcode == Opcode.INVOKE_STATIC && p[pi + 3].call()?.definingClass == pageTabs && p[pi + 3].call()?.name == "teamTab" &&
+                    call != null && call.registerCount == 2 && call.registerC == activity && call.registerD == scratch &&
+                    p[pi + 4].opcode == Opcode.MOVE_RESULT_OBJECT && (p[pi + 4] as OneRegisterInstruction).registerA == scratch &&
+                    p[pi + 5].opcode == Opcode.IF_EQZ && (p[pi + 5] as OneRegisterInstruction).registerA == scratch && p.branchTarget(pi + 5) == after &&
+                    p[pi + 6].opcode == Opcode.CHECK_CAST && ((p[pi + 6] as ReferenceInstruction).reference as TypeReference).type == field.type &&
+                    p[pi + 7].opcode == Opcode.IPUT_OBJECT && (p[pi + 7] as TwoRegisterInstruction).registerA == scratch &&
+                    (p[pi + 7] as TwoRegisterInstruction).registerB == activity && p[pi + 7].field() == field &&
+                    scratch != value && scratch != activity
+            ) { "the INITIAL_TAB store is not followed by the PageTabs.teamTab seed: ${p.subList(pi, minOf(p.size, pi + 9)).map { it.opcode }}" }
+            check(p[after].opcode == stock[si + 1].opcode && p[after].call() == stock[si + 1].call()) { "the stock code after the INITIAL_TAB store moved" }
+            check(stockMethod.registerDeadAt(scratch, si + 1)) { "v$scratch is live in the stock TeamActivity.onCreate after the INITIAL_TAB store" }
+            val names = classes.enumNames(field.type)
+            DEFAULT_TEAM_TAB_TITLES.forEach { (tab, _) -> check(tab in names) { "$tab not in ${field.type}" } }
+        }
+
+        // 3. Competition: the seed in the season observer, between the initialTab cast and its null check.
+        run {
+            fun List<ClassDef>.observer() = flatMap { it.methods }.single { m ->
+                m.name == "onChanged" && m.params() == listOf("Ljava/lang/Object;") && m.returnType == "V" &&
+                    m.strings().containsAll(listOf("initialTab", "basketball", "football"))
+            }
+            val method = classes.observer()
+            val stockMethod = stockClasses.observer()
+            val p = method.instructions()
+            val stock = stockMethod.instructions()
+            fun readIndex(list: List<Instruction>): Int {
+                val key = list.indexOfFirst { it.opcode == Opcode.CONST_STRING && ((it as ReferenceInstruction).reference as StringReference).string == "initialTab" }
+                return (key + 1 until list.size).first { list[it].opcode == Opcode.INVOKE_STATIC && list[it].call()?.returnType == "Ljava/io/Serializable;" }
+            }
+            val sr = readIndex(stock)
+            val pr = readIndex(p)
+            val sAt = sr + 3
+            val at = pr + 3
+            val tabEnum = ((stock[sr + 2] as ReferenceInstruction).reference as TypeReference).type
+            val value = (stock[sr + 2] as OneRegisterInstruction).registerA
+            check(stock[sAt].opcode == Opcode.IF_NEZ) { "the stock initialTab cast is not followed by if-nez" }
+            val lookup = stock.branchTarget(sAt)
+            val activity = (stock[lookup] as FiveRegisterInstruction).registerC
+            val adapterRef = stock[lookup].call()
+            val indexRef = stock[lookup + 2].call()
+            val tab = (p[at + 1] as OneRegisterInstruction).registerA
+            val scratch = (p[at + 7] as OneRegisterInstruction).registerA
+            val stockCheck = at + 12
+            val seed = p[at + 2] as? FiveRegisterInstruction
+            val adapter = p[at + 6] as? FiveRegisterInstruction
+            val index = p[at + 8] as? FiveRegisterInstruction
+            check(
+                adapterRef != null && adapterRef.definingClass == LEAGUE_ACTIVITY_CLASS && indexRef != null && indexRef.returnType == "I" &&
+                    p[at].opcode == Opcode.IF_NEZ && (p[at] as OneRegisterInstruction).registerA == value && p.branchTarget(at) == stockCheck &&
+                    p[at + 1].opcode == Opcode.CONST_CLASS && ((p[at + 1] as ReferenceInstruction).reference as TypeReference).type == tabEnum &&
+                    p[at + 2].opcode == Opcode.INVOKE_STATIC && p[at + 2].call()?.definingClass == pageTabs && p[at + 2].call()?.name == "competitionTab" &&
+                    seed != null && seed.registerCount == 2 && seed.registerC == activity && seed.registerD == tab &&
+                    p[at + 3].opcode == Opcode.MOVE_RESULT_OBJECT && (p[at + 3] as OneRegisterInstruction).registerA == tab &&
+                    p[at + 4].opcode == Opcode.IF_EQZ && (p[at + 4] as OneRegisterInstruction).registerA == tab && p.branchTarget(at + 4) == stockCheck &&
+                    p[at + 5].opcode == Opcode.CHECK_CAST && ((p[at + 5] as ReferenceInstruction).reference as TypeReference).type == tabEnum &&
+                    (p[at + 5] as OneRegisterInstruction).registerA == tab &&
+                    p[at + 6].opcode == Opcode.INVOKE_VIRTUAL && p[at + 6].call() == adapterRef && adapter != null && adapter.registerCount == 1 && adapter.registerC == activity &&
+                    p[at + 7].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                    p[at + 8].opcode == Opcode.INVOKE_VIRTUAL && p[at + 8].call() == indexRef && index != null && index.registerCount == 2 &&
+                    index.registerC == scratch && index.registerD == tab &&
+                    p[at + 9].opcode == Opcode.MOVE_RESULT && (p[at + 9] as OneRegisterInstruction).registerA == scratch &&
+                    p[at + 10].opcode == Opcode.IF_LTZ && (p[at + 10] as OneRegisterInstruction).registerA == scratch && p.branchTarget(at + 10) == stockCheck &&
+                    p[at + 11].opcode == Opcode.MOVE_OBJECT && (p[at + 11] as TwoRegisterInstruction).registerA == value &&
+                    (p[at + 11] as TwoRegisterInstruction).registerB == tab &&
+                    p[stockCheck].opcode == Opcode.IF_NEZ && (p[stockCheck] as OneRegisterInstruction).registerA == value &&
+                    p[p.branchTarget(stockCheck)].call() == adapterRef &&
+                    tab != scratch && tab != value && tab != activity && scratch != value && scratch != activity
+            ) { "the initialTab cast is not followed by the PageTabs.competitionTab seed: ${p.subList(at, minOf(p.size, at + 13)).map { it.opcode }}" }
+            check(stockMethod.registerDeadAt(tab, sAt) && stockMethod.registerDeadAt(scratch, sAt)) {
+                "v$tab or v$scratch is live in the stock season observer at the initialTab null check"
+            }
+            val names = classes.enumNames(tabEnum)
+            DEFAULT_COMPETITION_TAB_TITLES.forEach { (t, _) -> check(t in names) { "$t not in $tabEnum" } }
+        }
+
+        // 4. Hide match cards: every card still names a Details module, and the extension carries the names and
+        // applies the hidden cards at the shared module hook (asserted in assertIdeaBatch).
+        val moduleNames = classes.filter { c ->
+            c.superclass == "Ljava/lang/Enum;" && c.methods.any { it.name == "<clinit>" && "TV_CHANNELS" in it.strings() }
+        }.single().methods.single { it.name == "<clinit>" }.strings().toSet()
+        MATCH_CARDS.forEach { (key, _, modules) ->
+            check(modules.all { it in moduleNames }) { "the Details module enum lacks ${modules - moduleNames} (card $key)" }
+        }
+        val detailModules = classes.single { it.type == DETAIL_MODULES }
+        val extensionStrings = detailModules.methods.flatMap { it.strings() }.toSet()
+        val cardStrings = MATCH_CARDS.flatMap { (key, _, modules) -> modules + key } + "sofascore.hide_card_"
+        check(extensionStrings.containsAll(cardStrings)) { "DetailModules lacks ${cardStrings - extensionStrings}" }
+        val filter = detailModules.methods.single { it.name == "filterModules" }.instructions()
+        check(filter.any { it.call()?.name == "hiddenCards" } && filter.any { it.call()?.name == "withoutModules" && it.call()?.parameterTypes?.size == 5 }) {
+            "DetailModules.filterModules does not apply the hidden cards"
         }
     }
 

@@ -45,6 +45,9 @@ internal const val SOFASCORE_START_SPORT = "Lapp/template/extension/sofascore/St
 /** The "Default match tab" hook (the match page's initialTab when none was given) in extensions/sofascore. */
 internal const val SOFASCORE_MATCH_TAB = "Lapp/template/extension/sofascore/MatchTab;"
 
+/** The "Default competition tab" and "Default team tab" hooks (fresh-page note, initial tab) in extensions/sofascore. */
+internal const val SOFASCORE_PAGE_TABS = "Lapp/template/extension/sofascore/PageTabs;"
+
 /** The "Date order" hook (the locale of the date skeleton lookup) in extensions/sofascore. */
 internal const val SOFASCORE_DATE_ORDER = "Lapp/template/extension/sofascore/DateOrder;"
 
@@ -61,6 +64,7 @@ internal object SofascoreControlsCategory {
     const val LEAGUES = "Leagues and countries"
     const val SPORTS = "Sports"
     const val MATCH_PAGE = "Match page"
+    const val PAGES = "Competition and team pages"
     const val MAIN_TABS = "Bottom tabs"
     const val POPUPS = "Pop-ups and banners"
     const val BETTING = "Betting and promotions"
