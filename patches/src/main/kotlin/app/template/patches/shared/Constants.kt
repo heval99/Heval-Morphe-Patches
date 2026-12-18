@@ -7788,13 +7788,20 @@ object Constants {
     // AdGuardTvSmokeTest pass; FingerprintProbe OK-unique for the new fingerprints on both builds; CLI
     // without -f applied it on both, and a whole-APK method comparison showed only those 4 methods
     // changed. The opcode-guard fix leaves Disable update check's output identical. Runtime NOT_RUN.
+    // 2026-12-18: both builds updated to 4.16.3 from the official developer links (phone https://agrd.io/apk
+    // 42423001, TV https://agrd.io/tvapk 42423002; same signer, four ABIs). FingerprintProbe OK-unique on the
+    // phone build; on the TV build UpToDateToString matches two toString methods as on 4.16.2, which
+    // Disable update check resolves by the update-info superclass (matchAllOrNull; it picked i/d$d$b).
+    // AdGuardSmokeTest and AdGuardTvSmokeTest PASS; CLI 2.7.0 without -f applied all three patches on both
+    // builds, and a whole-APK comparison showed only the intended methods changed (phone 10, TV 9) with
+    // resources byte-identical; runtime NOT_RUN.
     val COMPATIBILITY_ADGUARD = Compatibility(
         name = "AdGuard",
         packageName = "com.adguard.android",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x68BC71, // AdGuard green
         signatures = setOf("bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7"),
-        targets = listOf(AppTarget(version = "4.16.2", versionCode = 42422001)),
+        targets = listOf(AppTarget(version = "4.16.3", versionCode = 42423001)),
         formFactor = FormFactor.MOBILE,
     )
 
@@ -7806,7 +7813,7 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x68BC71, // AdGuard green
         signatures = setOf("bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7"),
-        targets = listOf(AppTarget(version = "4.16.2", versionCode = 42422002)),
+        targets = listOf(AppTarget(version = "4.16.3", versionCode = 42423002)),
         formFactor = FormFactor.TV,
     )
 

@@ -19,10 +19,10 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 internal const val ADGUARD_PKG = "com.adguard.android"
-internal const val ADGUARD_VERSION = "4.16.2"
+internal const val ADGUARD_VERSION = "4.16.3"
 
 /** AdGuard for phones and tablets (issue #221's "mobile app"; official CDN APK). */
-private const val ADGUARD_PHONE_VERSION_CODE = 42422001
+private const val ADGUARD_PHONE_VERSION_CODE = 42423001
 
 class AdGuardSmokeTest {
 

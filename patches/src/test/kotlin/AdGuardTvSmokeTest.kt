@@ -22,7 +22,7 @@ class AdGuardTvSmokeTest {
         val root = repoRoot()
         val apk = File(root, "apks/adguard-tv/base.apk")
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
-        assertAdGuardPremium(root, workDir, apk, 42422002, expectActivateLicenseKey = false)
+        assertAdGuardPremium(root, workDir, apk, 42423002, expectActivateLicenseKey = false)
     }
 
     @Test
@@ -30,7 +30,7 @@ class AdGuardTvSmokeTest {
         val root = repoRoot()
         val apk = File(root, "apks/adguard-tv/base.apk")
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
-        assertAdGuardUpdateCheckDisabled(root, File(workDir, "update"), apk, 42422002)
+        assertAdGuardUpdateCheckDisabled(root, File(workDir, "update"), apk, 42423002)
     }
 
     @Test
@@ -38,6 +38,6 @@ class AdGuardTvSmokeTest {
         val root = repoRoot()
         val apk = File(root, "apks/adguard-tv/base.apk")
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
-        assertAdGuardFilterUpdateLogging(root, File(workDir, "flm"), apk, 42422002)
+        assertAdGuardFilterUpdateLogging(root, File(workDir, "flm"), apk, 42423002)
     }
 }
