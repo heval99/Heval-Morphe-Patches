@@ -7624,13 +7624,33 @@ object Constants {
     // disassembled); the analytics currency event still reports negative amounts; shop buttons that
     // read the balance directly may still grey out at a zero balance; offsets and codegen change
     // every release.
+    // 2026-12-18: updated to 26.6.2.9859 (versionCode 202606022, merged Play splits, arm64, same
+    // signer; libil2cpp.so 50,454,168 bytes, sha256 ae209557...92a7). The three native sites have
+    // the same instructions as 26.5.4 apart from masked address/offset fields; the old 26.5.4
+    // patterns matched each exactly once (the windows were then widened as a margin), and the IL2CPP
+    // metadata (global-metadata.dat v31) names the hits: CurrencyAccount.Debit file offset 0x22cecc8
+    // (RVA 0x22d2cc8, still two direct callers), CanDebit 0x22cece4 (RVA 0x22d2ce4, directly after
+    // Debit), MainGameLogic.RecalculateMeters 0x24ab09c (RVA 0x24af09c, same body: early exits
+    // return false, its four tail callees still have it as their only caller). The build pin above
+    // (library length + file offset) is replaced by search: the library length and offsets are no
+    // longer checked; Debit and CanDebit share one fully compared 14-instruction window (both whole
+    // bodies) and the RecalculateMeters window grew from 15 to 33 instructions (through the
+    // elapsed-time call; one sibling shares the first 14), and every window must still match
+    // exactly once, else the patch throws before writing anything. Disable ads anchors unchanged.
+    // Verified by MyTalkingTomSmokeTest (stock bytes at each site, whole library equal to stock
+    // except the three sites), the real matcher (OK-unique) and a CLI run without -f (all three
+    // patches applied; stock vs patched: the library differs only at the three sites, and exactly
+    // the five intended DEX methods changed, none removed); runtime NOT_RUN. Residual risk without
+    // the offset pin: the meters window covers only the first 33 instructions, so a future build
+    // forced with -f could change RecalculateMeters' early exits or callees and still match; the
+    // exact-version target and the smoke test's hard-coded offsets force a review on every update.
     val COMPATIBILITY_MY_TALKING_TOM = Compatibility(
         name = "My Talking Tom",
         packageName = "com.outfit7.mytalkingtomfree",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xF5A623,
         signatures = setOf("64d775b87675e4fcb9e6466efa2e38d6fe1c9dc75d74967880c48763c89f83d3"), // CN=Marko Stamcar, O=Outfit7 Ltd.
-        targets = listOf(AppTarget(version = "26.5.4.9664", versionCode = 202605042))
+        targets = listOf(AppTarget(version = "26.6.2.9859", versionCode = 202606022))
     )
 
     // 2026-11-26 (GitHub #180): My Talking Tom 2 26.5.2.29411 (merged Play splits, arm64; signer
