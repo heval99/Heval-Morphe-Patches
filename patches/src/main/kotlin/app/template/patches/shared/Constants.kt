@@ -1778,7 +1778,12 @@ object Constants {
             // does not cover the binder or the setChecked lookup, which BraveSmokeTest asserts. Stock-vs-patched
             // comparison on the GitHub build (only the binder changes); on Mono only the binder was compared.
             // Runtime NOT_RUN.
-            AppTarget(version = "1.101.63"),
+            // 2026-12-18: updated to 1.101.66 (versionCode 430106604, GitHub release Bravearm64Universal.apk, sha256
+            // 9a07414d, same signer). No code changes: all eight Brave smoke tests pass, FingerprintProbe OK-unique except
+            // the known double PlainTextShareFingerprint match (both sites patched), the CLI without -f applies all 20
+            // Brave patches, and the stock-vs-patched comparison changes the same 49 methods as on 1.101.63 (same
+            // stock bodies after R8 renames). Runtime NOT_RUN.
+            AppTarget(version = "1.101.66"),
         )
     )
 
@@ -1932,7 +1937,8 @@ object Constants {
                 // the #263 reporter's patch set and with every Brave patch; CLI 2.7.0 without -f), so the reported
                 // failure did not reproduce here. All Brave smoke tests now take MORPHE_BRAVE_APK and pass on both
                 // builds; runtime NOT_RUN.
-                version = "1.101.63",
+                // 2026-12-18: updated to 1.101.66 together with the stable entry (see there).
+                version = "1.101.66",
                 isExperimental = true,
             ),
         )

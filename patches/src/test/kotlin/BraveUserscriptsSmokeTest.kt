@@ -52,7 +52,7 @@ class BraveUserscriptsSmokeTest {
     @Test
     fun `Userscripts hooks the app start, the page load, the menu and its click`() {
         val root = repoRoot()
-        // MORPHE_BRAVE_APK: run against another 1.101.63 build too (the Play/Mono build compiles the menu differently).
+        // MORPHE_BRAVE_APK: run against another 1.101.66 build too (the Play/Mono build compiles the menu differently).
         val apk = System.getenv("MORPHE_BRAVE_APK")?.takeIf { it.isNotBlank() }?.let(::File) ?: File(root, "apks/brave/base.apk")
         assumeTrue(apk.exists(), "skipping: Brave APK not present at ${apk.path}")
 
@@ -61,7 +61,7 @@ class BraveUserscriptsSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.brave.browser",
-            version = "1.101.63",
+            version = "1.101.66",
             patchNames = setOf("Userscripts"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
             onPatchedApk = { patchedApk = File(workDir, "kept.apk").also { copy -> it.copyTo(copy, overwrite = true) } },

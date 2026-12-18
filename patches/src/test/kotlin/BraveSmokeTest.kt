@@ -63,7 +63,7 @@ class BraveSmokeTest {
     @Test
     fun `Brave Origin and the experimental Brave patches rewrite their gates`() {
         val root = repoRoot()
-        // MORPHE_BRAVE_APK: run against another 1.101.63 build too (the Play/Mono build is a separate R8 run).
+        // MORPHE_BRAVE_APK: run against another 1.101.66 build too (the Play/Mono build is a separate R8 run).
         val apk = System.getenv("MORPHE_BRAVE_APK")?.takeIf { it.isNotBlank() }?.let(::File) ?: File(root, "apks/brave/base.apk")
 
         // The APK lives in the gitignored apks/ directory. Skip rather than fail when it is
@@ -74,7 +74,7 @@ class BraveSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.101.63",
+            version = "1.101.66",
             patchNames = setOf(
                 "Brave Origin",
                 "Disable telemetry",
@@ -465,7 +465,7 @@ class BraveSmokeTest {
         // Default options: secure mode with the default resolver; then automatic (fallback)
         // mode with another resolver.
         assertDohPoliciesInjected(classes, "secure", DEFAULT_DOH_URL)
-        assertDohPoliciesInjected(applyDnsFilterFallback(apk, workDir, PKG, "1.101.63"), "automatic", OTHER_DOH_URL)
+        assertDohPoliciesInjected(applyDnsFilterFallback(apk, workDir, PKG, "1.101.66"), "automatic", OTHER_DOH_URL)
     }
 
     /**
