@@ -2446,6 +2446,12 @@ object Constants {
     // kept name DuelViewHolder, the stage type by the stage enum's kept names (Scheduled, Live, Finished = 3) and the
     // EventModel ()Z method that passes the int field to it, the league's stage and season ids by the feed-key enum
     // names HEADER_ID and TOURNAMENT_ID (the same switch as Hide competitions' TEMPLATE_ID).
+    // 2026-12-18 (same 26.12.1 / 530 APK and signer; FlashscoreSmokeTest; runtime NOT_RUN): new opt-in "Hide team
+    // logos" forces PARTICIPANT_LOGO_ENABLED (ml3.t, lazy tu8.c, read by the ImageLoaderView participant loader)
+    // false through the shared config getter; "Block marketing popups" also forces INAPP_STRIP_ENABLED (ml3.l1,
+    // tu8.F0 via tu8.f()) false. New opt-in "Keep screen on" hooks EventListActivity.onResume/onPause (kept class,
+    // framework names). New opt-in "Clean shared links" replaces the EXTRA_TEXT putExtra of the news share, the
+    // only method holding the "https://flashscore.onelink.me/" template and "deep_link_sub1=" strings.
     val COMPATIBILITY_FLASHSCORE = Compatibility(
         name = "Flashscore",
         packageName = "eu.livesport.FlashScore_com",
