@@ -7060,7 +7060,9 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xE30613, // Politiken red.
         signatures = setOf("a197b59666f5df008b5c089e295a75f3851f3376de119e5918522f4fb70d52e9"), // Play app-signing key
-        targets = listOf(AppTarget(version = "4.1.5", versionCode = 301))
+        // 2026-12-18: updated to 4.1.6 (302, Play arm64-v8a, same Play app-signing key). PolnewsSmokeTest, CLI
+        // without -f and the full stock-vs-patched comparison verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "4.1.6", versionCode = 302))
     )
 
     // Verified 2026-11-08 against com.mecom.Berlingske 4.5.8 (versionCode 117085, Google Play split
