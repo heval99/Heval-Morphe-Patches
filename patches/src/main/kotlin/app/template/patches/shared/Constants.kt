@@ -744,9 +744,18 @@ object Constants {
     // (ugt.e(OnSuccessListener)); SofascoreSmokeTest 1/0 (main + glass); CLI 2.1.1 with the 41-patch
     // options file applied all (output AE1180A1C0ABB1C37CA3689450C653989DC42D852255202A16CD0A50572F06BC);
     // independent apply byte-identical. Runtime NOT_RUN.
+    // 2026-12-18: updated to 26.12.07 (261207003, Play arm64 via goopdl, same signer ecd3a2c9...f841). R8 now
+    // renames the Retrofit service (NetworkCoroutineAPI -> shg), its methods and Retrofit's annotation types:
+    // Hide countries/competitions find the four event list requests by their endpoint path on the service
+    // method's annotation (sport/{sport}/events/live, {date}/events/{page}, category scheduled-events,
+    // {countryCode}/popular-events/{date}), then the single request lambda calling each. The match tab
+    // builder is a case of the merged observer pl4.onChanged(Object)V (return type no longer pinned). The
+    // media banner's scratch check follows branches (the next block branches before rewriting it). Hide
+    // sports' queries moved (rows alone in jem, names alone in qzl). Long-press shortcut, fonts and glass
+    // bar unchanged. Real probe, SofascoreSmokeTest + SofascoreGlassSmokeTest; runtime NOT_RUN.
             AppTarget(
-                version = "26.11.30",
-                versionCode = 261130002
+                version = "26.12.07",
+                versionCode = 261207003
             )
         )
     )

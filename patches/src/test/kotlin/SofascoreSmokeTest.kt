@@ -75,7 +75,12 @@ import app.template.patches.sofascore.competitions.HIDDEN_COMPETITIONS
 import app.template.patches.sofascore.countries.COMPETITION_FILTER
 import app.template.patches.sofascore.countries.COUNTRY_FILTER
 import app.template.patches.sofascore.countries.HIDDEN_COUNTRIES
-import app.template.patches.sofascore.countries.NETWORK_COROUTINE_API
+import app.template.patches.sofascore.countries.CATEGORY_SCHEDULED_EVENTS_PATH
+import app.template.patches.sofascore.countries.DATE_POPULAR_EVENTS_PATH
+import app.template.patches.sofascore.countries.INDEXED_EVENTS_PAGE_PATH
+import app.template.patches.sofascore.countries.SPORT_LIVE_EVENTS_PATH
+import app.template.patches.sofascore.countries.UNIQUE_TOURNAMENT_SCHEDULED_EVENTS_PATH
+import app.template.patches.sofascore.countries.annotationStrings
 import app.template.patches.sofascore.countries.COLLAPSIBLE_CATEGORY_PREFIX
 import app.template.patches.sofascore.countries.QUICK_HIDE
 import app.template.patches.sofascore.countries.QUICK_HIDE_CLASS
@@ -103,9 +108,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -332,6 +339,64 @@ class SofascoreSmokeTest {
     }
 
     private fun Instruction.call(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
+
+    /**
+     * Whether [register] is written before it is read on every path from instruction [start]: fall-through,
+     * branch and switch targets, and the catch handlers covering each instruction that can throw. Wide
+     * reads of the register below count as reads.
+     */
+    private fun Method.registerDeadAt(register: Int, start: Int): Boolean {
+        val impl = implementation!!
+        val insns = impl.instructions.toList()
+        val offsets = insns.runningFold(0) { offset, instruction -> offset + instruction.codeUnits }
+        val indexAt = offsets.withIndex().associate { (i, offset) -> offset to i }
+        val handlers = impl.tryBlocks.map { block ->
+            Triple(block.startCodeAddress, block.startCodeAddress + block.codeUnitCount, block.exceptionHandlers.map { it.handlerCodeAddress })
+        }
+        fun Instruction.writes(): Int? =
+            if (opcode.setsRegister() && opcode != Opcode.CHECK_CAST) (this as? OneRegisterInstruction)?.registerA else null
+        fun Instruction.reads(): List<Int> {
+            val all = when (this) {
+                is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+                is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+                is ThreeRegisterInstruction -> listOf(registerA, registerB, registerC)
+                is TwoRegisterInstruction -> listOf(registerA, registerB)
+                is OneRegisterInstruction -> listOf(registerA)
+                else -> emptyList()
+            }
+            // *_2ADDR forms read their A register as well as writing it.
+            val read = if (writes() != null && !opcode.name.endsWith("_2ADDR")) all.drop(1) else all
+            val wide = opcode.name.let { "WIDE" in it || "LONG" in it || "DOUBLE" in it }
+            return if (wide) read + read.map { it + 1 } else read
+        }
+        val seen = HashSet<Int>()
+        val work = ArrayDeque(listOf(start))
+        while (work.isNotEmpty()) {
+            val i = work.removeLast()
+            if (i !in insns.indices || !seen.add(i)) continue
+            val insn = insns[i]
+            if (register in insn.reads()) return false
+            if (insn.opcode.canThrow()) {
+                handlers.filter { (from, to, _) -> offsets[i] in from until to }
+                    .forEach { (_, _, targets) -> targets.forEach { indexAt[it]?.let(work::add) } }
+            }
+            if (insn.writes() == register) continue
+            when {
+                insn.opcode == Opcode.PACKED_SWITCH || insn.opcode == Opcode.SPARSE_SWITCH -> {
+                    val payload = insns[indexAt.getValue(offsets[i] + (insn as OffsetInstruction).codeOffset)] as SwitchPayload
+                    payload.switchElements.forEach { work.add(indexAt.getValue(offsets[i] + it.offset)) }
+                    work.add(i + 1)
+                }
+                insn.opcode == Opcode.FILL_ARRAY_DATA -> work.add(i + 1)
+                insn is OffsetInstruction -> {
+                    work.add(indexAt.getValue(offsets[i] + insn.codeOffset))
+                    if (insn.opcode.canContinue()) work.add(i + 1)
+                }
+                insn.opcode.canContinue() -> work.add(i + 1)
+            }
+        }
+        return true
+    }
 
     /** Index of the instruction the branch at [index] jumps to. */
     private fun List<Instruction>.branchTarget(index: Int): Int {
@@ -603,7 +668,7 @@ class SofascoreSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.11.30",
+            version = "26.12.07",
             patchNames = SOFASCORE_PATCHES,
             allPatches = allPatches,
             onPatchedApk = { patchedApkFile = File(workDir, "kept-chelsea.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
@@ -1079,9 +1144,11 @@ class SofascoreSmokeTest {
         // 26.11.16: the rows query is also held alone by a second lambda class (rowsOnly); 26.11.23 merged that
         // class with the names lambdas (rows + names, y2m: the names SQL loaded at the top, a column-name load
         // into the same register in another case).
-        val rowsAndNames = "SELECT * FROM sport_order ORDER BY sportOrder ASC, $namesOnly"
-        assertReturnFilter("filterSportOrders", mapOf(rowsAndSelected to 1, rowsAndNames to 1))
-        assertReturnFilter("filterSportNames", mapOf(rowsAndNames to 2))
+        // 26.12.07 split them again: the rows query alone in one lambda class (jem), the names query alone
+        // in another (qzl, loaded once above its switch).
+        val rowsOnly = "SELECT * FROM sport_order ORDER BY sportOrder ASC"
+        assertReturnFilter("filterSportOrders", mapOf(rowsAndSelected to 1, rowsOnly to 1))
+        assertReturnFilter("filterSportNames", mapOf(namesOnly to 2))
         // One selected-sport case in 26.11.16 (two before: rows+selected and names+selected); two again in 26.11.23
         // (two cases of the one lambda class prepare the selected SQL, kept in v0), and the three returns of the
         // PREF_HOME_SPORT_V2 getter.
@@ -1210,7 +1277,7 @@ class SofascoreSmokeTest {
         val dir = File(workDir, dirName).also { it.mkdirs() }
         var kept: File? = null
         applyPatches(
-            apk = stockApk, workDir = dir, pkg = PKG, version = "26.11.30",
+            apk = stockApk, workDir = dir, pkg = PKG, version = "26.12.07",
             // A bytecode patch rides along: the harness needs a patched dex to emit the APK.
             patchNames = names + "Disable ads", allPatches = allPatches,
             onPatchedApk = { kept = File(dir, "kept.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
@@ -1527,7 +1594,7 @@ class SofascoreSmokeTest {
             apk = stockApk,
             workDir = myDir,
             pkg = PKG,
-            version = "26.11.30",
+            version = "26.12.07",
             // A bytecode patch rides along: the harness needs a patched dex to emit the APK.
             patchNames = setOf("Accent colours", "Disable ads"),
             allPatches = allPatches,
@@ -1722,7 +1789,9 @@ class SofascoreSmokeTest {
             insns.any { it.touches(Opcode.SGET_OBJECT) } && insns.none { it.touches(Opcode.SPUT_OBJECT) }
         }
         val readSites = readers.sumOf { m -> m.instructions().count { it.touches(Opcode.SGET_OBJECT) } }
-        check(readers.size == 8 && readSites == 8) { "expected 8 branding reads in 8 methods, found $readSites in ${readers.size}" }
+        // 26.12.07: 9, one more than 26.11.30 (four (I, Context, String, Z)BrandingEvent lookups, the feed,
+        // fantasy, two coroutines and the loader); every read is hooked the same way.
+        check(readers.size == 9 && readSites == 9) { "expected 9 branding reads in 9 methods, found $readSites in ${readers.size}" }
         for (stock in readers) {
             val label = "${stock.definingClass}->${stock.name}"
             val s = stock.instructions().withoutNops()
@@ -2575,14 +2644,10 @@ class SofascoreSmokeTest {
         check(bh.branchTarget(k + 2) == bh.branchTarget(k - 1) && bh.branchTarget(k - 1) == skipTo + 3) {
             "the banner hook does not jump to the null check's own target"
         }
-        // The scratch is dead at the target: written there before any read (stock straight-line code).
-        val firstUse = (skipTo until stockB.size).first { i ->
-            val insn = stockB[i]
-            (insn is FiveRegisterInstruction && (0 until insn.registerCount).any { r -> listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG)[r] == scratchReg }) ||
-                (insn is TwoRegisterInstruction && insn.registerB == scratchReg) || (insn is OneRegisterInstruction && insn.registerA == scratchReg)
-        }
-        check(stockB[firstUse].opcode == Opcode.MOVE_RESULT_OBJECT && (skipTo until firstUse).none { stockB[it] is OffsetInstruction }) {
-            "v$scratchReg is used at the banner skip target before it is written (${stockB[firstUse].opcode})"
+        // The scratch is dead at the target: written before any read on every stock path from there
+        // (26.11.30 straight-line; 26.12.07 the next module's null check branches first).
+        check(stockOf(bannerHost).registerDeadAt(scratchReg, skipTo)) {
+            "v$scratchReg may be read after the banner skip target before it is written"
         }
         check(stockB.jumpsTo(k).isEmpty()) { "branches land on the banner hook site" }
         assertOnlyAdded(bannerHost, listOf(k, k + 1, k + 2), "the media banner block")
@@ -3064,16 +3129,25 @@ class SofascoreSmokeTest {
         // calling the request, the register returning the request's result (the result register, or
         // a move-object copy of it: categoryScheduledEvents in ro3) goes through the filter right
         // before its return, and every branch that returned it now jumps to the filter.
-        // A date's popular matches in the Matches tab (2026-11-22): getPopularEvents(sport,
-        // countryCode, date, continuation); its (continuation) overload is a head-to-head request.
-        fun MethodReference.isApi(api: String) = definingClass == NETWORK_COROUTINE_API && name == api &&
-            (api != "getPopularEvents" || (parameterTypes.size == 4 && parameterTypes.take(3).all { it.toString() == "Ljava/lang/String;" }))
-        for ((api, helper) in listOf(
-            "sportLiveEvents" to "filterEventList",
-            "getIndexedEventsPage" to "filterEventList",
-            "categoryScheduledEvents" to "filterCategoryEvents",
-            "getPopularEvents" to "filterEventList",
+        // A date's popular matches in the Matches tab (2026-11-22): the (sport, countryCode, date)
+        // request; the other popular-events requests are different paths. 26.12.07 renames the
+        // Retrofit service (NetworkCoroutineAPI) and its methods, so each request is found by its
+        // endpoint path on the service method's annotation.
+        fun endpoint(path: String): Method {
+            val found = classes.filter { AccessFlags.INTERFACE.isSet(it.accessFlags) }.flatMap { it.methods }
+                .filter { it.implementation == null && path in it.annotationStrings() }
+            check(found.size == 1) { "expected one service method for $path, found ${found.size}" }
+            return found.single()
+        }
+        fun MethodReference.isApi(api: Method) = definingClass == api.definingClass && name == api.name &&
+            returnType == api.returnType && parameterTypes.map { it.toString() } == api.parameterTypes.map { it.toString() }
+        for ((path, helper) in listOf(
+            SPORT_LIVE_EVENTS_PATH to "filterEventList",
+            INDEXED_EVENTS_PAGE_PATH to "filterEventList",
+            CATEGORY_SCHEDULED_EVENTS_PATH to "filterCategoryEvents",
+            DATE_POPULAR_EVENTS_PATH to "filterEventList",
         )) {
+            val api = endpoint(path)
             val callers = classes.flatMap { it.methods }.filter { m ->
                 m.instructions().any { it.call()?.isApi(api) == true }
             }
@@ -3103,8 +3177,9 @@ class SofascoreSmokeTest {
         }
         // Pinned leagues stay (the rows say so): the per-league request behind the Matches tab's
         // pinned section and a league's page is not filtered.
+        val pinned = endpoint(UNIQUE_TOURNAMENT_SCHEDULED_EVENTS_PATH)
         val pinnedCallers = classes.flatMap { it.methods }.filter { m ->
-            m.instructions().any { it.call()?.isApi("uniqueTournamentScheduledEvents") == true }
+            m.instructions().any { it.call()?.isApi(pinned) == true }
         }
         check(pinnedCallers.isNotEmpty() && pinnedCallers.none { m -> m.instructions().any { it.call()?.definingClass == COUNTRY_FILTER } }) {
             "uniqueTournamentScheduledEvents callers ${pinnedCallers.map { it.definingClass }} are missing or filtered"
