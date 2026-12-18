@@ -6285,7 +6285,9 @@ object Constants {
         // entry for both SentryInitProvider and Application.onCreate, no manifest edit. RevenueCat and FCM untouched.
         // 2026-12-07: updated to 4.1.0 (41041, Play arm64-v8a, same signer). StructuredSmokeTest and CLI without -f verified; runtime NOT_RUN.
         // 2026-12-13: updated to 4.1.1 (41042). Autopilot: smoke test PASS, matcher (CLI --validate) PASS, CLI without -f PASS, stock-vs-patched comparison PASS, semantic review PASS (decompile-verifier); runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "4.1.1", versionCode = 41042))
+        // 2026-12-18: updated to 4.1.2 (41044, Play arm64 merged, same signer). StructuredSmokeTest, CLI without -f (all three
+        // patches applied) and the stock-vs-patched comparison (only the 8 intended methods changed) verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "4.1.2", versionCode = 41044))
     )
 
     // Current verified target: see `targets` below (2.4.5). History: first verified 2026-10-27 against com.twodoor.bookly 2.4.2 (versionCode 505, APKPure XAPK merged with
