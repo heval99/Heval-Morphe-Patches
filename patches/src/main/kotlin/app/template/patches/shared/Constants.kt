@@ -4740,7 +4740,13 @@ object Constants {
         // Amazon TAM, Megaphone, Ozone. WsjSmokeTest asserts every hook against the stock code; real matcher run;
         // CLI 2.7.0 without -f applied it; the full comparison shows exactly 18 changed methods (the 13 reporters and the
         // 5 Firebase switches). Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "15.14.0.44975", versionCode = 710044975))
+        // 2026-12-18: updated to version 15.15.0.46456 (versionCode 710046456, Play, same signer). The Discover feed
+        // moved its ad-page insertion from onFeedData into a new buildFeed method, so step 10 now checks that a view
+        // model method reads the ad frequency and builds the DiscoverFeedItem.Ad pages; the frequency stores still
+        // get 0. Smoke test green, real matcher finds every telemetry fingerprint unique, CLI without -f applied both
+        // patches, and the full comparison changes exactly 56 methods (38 ads, 18 telemetry), all intended.
+        // Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "15.15.0.46456", versionCode = 710046456))
     )
 
     // Verified 2026-10-14 against me.piebridge.brevent 4.2.31.1 (versionCode 539, APKPure).

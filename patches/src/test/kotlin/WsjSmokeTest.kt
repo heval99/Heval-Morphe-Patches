@@ -73,7 +73,7 @@ class WsjSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "15.14.0.44975",
+            version = "15.15.0.46456",
             patchNames = setOf("Disable ads", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -246,7 +246,7 @@ class WsjSmokeTest {
         assertForcedBoolean(liveCoverageGate.single(), expected = false, label = "LiveCoveragePlacementStrategy.shouldInsertAdBeforeCard")
 
         // 10. Discover feed: every store to DiscoverScreenViewModel's ad frequency (its only int
-        // field) stores 0 (const/4 vA, 0x0 right before the iput), so onFeedData adds no ad page.
+        // field) stores 0 (const/4 vA, 0x0 right before the iput), so the feed builder adds no ad page.
         val discover = cls("Lcom/dowjones/section/ui/DiscoverScreenViewModel;")
         val frequency = discover.fields.single { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "I" }
         var frequencyStores = 0
@@ -268,6 +268,24 @@ class WsjSmokeTest {
             }
         }
         assertTrue(frequencyStores >= 1, "nothing in DiscoverScreenViewModel stores the ad frequency")
+        // The consumer is untouched: the feed builder (buildFeed since 15.15) still reads the frequency
+        // and is the only place that creates the DiscoverFeedItem.Ad pages.
+        val adCreators = discover.methods.filter { method ->
+            method.instructions().any {
+                it.opcode == Opcode.NEW_INSTANCE &&
+                    (it as ReferenceInstruction).reference.toString() == "Lcom/dowjones/section/data/DiscoverFeedItem\$Ad;"
+            }
+        }
+        assertTrue(adCreators.isNotEmpty(), "no DiscoverScreenViewModel method builds Ad pages")
+        adCreators.forEach { method ->
+            assertTrue(
+                method.instructions().any {
+                    val ref = (it as? ReferenceInstruction)?.reference as? FieldReference
+                    it.opcode == Opcode.IGET && ref?.definingClass == discover.type && ref.name == frequency.name
+                },
+                "DiscoverScreenViewModel.${method.name} builds Ad pages without reading the ad frequency"
+            )
+        }
 
         // 11. Disable telemetry: every analytics/crash reporter's consent entry initialize(Z) first sets its
         // granted parameter (p1, the last register) to false; the rest of the body is the stock code.
