@@ -1142,6 +1142,15 @@ object Constants {
     //   (green_04..green_70) stay green; the dark palette's second slot that held #00985f (the Compose switch
     //   track) gets the night variant, see above; the light theme's bi5 slot that held #33c771 is untouched. Compose slots mapped by simulating the clinit
     //   (register moves), not observed on a device.
+    // 2026-12-18 (245.18750.20261204 same fixture; no AppTarget change; static evidence only, runtime NOT_RUN):
+    //   (1) Spoiler-free mode item 18: MatchActivity.onCreate's getBoolean("PARAM_HASSCORE") result goes through
+    //   SpoilerFree.headerHasScore(flag, extras) (anchor: the kept class/method name plus the string and the
+    //   getBoolean/move-result right after it), so a marked match opened from a row, the widget or a notification
+    //   no longer shows the intent's score before the Match loads. (2) "24-hour time" (opt-in, fotmob.time_24_hour):
+    //   every app call to DateFormat.is24HourFormat, DateFormat.getTimeFormat and DateUtils.formatDateTime goes to
+    //   HourFormat (framework references only). (3) "Use custom font" (build-time): roboto_flex.ttf and
+    //   roboto_medium_numbers.ttf get the user's file; optional medium/bold files are new font resources that the
+    //   flex_* family entries of weight 500-599 / 600+ point at.
     // 2026-12-17 (245.18750.20261204 same fixture; no AppTarget change; runtime NOT_RUN): #260 "Navigation bar"
     //   page row (id fotmob.floating_navigation_bar_page, needs the floating bar), the same hxreborn
     //   NavigationBarPage port as Truecaller: settings in the app's heval_navigation_bar preferences, read when
