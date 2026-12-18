@@ -1173,7 +1173,11 @@ The limits are stated in the UI, too. Safe mode cannot help when:
    has a search field (8+ features) a section starts collapsed unless one of its rows is on; a
    category whose name contains "spoiler" is listed first; core `Sections.java`). An enabled row has
    a 4 dp accent bar at its start and a bold accent "On"; descriptions are 14sp, cut at two lines
-   (the spoken description keeps the full text). A search field above the sections (shown from 8
+   (the spoken description keeps the full text). While a description is cut (2026-12-18, issue
+   #274), a circled "i" button beside the row's switch or action opens a dialog with the feature
+   name, the full description, what it needs and its restart or patch-time note; a tap elsewhere
+   on the row is unchanged, the button hides when the text fits, and rotation dismisses the dialog
+   (`ui/RowInfo.java`, `RowInfoTest`). A search field above the sections (shown from 8
    features on) filters rows by name, description or category. Each row has an icon (the
    feature's `icon` key, else its category's: `ui/Icons.java`, drawn in code, no resources), a
    name, a description, a state line and, for restart-required features, a "Restart" badge. A
@@ -1194,7 +1198,8 @@ dependency that is not in this APK), Failed, and Applied at patch time.
 
 - Each row is one focus stop, announced as a switch with its state (`setStateDescription` on
   API 30+). A list row is announced as a button with its "N hidden" state; picker rows as
-  checkboxes.
+  checkboxes. A row's info button (shown only while its description is cut) is a separate
+  button, "Full description of <name>".
 - Headings are marked on API 28+.
 - Touch targets are at least 48 dp.
 - Changes are announced.

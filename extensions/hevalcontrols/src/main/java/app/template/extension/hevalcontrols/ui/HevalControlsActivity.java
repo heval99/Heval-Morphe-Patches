@@ -9,6 +9,7 @@
 // an accent "on" marker and bold "On" per row, an "N of M on" count per section, and sections that start
 // collapsed unless one of their features is on.
 // 2026-12-17: page rows (Feature.KIND_PAGE) that show a page built by the app's own extension.
+// 2026-12-18: an info button on rows whose description is cut, opening the full text (issue #274).
 
 package app.template.extension.hevalcontrols.ui;
 
@@ -515,6 +516,19 @@ public final class HevalControlsActivity extends Activity {
      */
     private LinearLayout switchRow(String title, String description, Switch toggle, String iconKey,
             boolean marker, int descriptionLines) {
+        return switchRow(title, description, toggle, iconKey, marker, descriptionLines, null);
+    }
+
+    /**
+     * A feature's row ({@link #switchRow}); its description is cut after {@link #DESCRIPTION_LINES}
+     * lines, with an info button ({@link #infoButton}) while it is cut.
+     */
+    private LinearLayout featureSwitchRow(Feature feature, Switch toggle) {
+        return switchRow(feature.name, feature.description, toggle, iconKey(feature), true, DESCRIPTION_LINES, feature);
+    }
+
+    private LinearLayout switchRow(String title, String description, Switch toggle, String iconKey,
+            boolean marker, int descriptionLines, Feature about) {
         LinearLayout row = views.row();
         row.setMinimumHeight(views.dp(64));
         row.setPaddingRelative(views.dp(16), views.dp(14), views.dp(12), views.dp(14));
@@ -531,8 +545,10 @@ public final class HevalControlsActivity extends Activity {
         }
         LinearLayout texts = views.column();
         texts.addView(views.text(title, 16, palette.text, true));
-        if (!description.isEmpty()) views.add(texts, views.description(description, descriptionLines), 4);
+        TextView descriptionView = description.isEmpty() ? null : views.description(description, descriptionLines);
+        if (descriptionView != null) views.add(texts, descriptionView, 4);
         row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        if (about != null && descriptionView != null && descriptionLines > 0) infoButton(row, descriptionView, about);
         if (toggle != null) {
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -540,6 +556,73 @@ public final class HevalControlsActivity extends Activity {
             row.addView(toggle, params);
         }
         return row;
+    }
+
+    /**
+     * Adds a row's info button after its text column (issue #274): a 48 dp circled "i" that is shown
+     * only while the description is cut ({@link RowInfo#isCut}) and opens {@link #showInfo}. It is its
+     * own focus stop and click target, so a tap on the rest of the row does what it always did. Showing
+     * it narrows the text, which keeps the text cut, and hiding it widens the text, which keeps it whole,
+     * so the check never flips back and forth.
+     */
+    private void infoButton(LinearLayout row, final TextView description, final Feature feature) {
+        final ImageView info = new ImageView(this);
+        info.setImageDrawable(Icons.of(Icons.INFO, palette.secondary, views.dp(20)));
+        info.setScaleType(ImageView.ScaleType.CENTER);
+        info.setBackground(views.interactive(0, 0, 24, palette.accent));
+        info.setContentDescription(RowInfo.label(feature.name));
+        info.setFocusable(true);
+        info.setClickable(true);
+        info.setVisibility(View.GONE);
+        info.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                showInfo(feature);
+            }
+        });
+        info.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo node) {
+                super.onInitializeAccessibilityNodeInfo(host, node);
+                node.setClassName(Button.class.getName());
+            }
+        });
+        // 48 dp touch target; no extra margin, the glyph's own padding separates it from the text.
+        row.addView(info, new LinearLayout.LayoutParams(views.dp(48), views.dp(48)));
+        description.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                    int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                android.text.Layout layout = description.getLayout();
+                if (layout == null) return;
+                int last = layout.getLineCount() - 1;
+                boolean cut = last >= 0 && RowInfo.isCut(description.getText(), layout.getLineCount(),
+                        layout.getLineEnd(last), layout.getEllipsisCount(last));
+                final int wanted = cut ? View.VISIBLE : View.GONE;
+                // Not during this layout pass: the change asks for another one.
+                if (info.getVisibility() != wanted) info.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        info.setVisibility(wanted);
+                    }
+                });
+            }
+        });
+    }
+
+    /** The open info dialog, dismissed with the screen (rotation recreates it without the dialog). */
+    private android.app.Dialog infoDialog;
+
+    /** A dialog with the feature's name, full description, dependencies and restart note. */
+    private void showInfo(Feature feature) {
+        if (isFinishing()) return;
+        if (infoDialog != null) infoDialog.dismiss();
+        String needs = feature.dependencies.isEmpty() ? "" : dependencyNames(feature);
+        infoDialog = new android.app.AlertDialog.Builder(this)
+                .setTitle(feature.name)
+                .setMessage(RowInfo.text(feature.description, needs, feature.restartRequired, feature.buildTimeOnly))
+                .setPositiveButton("Close", null)
+                .show();
     }
 
     /** The "on" marker of a row built with one, else null. */
@@ -578,7 +661,7 @@ public final class HevalControlsActivity extends Activity {
             stateLine.addView(badge, params);
         }
         final Switch toggle = feature.buildTimeOnly ? null : views.toggle(false);
-        final LinearLayout row = switchRow(feature.name, feature.description, toggle, iconKey(feature), true, DESCRIPTION_LINES);
+        final LinearLayout row = featureSwitchRow(feature, toggle);
         textColumn(row).addView(stateLine, topMargin(8));
         final FeatureRow holder = new FeatureRow(feature, row, toggle, state);
         rows.add(holder);
@@ -623,7 +706,7 @@ public final class HevalControlsActivity extends Activity {
             params.setMarginStart(views.dp(8));
             stateLine.addView(badge, params);
         }
-        final LinearLayout row = switchRow(feature.name, feature.description, null, iconKey(feature), true, DESCRIPTION_LINES);
+        final LinearLayout row = featureSwitchRow(feature, null);
         textColumn(row).addView(stateLine, topMargin(8));
         TextView edit = views.text("Edit", 14, palette.accent, true);
         edit.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -663,7 +746,7 @@ public final class HevalControlsActivity extends Activity {
      * whose dependency is missing from this APK cannot open. Spoken as a button.
      */
     private View pageRow(final Feature feature) {
-        final LinearLayout row = switchRow(feature.name, feature.description, null, iconKey(feature), true, DESCRIPTION_LINES);
+        final LinearLayout row = featureSwitchRow(feature, null);
         TextView open = views.text("Open", 14, palette.accent, true);
         open.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
@@ -1709,6 +1792,15 @@ public final class HevalControlsActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {
             Api33.unregister(this, backCallback);
             backCallback = null;
+        }
+        // A dialog still showing would leak its window when rotation recreates the screen.
+        if (infoDialog != null) {
+            try {
+                infoDialog.dismiss();
+            } catch (Throwable ignored) {
+                // The window is already gone.
+            }
+            infoDialog = null;
         }
         super.onDestroy();
     }
