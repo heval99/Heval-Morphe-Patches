@@ -45,7 +45,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 [open an issue](https://github.com/heval99/Heval-Morphe-Patches/issues/new/choose).
 
 <!-- PATCHES_START EXPANDED -->
-> **[v3.5.0-dev.9](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.5.0-dev.9)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**117** apps&nbsp;&nbsp;•&nbsp;&nbsp;**517** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-18
+> **[v3.5.0-dev.10](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.5.0-dev.10)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**117** apps&nbsp;&nbsp;•&nbsp;&nbsp;**525** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-18
 
 🚫 ads&nbsp;&nbsp;🛡️ telemetry / tracking&nbsp;&nbsp;💎 premium / pro&nbsp;&nbsp;🔑 license check&nbsp;&nbsp;🔕 prompts / notifications&nbsp;&nbsp;🧪 experimental
 
@@ -64,15 +64,15 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/in.cricketexchange.app.cricketexchange.png" width="20" height="20" alt=""> | **CREX** | 🚫 💎 2 | `26.12.04` | APKM | [Play](https://play.google.com/store/apps/details?id=in.cricketexchange.app.cricketexchange) |
 | <img src="assets/icons/ro.rcsrds.digisport.png" width="20" height="20" alt=""> | **Digi Sport** | 🚫 🛡️ 🔕 🧩 8 | `1.1.16` | APK | [Play](https://play.google.com/store/apps/details?id=ro.rcsrds.digisport) |
 | <img src="assets/icons/com.eurosport.png" width="20" height="20" alt=""> | **Eurosport** | 🚫 🛡️ 🧩 3 | `8.36.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.eurosport) |
-| <img src="assets/icons/eu.livesport.FlashScore_com.png" width="20" height="20" alt=""> | **Flashscore** | 🚫 🛡️ 💎 🔕 🧩 21 | `26.12.1` | APKS | [Play](https://play.google.com/store/apps/details?id=eu.livesport.FlashScore_com) |
+| <img src="assets/icons/eu.livesport.FlashScore_com.png" width="20" height="20" alt=""> | **Flashscore** | 🚫 🛡️ 💎 🔕 🧩 24 | `26.12.1` | APKS | [Play](https://play.google.com/store/apps/details?id=eu.livesport.FlashScore_com) |
 | <img src="assets/icons/se.footballaddicts.livescore.png" width="20" height="20" alt=""> | **Forza Football** | 🚫 🛡️ 💎 🧩 5 | `7.0.1` | APKM | [Play](https://play.google.com/store/apps/details?id=se.footballaddicts.livescore) |
-| <img src="assets/icons/com.mobilefootie.wc2010.png" width="20" height="20" alt=""> | **FotMob** | 🚫 🛡️ 💎 🔕 🧩 35 | `245.18750.20261204` | APKM | [Play](https://play.google.com/store/apps/details?id=com.mobilefootie.wc2010) |
+| <img src="assets/icons/com.mobilefootie.wc2010.png" width="20" height="20" alt=""> | **FotMob** | 🚫 🛡️ 💎 🔕 🧩 37 | `245.18750.20261204` | APKM | [Play](https://play.google.com/store/apps/details?id=com.mobilefootie.wc2010) |
 | <img src="assets/icons/com.futbin.png" width="20" height="20" alt=""> | **Futbin** | 🚫 🛡️ 2 | `27.20` | APK | [Play](https://play.google.com/store/apps/details?id=com.futbin) |
 | <img src="assets/icons/lequipe.fr.png" width="20" height="20" alt=""> | **L'Équipe** | 🚫 🛡️ 🧪 2 | `10.73.0` | APKM | [Play](https://play.google.com/store/apps/details?id=lequipe.fr) |
 | <img src="assets/icons/com.livescore.png" width="20" height="20" alt=""> | **Livescore** | 🚫 🛡️ 🧩 4 | `10.6` | APK | [Play](https://play.google.com/store/apps/details?id=com.livescore) |
 | <img src="assets/icons/one.cricket.app.png" width="20" height="20" alt=""> | **OneCricket** | 🚫 1 | `26.10.01` | APKM | [Play](https://play.google.com/store/apps/details?id=one.cricket.app) |
 | <img src="assets/icons/de.motain.iliga.png" width="20" height="20" alt=""> | **OneFootball** | 🚫 🛡️ 🧩 4 | `15.155.0` | APKM | [Play](https://play.google.com/store/apps/details?id=de.motain.iliga) |
-| <img src="assets/icons/com.sofascore.results.png" width="20" height="20" alt=""> | **Sofascore** | 🚫 🛡️ 💎 🔕 🧩 45 | `26.12.07` | APKM | [Play](https://play.google.com/store/apps/details?id=com.sofascore.results) |
+| <img src="assets/icons/com.sofascore.results.png" width="20" height="20" alt=""> | **Sofascore** | 🚫 🛡️ 💎 🔕 🧩 48 | `26.12.07` | APKM | [Play](https://play.google.com/store/apps/details?id=com.sofascore.results) |
 | <img src="assets/icons/de.transfermarkt.v2.png" width="20" height="20" alt=""> | **Transfermarkt** | 🚫 🛡️ 🔕 3 | `4.4.1` | APKM | [Play](https://play.google.com/store/apps/details?id=de.transfermarkt.v2) |
 | <img src="assets/icons/com.yahoo.mobile.client.android.sportacular.png" width="20" height="20" alt=""> | **Yahoo Sports** | 🚫 🧩 2 | `12.30.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.yahoo.mobile.client.android.sportacular) |
 
@@ -208,7 +208,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
-| <img src="https://img.shields.io/badge/-%20-68BC71?style=flat-square" height="14" alt=""> | **AdGuard** | 💎 🧩 3 | `4.16.2` | APK | — |
+| <img src="https://img.shields.io/badge/-%20-68BC71?style=flat-square" height="14" alt=""> | **AdGuard** | 💎 🧩 3 | `4.16.3` | APK | — |
 | <img src="assets/icons/com.macdom.ble.blescanner.png" width="20" height="20" alt=""> | **BLE Scanner** | 🚫 1 | `4.9` | APK | [Play](https://play.google.com/store/apps/details?id=com.macdom.ble.blescanner) |
 | <img src="assets/icons/com.pzolee.bluetoothscanner.png" width="20" height="20" alt=""> | **Bluetooth Scanner** | 🚫 1 | `1.9.5` | APK | [Play](https://play.google.com/store/apps/details?id=com.pzolee.bluetoothscanner) |
 | <img src="assets/icons/me.piebridge.brevent.png" width="20" height="20" alt=""> | **Brevent** | 💎 1 | `4.2.32.1` | APK | [Play](https://play.google.com/store/apps/details?id=me.piebridge.brevent) |
@@ -357,7 +357,7 @@ Verified on: `8.36.0`
 
 </details>
 <details>
-<summary><img src="assets/icons/eu.livesport.FlashScore_com.png" width="16" height="16" alt=""> <b>Flashscore</b> &nbsp;·&nbsp; 21 patches &nbsp;·&nbsp; <code>eu.livesport.FlashScore_com</code></summary>
+<summary><img src="assets/icons/eu.livesport.FlashScore_com.png" width="16" height="16" alt=""> <b>Flashscore</b> &nbsp;·&nbsp; 24 patches &nbsp;·&nbsp; <code>eu.livesport.FlashScore_com</code></summary>
 
 Verified on: `26.12.1`
 
@@ -367,6 +367,7 @@ Verified on: `26.12.1`
 | 🧩 **Animation speed** | Adds switches to turn off or speed up animations. | ➖ |
 | 🔕 **Block marketing notifications** | Drops promotional push notifications. | ✅ |
 | 🧩 **Block marketing popups** | Blocks promo popups. | ✅ |
+| 🧩 **Clean shared links** | Removes tracking from shared article links. | ➖ |
 | 🧩 **Colour-blind palette** | Recolours ratings and good or bad marks so they are easier to tell apart with colour blindness. | ➖ |
 | 🧩 **Default match tab** | Adds a setting to open matches on the tab you choose. | ➖ |
 | 🚫 **Disable ads** | Removes all ads. | ✅ |
@@ -380,6 +381,8 @@ Verified on: `26.12.1`
 | 🧩 **Hide competitions** | Hides matches of the competitions you pick. | ➖ |
 | 🧩 **Hide match polls** | Hides the polls on match pages. | ➖ |
 | 🧩 **Hide news** | Hides news, match previews and match reports. | ➖ |
+| 🧩 **Hide team logos** | Hides team logos and player photos. | ➖ |
+| 🧩 **Keep screen on** | Keeps the screen on while the app is open. | ➖ |
 | 🧩 **Patch settings** | Adds a screen to turn supported features on or off. | ✅ |
 | 🧩 **Spoiler-free mode** | Lets you hide scores and alerts for matches you mark. | ✅ |
 | 🧩 **Spoof signature** | Fixes Google features that check the app's original signature. | ➖ |
@@ -401,12 +404,13 @@ Verified on: `7.0.1`
 
 </details>
 <details>
-<summary><img src="assets/icons/com.mobilefootie.wc2010.png" width="16" height="16" alt=""> <b>FotMob</b> &nbsp;·&nbsp; 35 patches &nbsp;·&nbsp; <code>com.mobilefootie.wc2010</code></summary>
+<summary><img src="assets/icons/com.mobilefootie.wc2010.png" width="16" height="16" alt=""> <b>FotMob</b> &nbsp;·&nbsp; 37 patches &nbsp;·&nbsp; <code>com.mobilefootie.wc2010</code></summary>
 
 Verified on: `245.18750.20261204`
 
 | Patch | What it does | Default |
 |---|---|:-:|
+| 🧩 **24-hour time** | Shows match times on a 24-hour clock whatever your phone is set to. | ➖ |
 | 🧩 **AMOLED black** | Makes the dark theme pure black on OLED screens, with a switch in Patch settings. | ➖ |
 | 🧩 **Accent colours** | Recolours the app's accent with your club's colours or a colour you choose. | ➖ |
 | 🧩 **Colour-blind palette** | Recolours ratings so they are easier to tell apart with colour blindness. | ➖ |
@@ -441,6 +445,7 @@ Verified on: `245.18750.20261204`
 | 🧩 **Spoof signature** | Fixes Google features that check the app's original signature. | ➖ |
 | 🧩 **Start tab** | Adds a setting to choose the tab FotMob opens on. | ✅ |
 | 🧩 **Turn off animations** | Turns off animations in the app. | ➖ |
+| 🧩 **Use custom font** | Replaces FotMob's font with TTF or OTF files you choose. | ➖ |
 | 🧩 **Use system font** | Uses the system font instead of the app's own font. | ➖ |
 
 </details>
@@ -503,7 +508,7 @@ Verified on: `15.155.0`
 
 </details>
 <details>
-<summary><img src="assets/icons/com.sofascore.results.png" width="16" height="16" alt=""> <b>Sofascore</b> &nbsp;·&nbsp; 45 patches &nbsp;·&nbsp; <code>com.sofascore.results</code></summary>
+<summary><img src="assets/icons/com.sofascore.results.png" width="16" height="16" alt=""> <b>Sofascore</b> &nbsp;·&nbsp; 48 patches &nbsp;·&nbsp; <code>com.sofascore.results</code></summary>
 
 Verified on: `26.12.07`
 
@@ -518,7 +523,9 @@ Verified on: `26.12.07`
 | 🧩 **Colour-blind palette** | Recolours ratings and good or bad marks so they are easier to tell apart with colour blindness. | ➖ |
 | 🧩 **Compact match lists** | Shortens the match rows in the player and manager lists. | ➖ |
 | 🧩 **Date order** | Adds a setting to show dates in the order you choose. | ➖ |
+| 🧩 **Default competition tab** | Adds a setting to open competition pages on the tab you choose. | ➖ |
 | 🧩 **Default match tab** | Adds a setting to open match pages on the tab you choose. | ➖ |
+| 🧩 **Default team tab** | Adds a setting to open team pages on the tab you choose. | ➖ |
 | 🛡️ **Disable Facebook SDK** | Disables Facebook tracking. | ✅ |
 | 🚫 **Disable ads** | Removes all ads. | ✅ |
 | 🔕 **Disable rating prompts** | Disables the rating prompt. | ✅ |
@@ -536,6 +543,7 @@ Verified on: `26.12.07`
 | 🧩 **Hide countries** | Hides the countries you pick in Patch settings from match lists, leagues and search. | ➖ |
 | 🧩 **Hide gambling warning pop-up** | Skips the responsible-gambling pop-up (Spain) when you open a match with odds. | ➖ |
 | 🧩 **Hide main tabs** | Adds switches to hide tabs from the bottom bar. | ➖ |
+| 🧩 **Hide match cards** | Adds switches to hide cards on the match page. | ➖ |
 | 🧩 **Hide match chat** | Hides the Chat button on match and league pages. | ➖ |
 | 🧩 **Hide match tabs** | Adds switches to hide match page tabs. | ➖ |
 | 🧩 **Hide predictions and challenges** | Hides fan predictions, Pick'em and the weekly challenge reminders. | ➖ |
@@ -1601,7 +1609,7 @@ Verified on: `6.6 build 030`
 <details>
 <summary><b>AdGuard</b> &nbsp;·&nbsp; 3 patches &nbsp;·&nbsp; <code>com.adguard.android</code></summary>
 
-Verified on: `4.16.2`
+Verified on: `4.16.3`
 
 | Patch | What it does | Default |
 |---|---|:-:|

@@ -1,7 +1,43 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.5.0-dev.9",
+  "version": "3.5.0-dev.10",
   "patches": [
+    {
+      "name": "24-hour time",
+      "description": "Shows match times on a 24-hour clock whatever your phone is set to.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilefootie.wc2010",
+          "name": "FotMob",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00985F",
+          "signatures": [
+            "99eb36651caf7752dc34770ee1afbf5b5f4e07a906243904104eb5acc9ffbaf4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "245.18750.20261204",
+              "versionCodes": {
+                "ARM64_V8A": 18750,
+                "ARMEABI_V7A": 18750,
+                "X86_64": 18750,
+                "X86": 18750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "24-hour time",
       "description": "Shows match times on a 24-hour clock whatever your phone is set to.",
@@ -1052,6 +1088,42 @@
     },
     {
       "name": "Clean shared links",
+      "description": "Removes tracking from shared article links.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "eu.livesport.FlashScore_com",
+          "name": "Flashscore",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "2c8830db33069e1beb410e5f37ea0949b4c5852fde108c6e3895738e07226550"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.1",
+              "versionCodes": {
+                "ARM64_V8A": 530,
+                "ARMEABI_V7A": 530,
+                "X86_64": 530,
+                "X86": 530
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download the .apks from apkcube.com"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Clean shared links",
       "description": "Removes tracking codes from image-share text and highlight links.",
       "default": true,
       "dependencies": [
@@ -1521,6 +1593,42 @@
       "options": []
     },
     {
+      "name": "Default competition tab",
+      "description": "Adds a setting to open competition pages on the tab you choose.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.07",
+              "versionCodes": {
+                "ARM64_V8A": 261207003,
+                "ARMEABI_V7A": 261207003,
+                "X86_64": 261207003,
+                "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Default match tab",
       "description": "Adds a setting to open matches on the tab you choose.",
       "default": false,
@@ -1559,6 +1667,42 @@
     {
       "name": "Default match tab",
       "description": "Adds a setting to open match pages on the tab you choose.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.07",
+              "versionCodes": {
+                "ARM64_V8A": 261207003,
+                "ARMEABI_V7A": 261207003,
+                "X86_64": 261207003,
+                "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Default team tab",
+      "description": "Adds a setting to open team pages on the tab you choose.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -8808,12 +8952,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.16.2",
+              "version": "4.16.3",
               "versionCodes": {
-                "ARM64_V8A": 42422001,
-                "ARMEABI_V7A": 42422001,
-                "X86_64": 42422001,
-                "X86": 42422001
+                "ARM64_V8A": 42423001,
+                "ARMEABI_V7A": 42423001,
+                "X86_64": 42423001,
+                "X86": 42423001
               },
               "isExperimental": false,
               "minSdk": null,
@@ -8833,12 +8977,12 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "4.16.2",
+              "version": "4.16.3",
               "versionCodes": {
-                "ARM64_V8A": 42422002,
-                "ARMEABI_V7A": 42422002,
-                "X86_64": 42422002,
-                "X86": 42422002
+                "ARM64_V8A": 42423002,
+                "ARMEABI_V7A": 42423002,
+                "X86_64": 42423002,
+                "X86": 42423002
               },
               "isExperimental": false,
               "minSdk": null,
@@ -9211,12 +9355,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.16.2",
+              "version": "4.16.3",
               "versionCodes": {
-                "ARM64_V8A": 42422001,
-                "ARMEABI_V7A": 42422001,
-                "X86_64": 42422001,
-                "X86": 42422001
+                "ARM64_V8A": 42423001,
+                "ARMEABI_V7A": 42423001,
+                "X86_64": 42423001,
+                "X86": 42423001
               },
               "isExperimental": false,
               "minSdk": null,
@@ -9236,12 +9380,12 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "4.16.2",
+              "version": "4.16.3",
               "versionCodes": {
-                "ARM64_V8A": 42422002,
-                "ARMEABI_V7A": 42422002,
-                "X86_64": 42422002,
-                "X86": 42422002
+                "ARM64_V8A": 42423002,
+                "ARMEABI_V7A": 42423002,
+                "X86_64": 42423002,
+                "X86": 42423002
               },
               "isExperimental": false,
               "minSdk": null,
@@ -14055,6 +14199,43 @@
       "options": []
     },
     {
+      "name": "Hide match cards",
+      "description": "Adds switches to hide cards on the match page.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.07",
+              "versionCodes": {
+                "ARM64_V8A": 261207003,
+                "ARMEABI_V7A": 261207003,
+                "X86_64": 261207003,
+                "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide match chat",
       "description": "Hides the Chat button on match and league pages.",
       "default": false,
@@ -15182,6 +15363,42 @@
       "options": []
     },
     {
+      "name": "Hide team logos",
+      "description": "Hides team logos and player photos.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "eu.livesport.FlashScore_com",
+          "name": "Flashscore",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "2c8830db33069e1beb410e5f37ea0949b4c5852fde108c6e3895738e07226550"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.1",
+              "versionCodes": {
+                "ARM64_V8A": 530,
+                "ARMEABI_V7A": 530,
+                "X86_64": 530,
+                "X86": 530
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download the .apks from apkcube.com"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide upsells",
       "description": "Hides the upgrade offer.",
       "default": true,
@@ -15240,6 +15457,42 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep screen on",
+      "description": "Keeps the screen on while the app is open.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "eu.livesport.FlashScore_com",
+          "name": "Flashscore",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "2c8830db33069e1beb410e5f37ea0949b4c5852fde108c6e3895738e07226550"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.1",
+              "versionCodes": {
+                "ARM64_V8A": 530,
+                "ARMEABI_V7A": 530,
+                "X86_64": 530,
+                "X86": 530
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download the .apks from apkcube.com"
             }
           ]
         }
@@ -15368,12 +15621,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.16.2",
+              "version": "4.16.3",
               "versionCodes": {
-                "ARM64_V8A": 42422001,
-                "ARMEABI_V7A": 42422001,
-                "X86_64": 42422001,
-                "X86": 42422001
+                "ARM64_V8A": 42423001,
+                "ARMEABI_V7A": 42423001,
+                "X86_64": 42423001,
+                "X86": 42423001
               },
               "isExperimental": false,
               "minSdk": null,
@@ -15393,12 +15646,12 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "4.16.2",
+              "version": "4.16.3",
               "versionCodes": {
-                "ARM64_V8A": 42422002,
-                "ARMEABI_V7A": 42422002,
-                "X86_64": 42422002,
-                "X86": 42422002
+                "ARM64_V8A": 42423002,
+                "ARMEABI_V7A": 42423002,
+                "X86_64": 42423002,
+                "X86": 42423002
               },
               "isExperimental": false,
               "minSdk": null,
@@ -18076,6 +18329,68 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Use custom font",
+      "description": "Replaces FotMob's font with TTF or OTF files you choose.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilefootie.wc2010",
+          "name": "FotMob",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00985F",
+          "signatures": [
+            "99eb36651caf7752dc34770ee1afbf5b5f4e07a906243904104eb5acc9ffbaf4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "245.18750.20261204",
+              "versionCodes": {
+                "ARM64_V8A": 18750,
+                "ARMEABI_V7A": 18750,
+                "X86_64": 18750,
+                "X86": 18750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "fontFile",
+          "title": "Font file",
+          "description": "TTF or OTF file to use for FotMob's text. A variable font also gives the medium and bold weights.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "mediumFontFile",
+          "title": "Medium font file",
+          "description": "Optional TTF or OTF file for medium text. Without it, medium text uses the font file.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "boldFontFile",
+          "title": "Bold font file",
+          "description": "Optional TTF or OTF file for semi-bold and bold text. Without it, they use the font file.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Use custom font",

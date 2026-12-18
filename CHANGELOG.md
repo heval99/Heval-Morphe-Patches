@@ -1,3 +1,49 @@
+## 3.5.0-dev.10 (2026-12-18)
+
+> Pre-release on the dev channel. Changes since v3.5.0-dev.9. Stable users get these changes with the next stable release.
+
+### Flashscore · 26.12.1
+
+- **Flashscore - Added:** Clean shared links — Removes tracking from shared article links
+- **Flashscore - Added:** Hide team logos — Hides team logos and player photos
+- **Flashscore - Added:** Keep screen on — Keeps the screen on while the app is open
+
+### FotMob · 245.18750.20261204
+
+- **FotMob - Added:** 24-hour time — Shows match times on a 24-hour clock whatever your phone is set to
+- **FotMob - Added:** Use custom font — Replaces FotMob's font with TTF or OTF files you choose
+- **FotMob - Improved:** Add presets and look options to the Navigation bar page
+- **FotMob - Improved:** Add Hide on scroll to the floating navigation bar ([#279](https://github.com/heval99/Heval-Morphe-Patches/issues/279))
+- **FotMob - Improved:** Add search button and readable Light/Dark tints to the floating navigation bar
+- **FotMob - Improved:** Add 24-hour time and Use custom font, keep the opening score hidden in Spoiler-free mode
+
+### Smart Launcher · 6.6 build 030
+
+- **Smart Launcher - Fixed:** Open Hidden apps after a 1 s hold ([#196](https://github.com/heval99/Heval-Morphe-Patches/issues/196))
+
+### Sofascore · 26.12.07
+
+- **Sofascore - Added:** Default competition tab — Adds a setting to open competition pages on the tab you choose
+- **Sofascore - Added:** Default team tab — Adds a setting to open team pages on the tab you choose
+- **Sofascore - Added:** Hide match cards — Adds switches to hide cards on the match page
+- **Sofascore - Improved:** Add opt-in Frosted glass option to Glass navigation bar
+
+### Truecaller · 26.49.9
+
+- **Truecaller - Improved:** Add presets and look options to the Navigation bar page
+- **Truecaller - Improved:** Add Hide on scroll to the floating navigation bar ([#279](https://github.com/heval99/Heval-Morphe-Patches/issues/279))
+- **Truecaller - Improved:** Add search button and readable Light/Dark tints to the floating navigation bar
+- **Truecaller - Fixed:** Keep the glass bar's Android version checks so it no longer crashes on Android 11 ([#278](https://github.com/heval99/Heval-Morphe-Patches/issues/278))
+
+### Compatibility updates
+- **AdGuard (Android TV):** `4.16.2` → `4.16.3`
+
+### Download and verify
+
+[patches-3.5.0-dev.10.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.10/patches-3.5.0-dev.10.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.10/SHA256SUMS.txt) · [All changes since v3.5.0-dev.9](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0-dev.9...v3.5.0-dev.10)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.10.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.5.0-dev.9 (2026-12-18)
 
 > Pre-release on the dev channel. Changes since v3.5.0-dev.8. Stable users get these changes with the next stable release.
