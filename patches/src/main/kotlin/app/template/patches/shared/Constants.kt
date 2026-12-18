@@ -5775,7 +5775,15 @@ object Constants {
         // real matcher; smoke test (fresh) and CLI without -f verified; whole-APK method diff: 17 changed methods (ads 11, rating 1,
         // upsell 1, telemetry 4), all intended; runtime not run. The ad-free entitlement (Play Billing, not investigated whether it is
         // also checked server-side) is left alone on purpose.
-        targets = listOf(AppTarget(version = "9.22.1", versionCode = 405224))
+        // 2026-12-18: updated to 9.23.4 (versionCode 405229, Play arm64 merged, same signer). R8 now renames many app classes,
+        // methods and fields, so four steps were re-anchored without names: Disable rating prompts (the 30 s review gate by its
+        // body: iget-wide, 30000 literal, currentTimeMillis, iput-wide), Hide upsells (the swipe-to-upsell toggle by its preference
+        // key and ()Z shape), Disable telemetry (TrackingPermissions and CrashTrackingConfig fields taken by declaration
+        // position from their toString) and the Disable ads pixel sender (returns the Unit singleton its stock body returns,
+        // because kotlin.Unit itself is renamed in 9.23.4). All 9 fingerprints OK-unique on the real matcher; smoke test (fresh) passed; CLI without
+        // -f applied all 4 patches; whole-APK method diff: 17 changed methods (ads 11, rating 1, upsell 1, telemetry 4), as in
+        // 9.22.1; runtime not run.
+        targets = listOf(AppTarget(version = "9.23.4", versionCode = 405229))
     )
 
     // Updated 2026-10-23 to com.eurosport 8.34.1 (versionCode 113929; replaces 8.33.0 /
