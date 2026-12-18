@@ -14,8 +14,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 private const val PKG = "com.intsig.camscanner"
-private const val VERSION = "7.30.5.2611260000"
-private const val VERSION_CODE = 73051
+private const val VERSION = "7.31.0.2612020000"
+private const val VERSION_CODE = 73101
 
 private val PATCHES = setOf(
     "Disable ads",

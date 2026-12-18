@@ -7792,8 +7792,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x19BCAA, // CamScanner teal
         signatures = setOf("7fb4c4f789b7258fc63d300a8e94f393a6a8ec2f29d86dd0cafd1f36347ea23f"),
-        // 2026-12-07: updated to 7.30.5.2611260000 (73051, Play arm64-v8a, same signer). The cloud-sync guard shape is unchanged; CamScannerSmokeTest, sign-in-only smoke and CLI without -f verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "7.30.5.2611260000", versionCode = 73051))
+        // 2026-12-18: updated to 7.31.0.2612020000 (73101, Play arm64-v8a, same signer). CamScannerSmokeTest, sign-in-only smoke and CLI without -f with full comparison verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "7.31.0.2612020000", versionCode = 73101))
     )
 
     // Verified 2026-11-28 against com.meitu.wink 3.21.5 (versionCode 32105, merged Play split
