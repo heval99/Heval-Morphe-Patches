@@ -7,7 +7,7 @@ package app.template.extension.smartlauncher;
  */
 final class HoldGesture {
     /** How long the title must be held, in milliseconds. */
-    static final long HOLD_MS = 2000;
+    static final long HOLD_MS = 1000;
 
     private boolean armed;
     private float downX;

@@ -10,8 +10,8 @@ public class HoldGestureTest {
     private static final float SLOP = 8f;
 
     @Test
-    public void holdsForTwoSeconds() {
-        assertEquals(2000, HoldGesture.HOLD_MS);
+    public void holdsForOneSecond() {
+        assertEquals(1000, HoldGesture.HOLD_MS);
     }
 
     @Test

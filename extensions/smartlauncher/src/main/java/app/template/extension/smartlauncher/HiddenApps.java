@@ -8,7 +8,7 @@ import android.view.ViewConfiguration;
 import android.widget.TextView;
 
 /**
- * Opens the Hidden apps list from the app drawer when the drawer title is held for two seconds,
+ * Opens the Hidden apps list from the app drawer when the drawer title is held for one second,
  * for users who remove the menu entry. The patch calls {@link #attach} at the end of the Drawer
  * constructor and rewrites {@link #openHiddenApps} to call the drawer panel's own opener, so the
  * PIN or biometric gate still runs when the user set one.
