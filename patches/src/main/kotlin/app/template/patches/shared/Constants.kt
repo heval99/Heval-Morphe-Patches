@@ -7209,7 +7209,9 @@ object Constants {
         // Tv2PlaySmokeTest, FingerprintProbe (4 OK-unique), CLI without -f and the full stock-vs-patched comparison
         // (23 methods changed, all intended; resources unchanged, the manifest edit is the existing telemetry
         // meta-data) verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "2026.12", versionCode = 90853))
+        // 2026-12-18: updated to 2026.12-1 (90854, Play arm64-v8a, same signer). Tv2PlaySmokeTest, CLI without -f
+        // and the full stock-vs-patched comparison verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "2026.12-1", versionCode = 90854))
     )
 
     // Verified 2026-11-08 against dk.tdc.blockbuster.nordic 7.1.27 (versionCode 610000900, Google
