@@ -1122,9 +1122,18 @@ class TruecallerSmokeTest {
             .map { it.definingClass.removePrefix(GLASS_PACKAGE).removeSuffix(";") + "." + it.name }.toSet()
         for (read in listOf("LabelsSetting.mode", "SelectionSetting.isActive", "FloatingBarSetting.value",
             "GlassSetting.blurStrengthDp", "GlassSetting.tintAlpha", "GlassSetting.refraction", "GlassChoice.read",
-            "GlassChoice.hasRoundEnds")) {
+            "GlassChoice.hasRoundEnds", "BehaviourSetting.isEnabled", "HideOnScroll.setEnabled")) {
             check(read in reads) { "FloatingNavigationView.loadSettings does not read $read; reads $reads" }
         }
+        // #279 Hide on scroll: the window scroll listener drives it, and BottomSpace hands over the lists it pads.
+        fun ClassDef.callsIn(name: String) = methods.single { it.name == name }.instructions().mapNotNull { it.call() }
+            .filter { it.definingClass.startsWith(GLASS_PACKAGE) }
+            .map { it.definingClass.removePrefix(GLASS_PACKAGE).removeSuffix(";") + "." + it.name }.toSet()
+        check("HideOnScroll.onScrolled" in byType.getValue(FLOATING_VIEW).callsIn("onPageScrolled")) {
+            "FloatingNavigationView.onPageScrolled does not call HideOnScroll.onScrolled"
+        }
+        check("FloatingNavigationView.trackScroller" in (byType["${GLASS_PACKAGE}BottomSpace;"] ?: error("BottomSpace not merged"))
+            .callsIn("reserve")) { "BottomSpace.reserve does not hand padded lists to the bar" }
         val page = byType[NAVIGATION_BAR_PAGE] ?: error("$NAVIGATION_BAR_PAGE not merged")
         val create = page.methods.singleOrNull {
             it.name == "create" && it.parameterTypes.map(CharSequence::toString) ==

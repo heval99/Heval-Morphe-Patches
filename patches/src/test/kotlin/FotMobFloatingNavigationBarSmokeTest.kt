@@ -48,6 +48,8 @@ private val FMB_GLASS_CLASSES = listOf(
     "SliderSetting",
     // Presets and look choices of the page (2026-12-18).
     "GlassChoice", "GlassPreset", "GlassSheen",
+    // #279 Hide on scroll (2026-12-18).
+    "BehaviourSetting", "HideOnScroll", "ScrollHiding",
 )
 
 /**
@@ -134,9 +136,15 @@ class FotMobFloatingNavigationBarSmokeTest {
         val reads = byType.getValue("${FMB_GLASS_PACKAGE}FloatingNavigationView;").methods.single { it.name == "loadSettings" }.calls()
         for (read in listOf("LabelsSetting.mode", "SelectionSetting.isActive", "FloatingBarSetting.value",
             "GlassSetting.blurStrengthDp", "GlassSetting.tintAlpha", "GlassSetting.refraction", "GlassChoice.read",
-            "GlassChoice.hasRoundEnds")) {
+            "GlassChoice.hasRoundEnds", "BehaviourSetting.isEnabled", "HideOnScroll.setEnabled")) {
             assertTrue(read in reads, "FloatingNavigationView.loadSettings does not read $read; reads $reads")
         }
+        // #279 Hide on scroll: the window scroll listener drives it, and BottomSpace hands over the lists it pads.
+        val view = byType.getValue("${FMB_GLASS_PACKAGE}FloatingNavigationView;")
+        assertTrue("HideOnScroll.onScrolled" in view.methods.single { it.name == "onPageScrolled" }.calls(),
+            "FloatingNavigationView.onPageScrolled does not call HideOnScroll.onScrolled")
+        assertTrue("FloatingNavigationView.trackScroller" in byType.getValue("${FMB_GLASS_PACKAGE}BottomSpace;").methods
+            .single { it.name == "reserve" }.calls(), "BottomSpace.reserve does not hand padded lists to the bar")
         assertTrue("GlassPreview.remember" in byType.getValue(FLOATING_NAVIGATION_BAR_CLASS).methods.flatMap { it.calls() },
             "FloatingNavigationBar does not hand the installed bar to the page preview")
         val pageClass = "L" + FLOATING_NAVIGATION_BAR_PAGE.page.replace('.', '/') + ";"

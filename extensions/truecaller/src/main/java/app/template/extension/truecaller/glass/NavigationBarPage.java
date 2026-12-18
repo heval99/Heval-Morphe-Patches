@@ -27,6 +27,7 @@
  * strings and icons removed.
  * 2026-12-18: a Preset row (Default, iOS, Clear, Solid and My preset), Style and Tint colour
  * choices, Refraction, Shine and Grain sliders, a Rounded ends switch and a three-way Labels row.
+ * 2026-12-18: a Behaviour group with the Hide on scroll switch.
  */
 package app.template.extension.truecaller.glass;
 
@@ -232,7 +233,19 @@ public final class NavigationBarPage {
         this.settingsColumn.addView(labels);
         addSelectionRows();
         addSliders("Size", new ArrayList<>(FloatingBarSetting.sizeSettings()));
+        addBehaviourRows();
         this.settingsColumn.addView(resetButton());
+    }
+
+    /** The Behaviour switches (not part of any preset). */
+    private void addBehaviourRows() {
+        final LinearLayout group = card();
+        for (BehaviourSetting behaviour : BehaviourSetting.values()) {
+            switchRow(group, behaviour.title(), behaviour.description(), behaviour.isEnabled(this.activity), true,
+                    (enabled) -> behaviour.setEnabled(this.activity, enabled));
+        }
+        this.settingsColumn.addView(sectionHeader("Behaviour"));
+        this.settingsColumn.addView(group);
     }
 
     private View note() {
@@ -544,6 +557,9 @@ public final class NavigationBarPage {
         LabelsSetting.reset(context);
         for (SelectionSetting selection : SelectionSetting.values()) {
             selection.setEnabled(context, selection.isEnabledByDefault());
+        }
+        for (BehaviourSetting behaviour : BehaviourSetting.values()) {
+            behaviour.setEnabled(context, behaviour.isEnabledByDefault());
         }
     }
 

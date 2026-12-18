@@ -42,6 +42,8 @@ private val FNB_GLASS_CLASSES = listOf(
     "BottomSpace", "FloatingNavigationBar", "GlassFailure", "FloatingNavigationView", "GlassBackdrop", "GlassConfig", "GlassLens",
     "GlassRim", "GlassShaders", "GlassSurface", "GlassUnits", "LabelsMode", "LensLayer", "NavigationTabs", "Spring",
     "TabBadges", "TabIndicator", "TabLens", "GlassChoice", "GlassPreset", "GlassSheen",
+    // #279 Hide on scroll (2026-12-18).
+    "BehaviourSetting", "HideOnScroll", "ScrollHiding",
 )
 
 /**

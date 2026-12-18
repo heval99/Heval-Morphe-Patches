@@ -25,6 +25,7 @@
  * while dragging requirement, distinct keys, reset keeps other values), as plain JUnit with an
  * in-memory SharedPreferences; plus checks that the defaults are the GlassConfig constants.
  * 2026-12-18: presets, My preset, the look choices and the three labels modes.
+ * 2026-12-18: the Hide on scroll switch (#279).
  */
 package app.template.extension.fotmob.glass;
 
@@ -181,7 +182,45 @@ public class NavigationBarSettingsTest {
         for (SelectionSetting setting : SelectionSetting.values()) {
             assertTrue(keys.add(setting.key()));
         }
+        for (BehaviourSetting setting : BehaviourSetting.values()) {
+            assertTrue(keys.add(setting.key()));
+        }
         assertTrue(keys.add(LabelsSetting.key()));
+    }
+
+    @Test
+    public void hideOnScrollIsOffByDefaultAndSaved() {
+        assertEquals("floating_navigation_bar_hide_on_scroll", BehaviourSetting.HIDE_ON_SCROLL.key());
+        assertEquals("Hide on scroll", BehaviourSetting.HIDE_ON_SCROLL.title());
+        assertFalse(BehaviourSetting.HIDE_ON_SCROLL.isEnabledByDefault());
+        assertFalse(BehaviourSetting.HIDE_ON_SCROLL.isEnabled(null));
+        BehaviourSetting.HIDE_ON_SCROLL.setEnabled(null, true);
+        assertTrue(BehaviourSetting.HIDE_ON_SCROLL.isEnabled(null));
+        FloatingBarSetting.testPreferences = null;
+        assertFalse(BehaviourSetting.HIDE_ON_SCROLL.isEnabled(null));
+    }
+
+    @Test
+    public void presetsLeaveHideOnScrollAlone() {
+        for (GlassPreset.Entry entry : GlassPreset.entries()) {
+            assertFalse(entry.key().equals(BehaviourSetting.HIDE_ON_SCROLL.key()));
+        }
+        BehaviourSetting.HIDE_ON_SCROLL.setEnabled(null, true);
+        for (GlassPreset preset : GlassPreset.values()) {
+            preset.apply(null);
+            assertTrue(preset + " changed Hide on scroll", BehaviourSetting.HIDE_ON_SCROLL.isEnabled(null));
+        }
+        GlassPreset.saveMyPreset(null);
+        BehaviourSetting.HIDE_ON_SCROLL.setEnabled(null, false);
+        GlassPreset.apply(null, GlassPreset.myPreset(null));
+        assertFalse(BehaviourSetting.HIDE_ON_SCROLL.isEnabled(null));
+    }
+
+    @Test
+    public void resetTurnsHideOnScrollOff() {
+        BehaviourSetting.HIDE_ON_SCROLL.setEnabled(null, true);
+        NavigationBarPage.resetAll(null);
+        assertFalse(BehaviourSetting.HIDE_ON_SCROLL.isEnabled(null));
     }
 
     @Test

@@ -33,6 +33,8 @@
  * jump on tab switches), and the bar's narrowest width and lowest height come from the icons.
  * 2026-12-18: the page's look choices (tint colour, rounded ends, refraction, shine, grain) and the
  * selected-tab-only labels mode.
+ * 2026-12-18: Hide on scroll (HideOnScroll, off by default): the window scroll listener also slides
+ * the bar out and back; tab changes, the stock bar hiding, detaching and failures put it back.
  */
 package app.template.extension.fotmob.glass;
 
@@ -161,7 +163,10 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
 
     private final RectF indicatorBounds = new RectF();
 
-    private final ViewTreeObserver.OnScrollChangedListener scrollListener = this::invalidate;
+    private final ViewTreeObserver.OnScrollChangedListener scrollListener = this::onPageScrolled;
+
+    /** Hide on scroll (#279); off unless the Behaviour switch is on. */
+    private final HideOnScroll hideOnScroll;
 
     private final Drawable rippleReceiver = new ColorDrawable(Color.TRANSPARENT);
 
@@ -239,6 +244,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         this.buttonSlot = dpExact(context, BUTTON_SLOT_DP);
         this.maxBarWidth = dpExact(context, MAX_BAR_WIDTH_DP);
         this.itemGap = dpExact(context, ITEM_GAP_DP);
+        this.hideOnScroll = new HideOnScroll(this);
         loadSettings(context);
     }
 
@@ -279,6 +285,26 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
                 : Math.max(0f, this.surface.cornerRadius(Integer.MAX_VALUE) - this.indicatorInset));
         this.surface.setRefraction(GlassSetting.refraction(context));
         this.surface.setSheen(GlassSetting.SHINE.read(context), GlassSetting.GRAIN.read(context));
+        this.hideOnScroll.setEnabled(BehaviourSetting.HIDE_ON_SCROLL.isEnabled(context));
+    }
+
+    /** A scrolling view of the page, watched by Hide on scroll (BottomSpace hands over what it pads). */
+    void trackScroller(View list) {
+        if (!this.failure.isFailed()) {
+            this.hideOnScroll.track(list);
+        }
+    }
+
+    private void onPageScrolled() {
+        invalidate();
+        if (this.failure.isFailed()) {
+            return;
+        }
+        try {
+            this.hideOnScroll.onScrolled(this.pressed || this.dragging);
+        } catch (Throwable failure) {
+            fail(failure);
+        }
     }
 
     /** The visible tabs of the wrapped bar (for the page's preview). */
@@ -349,6 +375,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     protected void onDetachedFromWindow() {
         try {
             removeListeners();
+            this.hideOnScroll.stop();
             if (!this.failure.isFailed()) {
                 this.indicator.jumpToTarget();
             }
@@ -406,6 +433,11 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
             removeListeners();
         } catch (Throwable ignored) {
             // The tree observer may already be dead.
+        }
+        try {
+            this.hideOnScroll.stop(); // never leave the fallback bar slid out
+        } catch (Throwable ignored) {
+            // Best effort: only the translation is reset.
         }
         try {
             this.tabs.restoreIndicators();
@@ -470,11 +502,17 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         }
         moveBackgroundToTint(navigation);
         if (hideWithNavigation(navigation)) {
+            this.hideOnScroll.stop();
             return true;
         }
         final View selected = this.tabs.refresh(navigation);
         this.tabs.makeRipplesTransparent();
         this.tabs.hideIndicators();
+        if (selected != this.selected && this.selected != null) {
+            this.hideOnScroll.show(true); // another tab: its page starts with the bar shown
+        } else {
+            this.hideOnScroll.check();
+        }
         this.selected = selected;
         if (this.materialLabels.follow(navigation, this.labelsMode)) {
             return false;

@@ -28,6 +28,7 @@
  * 2026-12-15: a lifted view whose bottom margin the app sets again (Truecaller resets the dial pad
  * button's margin on a tab switch) takes that margin as its new base and is lifted again; a view
  * the app resets on every layout pass is released (left as the app places it) instead of looping.
+ * 2026-12-18: each padded scrolling view is handed to the bar for Hide on scroll.
  */
 package app.template.extension.truecaller.glass;
 
@@ -174,6 +175,9 @@ final class BottomSpace implements ViewTreeObserver.OnGlobalLayoutListener {
             this.basePadding.put(view, view.getPaddingBottom());
             group.setClipToPadding(false);
             pad(view);
+            if (this.glass instanceof FloatingNavigationView bar) {
+                bar.trackScroller(view);
+            }
             return;
         }
         for (int index = 0; index < group.getChildCount(); index++) {
