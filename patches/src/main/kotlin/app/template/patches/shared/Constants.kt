@@ -6995,7 +6995,9 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xE20110, // The launcher foreground's red.
         signatures = setOf("485110a9940f451d9e5e03f82f471e79dbfcfcb0d0bf71e8ddbb31d6a8daea31"), // O=NORDJYSKE Medier A/S
-        targets = listOf(AppTarget(version = "8.0.17", versionCode = 2012312510))
+        // 2026-12-18: updated to 8.0.21 (2012312511, Play arm64-v8a, same signer). NordjyskeSmokeTest, CLI without -f
+        // and the full stock-vs-patched comparison verified; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "8.0.21", versionCode = 2012312511))
     )
 
     // Verified 2026-11-08 against dk.jyllandsposten.jp 2026.09.24 (versionCode 90322937, Google Play
