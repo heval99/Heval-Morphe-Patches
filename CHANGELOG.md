@@ -1,3 +1,48 @@
+## 3.5.0-dev.7 (2026-12-18)
+
+> Pre-release on the dev channel. Changes since v3.5.0-dev.6. Stable users get these changes with the next stable release.
+
+In this release: 3 apps with patch changes, 16 compatibility updates.
+
+### Brave Browser · 1.101.63
+
+- **Brave Browser - Fixed:** Keep Brave Origin switches off when the page reopens ([#263](https://github.com/heval99/Heval-Morphe-Patches/issues/263))
+
+### FotMob · 245.18750.20261204
+
+- **FotMob - Improved:** Add a Navigation bar settings page for the floating bar ([#260](https://github.com/heval99/Heval-Morphe-Patches/issues/260))
+
+### Truecaller · 26.48.7
+
+- **Truecaller - Improved:** Add a Navigation bar settings page for the floating bar ([#260](https://github.com/heval99/Heval-Morphe-Patches/issues/260))
+
+### Compatibility updates
+- **433:** `2.3.674` → `2.3.688`
+- **Aqua Mail:** `2.8.2` → `2.8.3`
+- **BBC News:** `2026.11.0` → `2026.12.0`
+- **CamScanner:** `7.30.5.2611260000` → `7.31.0.2612020000`
+- **EasyNotes:** `1.3.67.1118` → `1.3.68.1207`
+- **Eyecon:** `4.2026.12.10.1545` → `4.2026.12.14.1611`
+- **Firefox:** `162.0` → `162.0.1`
+- **Firefox Focus:** `162.0` → `162.0.1`
+- **Futbin:** `27.19` → `27.20`
+- **Hyperion Launcher:** `2.2.20` → `2.2.22`
+- **Jyllands Posten:** `2026.10.15` → `2026.11.20`
+- **Librera:** `10.2.39` → `10.2.51`
+- **MyFitnessPal:** `26.49.0` → `26.50.0`
+- **Nordjyske:** `8.0.17` → `8.0.21`
+- **Politiken:** `4.1.5` → `4.1.6`
+- **TV 2 Play:** `2026.12` → `2026.12-1`
+
+### Other changes
+- **Improved:** Open Patch settings with a long press on the profile picture ([#264](https://github.com/heval99/Heval-Morphe-Patches/issues/264))
+
+### Download and verify
+
+[patches-3.5.0-dev.7.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.7/patches-3.5.0-dev.7.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.7/SHA256SUMS.txt) · [All changes since v3.5.0-dev.6](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0-dev.6...v3.5.0-dev.7)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.7.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.5.0-dev.6 (2026-12-17)
 
 > Pre-release on the dev channel. Changes since v3.5.0-dev.5. Stable users get these changes with the next stable release.
