@@ -4382,7 +4382,15 @@ object Constants {
         //   factory (b69.a(rc9)w69, q69 constructor). TruecallerSmokeTest 1/0; CLI 2.1.1 without -f
         //   applied 38 selected patches; independent bytecode verification PASS for both changed
         //   methods; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "26.48.7", versionCode = 2648007))
+        // 2026-12-18: updated to 26.49.9 (2649009; Play arm64 split set via goopdl, received
+        //   a4c990d2...d1e2, merged base caf45489...7e3e; signer unchanged 7712b5f2...13ae). Full
+        //   FingerprintProbe: 73/77 OK-unique, the same 4 multi-match as before (FeatureToggleResolver 3,
+        //   CleverTap 6, AnalyticsAdid 2, PhonebookMobileNumbersQuery 2), 0 missing. Only change: the
+        //   Messages tab builder now reads importantSenders.size()/isEmpty() through
+        //   invoke-interface/range (list above v15), which "Hide important senders" now accepts.
+        //   "Hide Verify on LinkedIn" carried over unchanged. All 3 Truecaller smoke tests pass; CLI
+        //   2.7.0 without -f (--validate) applied all 46 patches; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "26.49.9", versionCode = 2649009))
     )
 
     // Verified 2026-10-13 against com.hevy 3.1.16 (versionCode 3325935, XAPK base + arm64 + en +

@@ -195,7 +195,7 @@ class TruecallerFloatingNavigationBarSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = FNB_PKG,
-            version = "26.48.7",
+            version = "26.49.9",
             patchNames = setOf("Floating navigation bar", "Patch settings"),
             allPatches = allPatches,
         )
