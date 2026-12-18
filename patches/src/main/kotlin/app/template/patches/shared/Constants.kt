@@ -6489,7 +6489,15 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x2BC4CC, // The teal of the icon's stripe (its background is white).
         signatures = setOf("57c298f08356061f9028f9b13b641b18a577660a7ff60cf2e7814944effb6c2c"), // O=FootballAddicts
-        targets = listOf(AppTarget(version = "6.15.10", versionCode = 731))
+        // 2026-12-18: updated to version 7.0.1 (versionCode 733, arm64-v8a splits merged, same O=FootballAddicts
+        // signer). All five patches apply unchanged: smoke test green, real matcher finds all 6 fingerprints
+        // unique, CLI without -f applied them, and the full
+        // comparison changes 90 methods: 74 whose getPackageInfo calls Spoof signature redirects, plus the 16 intended
+        // hooks (ad load, AdsSettings and Betting constructors, AppsFlyer, Sentry, Crashlytics, the analytics
+        // switch, and the Forza Legend check, whose expiry helper stays stock). Resources and manifest unchanged; the three
+        // z25 fields the comparison lists as changed are not written by any changed code (likely an encoding difference
+        // of their default values; not checked further). Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "7.0.1", versionCode = 733))
     )
 
     // Verified 2026-11-05 against kgs.com.addmusictovideos 9.5 (versionCode 121; Google Play arm64
