@@ -4349,6 +4349,12 @@ object Constants {
     //   Campaign Analytics" passes the fallback through a per-class (Z)Z switch helper, and "Use SMS for
     //   verification codes" gates the GOOGLE load in the OtpSmsApi selection branch (scratch = the load's own
     //   register); both selected by default with switches off (#256; supersedes "still opt-in" above).
+    // 2026-12-18 (26.48.7 same fixture; no AppTarget change; runtime NOT_RUN): new "Hide Verify on LinkedIn"
+    //   (#252; Profile menu category, patch selected, switch off). The profile screen's sticky promo card is
+    //   drawn only while LinkedInStickyPromoViewState.isVisible is true; the state class is found by its
+    //   toString prefix "LinkedInStickyPromoViewState(" (field via toStringFields), and its single (Z)V
+    //   constructor passes p1 through LinkedInPromo.linkedInPromoVisible(Z)Z first. No R8 names are used, so
+    //   the anchor should carry to newer builds (not yet checked on one). "Get verified" (a separate action row) is untouched.
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",

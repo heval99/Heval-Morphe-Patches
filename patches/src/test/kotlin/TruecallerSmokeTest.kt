@@ -116,6 +116,8 @@ private const val HIDE_SEARCH_IN_TEXT_MENU = "truecaller.hide_search_in_text_men
 private const val AD_CAMPAIGN_ANALYTICS = "truecaller.turn_off_ad_campaign_analytics"
 private const val USE_SMS_VERIFICATION = "truecaller.use_sms_verification"
 private const val HIDE_AD_CONTROLS_ROW = "truecaller.hide_ad_controls_row"
+private const val HIDE_LINKEDIN_VERIFY = "truecaller.hide_linkedin_verify"
+private const val LINKEDIN_PROMO = "Lapp/template/extension/truecaller/LinkedInPromo;"
 private const val FLOATING_BAR_PAGE = "truecaller.floating_navigation_bar_page"
 private const val NAVIGATION_BAR_PAGE = "Lapp/template/extension/truecaller/glass/NavigationBarPage;"
 private const val GLASS_PACKAGE = "Lapp/template/extension/truecaller/glass/"
@@ -186,6 +188,8 @@ private val OPT_IN_FEATURES = listOf(
     Triple("Turn off Ad Campaign Analytics", AD_CAMPAIGN_ANALYTICS, "Privacy"),
     Triple("Use SMS for verification codes", USE_SMS_VERIFICATION, "Sign-in"),
     Triple("Hide ad controls in Privacy Center", HIDE_AD_CONTROLS_ROW, "Privacy"),
+    // #252 (2026-12-18): the Verify on LinkedIn promo card on the profile screen.
+    Triple("Hide Verify on LinkedIn", HIDE_LINKEDIN_VERIFY, "Profile menu"),
 )
 
 // Of the controls above, the ones whose switch starts on: SMS verification is needed during sign-up,
@@ -472,6 +476,7 @@ class TruecallerSmokeTest {
                 "Floating navigation bar",
                 "Hide Search in Truecaller",
                 "Hide ad controls in Privacy Center",
+                "Hide Verify on LinkedIn",
                 PROFILE_MENU_PATCH,
                 "GmsCore support",
                 "Spoof signature",
@@ -492,6 +497,7 @@ class TruecallerSmokeTest {
         assertHideSearchInTextMenu(byType)
         assertFloatingNavigationBar(byType)
         assertHideAdControlsRow(classes)
+        assertHideLinkedInVerify(classes, byType)
         assertDisableUpdatePrompts(classes)
         assertFeatureToggles(classes)
         assertYouTabSwitch(classes)
@@ -1162,6 +1168,57 @@ class TruecallerSmokeTest {
         val next = insns[call + 1]
         check(next is NarrowLiteralInstruction && (next as OneRegisterInstruction).registerA == scratch) {
             "$label: the skip target ${next.opcode} does not overwrite the gate's scratch v$scratch"
+        }
+    }
+
+    /**
+     * #252: the Verify on LinkedIn promo state (found by its toString, as the patch does) passes its
+     * one constructor parameter through LinkedInPromo.linkedInPromoVisible(Z)Z before anything else,
+     * and the stock body still stores that same register into isVisible. The helper is called nowhere
+     * else, and it answers the stock flag unless the switch is on.
+     */
+    private fun assertHideLinkedInVerify(classes: List<ClassDef>, byType: Map<String, ClassDef>) {
+        val (state, _) = classes.singleMethod("LinkedInStickyPromoViewState.toString") { _, m ->
+            m.name == "toString" && m.parameterTypes.isEmpty() &&
+                m.strings().any { it.startsWith("LinkedInStickyPromoViewState(") }
+        }
+        val label = "${state.type}.<init>(Z)"
+        val constructors = state.methods.filter { it.name == "<init>" }
+        check(constructors.size == 1 && constructors.single().params() == listOf("Z")) {
+            "${state.type}: expected one (Z)V constructor, found ${constructors.map { it.params() }}"
+        }
+        val constructor = constructors.single()
+        val p0 = constructor.implementation!!.registerCount - 2
+        val p1 = p0 + 1
+        val insns = constructor.instructions()
+        val hook = insns.getOrNull(0)
+        check(hook?.opcode == Opcode.INVOKE_STATIC_RANGE && hook.call()?.definingClass == LINKEDIN_PROMO &&
+            hook.call()?.name == "linkedInPromoVisible" && hook.call()?.params() == listOf("Z") && hook.call()?.returnType == "Z" &&
+            (hook as RegisterRangeInstruction).startRegister == p1 && hook.registerCount == 1
+        ) { "$label does not start with LinkedInPromo.linkedInPromoVisible(p1); got ${hook?.opcode} ${hook?.call()}" }
+        val result = insns.getOrNull(1)
+        check(result?.opcode == Opcode.MOVE_RESULT && (result as OneRegisterInstruction).registerA == p1) {
+            "$label does not keep the helper's answer in p1 (v$p1); got ${result?.opcode}"
+        }
+        // Stock body after the hook: super(), iput-boolean p1 -> isVisible on p0, return-void.
+        val stock = insns.drop(2)
+        check(stock.map { it.opcode } == listOf(Opcode.INVOKE_DIRECT, Opcode.IPUT_BOOLEAN, Opcode.RETURN_VOID)) {
+            "$label: the stock body changed: ${stock.map { it.opcode }}"
+        }
+        val store = stock[1] as TwoRegisterInstruction
+        check(stock[1].field()?.definingClass == state.type && stock[1].field()?.type == "Z" && store.registerA == p1 && store.registerB == p0) {
+            "$label does not store p1 (v$p1) into its boolean on p0 (v$p0); got v${store.registerA} -> v${store.registerB} ${stock[1].field()}"
+        }
+        val callers = classes.methodsWhere { c, m ->
+            c.type != LINKEDIN_PROMO && m.instructions().any { it.call()?.definingClass == LINKEDIN_PROMO }
+        }
+        check(callers.map { (c, m) -> c.type to m.name } == listOf(state.type to "<init>")) {
+            "LinkedInPromo is called from ${callers.map { (c, m) -> "${c.type}.${m.name}" }}, expected only $label"
+        }
+        val helper = (byType[LINKEDIN_PROMO] ?: error("$LINKEDIN_PROMO is not in the patched dex")).method("linkedInPromoVisible", listOf("Z"))
+        check(AccessFlags.STATIC.isSet(helper.accessFlags) && helper.returnType == "Z") { "$LINKEDIN_PROMO.linkedInPromoVisible is not a static (Z)Z" }
+        check(byType.getValue(LINKEDIN_PROMO).methods.any { HIDE_LINKEDIN_VERIFY in it.strings() }) {
+            "$LINKEDIN_PROMO does not ask for $HIDE_LINKEDIN_VERIFY"
         }
     }
 
