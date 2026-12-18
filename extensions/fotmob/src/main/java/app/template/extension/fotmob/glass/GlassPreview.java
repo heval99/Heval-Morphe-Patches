@@ -25,6 +25,10 @@
  * copied from the app's live floating bar when one exists (generic ones otherwise) and the bar is
  * built with this port's FloatingNavigationView constructor (ids of the preview row, the preview
  * page as the blur source).
+ * 2026-12-18: the preview row carries the live bar's colour (or the theme background) as its
+ * background, so on Auto the preview glass is tinted like the real bar (the Solid preset showed a
+ * see-through preview); the search button is shown but opens nothing. The tabs take the live bar's
+ * selected and other colours, so the preview's tab colours follow the same rules as the real bar.
  */
 package app.template.extension.fotmob.glass;
 
@@ -34,6 +38,9 @@ import java.util.List;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.content.res.TypedArray;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -97,6 +104,9 @@ final class GlassPreview extends FrameLayout {
 
     private FloatingNavigationView bar;
 
+    /** Selected and other tab colours: the live bar's when known, else the page's text colour. */
+    private ColorStateList tabColors;
+
     static void remember(FloatingNavigationView bar) {
         liveBar = new WeakReference<>(bar);
     }
@@ -140,15 +150,51 @@ final class GlassPreview extends FrameLayout {
                 icons.add(context.getDrawable(FALLBACK_ICONS[index]));
             }
         }
+        this.tabColors = liveTabColors(this.textColor);
         this.bar = new FloatingNavigationView(context, this.iconId, this.labelId, this.content.getId());
-        this.bar.addView(createRow(context, titles, icons, selected),
-                new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(dp(BAR_HEIGHT_DP))));
+        this.bar.previewOnly();
+        final LinearLayout row = createRow(context, titles, icons, selected);
+        // The real bar's glass is tinted with the stock bar colour on Auto (moved from its background);
+        // the preview row gets the same colour, so opacity and style look the same as on the real bar.
+        row.setBackground(barColor(context));
+        this.bar.addView(row, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(dp(BAR_HEIGHT_DP))));
         this.bar.clipNavigation();
         final LayoutParams params = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
         final int side = Math.round(dp(BAR_SIDE_MARGIN_DP));
         params.setMargins(side, 0, side, Math.round(dp(BAR_BOTTOM_MARGIN_DP)));
         this.screen.addView(this.bar, params);
+    }
+
+    /** The live bar's selected and other tab colours, else {@code fallback} for both. */
+    private static ColorStateList liveTabColors(int fallback) {
+        final FloatingNavigationView live = liveBar.get();
+        final int selected = (live != null) ? live.stockSelectedColor() : 0;
+        final int other = (live != null) ? live.stockOtherColor() : 0;
+        if (selected == 0 || other == 0) {
+            return ColorStateList.valueOf(fallback);
+        }
+        return new ColorStateList(new int[][] { { android.R.attr.state_selected }, {} },
+                new int[] { selected, other });
+    }
+
+    /** A copy of the live bar's colour, else the theme's background colour. */
+    private static Drawable barColor(Context context) {
+        final FloatingNavigationView live = liveBar.get();
+        try {
+            final Drawable copy = (live != null) ? live.tintCopy() : null;
+            if (copy != null) {
+                return copy;
+            }
+        } catch (Throwable unavailable) {
+            // The theme colour below.
+        }
+        final TypedArray attributes = context.obtainStyledAttributes(new int[] { android.R.attr.colorBackground });
+        try {
+            return new ColorDrawable(attributes.getColor(0, Color.WHITE));
+        } finally {
+            attributes.recycle();
+        }
     }
 
     /** Copies the live bar's visible tabs (title and icon); returns the selected index. */
@@ -217,14 +263,14 @@ final class GlassPreview extends FrameLayout {
         final ImageView icon = new ImageView(context);
         icon.setId(this.iconId);
         icon.setImageDrawable(drawable);
-        icon.setImageTintList(ColorStateList.valueOf(this.textColor));
+        icon.setImageTintList(this.tabColors);
         final int size = Math.round(dp(ICON_DP));
         item.addView(icon, new LinearLayout.LayoutParams(size, size));
         final TextView label = new TextView(context);
         label.setId(this.labelId);
         label.setText(title);
         label.setTextSize(LABEL_SP);
-        label.setTextColor(this.textColor);
+        label.setTextColor(this.tabColors);
         label.setSingleLine();
         final LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

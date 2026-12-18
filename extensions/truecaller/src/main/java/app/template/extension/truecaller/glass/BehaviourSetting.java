@@ -6,10 +6,14 @@ import android.content.SharedPreferences;
 /**
  * The Behaviour switches of the Navigation bar page, saved with the page's other values. Presets
  * do not set them (GlassPreset only lists look values); Reset navigation bar puts them back.
+ * 2026-12-18: the Search button switch (#279), shown only where GlassConfig names a search screen.
  */
 enum BehaviourSetting {
 
-    HIDE_ON_SCROLL("hide_on_scroll", "Hide on scroll", "Slides the bar away while you scroll down", false);
+    HIDE_ON_SCROLL("hide_on_scroll", "Hide on scroll", "Slides the bar away while you scroll down", false),
+
+    SEARCH_BUTTON("search_button", "Search button", "Adds a round search button beside the bar",
+            GlassConfig.SEARCH_BUTTON);
 
     private final String keySuffix;
 
@@ -36,6 +40,11 @@ enum BehaviourSetting {
 
     String description() {
         return this.description;
+    }
+
+    /** Whether the page offers the switch: the search button only where the app has a search screen. */
+    boolean isAvailable() {
+        return this != SEARCH_BUTTON || GlassConfig.SEARCH_ACTIVITY != null;
     }
 
     boolean isEnabledByDefault() {

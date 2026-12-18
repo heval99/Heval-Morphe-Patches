@@ -28,6 +28,8 @@
  * 2026-12-18: a Preset row (Default, iOS, Clear, Solid and My preset), Style and Tint colour
  * choices, Refraction, Shine and Grain sliders, a Rounded ends switch and a three-way Labels row.
  * 2026-12-18: a Behaviour group with the Hide on scroll switch.
+ * 2026-12-18: the Search button switch and its side, where the app has a search screen (#279), with
+ * a hint when the live bar had no room for the button.
  */
 package app.template.extension.fotmob.glass;
 
@@ -237,15 +239,32 @@ public final class NavigationBarPage {
         this.settingsColumn.addView(resetButton());
     }
 
-    /** The Behaviour switches (not part of any preset). */
+    /** The Behaviour switches and the search button side (not part of any preset). */
     private void addBehaviourRows() {
         final LinearLayout group = card();
         for (BehaviourSetting behaviour : BehaviourSetting.values()) {
-            switchRow(group, behaviour.title(), behaviour.description(), behaviour.isEnabled(this.activity), true,
-                    (enabled) -> behaviour.setEnabled(this.activity, enabled));
+            if (!behaviour.isAvailable()) {
+                continue;
+            }
+            switchRow(group, behaviour.title(), behaviourDescription(behaviour), behaviour.isEnabled(this.activity),
+                    true, (enabled) -> behaviour.setEnabled(this.activity, enabled));
+            if (behaviour == BehaviourSetting.SEARCH_BUTTON) {
+                addChoice(group, GlassChoice.SEARCH_SIDE);
+            }
         }
         this.settingsColumn.addView(sectionHeader("Behaviour"));
         this.settingsColumn.addView(group);
+    }
+
+    /** Shown under the Search button switch when the live bar had no room for the button. */
+    static final String SEARCH_NO_ROOM = "Hidden now: not enough room beside the bar. Try fewer tabs or Labels off";
+
+    private String behaviourDescription(BehaviourSetting behaviour) {
+        if (behaviour == BehaviourSetting.SEARCH_BUTTON && behaviour.isEnabled(this.activity)
+                && Build.VERSION.SDK_INT >= 32 && FloatingNavigationView.searchButtonHasNoRoom()) {
+            return SEARCH_NO_ROOM;
+        }
+        return behaviour.description();
     }
 
     private View note() {

@@ -1,6 +1,7 @@
 package app.template.extension.truecaller.glass;
 
 import android.util.Log;
+// 2026-12-18: a plain framework row (the page's preview) is skipped without trying reflection.
 import android.view.View;
 
 import java.lang.reflect.Method;
@@ -35,6 +36,11 @@ final class MaterialLabels {
     boolean follow(View navigation, LabelsMode labels) {
         final int wanted = labels.materialMode();
         if (this.inactive || navigation == null || wanted == this.applied) {
+            return false;
+        }
+        if (navigation.getClass().getName().startsWith("android.")) {
+            // A plain framework row (the Navigation bar page's preview): no Material mode to set.
+            this.inactive = true;
             return false;
         }
         try {

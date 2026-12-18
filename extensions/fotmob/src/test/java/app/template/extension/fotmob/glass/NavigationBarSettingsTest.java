@@ -26,6 +26,7 @@
  * in-memory SharedPreferences; plus checks that the defaults are the GlassConfig constants.
  * 2026-12-18: presets, My preset, the look choices and the three labels modes.
  * 2026-12-18: the Hide on scroll switch (#279).
+ * 2026-12-18: the Search button switch and side (#279).
  */
 package app.template.extension.fotmob.glass;
 
@@ -221,6 +222,108 @@ public class NavigationBarSettingsTest {
         BehaviourSetting.HIDE_ON_SCROLL.setEnabled(null, true);
         NavigationBarPage.resetAll(null);
         assertFalse(BehaviourSetting.HIDE_ON_SCROLL.isEnabled(null));
+    }
+
+    @Test
+    public void searchButtonIsOffByDefaultAtTheEndAndSaved() {
+        assertTrue(BehaviourSetting.SEARCH_BUTTON.isAvailable());
+        assertEquals("floating_navigation_bar_search_button", BehaviourSetting.SEARCH_BUTTON.key());
+        assertEquals("Search button", BehaviourSetting.SEARCH_BUTTON.title());
+        assertFalse(BehaviourSetting.SEARCH_BUTTON.isEnabledByDefault());
+        assertFalse(BehaviourSetting.SEARCH_BUTTON.isEnabled(null));
+        assertFalse(GlassChoice.searchAtStart(null));
+        assertEquals("end", GlassChoice.SEARCH_SIDE.defaultValue());
+        assertFalse(GlassConfig.showsSearchButton(GlassConfig.SEARCH_ACTIVITY,
+                BehaviourSetting.SEARCH_BUTTON.isEnabled(null)));
+        assertTrue(this.preferences.values.isEmpty());
+
+        BehaviourSetting.SEARCH_BUTTON.setEnabled(null, true);
+        GlassChoice.SEARCH_SIDE.write(null, GlassChoice.START);
+        assertTrue(GlassConfig.showsSearchButton(GlassConfig.SEARCH_ACTIVITY,
+                BehaviourSetting.SEARCH_BUTTON.isEnabled(null)));
+        assertTrue(GlassChoice.searchAtStart(null));
+        GlassChoice.SEARCH_SIDE.write(null, "middle");
+        assertTrue(GlassChoice.searchAtStart(null));
+    }
+
+    @Test
+    public void searchButtonOpensFotMobSearchScreen() {
+        assertEquals("com.fotmob.android.feature.search.ui.FloatingSearchActivity", GlassConfig.SEARCH_ACTIVITY);
+        assertEquals("Search", GlassSearchButton.DESCRIPTION);
+        assertFalse(GlassConfig.showsSearchButton(null, true));
+    }
+
+    @Test
+    public void presetsLeaveTheSearchButtonAlone() {
+        for (GlassPreset.Entry entry : GlassPreset.entries()) {
+            assertFalse(entry.key().equals(BehaviourSetting.SEARCH_BUTTON.key()));
+            assertFalse(entry.key().equals(GlassChoice.SEARCH_SIDE.key()));
+        }
+        BehaviourSetting.SEARCH_BUTTON.setEnabled(null, true);
+        GlassChoice.SEARCH_SIDE.write(null, GlassChoice.START);
+        for (GlassPreset preset : GlassPreset.values()) {
+            preset.apply(null);
+            assertTrue(preset + " changed the search button", BehaviourSetting.SEARCH_BUTTON.isEnabled(null));
+            assertTrue(preset + " changed the search side", GlassChoice.searchAtStart(null));
+        }
+        // The search values do not count as look values: the default look still reads as Default.
+        GlassPreset.DEFAULT.apply(null);
+        assertEquals("Default", GlassPreset.summary(null));
+    }
+
+    @Test
+    public void resetTurnsTheSearchButtonOffAndBackToTheEnd() {
+        BehaviourSetting.SEARCH_BUTTON.setEnabled(null, true);
+        GlassChoice.SEARCH_SIDE.write(null, GlassChoice.START);
+        NavigationBarPage.resetAll(null);
+        assertFalse(BehaviourSetting.SEARCH_BUTTON.isEnabled(null));
+        assertFalse(GlassChoice.searchAtStart(null));
+    }
+
+    @Test
+    public void searchButtonSideAndRoom() {
+        assertFalse(GlassConfig.searchButtonOnLeft(false, false)); // End, left to right: right of the bar
+        assertTrue(GlassConfig.searchButtonOnLeft(true, false));
+        assertTrue(GlassConfig.searchButtonOnLeft(false, true));
+        assertFalse(GlassConfig.searchButtonOnLeft(true, true));
+        // Room enough: a button of the bar's height, and the bar keeps its width.
+        assertEquals(64, GlassConfig.searchButtonSize(1000, 200, 64, 48, 8));
+        assertEquals(300, GlassConfig.barWidthBesideButton(300, 1000, 64, 8));
+        // A full-width bar gives up the button and the gap.
+        assertEquals(1000 - 64 - 8, GlassConfig.barWidthBesideButton(1000, 1000, 64, 8));
+        // Narrowest fit 380 + gap 8 + 64 > 420: the bar-height button does not fit; the 48 touch size
+        // does not either (436 > 420), so the button is hidden for that layout.
+        assertEquals(0, GlassConfig.searchButtonSize(420, 380, 64, 48, 8));
+        // With 440 the touch-size button fits beside the narrowest bar, and the bar never runs past it.
+        assertEquals(48, GlassConfig.searchButtonSize(440, 380, 64, 48, 8));
+        assertEquals(440 - 48 - 8, GlassConfig.barWidthBesideButton(440, 440, 48, 8));
+        // Whatever the sizes, bar + gap + button never exceed the width when a size is returned.
+        for (int width = 200; width <= 1200; width += 7) {
+            for (int minimum = 100; minimum <= width; minimum += 13) {
+                final int size = GlassConfig.searchButtonSize(width, minimum, 72, 48, 8);
+                if (size > 0) {
+                    assertTrue(GlassConfig.barWidthBesideButton(width, width, size, 8) + 8 + size <= width);
+                    assertTrue(GlassConfig.barWidthBesideButton(width, width, size, 8) >= minimum);
+                }
+            }
+        }
+    }
+
+    @Test
+    public void searchButtonFitsBesideFiveLabelledTabsOnPhones() {
+        // dp sizes (density 1): 5 compact labelled tabs, 4 dp insets each side, labelled bar 64 dp high.
+        final int compact = GlassConfig.compactBarWidth(5, GlassConfig.COMPACT_TAB_DP, 8);
+        for (int width : new int[] { 360, 393, 411 }) {
+            final int size = GlassConfig.searchButtonSize(width, compact, 64, 48, GlassConfig.SEARCH_GAP_DP);
+            assertTrue(width + " dp: button hidden", size >= 48);
+            // A full-width bar (Width 0% gives the natural fit, which can be the whole screen) gives up the room.
+            final int bar = GlassConfig.barWidthBesideButton(width, width, size, GlassConfig.SEARCH_GAP_DP);
+            assertTrue(width + " dp: overlap", bar + GlassConfig.SEARCH_GAP_DP + size <= width);
+            assertTrue(width + " dp: bar below compact", bar >= compact);
+        }
+        // Only truly crowded bars hide it: 7 tabs on a 360 dp screen.
+        assertEquals(0, GlassConfig.searchButtonSize(360, GlassConfig.compactBarWidth(7, GlassConfig.COMPACT_TAB_DP, 8),
+                64, 48, GlassConfig.SEARCH_GAP_DP));
     }
 
     @Test

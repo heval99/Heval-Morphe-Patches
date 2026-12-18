@@ -67,6 +67,25 @@ public final class GlassConfig {
     /** The floating bar is shown only while the stock bar has at least this many visible tabs. */
     public static final int MIN_TABS = 2;
 
+    /**
+     * The screen the search button beside the bar opens (#279), or null where the app has no such
+     * button (the Navigation bar page then hides its rows). Truecaller has none: its main screen
+     * already has a search field.
+     */
+    public static final String SEARCH_ACTIVITY = null;
+
+    /** The search button is off until it is switched on. */
+    public static final boolean SEARCH_BUTTON = false;
+
+    /** Gap between the bar and the search button, in dp. */
+    public static final int SEARCH_GAP_DP = 8;
+
+    /**
+     * Narrowest labelled tab beside the search button, in dp: five tabs, the gap and a 48 dp button
+     * fit on a 360 dp phone (5 x 56 + 8 + 8 + 48 = 344).
+     */
+    public static final int COMPACT_TAB_DP = 56;
+
     private GlassConfig() {
     }
 
@@ -96,6 +115,38 @@ public final class GlassConfig {
     /** Bottom margin of the floating bar: above the system navigation bar plus a small gap. */
     public static int barMargin(int systemBarBottom, int gapPx) {
         return Math.max(0, systemBarBottom) + Math.max(0, gapPx);
+    }
+
+    /** Whether the search button is shown: the app has a search screen and the switch is on. */
+    static boolean showsSearchButton(String searchActivity, boolean switchedOn) {
+        return searchActivity != null && switchedOn;
+    }
+
+    /** Whether the search button sits left of the bar: at the start in a left-to-right layout. */
+    static boolean searchButtonOnLeft(boolean atStart, boolean rightToLeft) {
+        return atStart != rightToLeft;
+    }
+
+    /**
+     * The search button's size beside the bar: the bar's height, else the touch size, whichever
+     * still leaves the bar's narrowest fit and the gap within the available width; 0 when neither
+     * does (the button is then hidden for that layout).
+     */
+    static int searchButtonSize(int availableWidth, int minimumBarWidth, int barHeight, int minimumTouch, int gap) {
+        if (minimumBarWidth + gap + barHeight <= availableWidth) return barHeight;
+        final int small = Math.min(barHeight, minimumTouch);
+        if (small > 0 && minimumBarWidth + gap + small <= availableWidth) return small;
+        return 0;
+    }
+
+    /** The compact bar width beside the search button: each tab at {@code tabWidth}, plus the insets. */
+    static int compactBarWidth(int tabs, int tabWidth, int insets) {
+        return Math.max(0, tabs) * Math.max(0, tabWidth) + Math.max(0, insets);
+    }
+
+    /** The bar width beside a button of {@code buttonSize}: never wider than the room left for it. */
+    static int barWidthBesideButton(int barWidth, int availableWidth, int buttonSize, int gap) {
+        return Math.max(0, Math.min(barWidth, availableWidth - buttonSize - gap));
     }
 
     static float fraction(int percent) {

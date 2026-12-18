@@ -24,6 +24,7 @@
  * package renamed; dp conversion and night mode through the local GlassUnits helper.
  * 2026-12-18: Navigation bar page looks: rounded ends or corners, Light/Dark tint colour, edge
  * refraction strength, and shine and grain (GlassSheen).
+ * 2026-12-18: hasChosenTint() and inkBackground() for the tab colours on Light or Dark glass (GlassInk).
  */
 package app.template.extension.fotmob.glass;
 
@@ -61,9 +62,9 @@ public final class GlassSurface extends ViewOutlineProvider {
     private static final int SQUARE_CORNER_RADIUS_DP = 18;
 
     /** Glass colours of the Light and Dark tint choices (Morphe's glass bar colours). */
-    private static final int LIGHT_GLASS_COLOR = 0xFFF2F2F7;
+    private static final int LIGHT_GLASS_COLOR = GlassInk.LIGHT_GLASS;
 
-    private static final int DARK_GLASS_COLOR = 0xFF1C1C1E;
+    private static final int DARK_GLASS_COLOR = GlassInk.DARK_GLASS;
 
     private static final int SHADOW_RADIUS_DP = 10;
 
@@ -325,6 +326,22 @@ public final class GlassSurface extends ViewOutlineProvider {
 
     boolean isDark() {
         return this.dark;
+    }
+
+    /** Whether the Tint colour choice (Light or Dark) replaces the app's bar colour and theme. */
+    boolean hasChosenTint() {
+        return this.tintOverride != null;
+    }
+
+    /**
+     * What the tabs sit on with a chosen tint, approximated for GlassInk: the Light or Dark glass
+     * colour at the opacity it rests at, over the window colour (the glass alone until the window
+     * colour is known). A frosted bar really shows the blurred page; the window colour stands for it.
+     */
+    int inkBackground() {
+        final boolean translucent = this.backdrop != null || (GlassBackdrop.isSupported() && !this.blurRequested);
+        final int alpha = translucent ? this.tintAlpha : Math.max(this.tintAlpha, FALLBACK_TINT_ALPHA);
+        return GlassInk.glassOver(this.dark, alpha, this.backdropColor);
     }
 
     int indicatorInk() {

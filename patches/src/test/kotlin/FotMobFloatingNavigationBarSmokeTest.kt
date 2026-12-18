@@ -50,6 +50,8 @@ private val FMB_GLASS_CLASSES = listOf(
     "GlassChoice", "GlassPreset", "GlassSheen",
     // #279 Hide on scroll (2026-12-18).
     "BehaviourSetting", "HideOnScroll", "ScrollHiding",
+    // Readable tab colours on Light/Dark glass and the #279 search button (2026-12-18).
+    "GlassInk", "GlassSearchButton",
 )
 
 /**
@@ -143,6 +145,15 @@ class FotMobFloatingNavigationBarSmokeTest {
         val view = byType.getValue("${FMB_GLASS_PACKAGE}FloatingNavigationView;")
         assertTrue("HideOnScroll.onScrolled" in view.methods.single { it.name == "onPageScrolled" }.calls(),
             "FloatingNavigationView.onPageScrolled does not call HideOnScroll.onScrolled")
+        // #279 search button: it opens FotMob's search screen by its manifest name, with a plain Intent.
+        val openSearch = view.methods.single { it.name == "openSearch" }
+        assertTrue("com.fotmob.android.feature.search.ui.FloatingSearchActivity" in openSearch.strings(),
+            "FloatingNavigationView.openSearch does not name FotMob's search screen")
+        assertTrue(openSearch.instructions().any {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "startActivity"
+        }, "FloatingNavigationView.openSearch does not start the search screen")
+        assertTrue("GlassInk.tabInk" in view.methods.single { it.name == "readTabColors" }.calls(),
+            "FloatingNavigationView.readTabColors does not pick readable tab colours")
         assertTrue("FloatingNavigationView.trackScroller" in byType.getValue("${FMB_GLASS_PACKAGE}BottomSpace;").methods
             .single { it.name == "reserve" }.calls(), "BottomSpace.reserve does not hand padded lists to the bar")
         assertTrue("GlassPreview.remember" in byType.getValue(FLOATING_NAVIGATION_BAR_CLASS).methods.flatMap { it.calls() },

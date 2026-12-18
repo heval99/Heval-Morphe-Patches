@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 /**
  * The choice rows of the Navigation bar page: glass style, tint colour and rounded ends. Saved as
  * strings in the page's preferences file; the first value of each is the shipped look.
+ * SEARCH_SIDE (#279) is a Behaviour choice: presets do not list it, Reset puts it back.
  */
 enum GlassChoice {
 
@@ -16,7 +17,10 @@ enum GlassChoice {
             new String[] { "auto", "light", "dark" }, new String[] { "Auto", "Light", "Dark" }),
 
     ROUND_ENDS("round_ends", "Rounded ends", "Gives the bar fully round ends instead of rounded corners",
-            new String[] { "round", "corners" }, new String[] { "On", "Off" });
+            new String[] { "round", "corners" }, new String[] { "On", "Off" }),
+
+    SEARCH_SIDE("search_side", "Search button side", "Puts the search button after or before the tabs",
+            new String[] { "end", "start" }, new String[] { "End", "Start" });
 
     static final String FROSTED = "frosted";
 
@@ -27,6 +31,8 @@ enum GlassChoice {
     static final String DARK = "dark";
 
     static final String ROUND = "round";
+
+    static final String START = "start";
 
     private final String keySuffix;
 
@@ -119,6 +125,11 @@ enum GlassChoice {
 
     static boolean hasRoundEnds(Context context) {
         return ROUND.equals(ROUND_ENDS.read(context));
+    }
+
+    /** Whether the search button sits before the tabs (Start) instead of after them (End, the default). */
+    static boolean searchAtStart(Context context) {
+        return START.equals(SEARCH_SIDE.read(context));
     }
 
     /** Whether the glass is dark: the Tint colour choice, or the app's theme on Auto. */

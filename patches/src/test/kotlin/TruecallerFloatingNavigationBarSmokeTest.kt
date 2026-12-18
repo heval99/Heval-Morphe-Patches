@@ -44,6 +44,8 @@ private val FNB_GLASS_CLASSES = listOf(
     "TabBadges", "TabIndicator", "TabLens", "GlassChoice", "GlassPreset", "GlassSheen",
     // #279 Hide on scroll (2026-12-18).
     "BehaviourSetting", "HideOnScroll", "ScrollHiding",
+    // Readable tab colours on Light/Dark glass; the search button class (unused on Truecaller) (2026-12-18).
+    "GlassInk", "GlassSearchButton",
 )
 
 /**
