@@ -40,6 +40,7 @@
  * beside the bar (GlassSearchButton, #279; only where GlassConfig names a search screen) with the
  * bar's glass, moving and hiding with the bar. Beside the button the tabs may shrink to a compact
  * width; on a chosen tint the selection pill is strengthened to show against the glass.
+ * 2026-12-19: Width below 0 and Button spacing reach the compact bar; the pill hugs the icon without labels.
  */
 package app.template.extension.truecaller.glass;
 
@@ -151,7 +152,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
 
     private float heightFraction;
 
-    private float widthFraction;
+    private int widthStep;
 
     private int bottomMargin;
 
@@ -405,7 +406,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         this.switchesWhileDragging = SelectionSetting.SWITCH_WHILE_DRAGGING.isActive(context);
         this.indicator.setGrowsIntoLens(SelectionSetting.LENS.isActive(context));
         this.heightFraction = GlassConfig.fraction(FloatingBarSetting.HEIGHT.value(context));
-        this.widthFraction = FloatingBarSetting.WIDTH.fractionOfRange(FloatingBarSetting.WIDTH.value(context));
+        this.widthStep = FloatingBarSetting.WIDTH.value(context);
         this.bottomMargin = Math.round(dpExact(context, FloatingBarSetting.BOTTOM_MARGIN.value(context)));
         this.buttonSpacing = dpExact(context, FloatingBarSetting.BUTTON_SPACING.value(context));
         this.surface.setBlurStrengthDp(GlassSetting.blurStrengthDp(context));
@@ -782,12 +783,16 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         final float narrowestTab = labels ? this.labelledTabWidth : this.minimumTouch;
         final int minimumWidth = (count == 0) ? width : Math.min(width,
                 Math.round(narrowestFit(Math.max(narrowestTab, roundPill)) + 2 * this.indicatorInset));
-        final int fullWidth = Math.max(minimumWidth, Math.min(width, Math.round(this.maxBarWidth)));
-        int barWidth = minimumWidth + Math.round((fullWidth - minimumWidth) * this.widthFraction);
+        // The compact bar (the search button's narrowest): Width below 0 and Button spacing may go
+        // down to it; labels then shorten.
+        final int compact = (count == 0) ? width : Math.min(minimumWidth, GlassConfig.compactBarWidth(count,
+                Math.round(labels ? this.compactTabWidth : this.minimumTouch), Math.round(2 * this.indicatorInset)));
+        final int fullWidth = Math.min(width, Math.round(this.maxBarWidth));
+        int barWidth = (count == 0) ? width : GlassConfig.barWidth(this.widthStep, compact, minimumWidth, fullWidth);
         if (this.buttonSpacing > 0 && count > 0) {
             barWidth = Math.min(barWidth, Math.round(count * (this.buttonSlot + this.buttonSpacing)));
         }
-        barWidth = Math.max(barWidth, minimumWidth);
+        barWidth = Math.max(barWidth, compact);
         navigation.measure(MeasureSpec.makeMeasureSpec(barWidth, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
         final int rowHeight = rowHeight(navigation);
@@ -798,8 +803,6 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         if (this.searchWanted && this.searchButton != null && count > 0) {
             // Beside the button the tabs may be narrower than their natural fit, down to a compact
             // width (labels then ellipsize), so the button fits next to five labelled tabs on a phone.
-            final int compact = Math.min(minimumWidth, GlassConfig.compactBarWidth(count,
-                    Math.round(labels ? this.compactTabWidth : this.minimumTouch), Math.round(2 * this.indicatorInset)));
             barWidth = fitSearchButton(barWidth, compact, width, barHeight);
         }
         navigation.measure(MeasureSpec.makeMeasureSpec(barWidth, MeasureSpec.EXACTLY),
@@ -1482,10 +1485,24 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     private RectF boundsOf(View item) {
         final Rect bounds = itemRect(item);
         final View navigation = navigation();
-        final float top = navigation.getTop() + this.indicatorInset;
-        final float bottom = navigation.getBottom() - this.indicatorInset;
+        float top = navigation.getTop() + this.indicatorInset;
+        float bottom = navigation.getBottom() - this.indicatorInset;
+        float centerX = bounds.exactCenterX();
+        // Labels off: the pill hugs the icon (icon height plus the indicator padding above and
+        // below) and sits on the icon's real position, instead of filling the whole bar height.
+        final View icon = this.labelsMode.showsLabels() ? null : this.tabs.icon(item);
+        if (icon != null && icon.getHeight() > 0) {
+            icon.getDrawingRect(this.contentBounds);
+            offsetDescendantRectToMyCoords(icon, this.contentBounds);
+            final float iconCenterX = this.contentBounds.exactCenterX();
+            final float iconCenterY = this.contentBounds.exactCenterY();
+            final float height = GlassConfig.iconPillHeight(bottom - top,
+                    this.contentBounds.height() + 2 * this.indicatorPadding);
+            top = GlassConfig.iconPillTop(top, bottom, iconCenterY, height);
+            bottom = top + height;
+            centerX = iconCenterX;
+        }
         final float radius = (bottom - top) / 2f;
-        final float centerX = bounds.exactCenterX();
         final float centerY = (top + bottom) / 2f;
         float halfWidth = radius * MIN_INDICATOR_ASPECT;
         halfWidth = Math.max(halfWidth, halfWidthFor(this.tabs.icon(item), centerX, centerY, radius));
