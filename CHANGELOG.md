@@ -1,3 +1,30 @@
+## 3.6.0-dev.4 (2026-12-19)
+
+> Pre-release on the dev channel. Changes since v3.6.0-dev.3. Stable users get these changes with the next stable release.
+
+In this release: 9 compatibility updates.
+
+### Compatibility updates
+- **Brave Browser:** `1.101.66` → `1.101.67`
+- **Hevy:** `3.5.0` → `3.6.0`
+- **NotiAlarm:** `1.3.51` → `1.3.52`
+- **Pro Launcher:** `v2.4.5` → `v2.4.6`
+- **Smart Launcher:** `6.6 build 030` → `6.6 build 031`
+- **Taskito:** `26.12.2` → `26.12.3`
+- **Viaplay:** `26.49.0` → `26.50.0`
+- **Wink:** `3.22.5` → `3.24.5`
+- **Yahoo Sports:** `12.30.0` → `12.31.0`
+
+### Other changes
+- **Improved:** Narrower bar widths and an icon-sized pill in FotMob and Truecaller ([#279](https://github.com/heval99/Heval-Morphe-Patches/issues/279))
+- **Improved:** Update 9 apps to their latest verified versions; fix Truecaller Drive backup and AdGuard filter-update logging
+
+### Download and verify
+
+[patches-3.6.0-dev.4.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.4/patches-3.6.0-dev.4.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.4/SHA256SUMS.txt) · [All changes since v3.6.0-dev.3](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.6.0-dev.3...v3.6.0-dev.4)
+
+Build provenance: `gh attestation verify patches-3.6.0-dev.4.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.6.0-dev.3 (2026-12-19)
 
 > Pre-release on the dev channel. Changes since v3.6.0-dev.2. Stable users get these changes with the next stable release.
