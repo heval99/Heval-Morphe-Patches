@@ -198,6 +198,9 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
 
     private boolean dragsIndicator;
 
+    /** Show selection: the pill is drawn at rest; off, only while the bar is pressed or swiped (#252). */
+    private boolean showsSelection = true;
+
     private boolean ticksOnTabCrossing;
 
     private boolean switchesWhileDragging;
@@ -397,6 +400,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     private void loadSettings(Context context) {
         this.labelsMode = LabelsSetting.mode(context);
         this.dragsIndicator = SelectionSetting.SWIPE.isActive(context);
+        this.showsSelection = SelectionSetting.SHOW.isActive(context);
         this.ticksOnTabCrossing = SelectionSetting.HAPTICS.isActive(context);
         this.switchesWhileDragging = SelectionSetting.SWITCH_WHILE_DRAGGING.isActive(context);
         this.indicator.setGrowsIntoLens(SelectionSetting.LENS.isActive(context));
@@ -1020,7 +1024,9 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         }
         scaleBar(canvas, navigation, press);
         drawSurface(canvas, navigation, press);
-        if (!lensed) {
+        // Show selection off hides only the resting pill: while the bar is pressed or the pill moves, the
+        // indicator counts as lensed and the lens path below still draws it (#252).
+        if (!lensed && this.showsSelection) {
             this.indicator.draw(canvas);
         }
         final int tabs = canvas.save();
@@ -1216,7 +1222,9 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         // selected tab then sits on the pill.
         final int pill = GlassInk.selectionInk(this.surface.indicatorInk(), chosen, dark, behind);
         this.indicator.setInk(pill);
-        final int accent = GlassInk.tabInk(stockAccent, true, chosen, dark, GlassInk.over(pill, behind | 0xFF000000));
+        // Without the pill (Show selection off) the selected tab sits on the glass itself.
+        final int accentBehind = this.showsSelection ? GlassInk.over(pill, behind | 0xFF000000) : behind;
+        final int accent = GlassInk.tabInk(stockAccent, true, chosen, dark, accentBehind);
         final int neutral = GlassInk.tabInk(stockNeutral, false, chosen, dark, behind);
         this.recolorsSelected = accent != stockAccent;
         this.recolorsOthers = neutral != stockNeutral;

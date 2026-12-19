@@ -128,6 +128,7 @@ not the story.
 
 | App | Package | Why |
 |---|---|---|
+| Microsoft Teams | `com.microsoft.teams` | **Dropped by the owner 2026-12-18**: the work is finished and won't be pursued further. Never merged or shipped. The re-signed sign-in passed on 2026-11-26 (1416/1.0.0.2026203802 on `morphe-test`, with the OneAuth/MSAL redirect and code-validation edits); the local branch with Copilot, typing-indicator, contact-sync and telemetry switches was deleted (last commit 2754fd35). No ad SDK; Teams Premium is server-side. |
 | WiFi Analyzer | `com.farproc.wifi.analyzer` | **Dropped 2026-11-12**: owner decision, quality focus; code is in git history before this commit. Last verified 3.11.2 (versionCode 139); the patch was Disable ads. |
 | Unified Remote | `com.Relmtech.Remote` | **Dropped 2026-11-12**: owner decision, quality focus; code is in git history before this commit. Last verified 3.25.1 (versionCode 325001); the patch was Enable Pro. |
 | LuckyClick (auto clicker) | `com.peter890331.luckyclick.app` | **Dropped 2026-11-12**: owner decision, quality focus; code is in git history before this commit. Last verified 2026/10/22 (versionCode 100; the app's date-style version, Play build 3.28 at triage); the patches were Disable ads and Disable license check. |

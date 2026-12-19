@@ -46,6 +46,9 @@ public final class GlassConfig {
     /** Fine grain on the glass, in percent; off as shipped. */
     public static final int GRAIN_PERCENT = 0;
 
+    /** The pill behind the selected tab is drawn while the bar is at rest (#252). */
+    public static final boolean SHOW_SELECTION = true;
+
     /** The selection grows into a magnifying lens while pressed (Android 13+). */
     public static final boolean GLASS_LENS = true;
 
