@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T02:30:57",
-  "description": "## 3.6.0-dev.2 (2026-12-19)\n\n> Pre-release on the dev channel. Changes since v3.6.0-dev.1. Stable users get these changes with the next stable release.\n\n### Other changes\n- **Improved:** Show selection switch for the floating navigation bar in FotMob and Truecaller\n\n### Download and verify\n\n[patches-3.6.0-dev.2.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.2/patches-3.6.0-dev.2.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.2/SHA256SUMS.txt) · [All changes since v3.6.0-dev.1](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.6.0-dev.1...v3.6.0-dev.2)\n\nBuild provenance: `gh attestation verify patches-3.6.0-dev.2.mpp -R heval99/Heval-Morphe-Patches`",
-  "download_url": "https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.2/patches-3.6.0-dev.2.mpp",
+  "created_at": "2026-12-19T13:08:23",
+  "description": "## 3.6.0-dev.3 (2026-12-19)\n\n> Pre-release on the dev channel. Changes since v3.6.0-dev.2. Stable users get these changes with the next stable release.\n\n### Shared patches\n- **Fixed:** File Truecaller, FotMob and Samsung Keyboard rows under the right categories\n\n### Download and verify\n\n[patches-3.6.0-dev.3.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.3/patches-3.6.0-dev.3.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.3/SHA256SUMS.txt) · [All changes since v3.6.0-dev.2](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.6.0-dev.2...v3.6.0-dev.3)\n\nBuild provenance: `gh attestation verify patches-3.6.0-dev.3.mpp -R heval99/Heval-Morphe-Patches`",
+  "download_url": "https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.3/patches-3.6.0-dev.3.mpp",
   "signature_download_url": "",
-  "version": "3.6.0-dev.2"
+  "version": "3.6.0-dev.3"
 }
