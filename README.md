@@ -45,7 +45,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 [open an issue](https://github.com/heval99/Heval-Morphe-Patches/issues/new/choose).
 
 <!-- PATCHES_START EXPANDED -->
-> **[v3.6.0-dev.4](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.6.0-dev.4)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**117** apps&nbsp;&nbsp;•&nbsp;&nbsp;**528** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-19
+> **[v3.6.0-dev.5](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.6.0-dev.5)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**117** apps&nbsp;&nbsp;•&nbsp;&nbsp;**529** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-19
 
 🚫 ads&nbsp;&nbsp;🛡️ telemetry / tracking&nbsp;&nbsp;💎 premium / pro&nbsp;&nbsp;🔑 license check&nbsp;&nbsp;🔕 prompts / notifications&nbsp;&nbsp;🧪 experimental
 
@@ -1857,10 +1857,11 @@ Verified on: `47`
 #### 🌐 Universal
 
 <details>
-<summary><b>🌐 Universal</b> &nbsp;·&nbsp; 1 patches</summary>
+<summary><b>🌐 Universal</b> &nbsp;·&nbsp; 2 patches</summary>
 
 | Patch | What it does | Default |
 |---|---|:-:|
+| **Change version code** | Raises the app's version code so the Play Store stops offering updates. | ➖ |
 | **Remove screenshot restriction** | Allows screenshots and screen recording in apps that block them. | ➖ |
 
 </details>

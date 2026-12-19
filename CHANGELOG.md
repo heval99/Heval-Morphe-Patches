@@ -1,3 +1,19 @@
+## 3.6.0-dev.5 (2026-12-19)
+
+> Pre-release on the dev channel. Changes since v3.6.0-dev.4. Stable users get these changes with the next stable release.
+
+### Shared patches
+- **Added:** Change version code — Raises the app's version code so the Play Store stops offering updates
+
+### Other changes
+- **Improved:** Add a universal Change version code patch ([#280](https://github.com/heval99/Heval-Morphe-Patches/issues/280))
+
+### Download and verify
+
+[patches-3.6.0-dev.5.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.5/patches-3.6.0-dev.5.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.5/SHA256SUMS.txt) · [All changes since v3.6.0-dev.4](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.6.0-dev.4...v3.6.0-dev.5)
+
+Build provenance: `gh attestation verify patches-3.6.0-dev.5.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.6.0-dev.4 (2026-12-19)
 
 > Pre-release on the dev channel. Changes since v3.6.0-dev.3. Stable users get these changes with the next stable release.
