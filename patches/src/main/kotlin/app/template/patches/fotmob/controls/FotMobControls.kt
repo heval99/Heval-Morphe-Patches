@@ -34,6 +34,7 @@ internal object FotMobControlsCategory {
     // behaviour. Only titles move; feature ids, and so saved choices, stay.
     const val PERFORMANCE = "Performance"
     const val BEHAVIOUR = "Behaviour"
+    const val NOTIFICATIONS = "Notifications"
 }
 
 /** The index right after the only `invoke-super` of [name] in [this] method. */

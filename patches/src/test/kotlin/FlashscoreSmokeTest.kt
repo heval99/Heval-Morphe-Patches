@@ -49,7 +49,6 @@ import app.template.patches.flashscore.spoiler.PUSH_HANDLERS
 import app.template.patches.flashscore.spoiler.SPOILER_FEATURES
 import app.template.patches.flashscore.spoiler.SPOILER_FREE
 import app.template.patches.flashscore.spoiler.SPOILER_NOTIFICATIONS
-import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
@@ -1726,7 +1725,7 @@ class FlashscoreSmokeTest {
         }
         // The registry lists exactly the Flashscore features (any record order: execution order),
         // the betting, polls and news switches among them with their category and restart flag.
-        val wantedRegistry = HevalRegistryCodec.encode(
+        val wantedRegistry = encodeRegistry(
             ANIMATION_FEATURES + listOf(
                 BLOCK_MARKETING_NOTIFICATIONS, HIDE_BETTING, HIDE_MATCH_POLLS, HIDE_NEWS, HIDE_TV_LISTINGS, AMOLED_BLACK,
                 HIDE_TEAM_LOGOS, KEEP_SCREEN_ON, CLEAN_SHARE_LINKS,

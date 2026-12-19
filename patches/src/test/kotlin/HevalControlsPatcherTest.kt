@@ -3,6 +3,7 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.HevalGroup
 import app.template.patches.shared.hevalcontrols.HevalListFeature
 import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import app.template.patches.shared.hevalcontrols.featurePatch
@@ -41,7 +42,8 @@ class HevalControlsPatcherTest {
         id = "test.gate",
         name = "Test gate",
         description = "Gated at runtime by the Patch settings test.",
-        category = "Test",
+        // A section of HevalGroup.BY_CATEGORY: the patch files the row under its group.
+        category = "Behaviour",
         default = false,
     )
 
@@ -50,7 +52,9 @@ class HevalControlsPatcherTest {
         id = "test.hidden_items",
         name = "Hidden items",
         description = "Items picked here are hidden by the Patch settings test.",
+        // A section the table does not know, with its own group.
         category = "Test",
+        group = HevalGroup.CONTENT,
     )
 
     /** The method the feature patch gated, found the same way in both runs. */
@@ -135,10 +139,15 @@ class HevalControlsPatcherTest {
         // Registry getters were rewritten.
         val registry = byType.getValue("${EXTENSION}Registry;")
         val encoded = registry.constString("encoded")
-        assertEquals(HevalRegistryCodec.encode(listOf(listFeature, feature)), encoded)
-        // The list record carries the kind field; the switch record does not.
-        assertTrue(encoded.lines().any { it.startsWith("${listFeature.id}\t") && it.endsWith("\tlist") }, encoded)
-        assertTrue(encoded.lines().single { it.startsWith("${feature.id}\t") }.split('\t').size == 8, encoded)
+        assertEquals(HevalRegistryCodec.encode(HevalGroup.filed(listOf(listFeature, feature))), encoded)
+        // The list record carries the kind field; the switch record does not. Every record names its home group
+        // (field 14): the list its own, the switch the one of its section.
+        val listRecord = encoded.lines().single { it.startsWith("${listFeature.id}\t") }.split('\t')
+        assertEquals("list", listRecord[8], encoded)
+        assertEquals(HevalGroup.CONTENT, listRecord.getOrNull(13), encoded)
+        val switchRecord = encoded.lines().single { it.startsWith("${feature.id}\t") }.split('\t')
+        assertEquals("", switchRecord[8], encoded)
+        assertEquals(HevalGroup.NAVIGATION, switchRecord.getOrNull(13), encoded)
         assertEquals("1.4.8 (60)", registry.constString("patchedAppVersion"))
         assertTrue(registry.constString("bundleVersion").isNotBlank())
 
@@ -168,7 +177,7 @@ class HevalControlsPatcherTest {
 
         // A second run in the same JVM writes the same registry (the host starts empty each run).
         val again = patch("second").associateBy { it.type }.getValue("${EXTENSION}Registry;")
-        assertEquals(HevalRegistryCodec.encode(listOf(listFeature, feature)), again.constString("encoded"))
+        assertEquals(HevalRegistryCodec.encode(HevalGroup.filed(listOf(listFeature, feature))), again.constString("encoded"))
     }
 
     private fun Method.isGateable(allowGated: Boolean = false): Boolean {

@@ -81,25 +81,41 @@ public final class Groups {
         return key;
     }
 
+    /**
+     * Word rules, first match wins. A word matches whole ("tab" is not "tabular", "call" is not "recall"); one ending in
+     * '*' matches as a word start ("notification*" takes "notifications"). "rating" and "track" are left out on purpose:
+     * player ratings and the Ticket Tracker are neither promotions nor privacy. Bundles since 2026-12-19 store every
+     * row's group (the patch files it from HevalGroup.BY_CATEGORY), so this guess only serves older registries and may
+     * differ from that table (it leaves "Sign-in" under Other).
+     */
+    private static final String[][] RULES = {
+            {SPOILERS, "spoiler*"},
+            {NOTIFICATIONS, "notification*", "alert*"},
+            {PRIVACY, "privacy", "tracking", "telemetry", "analytics"},
+            {PROMOTIONS, "promo*", "pop", "popup*", "banner*", "nag", "nags", "betting", "gambling", "odds", "offer*",
+                    "marketing"},
+            {PERFORMANCE, "performance", "animation*", "battery", "refresh*"},
+            {APPEARANCE, "theme*", "look", "display", "appearance", "font*", "colour*", "color*", "glass", "amoled"},
+            {TYPING, "typing", "keyboard*", "clipboard", "toolbar*", "gesture*", "gif*"},
+            {CALLS, "call", "calls", "contact*"},
+            {MESSAGES, "message*", "inbox", "sms"},
+            {NAVIGATION, "tab", "tabs", "bar", "navigation", "menu*", "start", "behaviour", "browser", "link", "links"},
+            {CONTENT, "match", "matches", "league*", "competition*", "countr*", "sport*", "news", "page*", "list", "lists",
+                    "content"},
+    };
+
     private static String inferFrom(String text) {
-        String t = text == null ? "" : text.toLowerCase(Locale.ROOT);
-        if (t.contains("spoiler")) return SPOILERS;
-        if (t.contains("notif") || t.contains("alert")) return NOTIFICATIONS;
-        if (t.contains("privacy") || t.contains("track") || t.contains("telemetry") || t.contains("analytics")) return PRIVACY;
-        if (t.contains("promo") || t.contains("pop-up") || t.contains("popup") || t.contains("banner") || t.contains("nag")
-                || t.contains("rating") || t.contains("bett") || t.contains("gambl") || t.contains("odds")
-                || t.contains("offer") || t.contains("marketing")) return PROMOTIONS;
-        if (t.contains("perform") || t.contains("animation") || t.contains("battery") || t.contains("refresh")) return PERFORMANCE;
-        if (t.contains("theme") || t.contains("look") || t.contains("display") || t.contains("appearance") || t.contains("font")
-                || t.contains("colour") || t.contains("color") || t.contains("glass") || t.contains("amoled")) return APPEARANCE;
-        if (t.contains("typing") || t.contains("keyboard") || t.contains("clipboard") || t.contains("toolbar")
-                || t.contains("gesture")) return TYPING;
-        if (t.contains("call") || t.contains("contact")) return CALLS;
-        if (t.contains("message") || t.contains("inbox") || t.contains("sms")) return MESSAGES;
-        if (t.contains("tab") || t.contains("bar") || t.contains("navigation") || t.contains("menu") || t.contains("start")
-                || t.contains("behaviour") || t.contains("browser") || t.contains("link")) return NAVIGATION;
-        if (t.contains("match") || t.contains("league") || t.contains("competit") || t.contains("countr") || t.contains("sport")
-                || t.contains("news") || t.contains("page") || t.contains("list") || t.contains("content")) return CONTENT;
+        String[] words = (text == null ? "" : text.toLowerCase(Locale.ROOT)).split("[^a-z0-9]+");
+        for (String[] rule : RULES) {
+            for (int i = 1; i < rule.length; i++) {
+                String pattern = rule[i];
+                boolean prefix = pattern.endsWith("*");
+                String stem = prefix ? pattern.substring(0, pattern.length() - 1) : pattern;
+                for (String word : words) {
+                    if (prefix ? word.startsWith(stem) : word.equals(stem)) return rule[0];
+                }
+            }
+        }
         return GENERAL;
     }
 }

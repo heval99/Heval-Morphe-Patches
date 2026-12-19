@@ -1,6 +1,5 @@
 import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import app.template.patches.shared.hevalcontrols.HevalFeature
-import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import app.template.patches.sofascore.controls.SOFASCORE_CONTROLS
 import app.template.patches.sofascore.controls.SOFASCORE_CONTROLS_ENTRY
 import app.template.patches.sofascore.controls.SOFASCORE_EXTERNAL_LINKS
@@ -504,7 +503,7 @@ class SofascoreSmokeTest {
             "Registry.encoded() was not rewritten"
         }
         val encoded = registry[0].stringOrNull()!!.split('\n')
-        val wanted = HevalRegistryCodec.encode(HEVAL_FEATURES).split('\n')
+        val wanted = encodeRegistry(HEVAL_FEATURES).split('\n')
         check(encoded.first() == wanted.first() && encoded.size == wanted.size && encoded.toSet() == wanted.toSet()) {
             "Registry.encoded() is\n${encoded.joinToString("\n")}\nexpected (any record order)\n${wanted.joinToString("\n")}"
         }

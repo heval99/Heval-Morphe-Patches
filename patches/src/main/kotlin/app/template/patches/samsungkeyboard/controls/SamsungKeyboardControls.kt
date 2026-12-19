@@ -25,7 +25,7 @@ internal object SamsungKeyboardControlsCategory {
     const val TYPING = "Typing & gestures"
     const val TOOLBAR = "Toolbar"
     const val PRIVACY = "Privacy"
-    const val APPEARANCE = "Appearance"
+    const val GIFS = "GIFs"
 }
 
 /**

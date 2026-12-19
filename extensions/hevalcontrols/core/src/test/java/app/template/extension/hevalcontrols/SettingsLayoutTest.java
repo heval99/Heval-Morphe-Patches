@@ -97,6 +97,15 @@ public class SettingsLayoutTest {
         // The name decides only when the category says nothing.
         assertEquals(Groups.APPEARANCE, Groups.infer("General", "AMOLED black"));
         assertEquals(Groups.GENERAL, Groups.infer("Sign-in", "Skip sign-in"));
+        // Whole words only: these used to match inside other words.
+        assertEquals(Groups.GENERAL, Groups.infer("Player ratings", "x"));
+        assertEquals(Groups.GENERAL, Groups.infer("Tabular figures", "x"));
+        assertEquals(Groups.GENERAL, Groups.infer("Ticket Tracker", "x"));
+        assertEquals(Groups.GENERAL, Groups.infer("Recall", "x"));
+        assertEquals(Groups.GENERAL, Groups.infer("Barcode", "x"));
+        assertEquals(Groups.TYPING, Groups.infer("GIFs", "x"));
+        assertEquals(Groups.MESSAGES, Groups.infer("Messages", "x"));
+        assertEquals(Groups.NOTIFICATIONS, Groups.infer("Live alerts", "x"));
     }
 
     // ---- Layout ----

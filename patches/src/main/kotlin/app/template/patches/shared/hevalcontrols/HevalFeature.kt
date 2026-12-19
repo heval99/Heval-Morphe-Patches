@@ -20,7 +20,8 @@ package app.template.patches.shared.hevalcontrols
  * @param kind [HevalFeatureKind.SWITCH] (on/off) or [HevalFeatureKind.LIST] (pick items to hide);
  *        declare lists with [HevalListFeature].
  * @param group Home-screen category the row's [category] section is listed under ([HevalGroup], 2026-12-19).
- *        Empty lets the screen infer it from the category name; set it whenever the name is ambiguous.
+ *        Empty takes the group of the section title from [HevalGroup.BY_CATEGORY]; the patch refuses a section missing
+ *        there, so add a new section to that table (or set this) when you introduce it.
  * @param keywords Extra search words (synonyms users may type), space-separated, at most 120 chars.
  */
 data class HevalFeature(
@@ -302,4 +303,65 @@ object HevalGroup {
     val ALL = setOf(
         SPOILERS, CONTENT, NAVIGATION, APPEARANCE, CALLS, MESSAGES, TYPING, NOTIFICATIONS, PROMOTIONS, PRIVACY, PERFORMANCE,
     )
+
+    /**
+     * The home group of every section title the bundle uses (2026-12-19). The Patch settings patch writes it into the
+     * registry for each feature that names no [HevalFeature.group], and refuses a feature whose section is missing here,
+     * so a new section is filed on purpose instead of by the extension's word guess. Titles are matched exactly.
+     */
+    val BY_CATEGORY: Map<String, String> = mapOf(
+        "Scores and spoilers" to SPOILERS,
+        "Spoiler-free" to SPOILERS,
+
+        "Match page" to CONTENT,
+        "Match facts" to CONTENT,
+        "Competition and team pages" to CONTENT,
+        "Leagues and countries" to CONTENT,
+        "Leagues" to CONTENT,
+        "Sports" to CONTENT,
+        "News" to CONTENT,
+        "Lists" to CONTENT,
+
+        "Call screen" to CALLS,
+        "Call log & search" to CALLS,
+        "Contacts & business" to CALLS,
+
+        "Messages" to MESSAGES,
+
+        "Typing & gestures" to TYPING,
+        "Clipboard" to TYPING,
+        "Toolbar" to TYPING,
+        "GIFs" to TYPING,
+
+        "Bottom bar" to NAVIGATION,
+        "Bottom tabs" to NAVIGATION,
+        "Tabs & buttons" to NAVIGATION,
+        "Profile menu" to NAVIGATION,
+        "Start screen" to NAVIGATION,
+        "Behaviour" to NAVIGATION,
+        "Sign-in" to NAVIGATION,
+
+        "Display" to APPEARANCE,
+        "Look and feel" to APPEARANCE,
+        "Appearance" to APPEARANCE,
+
+        "Notifications" to NOTIFICATIONS,
+
+        "Pop-ups and banners" to PROMOTIONS,
+        "Pop-ups & promotions" to PROMOTIONS,
+        "Betting and promotions" to PROMOTIONS,
+        "Betting" to PROMOTIONS,
+        "Promotions & nags" to PROMOTIONS,
+
+        "Privacy" to PRIVACY,
+
+        "Performance" to PERFORMANCE,
+    )
+
+    /** The feature's home group: its own [HevalFeature.group], else its section's from [BY_CATEGORY], else empty. */
+    fun of(feature: HevalFeature): String = feature.group.ifEmpty { BY_CATEGORY[feature.category].orEmpty() }
+
+    /** [features] with every resolvable home group written into [HevalFeature.group]; what the registry stores. */
+    fun filed(features: List<HevalFeature>): List<HevalFeature> =
+        features.map { feature -> of(feature).let { if (it == feature.group) feature else feature.copy(group = it) } }
 }

@@ -186,6 +186,37 @@ class HevalControlsTest {
     }
 
     @Test
+    fun everySectionTitleHasAHomeGroup() {
+        // Every section constant of the apps with Patch settings is in HevalGroup.BY_CATEGORY, so the patch never meets an
+        // unfiled row (it refuses one) and the screen never falls back to its word guess. A literal category or a seventh
+        // app is not covered here; that app's smoke test catches it, since writeRegistry runs there.
+        val categoryObjects = listOf(
+            app.template.patches.sofascore.controls.SofascoreControlsCategory::class.java,
+            app.template.patches.flashscore.controls.FlashscoreControlsCategory::class.java,
+            app.template.patches.fotmob.controls.FotMobControlsCategory::class.java,
+            app.template.patches.scores365.controls.Scores365ControlsCategory::class.java,
+            app.template.patches.truecaller.controls.TruecallerControlsCategory::class.java,
+            app.template.patches.samsungkeyboard.controls.SamsungKeyboardControlsCategory::class.java,
+        )
+        val titles = categoryObjects.flatMap { type ->
+            type.declaredFields
+                .filter { java.lang.reflect.Modifier.isStatic(it.modifiers) && it.type == String::class.java }
+                .map { field -> "${type.simpleName}.${field.name}" to field.get(null) as String }
+        }
+        assertTrue(titles.size >= 40, "found only ${titles.size} section constants")
+        val unfiled = titles.filter { (_, title) -> title !in HevalGroup.BY_CATEGORY }
+        assertTrue(unfiled.isEmpty(), "sections without a home group in HevalGroup.BY_CATEGORY: $unfiled")
+        assertTrue(HevalGroup.BY_CATEGORY.values.all { it in HevalGroup.ALL }, "BY_CATEGORY names an unknown group")
+
+        // Filing: the feature's own group wins, then the table; an unknown section stays empty (the patch refuses it).
+        val own = HevalFeature("demo.own", "Own", "", "Privacy", group = HevalGroup.CONTENT)
+        val table = HevalFeature("demo.table", "Table", "", "Match facts")
+        val unknown = HevalFeature("demo.unknown", "Unknown", "", "Somewhere new")
+        assertEquals(listOf(HevalGroup.CONTENT, HevalGroup.CONTENT, ""), HevalGroup.filed(listOf(own, table, unknown)).map { it.group })
+        assertEquals("", HevalGroup.of(unknown))
+    }
+
+    @Test
     fun pageFeatureValidation() {
         assertEquals(HevalFeatureKind.PAGE, HevalPageFeature("demo.p", "P", "", "X", page = "a.B").kind)
         assertThrows<IllegalArgumentException> { HevalPageFeature("demo.p", "P", "", "X", page = "NoPackage") }
