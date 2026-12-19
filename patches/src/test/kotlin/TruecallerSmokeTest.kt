@@ -2156,6 +2156,8 @@ class TruecallerSmokeTest {
             // 2026-12-15 (#232): Return to call log after calls.
             "showDVPostInAppCall_53449" to 0,
             "showDVPostPSTNCallFromACS_56352" to 0,
+            // 2026-12-19 (#268): GmsCore support keeps Drive backup on the renewable GoogleSignIn token.
+            "backupGoogleLoginCredManager_61687" to 0,
         ) + TELEMETRY_TOGGLE_KEYS.associateWith { 0 }
         // The overrides of Heval Controls features apply only while their feature is on; the rest
         // (Disable ads, Disable contact upload, Disable telemetry) are unconditional.
@@ -2200,7 +2202,7 @@ class TruecallerSmokeTest {
             "featureBizPriorityCallAwareness", "featureCtTabsMigrationTooltip",
             "ShowSocialProofBanner_60490", "EnableACSPremiumPromo_45105", "featureFamilyPlan", "featureMessagingShortcutNudge",
             "EnableAssistantHintForIncomingCalls_44218", "EnableAssistantHintForOngoingCalls_44401",
-            "showDVPostInAppCall_53449", "showDVPostPSTNCallFromACS_56352",
+            "showDVPostInAppCall_53449", "showDVPostPSTNCallFromACS_56352", "backupGoogleLoginCredManager_61687",
         ) + TELEMETRY_TOGGLE_KEYS) {
             assertPassesKeyToResolver(classes, resolvers, key)
         }

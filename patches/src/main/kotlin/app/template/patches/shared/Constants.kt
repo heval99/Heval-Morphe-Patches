@@ -1792,7 +1792,11 @@ object Constants {
             // the known double PlainTextShareFingerprint match (both sites patched), the CLI without -f applies all 20
             // Brave patches, and the stock-vs-patched comparison changes the same 49 methods as on 1.101.63 (same
             // stock bodies after R8 renames). Runtime NOT_RUN.
-            AppTarget(version = "1.101.66"),
+            // 2026-12-19: updated to version 1.101.67 (versionCode 430106704, GitHub release Bravearm64Universal.apk,
+            // same signer). No code changes: all eight Brave smoke tests pass, FingerprintProbe OK-unique except the
+            // known double PlainTextShareFingerprint match (both sites patched), and the CLI without -f applied all
+            // 21 Brave patches together. Runtime NOT_RUN.
+            AppTarget(version = "1.101.67"),
         )
     )
 
@@ -1947,7 +1951,8 @@ object Constants {
                 // failure did not reproduce here. All Brave smoke tests now take MORPHE_BRAVE_APK and pass on both
                 // builds; runtime NOT_RUN.
                 // 2026-12-18: updated to 1.101.66 together with the stable entry (see there).
-                version = "1.101.66",
+                // 2026-12-19: updated to 1.101.67 together with the stable entry (see there).
+                version = "1.101.67",
                 isExperimental = true,
             ),
         )
@@ -4411,6 +4416,12 @@ object Constants {
         //   invoke-interface/range (list above v15), which "Hide important senders" now accepts.
         //   "Hide Verify on LinkedIn" carried over unchanged. All 3 Truecaller smoke tests pass; CLI
         //   2.7.0 without -f (--validate) applied all 46 patches; runtime NOT_RUN.
+        // 2026-12-19 (#268): GmsCore support also forces the Firebase toggle "backupGoogleLoginCredManager_61687"
+        // off, so Drive backup keeps the GoogleSignIn token path, which asks MicroG RE for a fresh token per
+        // request. The Credential Manager path builds the Drive client from a one-hour access token it never
+        // renews, then marks backup "sign-in required" and keeps the stale client after a new sign-in.
+        // TruecallerSmokeTest asserts the resolver override and the key read; CLI without -f applied the defaults.
+        // Runtime NOT_RUN (needs a real Google sign-in).
         targets = listOf(AppTarget(version = "26.49.9", versionCode = 2649009))
     )
 
@@ -4504,7 +4515,11 @@ object Constants {
         // renamed four long react-navigation drawable names (the header back icon React Native finds by name).
         // HevySmokeTest, CLI without -f and the full stock-vs-patched comparison (17 methods changed: the 15 earlier
         // telemetry hooks and the two Sentry onCreate; manifest and resources unchanged) verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "3.5.0", versionCode = 3507000))
+        // 2026-12-19: updated to version 3.6.0 (versionCode 3507525, Play, same signer). The Branch SDK is gone
+        // from the app (no io.branch classes or bnc_ strings), so Block telemetry & trackers drops its Branch
+        // tracking-state step; HevySmokeTest fails if Branch comes back. Smoke test and FingerprintProbe pass,
+        // CLI without -f applied the default patches. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "3.6.0", versionCode = 3507525))
     )
 
     // Verified 2026-10-13 against easy.launcher 1.10.28 (versionCode 11028, the owner's APKMirror
@@ -5077,7 +5092,12 @@ object Constants {
         // holding the drawer title for 2 s opens the list through DrawerPanel's own opener, so the PIN/biometric
         // gate still applies. Drawer fingerprints OK-unique in the real probe; SmartLauncherSmokeTest and the
         // HoldGesture unit test pass; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "6.6 build 030", versionCode = 660300))
+        // 2026-12-19: updated to version 6.6 build 031 (versionCode 660310, Play, same signer). The widget
+        // reconfiguration launch moved from a lambda invoke() into a plain R8-named method, so
+        // WidgetReconfigurationFingerprint now takes the one app caller outside AppWidgetEncapsulationActivity;
+        // the Drawer constructor has 19 registers (p0 = v16), so Hide hidden apps entry copies this to v1 first.
+        // Smoke test, the matcher (CLI --validate), CLI without -f and the stock-vs-patched comparison pass. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "6.6 build 031", versionCode = 660310))
     )
 
     // Written 2026-10-15/16 against com.guardian 6.238.23405 (versionCode 23405), the STABLE
@@ -5239,7 +5259,12 @@ object Constants {
         // CLI without -f applied all patches (output 904A9B9C259AB04A59DDDF3D0A1D20945824723756AF17C4658A4B3677241FA1);
         // independent apply byte-identical, 6 intended methods; merged split set keeps the original
         // signer in provenance. Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "12.30.0", versionCode = 11168768))
+        // 2026-12-19: updated to version 12.31.0 (versionCode 11168802, Play, same signer). R8 inlined the
+        // taboolaStreamAdEnabled getter into the Taboola stream ad view, so Disable ads now forces that inline
+        // read false (the view then takes its own hide path); the config manager keeps two getters (Taboola
+        // native pencil, useGamAds), both forced false. Smoke test, the matcher (CLI --validate), CLI without -f and the
+        // stock-vs-patched comparison pass. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "12.31.0", versionCode = 11168802))
     )
 
     // Smoke-tested 2026-10-15 against com.pzolee.bluetoothscanner 1.9.3 (versionCode 93, APKPure
@@ -5379,7 +5404,9 @@ object Constants {
         // by its own shape (synchronized instance ()Z with the "FirebaseCrashlytics" tag and Log.isLoggable;
         // its class is R8-merged, so it is never the anchor). ProLauncherSmokeTest asserts both hooks;
         // FingerprintProbe (3 OK-unique), CLI without -f and the full stock-vs-patched comparison (2 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "v2.4.5", versionCode = 276))
+        // 2026-12-19: updated to version v2.4.6 (versionCode 279, Play, same signer), no patch code changed.
+        // Smoke test, the matcher (CLI --validate), CLI without -f and the stock-vs-patched comparison pass. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "v2.4.6", versionCode = 279))
     )
 
     // Verified 2026-10-26 against bitpit.launcher 1.16.33 (versionCode 1639, owner-supplied
@@ -6655,7 +6682,9 @@ object Constants {
         // CLI 2.1.1 without -f applied all four (output 0633C62939A37F99B41068AE068FDF517ECD94A4740B1ABAD9C7691DFCE997BB);
         // independent verification PASS (byte-identical output). Runtime NOT_RUN.
         // 2026-12-13: updated to 1.3.51 (350103258). Autopilot: smoke test PASS, matcher (CLI --validate) PASS, CLI without -f PASS, stock-vs-patched comparison PASS, semantic review PASS (main-session); runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "1.3.51", versionCode = 350103258))
+        // 2026-12-19: updated to version 1.3.52 (versionCode 350103259, Play, same signer), no patch code changed.
+        // Smoke test, the matcher (CLI --validate), CLI without -f and the stock-vs-patched comparison pass. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "1.3.52", versionCode = 350103259))
     )
 
     // 2026-11-07 (#133): EX File Manager 1.6.2 (versionCode 51), Play arm64 via gplaydl. The Play
@@ -6731,7 +6760,9 @@ object Constants {
         // bundled and there is no ad SDK. TaskitoSmokeTest asserts each switch and the stock bodies;
         // no Fingerprint declarations in this patch (matcher N/A; the 2 OK-unique belong to the other patches), CLI without -f and the full stock-vs-patched comparison (4 methods
         // changed, manifest and resources unchanged) verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "26.12.2", versionCode = 261202))
+        // 2026-12-19: updated to version 26.12.3 (versionCode 261203, Play, same signer), no patch code changed.
+        // Smoke test, the matcher (CLI --validate), CLI without -f and the stock-vs-patched comparison pass. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "26.12.3", versionCode = 261203))
     )
 
     // Verified 2026-10-28 against com.gmail.jmartindev.timetune 5.6.3 (versionCode 584, APKPure
@@ -6914,7 +6945,9 @@ object Constants {
         // 1140872105D85B69CC983EE282B9D8F40299939BDDB6F2F5A7DEAB4B7C9B8699); independent verification
         // PASS (byte-identical output); rc=0 without -f. The NPAW initializer moved to gfb.a(ViaplayApplication); it is re-anchored on the
         // AnalyticsOptions.setAppName + NpawPluginProvider calls (the app-name string is in d9k). Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "26.49.0", versionCode = 2649000))
+        // 2026-12-19: updated to version 26.50.0 (versionCode 2650000, Play, same signer), no patch code changed.
+        // Smoke test and FingerprintProbe pass; CLI without -f applied every default patch. 26.49.0 dropped. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "26.50.0", versionCode = 2650000))
     )
 
     // Same app, used only by "Skip ads", so Morphe Manager flags it as experimental (2026-10-29,
@@ -6959,7 +6992,8 @@ object Constants {
         // CLI 2/2 (output 1140872105D85B69CC983EE282B9D8F40299939BDDB6F2F5A7DEAB4B7C9B8699); independent
         // verification PASS (byte-identical output); rc=0 without -f. The main telemetry object's NPAW
         // re-anchor is recorded there. Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "26.49.0", versionCode = 2649000, isExperimental = true))
+        // 2026-12-19: updated to version 26.50.0 together with the main entry (see there).
+        targets = listOf(AppTarget(version = "26.50.0", versionCode = 2650000, isExperimental = true))
     )
 
     // Verified 2026-10-29 against dk.bold 6.5.2 (versionCode 261, owner-supplied APKCube .apks
@@ -7801,6 +7835,10 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x68BC71, // AdGuard green
         signatures = setOf("bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7"),
+        // 2026-12-19 (#221): Log filter update errors also logs FlmLogger.warn and a start line at the top of each
+        // FlmAdapterImpl update call (with the requested filter ids for the by-ids calls), so a log without it
+        // shows the patch is not in the app. AdGuardSmokeTest and AdGuardTvSmokeTest assert every hook; the new
+        // warn fingerprint is OK-unique on both builds; CLI without -f applied it on both. Runtime NOT_RUN.
         targets = listOf(AppTarget(version = "4.16.3", versionCode = 42423001)),
         formFactor = FormFactor.MOBILE,
     )
@@ -7929,7 +7967,9 @@ object Constants {
         appIconColor = 0xF48FB1, // Meitu pink
         signatures = setOf("5fff7312661f889266713284367684b0356f63ef52a7ed00200dbad5c6244652"),
         // 2026-12-07: updated to 3.22.5 (32205, Play arm64-v8a, same signer). WinkSmokeTest and CLI without -f verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "3.22.5", versionCode = 32205))
+        // 2026-12-19: updated to version 3.24.5 (versionCode 32405, Play, same signer), no patch code changed.
+        // Smoke test and FingerprintProbe pass; CLI without -f applied the default patches. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "3.24.5", versionCode = 32405))
     )
 
     // Verified 2026-11-29 against com.eyecon.global 4.2026.11.25.2040 (versionCode 809), an

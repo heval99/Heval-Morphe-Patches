@@ -2,6 +2,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -48,7 +49,7 @@ class SmartLauncherSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "6.6 build 030",
+            version = "6.6 build 031",
             patchNames = setOf(
                 "Disable telemetry",
                 "Hide promotions",
@@ -58,7 +59,7 @@ class SmartLauncherSmokeTest {
                 "Hide hidden apps entry",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
-            versionCode = 660300,
+            versionCode = 660310,
         )
         // 0. Spoof signature: the extension carries the Play certificate (SHA-1 is the second constant
         //    the app compares against) and no direct getPackageInfo(String, ..) call is left.
@@ -143,7 +144,15 @@ class SmartLauncherSmokeTest {
         val blank = head.single { it.opcode == Opcode.CONST_STRING } as OneRegisterInstruction
         assertEquals(schedule, blank.registerA, "periodic promo schedule parameter is not the one blanked")
         assertEquals("", (blank as ReferenceInstruction).reference.let { (it as StringReference).string })
-        assertEquals(Opcode.INVOKE_DIRECT, init.instructions()[6].opcode, "constructor body does not follow the overwrites")
+        // The stock body follows the six overwrites unchanged (6.6 build 031 starts it with an
+        // invoke-virtual/range, earlier builds with the super constructor).
+        val stockInit = StockMethods.find(init) ?: error("stock SLConfig constructor not found")
+        assertEquals(stockInit.implementation!!.registerCount, init.implementation!!.registerCount, "SLConfig constructor register count changed")
+        assertEquals(
+            stockInit.instructions().map { it.opcode },
+            init.instructions().drop(6).map { it.opcode },
+            "constructor body does not follow the overwrites",
+        )
 
         // The paywall and leaving-premium parameters are not overwritten.
         val paywall = registers["isLeavingPremiumExperienceEnabled"]?.first
@@ -355,6 +364,14 @@ class SmartLauncherSmokeTest {
         val titleLoad = ctorCode[attachAt - 1]
         assertEquals(Opcode.IGET_OBJECT, titleLoad.opcode)
         assertEquals("Landroid/widget/TextView;", titleLoad.fieldRef()?.type)
+        // 6.6 build 031: the constructor has 19 registers (p0 = v16), so `this` is first copied to v1
+        // with move-object/from16; the field read and the call both use that copy.
+        val thisCopy = ctorCode[attachAt - 2]
+        assertEquals(Opcode.MOVE_OBJECT_FROM16, thisCopy.opcode, "this is not copied before the title read")
+        assertEquals(drawerConstructor.p(0), (thisCopy as TwoRegisterInstruction).registerB, "the copied register is not this")
+        assertEquals(thisCopy.registerA, (titleLoad as TwoRegisterInstruction).registerB, "the title is not read from the copy of this")
+        val attachCall = ctorCode[attachAt] as FiveRegisterInstruction
+        assertEquals(listOf(titleLoad.registerA, thisCopy.registerA), listOf(attachCall.registerC, attachCall.registerD), "attach does not get (title, this)")
         // The field is the one findViewById(id/action_title) is stored into.
         val titleStore = ctorCode.first { it.opcode == Opcode.IPUT_OBJECT && it.fieldRef()?.type == "Landroid/widget/TextView;" }
         assertEquals(titleStore.fieldRef()?.name, titleLoad.fieldRef()?.name, "the listener is attached to another field")
