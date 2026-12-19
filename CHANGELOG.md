@@ -1,3 +1,28 @@
+## 3.6.0-dev.1 (2026-12-19)
+
+> Pre-release on the dev channel. Changes since v3.5.0. Stable users get these changes with the next stable release.
+
+### 365Scores · 15.0.4
+
+- **365Scores - Added:** Themed icon — Lets the app icon follow Android's themed icons
+
+### Forza Football · 7.0.1
+
+- **Forza Football - Added:** Themed icon — Lets the app icon follow Android's themed icons
+
+### OneCricket · 26.10.01
+
+- **OneCricket - Added:** Themed icon — Lets the app icon follow Android's themed icons
+
+### Other changes
+- **Improved:** Redesign Patch settings and add themed icons for 365Scores, Forza Football and OneCricket
+
+### Download and verify
+
+[patches-3.6.0-dev.1.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.1/patches-3.6.0-dev.1.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.1/SHA256SUMS.txt) · [All changes since v3.5.0](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0...v3.6.0-dev.1)
+
+Build provenance: `gh attestation verify patches-3.6.0-dev.1.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.5.0 (2026-12-18)
 
 In this release: 2 new apps, 55 new patches for existing apps, 49 apps with patch changes, 19 compatibility updates.
