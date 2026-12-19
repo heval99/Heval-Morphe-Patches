@@ -1,6 +1,7 @@
 import app.morphe.patcher.patch.Patch
 import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.HevalGroup
 import app.template.patches.shared.hevalcontrols.HevalPageFeature
 import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import app.template.patches.truecaller.controls.TRUECALLER_CONTROLS_ENTRY
@@ -353,7 +354,9 @@ class TruecallerSmokeTest {
             HevalFeature(id, name, patch.description!!, rest.first, default = id in SWITCHES_ON_BY_DEFAULT, restartRequired = rest.second)
         } + OPT_IN_FEATURES.map { (name, id, category) ->
             val patch = allPatches.single { p -> p.name == name && p.compatibility.orEmpty().any { it.packageName == PKG } }
-            HevalFeature(id, name, patch.description!!, category, default = id in OPT_IN_FEATURES_ON_BY_DEFAULT)
+            // Sign-in is listed under Navigation and behaviour on the Patch settings home (2026-12-19).
+            HevalFeature(id, name, patch.description!!, category, default = id in OPT_IN_FEATURES_ON_BY_DEFAULT,
+                group = if (id == USE_SMS_VERIFICATION) HevalGroup.NAVIGATION else "")
         } + PROFILE_MENU_FEATURES + PRIVACY_FEATURES + SHOW_CALLER_NUMBER_CONTACTS + HevalFeature(
             "truecaller.floating_navigation_bar", "Floating navigation bar", "Turns the bottom bar into a floating glass bar.",
             "Tabs & buttons", default = false, restartRequired = true,

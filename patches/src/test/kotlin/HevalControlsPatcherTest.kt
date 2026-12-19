@@ -104,6 +104,7 @@ class HevalControlsPatcherTest {
             "HevalSettings;", "Registry;", "RegistryCodec;", "CrashGuard;", "InitProvider;", "PrefsStore;",
             "Sections;", "ui/HevalControlsActivity;", "ui/ListPicker;", "ui/OptionImageLoader;", "ui/Views;", "ui/Palette;",
             "ui/Diagnostics;", "ui/Icons;", "ui/CalmMode;", "ui/ImageRefresh;", "ui/RowInfo;",
+            "Groups;", "SettingsLayout;", "SettingsSearch;", "SettingsTransfer;",
         ).forEach { assertTrue("$EXTENSION$it" in byType, "$EXTENSION$it is not in the patched dex") }
 
         // Readability (2026-11-11): the secondary text colour, two-line descriptions, the row "on" marker,
@@ -116,12 +117,15 @@ class HevalControlsPatcherTest {
         val activityCalls = classes.filter { it.type.startsWith("${EXTENSION}ui/HevalControlsActivity") }.flatMap { it.methods }.flatMap { method ->
             method.implementation?.instructions?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference) }.orEmpty()
         }
-        listOf("isFirst", "startsCollapsed", "onCount", "spokenCount").forEach { name ->
-            assertTrue(activityCalls.any { it.definingClass == "${EXTENSION}Sections;" && it.name == name },
-                "HevalControlsActivity does not call Sections.$name")
+        // Patch settings 2.0 (2026-12-19): home categories and pages come from SettingsLayout, search from
+        // SettingsSearch, file export/import from SettingsTransfer; the screen reads settings without marking hooks.
+        listOf("SettingsLayout;" to "of", "SettingsSearch;" to "search", "SettingsTransfer;" to "parse",
+            "HevalSettings;" to "stateOf").forEach { (type, name) ->
+            assertTrue(activityCalls.any { it.definingClass == "$EXTENSION$type" && it.name == name },
+                "HevalControlsActivity does not call ${type.removeSuffix(";")}.$name")
         }
-        assertTrue(activityCalls.any { it.definingClass == "${EXTENSION}HevalSettings;" && it.name == "showsOn" },
-            "HevalControlsActivity does not call HevalSettings.showsOn")
+        assertTrue(activityCalls.none { it.definingClass == "${EXTENSION}HevalSettings;" && it.name == "isEnabled" },
+            "HevalControlsActivity calls HevalSettings.isEnabled, which marks a hook as reached")
         // Issue #274: the info button of a cut description and its full-text dialog.
         listOf("isCut", "text", "label").forEach { name ->
             assertTrue(activityCalls.any { it.definingClass == "${EXTENSION}ui/RowInfo;" && it.name == name },

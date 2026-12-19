@@ -1799,6 +1799,8 @@ class FlashscoreSmokeTest {
         // Borders, dividers and tints that follow the recolored colors keep their stock shade at night.
         assertEquals("#0f2d37", nightValues["participant_logo_border"], "participant_logo_border")
         assertEquals("#001e28", nightValues["fs_support_1"], "fs_support_1")
+        // The launch screen follows the black theme at night (2026-12-19).
+        assertEquals("#000000", nightValues["splash_screen_background"], "splash_screen_background")
 
         // Colour-blind palette (2026-12-13): every listed token of the decoded values/colors.xml carries its
         // replacement (the patch itself checks the stock values first); the "no rating" grey, live red and

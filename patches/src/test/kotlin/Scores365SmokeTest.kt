@@ -56,6 +56,7 @@ class Scores365SmokeTest {
             patchNames = setOf(
                 "Disable ads", "Enable Premium", "Disable update prompts", "GmsCore support", "Spoof signature",
                 "Spoiler-free mode", "Patch settings", "Hide competitions", "Hide countries", "AMOLED black",
+                "Themed icon",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -72,6 +73,8 @@ class Scores365SmokeTest {
         assertProfileShortcut(byType)
         assertHideLists(byType)
         assertAmoledBlack(workDir)
+        assertThemedIcon(workDir, "@drawable/ic_launcher_foreground",
+            "ic_launcher.xml", "ic_launcher_round.xml")
     }
 
     /** AMOLED black: the five dark theme colors of the decoded values/colors.xml carry the AMOLED values. */

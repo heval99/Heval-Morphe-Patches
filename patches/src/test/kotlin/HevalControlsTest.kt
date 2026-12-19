@@ -6,6 +6,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.HevalGroup
 import app.template.patches.shared.hevalcontrols.HevalFeatureKind
 import app.template.patches.shared.hevalcontrols.HevalListFeature
 import app.template.patches.shared.hevalcontrols.HevalPageFeature
@@ -168,6 +169,23 @@ class HevalControlsTest {
     }
 
     @Test
+    fun groupsAndKeywordsMatchFixture() {
+        val features = listOf(
+            HevalFeature("demo.plain", "Plain", "Stock.", "Look"),
+            HevalFeature("demo.grouped", "Grouped", "Has a group.", "Look and feel", group = HevalGroup.APPEARANCE),
+            HevalFeature(
+                "demo.words", "Words", "Keywords only.", "Matches", default = false,
+                group = HevalGroup.NAVIGATION, keywords = "oled black",
+            ),
+        )
+        val fixture = File(repoRoot(), "extensions/hevalcontrols/core/src/test/resources/registry-v1-groups.txt")
+        assertTrue(fixture.isFile, "missing ${fixture.path}")
+        assertEquals(fixture.readText(Charsets.UTF_8).replace("\r\n", "\n"), HevalRegistryCodec.encode(features))
+        assertThrows<IllegalArgumentException> { HevalFeature("demo.a", "A", "", "X", group = "Bad Group") }
+        assertThrows<IllegalArgumentException> { HevalFeature("demo.a", "A", "", "X", keywords = "tab\there") }
+    }
+
+    @Test
     fun pageFeatureValidation() {
         assertEquals(HevalFeatureKind.PAGE, HevalPageFeature("demo.p", "P", "", "X", page = "a.B").kind)
         assertThrows<IllegalArgumentException> { HevalPageFeature("demo.p", "P", "", "X", page = "NoPackage") }
@@ -259,7 +277,8 @@ class HevalControlsTest {
         assertEquals(shipped.map { "sofascore.$it" }.sorted(), features.map { it.id }.sorted())
 
         val sections = features.map { it.category }.distinct()
-        assertTrue(sections.size <= 8, "too many sections: $sections")
+        // Sections sit inside the home categories (2026-12-19), so a category page stays short; cap the total.
+        assertTrue(sections.size <= 12, "too many sections: $sections")
         assertTrue(SofascoreControlsCategory.SPOILER_FREE.contains("spoiler", ignoreCase = true), "the spoiler section is not listed first")
         sections.forEach { assertTrue(it.first().isUpperCase() && it.drop(1) == it.drop(1).lowercase(), "not sentence case: $it") }
 

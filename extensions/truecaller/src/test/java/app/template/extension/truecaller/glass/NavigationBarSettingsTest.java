@@ -381,6 +381,15 @@ public class NavigationBarSettingsTest {
     }
 
     @Test
+    public void materialPresetIsFlatOpaqueAndRound() {
+        GlassPreset.MATERIAL.apply(null);
+        assertFalse(GlassChoice.isFrosted(null));
+        assertEquals(0, GlassSetting.blurStrengthDp(null));
+        assertEquals(255, GlassSetting.tintAlpha(null));
+        assertEquals("Material", GlassPreset.summary(null));
+    }
+
+    @Test
     public void tintedStyleTurnsTheBlurOffAndKeepsItsValue() {
         GlassSetting.BLUR_RADIUS.write(null, 12);
         GlassChoice.STYLE.write(null, GlassChoice.TINTED);
