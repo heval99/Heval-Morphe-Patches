@@ -45,7 +45,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 [open an issue](https://github.com/heval99/Heval-Morphe-Patches/issues/new/choose).
 
 <!-- PATCHES_START EXPANDED -->
-> **[v3.5.0](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**117** apps&nbsp;&nbsp;•&nbsp;&nbsp;**525** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-18
+> **[v3.6.0-dev.3](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.6.0-dev.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**117** apps&nbsp;&nbsp;•&nbsp;&nbsp;**528** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-19
 
 🚫 ads&nbsp;&nbsp;🛡️ telemetry / tracking&nbsp;&nbsp;💎 premium / pro&nbsp;&nbsp;🔑 license check&nbsp;&nbsp;🔕 prompts / notifications&nbsp;&nbsp;🧪 experimental
 
@@ -55,7 +55,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
-| <img src="assets/icons/com.scores365.png" width="20" height="20" alt=""> | **365Scores** | 🚫 💎 🔕 🧩 10 | `15.0.4` | APKM | [Play](https://play.google.com/store/apps/details?id=com.scores365) |
+| <img src="assets/icons/com.scores365.png" width="20" height="20" alt=""> | **365Scores** | 🚫 💎 🔕 🧩 11 | `15.0.4` | APKM | [Play](https://play.google.com/store/apps/details?id=com.scores365) |
 | <img src="assets/icons/com.football433.png" width="20" height="20" alt=""> | **433** | 🚫 🛡️ 🧪 2 | `2.3.688` | APKM | [Play](https://play.google.com/store/apps/details?id=com.football433) |
 | <img src="assets/icons/com.onesports.score.png" width="20" height="20" alt=""> | **AiScore** | 🚫 🛡️ 💎 🧩 4 | `4.3.3` | APKM | [Play](https://play.google.com/store/apps/details?id=com.onesports.score) |
 | <img src="assets/icons/com.resultadosfutbol.mobile.png" width="20" height="20" alt=""> | **BeSoccer** | 🚫 🛡️ 🔑 3 | `6.8.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.resultadosfutbol.mobile) |
@@ -65,12 +65,12 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/ro.rcsrds.digisport.png" width="20" height="20" alt=""> | **Digi Sport** | 🚫 🛡️ 🔕 🧩 8 | `1.1.16` | APK | [Play](https://play.google.com/store/apps/details?id=ro.rcsrds.digisport) |
 | <img src="assets/icons/com.eurosport.png" width="20" height="20" alt=""> | **Eurosport** | 🚫 🛡️ 🧩 3 | `8.36.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.eurosport) |
 | <img src="assets/icons/eu.livesport.FlashScore_com.png" width="20" height="20" alt=""> | **Flashscore** | 🚫 🛡️ 💎 🔕 🧩 24 | `26.12.1` | APKS | [Play](https://play.google.com/store/apps/details?id=eu.livesport.FlashScore_com) |
-| <img src="assets/icons/se.footballaddicts.livescore.png" width="20" height="20" alt=""> | **Forza Football** | 🚫 🛡️ 💎 🧩 5 | `7.0.1` | APKM | [Play](https://play.google.com/store/apps/details?id=se.footballaddicts.livescore) |
+| <img src="assets/icons/se.footballaddicts.livescore.png" width="20" height="20" alt=""> | **Forza Football** | 🚫 🛡️ 💎 🧩 6 | `7.0.1` | APKM | [Play](https://play.google.com/store/apps/details?id=se.footballaddicts.livescore) |
 | <img src="assets/icons/com.mobilefootie.wc2010.png" width="20" height="20" alt=""> | **FotMob** | 🚫 🛡️ 💎 🔕 🧩 37 | `245.18750.20261204` | APKM | [Play](https://play.google.com/store/apps/details?id=com.mobilefootie.wc2010) |
 | <img src="assets/icons/com.futbin.png" width="20" height="20" alt=""> | **Futbin** | 🚫 🛡️ 2 | `27.20` | APK | [Play](https://play.google.com/store/apps/details?id=com.futbin) |
 | <img src="assets/icons/lequipe.fr.png" width="20" height="20" alt=""> | **L'Équipe** | 🚫 🛡️ 🧪 2 | `10.73.0` | APKM | [Play](https://play.google.com/store/apps/details?id=lequipe.fr) |
 | <img src="assets/icons/com.livescore.png" width="20" height="20" alt=""> | **Livescore** | 🚫 🛡️ 🧩 4 | `10.6` | APK | [Play](https://play.google.com/store/apps/details?id=com.livescore) |
-| <img src="assets/icons/one.cricket.app.png" width="20" height="20" alt=""> | **OneCricket** | 🚫 1 | `26.10.01` | APKM | [Play](https://play.google.com/store/apps/details?id=one.cricket.app) |
+| <img src="assets/icons/one.cricket.app.png" width="20" height="20" alt=""> | **OneCricket** | 🚫 🧩 2 | `26.10.01` | APKM | [Play](https://play.google.com/store/apps/details?id=one.cricket.app) |
 | <img src="assets/icons/de.motain.iliga.png" width="20" height="20" alt=""> | **OneFootball** | 🚫 🛡️ 🧩 4 | `15.155.0` | APKM | [Play](https://play.google.com/store/apps/details?id=de.motain.iliga) |
 | <img src="assets/icons/com.sofascore.results.png" width="20" height="20" alt=""> | **Sofascore** | 🚫 🛡️ 💎 🔕 🧩 48 | `26.12.07` | APKM | [Play](https://play.google.com/store/apps/details?id=com.sofascore.results) |
 | <img src="assets/icons/de.transfermarkt.v2.png" width="20" height="20" alt=""> | **Transfermarkt** | 🚫 🛡️ 🔕 3 | `4.4.1` | APKM | [Play](https://play.google.com/store/apps/details?id=de.transfermarkt.v2) |
@@ -238,7 +238,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 #### ⚽ Sports & scores
 
 <details>
-<summary><img src="assets/icons/com.scores365.png" width="16" height="16" alt=""> <b>365Scores</b> &nbsp;·&nbsp; 10 patches &nbsp;·&nbsp; <code>com.scores365</code></summary>
+<summary><img src="assets/icons/com.scores365.png" width="16" height="16" alt=""> <b>365Scores</b> &nbsp;·&nbsp; 11 patches &nbsp;·&nbsp; <code>com.scores365</code></summary>
 
 Verified on: `15.0.4`
 
@@ -254,6 +254,7 @@ Verified on: `15.0.4`
 | 🧩 **Patch settings** | Adds a screen to turn supported features on or off. | ✅ |
 | 🧩 **Spoiler-free mode** | Lets you hide scores and goal alerts for matches and competitions you mark. | ✅ |
 | 🧩 **Spoof signature** | Fixes Google features that check the app's original signature. | ➖ |
+| 🧩 **Themed icon** | Lets the app icon follow Android's themed icons. | ✅ |
 
 </details>
 <details>
@@ -390,7 +391,7 @@ Verified on: `26.12.1`
 
 </details>
 <details>
-<summary><img src="assets/icons/se.footballaddicts.livescore.png" width="16" height="16" alt=""> <b>Forza Football</b> &nbsp;·&nbsp; 5 patches &nbsp;·&nbsp; <code>se.footballaddicts.livescore</code></summary>
+<summary><img src="assets/icons/se.footballaddicts.livescore.png" width="16" height="16" alt=""> <b>Forza Football</b> &nbsp;·&nbsp; 6 patches &nbsp;·&nbsp; <code>se.footballaddicts.livescore</code></summary>
 
 Verified on: `7.0.1`
 
@@ -401,6 +402,7 @@ Verified on: `7.0.1`
 | 💎 **Enable Premium** | Unlocks Forza Legend, the ad-free premium subscription. | ✅ |
 | 🧩 **Hide betting content** | Hides gambling ads and betting content. | ➖ |
 | 🧩 **Spoof signature** | Fixes push notifications. | ✅ |
+| 🧩 **Themed icon** | Lets the app icon follow Android's themed icons. | ✅ |
 
 </details>
 <details>
@@ -485,13 +487,14 @@ Verified on: `10.6`
 
 </details>
 <details>
-<summary><img src="assets/icons/one.cricket.app.png" width="16" height="16" alt=""> <b>OneCricket</b> &nbsp;·&nbsp; 1 patch &nbsp;·&nbsp; <code>one.cricket.app</code></summary>
+<summary><img src="assets/icons/one.cricket.app.png" width="16" height="16" alt=""> <b>OneCricket</b> &nbsp;·&nbsp; 2 patches &nbsp;·&nbsp; <code>one.cricket.app</code></summary>
 
 Verified on: `26.10.01`
 
 | Patch | What it does | Default |
 |---|---|:-:|
 | 🚫 **Disable ads** | Removes all ads. | ✅ |
+| 🧩 **Themed icon** | Lets the app icon follow Android's themed icons. | ✅ |
 
 </details>
 <details>

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.5.0",
+  "version": "3.6.0-dev.3",
   "patches": [
     {
       "name": "24-hour time",
@@ -17863,6 +17863,108 @@
       "options": []
     },
     {
+      "name": "Themed icon",
+      "description": "Lets the app icon follow Android's themed icons.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "se.footballaddicts.livescore",
+          "name": "Forza Football",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2BC4CC",
+          "signatures": [
+            "57c298f08356061f9028f9b13b641b18a577660a7ff60cf2e7814944effb6c2c"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 733,
+                "ARMEABI_V7A": 733,
+                "X86_64": 733,
+                "X86": 733
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Themed icon",
+      "description": "Lets the app icon follow Android's themed icons.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "one.cricket.app",
+          "name": "OneCricket",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0D47A1",
+          "signatures": [
+            "6e795e00c60134f927a1a8d61677926fadac536befce84d617358def4ae8a4d9"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.10.01",
+              "versionCodes": {
+                "ARM64_V8A": 91,
+                "ARMEABI_V7A": 91,
+                "X86_64": 91,
+                "X86": 91
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Themed icon",
+      "description": "Lets the app icon follow Android's themed icons.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.scores365",
+          "name": "365Scores",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFC107",
+          "signatures": [
+            "08ab809258f8d7c0ac7451033d6b12c8ca70053ab4f37942fc988cb6571b963b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.0.4",
+              "versionCodes": {
+                "ARM64_V8A": 1504,
+                "ARMEABI_V7A": 1504,
+                "X86_64": 1504,
+                "X86": 1504
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Toolbar item count",
       "description": "Lets you place more items in the toolbar's top row; rearrange them in the toolbar editor.",
       "default": false,
@@ -18450,6 +18552,15 @@
           "required": false,
           "type": "kotlin.String",
           "default": "",
+          "values": null
+        },
+        {
+          "key": "replaceDigits",
+          "title": "Replace score digits",
+          "description": "Also uses the font for scores and clocks. Off keeps Sofascore's fixed-width digits so columns line up.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
           "values": null
         }
       ]

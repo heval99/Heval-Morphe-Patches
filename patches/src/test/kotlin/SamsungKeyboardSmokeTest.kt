@@ -1,5 +1,4 @@
 import app.template.patches.shared.hevalcontrols.HevalFeature
-import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -309,7 +308,7 @@ class SamsungKeyboardSmokeTest {
             HevalFeature(
                 id = "samsungkeyboard.gifs_every_region", name = "Show GIFs in every region",
                 description = "Shows the GIF board where the phone's region turns it off.",
-                category = "Appearance", default = true, restartRequired = true,
+                category = "GIFs", default = true, restartRequired = true,
             ),
         ) + choice(
             "samsungkeyboard.clipboard_size_", "Clipboard history size", "Clipboard", "list", listOf(100, 200, 500, 1000), 200, true,
@@ -327,7 +326,7 @@ class SamsungKeyboardSmokeTest {
             "Registry.encoded() was not rewritten",
         )
         val encodedRegistry = registryCode[0].str()!!.split('\n')
-        val wantedRegistry = HevalRegistryCodec.encode(expectedFeatures).split('\n')
+        val wantedRegistry = encodeRegistry(expectedFeatures).split('\n')
         assertTrue(
             encodedRegistry.first() == wantedRegistry.first() && encodedRegistry.size == wantedRegistry.size &&
                 encodedRegistry.toSet() == wantedRegistry.toSet(),
