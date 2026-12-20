@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Cleans links opened from a message before Aqua Mail hands them to the browser: Outlook Safe Links
+ * Cleans links opened from a message before the mail app (Aqua Mail, BlueMail) hands them to the browser: Outlook Safe Links
  * and Google redirect wrappers are unwrapped to the link they point to, and marketing / click-id
  * query parameters are removed. Only http and https links are touched; the path, every other
  * parameter (in order) and the fragment stay. Never throws: on any problem the input is returned.
@@ -42,6 +42,13 @@ public final class LinkCleaner {
         } catch (Throwable t) {
             return uri;
         }
+    }
+
+    /** The same for a link held as text (BlueMail): the cleaned link, or the same instance. */
+    public static String clean(String url) {
+        if (url == null) return null;
+        String cleaned = cleanUrl(url);
+        return cleaned == null ? url : cleaned;
     }
 
     /** String core of {@link #clean} (unit tested on the JVM). Returns the same instance when unchanged. */

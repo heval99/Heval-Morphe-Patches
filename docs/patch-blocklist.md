@@ -129,6 +129,13 @@ Open app and patch requests from the Morphe request board, checked on Play build
 | Via: ads / premium (requests) | `mark.via.gp` | Via has no ad SDK, no billing and no premium tier; nothing to patch. |
 | Wink premium, BlueMail premium (requests) | `com.meitu.wink`, `me.bluemail.mail` | Server-side entitlements (already recorded in the candidates doc). |
 | Truecaller read receipts (request) | `com.truecaller` | Stock already has a "Read receipts" switch; the new "Private read receipts" and "Hide typing status" patches cover what it cannot do. |
+| BitLife | `com.candywriter.bitlife` | 3.29.0 (1089, Unity IL2CPP): PairIP (`libpairipcore.so` in the arm64 split). Skipped. |
+| NeoFilm | `com.zerodev.neofilm` | 1.8.0 (68): PairIP licence check (51 `Lcom/pairip/` refs) beside RevenueCat. Skipped. |
+| Electrical Calculations | `it.Ettore.calcolielettrici` | 11.2.2 (493): full PairIP (`libpairipcore.so`) plus RevenueCat. Skipped; the developer's sibling calculator apps on the board (Computer Science, Electrical Cost, Lighting, Photovoltaic Calculations, RaspController, ArduController, SonarFace) were not downloaded but probably share the stack. |
+| VPhoneOS | `com.yoyo.snake.rush` | Play build signed with different certificates per Android version (rotated signing); APKForge leaves that signer decision to the owner. Not checked further. |
+| Temp Mail, MediaFire | `com.tempmail`, `com.mediafire.android` | goopdl: not acquirable for our Play account/region. Not checked further. |
+| Firefox "hide AI" (request) | `org.mozilla.firefox` | Stock Firefox has Settings > AI Controls > "Block AI enhancements" (one switch covering page summaries, translations, Listen to page, voice search and the pop-ups about them; strings in the held 162 build), released on mobile in May 2026; a patch would duplicate it. |
+| Hevy "remove ads" (request) | `com.hevy` | No ad SDK in the app (no GMA, AppLovin, ironSource, Unity, Meta); the Pro upsells are what Unlock Pro already covers. |
 
 ## Removed at the owner's request
 

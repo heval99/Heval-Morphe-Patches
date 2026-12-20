@@ -3731,6 +3731,11 @@ object Constants {
         // 2026-12-14: updated to version 2.2.456 (versionCode 49517, Play merged, same signer). BlueMailSmokeTest passes,
         // real probe PASS, CLI 2.7.0 without -f applied both patches; full comparison 20/20 methods, none unintended;
         // independent semantic review PASS. Runtime NOT_RUN.
+        // 2026-12-20: "Clean tracking links" added (request board): Linking.openURL and react-native-inappbrowser's
+        // open() clean the link with the Aqua Mail LinkCleaner before opening it. BlueMailLinksSmokeTest, real probe
+        // (both OK-unique) and CLI 2.7.0 without -f (all three patches) pass. Runtime NOT_RUN: opening an email link
+        // needs a signed-in mail account. Unproven: a target=_blank link the message WebView opens without telling the JS
+        // side would bypass both hooks.
         targets = listOf(AppTarget(version = "2.2.456", versionCode = 49517))
     )
 
@@ -8198,6 +8203,26 @@ object Constants {
         // 2026-12-19: updated to version 3.24.5 (versionCode 32405, Play, same signer), no patch code changed.
         // Smoke test and FingerprintProbe pass; CLI without -f applied the default patches. Runtime NOT_RUN.
         targets = listOf(AppTarget(version = "3.24.5", versionCode = 32405))
+    )
+
+    // Added 2026-12-20 (Morphe request board) on app.simple.felicity 0.0.37_alpha-play (versionCode 37, Play arm64-v8a
+    // split set merged; Play App Signing key, DN CN=Android, O=Google Inc., cert SHA-256 fc634848...59fdd). No PairIP,
+    // no ad or analytics SDK (the only Firebase code is the encoders bundled with Play Billing), so no Disable ads or
+    // Disable telemetry. The full version is a local flag: every reader calls the kept encrypted-prefs library's
+    // getBoolean("is_full_version_", false) and only the purchase flow writes it; without it the 14-day trial from the
+    // first launch (stock Purchase screen: "14 days remaining in the trial period.") ends in the TrialExpired screen.
+    // Enable Premium makes the library's getDecryptedObject return Boolean.TRUE for that one key (getBoolean itself has
+    // no spare register). FelicitySmokeTest, real probe (OK-unique) and CLI 2.7.0 without -f pass. Runtime (emulator):
+    // with the clock 20 days past install, stock shows "Trial Expired" (screenshot) and the patched build's UI tree is the
+    // library home screen; at install time the patched Settings has no Purchase entry (screenshot). The app reads its
+    // signing certificate in a few places; no effect after re-signing, recheck on updates.
+    val COMPATIBILITY_FELICITY = Compatibility(
+        name = "Felicity",
+        packageName = "app.simple.felicity",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x7E57C2,
+        signatures = setOf("fc63484813eb054135d0c1f45fc42a8b181a438ad6da1aea1e90990cc4159fdd"),
+        targets = listOf(AppTarget(version = "0.0.37_alpha-play", versionCode = 37))
     )
 
     // Added 2026-12-20 (Morphe request board) on com.lemurbrowser.exts 2.7.6.049 (versionCode 276049, Play arm64-v8a

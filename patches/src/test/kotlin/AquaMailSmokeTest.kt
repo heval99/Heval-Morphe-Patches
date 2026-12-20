@@ -212,7 +212,9 @@ class AquaMailSmokeTest {
     private fun assertLinksCleaned(classes: List<ClassDef>) {
         // 1. The extension is merged with its public static Uri clean(Uri).
         val cleaner = classes.firstOrNull { it.type == LINK_CLEANER } ?: error("$LINK_CLEANER was not merged")
-        val clean = cleaner.methods.singleOrNull { it.name == "clean" } ?: error("$LINK_CLEANER has no single clean")
+        val clean = cleaner.methods.singleOrNull {
+            it.name == "clean" && it.parameterTypes.map(CharSequence::toString) == listOf(URI)
+        } ?: error("$LINK_CLEANER has no single clean(Uri)")
         assertTrue(
             AccessFlags.STATIC.isSet(clean.accessFlags) && AccessFlags.PUBLIC.isSet(clean.accessFlags) &&
                 clean.parameterTypes.map(CharSequence::toString) == listOf(URI) && clean.returnType == URI,

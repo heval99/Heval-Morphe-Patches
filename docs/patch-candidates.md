@@ -432,3 +432,10 @@ Rejected and skipped requests from the same sweep are in `docs/patch-blocklist.m
 | Firefox 162.0.1, Via | Not built: both already have the feature (Firefox: Settings > Downloads > External download manager; Via: Settings > Download manager). |
 
 Limits (Chromium): Java hears of a download only after the transfer starts, and cookies and the request method never reach Java. Downloads behind a login or from a form can fail in the other app, so the chooser keeps the browser as the first entry. A download that finishes before the user picks closes the chooser.
+
+## Morphe request board round 2 (2026-12-20; built, unreleased)
+
+| App | Outcome |
+|---|---|
+| BlueMail 2.2.456 | Built: "Clean tracking links" (board patch request "clean-links"), the Aqua Mail `LinkCleaner` reused through a new `clean(String)`: React Native's `Linking.openURL` and react-native-inappbrowser's `open()` clean the link before opening it. Runtime NOT_RUN (needs a signed-in account); a `target=_blank` link the message WebView opens without telling the JS side would bypass both hooks (unchecked). |
+| Felicity 0.0.37_alpha-play (new app, board request, 86 votes) | Built: "Enable Premium". The full version is a local encrypted-prefs flag read only through `getBoolean("is_full_version_", false)`; the hook makes the library's `getDecryptedObject` return `Boolean.TRUE` for that key. No PairIP, no ad or analytics SDK, so no Disable ads / Disable telemetry. Runtime PASS: 20 days after install stock shows "Trial Expired", the patched build opens to the library. The app reads its signing certificate in a few places (no effect after re-signing; recheck on updates). |

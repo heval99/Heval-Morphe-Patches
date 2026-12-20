@@ -70,6 +70,7 @@
       "name": "Music, podcasts & radio",
       "emoji": "🎵",
       "packages": [
+        "app.simple.felicity",
         "fm.castbox.audiobook.radio.podcast",
         "com.jetappfactory.jetaudio",
         "com.Project100Pi.themusicplayer",
