@@ -422,3 +422,13 @@ Runtime (morphe-test): calendar slider and widget, wallpaper period dialog and e
 | Truecaller 26.49.9 | Hide typing status, Private read receipts (Patch settings > Privacy, both off by default) | A plain read-receipt switch: stock has one. Online/reachability status (`UpdateReachabilityStatus` RPC): lead only, not investigated. |
 
 Rejected and skipped requests from the same sweep are in `docs/patch-blocklist.md` ("Morphe request board sweep"). Runtime: Lemur NOT_RUN (arm64 Chromium crashes under ARM translation, stock too); Truecaller switches shown and toggled, chat behaviour NOT_RUN (needs two signed-in accounts).
+
+## External download manager for browsers (#288, 2026-12-20; built, unreleased)
+
+| App | Outcome |
+|---|---|
+| Firefox Focus 162.0.1 | Built: "External download manager" (opt-in) turns on the Android Components downloads chooser Focus ships with its switch hard-wired off. Runtime PASS (1DM). |
+| Brave 1.101.67, Lemur Browser 2.7.6.049 | Built: "External download manager" (opt-in, shared Chromium patch + `chromiumdownloads.mpe`). After the browser's own prompt, a chooser lists the browser and the non-browser apps that open the link; another app gets the link (with Referer) and the browser's download is cancelled. Runtime PASS on Brave x86_64 with 1DM; Lemur NOT_RUN (arm64 Chromium under translation). |
+| Firefox 162.0.1, Via | Not built: both already have the feature (Firefox: Settings > Downloads > External download manager; Via: Settings > Download manager). |
+
+Limits (Chromium): Java hears of a download only after the transfer starts, and cookies and the request method never reach Java. Downloads behind a login or from a form can fail in the other app, so the chooser keeps the browser as the first entry. A download that finishes before the user picks closes the chooser.

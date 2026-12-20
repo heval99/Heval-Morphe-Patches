@@ -1811,6 +1811,15 @@ object Constants {
             // same signer). No code changes: all eight Brave smoke tests pass, FingerprintProbe OK-unique except the
             // known double PlainTextShareFingerprint match (both sites patched), and the CLI without -f applied all
             // 21 Brave patches together. Runtime NOT_RUN.
+            // 2026-12-20 (#288): "External download manager" (opt-in, shared with Lemur Browser). Chromium starts the
+            // transfer before Java hears of it, so the extension (chromiumdownloads.mpe) captures every
+            // DownloadInfo.createDownloadInfo, waits in onDownloadItemCreated/onDownloadItemUpdated until the new
+            // http(s) item has a target path (after Brave's own location or "Download file again?" prompt), then
+            // lists Brave and the non-browser apps that open the link; another app gets ACTION_VIEW (Referer header)
+            // and Brave's download is cancelled through its notification's DOWNLOAD_CANCEL intent. Incognito is left
+            // alone; a download that finishes first closes the chooser. ChromiumDownloadsSmokeTest, probe OK-unique.
+            // Runtime PASS on the x86_64 GitHub build with 1DM: chooser after Brave's prompt, "Brave" keeps the file,
+            // 1DM opens its add-download dialog with the link and Brave's copy is cancelled.
             AppTarget(version = "1.101.67"),
         )
     )
@@ -6258,6 +6267,11 @@ object Constants {
         // the Android Components classes again (BrowserState is now Lgg0;); Add-on support resolves them unchanged.
         // FirefoxFocusSmokeTest and FirefoxFocusAddonsSmokeTest (names updated) PASS; CLI 2.7.0 without -f applied
         // all seven; full comparison: 20 changed methods in 15 classes plus the extension classes. Runtime NOT_RUN.
+        // 2026-12-20 (#288): "External download manager" (opt-in). Focus carries Android Components' downloads chooser
+        // (Fenix's External download manager setting) with its lambda hard-wired false; the patch sets the unboxed
+        // result to true in the download processor (Lm82;->c on 162.0.1), so a download offers Focus and the apps
+        // that open its link. FirefoxFocusDownloadsSmokeTest, probe OK-unique. Runtime PASS on the emulator: the
+        // "Complete action using" chooser lists 1DM and Focus, 1DM opens with the link; stock shows its usual prompt.
         targets = listOf(AppTarget(version = "162.0.1", versionCode = 403481955))
     )
 
@@ -8197,6 +8211,10 @@ object Constants {
     // Smoke test, the real probe (9/9 OK-unique), CLI without -f and the method comparisons pass. Runtime NOT_RUN: the
     // arm64 Chromium code crashes under the emulator's ARM translation (stock control crashes identically, SIGSEGV
     // in libchrome); Play serves no x86_64 split.
+    // 2026-12-20 (#288): "External download manager" (opt-in), the Chromium patch shared with Brave: the same kept
+    // names (createDownloadInfo with the same 23 parameters, onDownloadItemCreated/Updated, SplitChromeApplication).
+    // ChromiumDownloadsSmokeTest and probe OK-unique. The manifest declares the DownloadBroadcastManager cancel service
+    // and QUERY_ALL_PACKAGES like Brave's; runtime NOT_RUN here (see above), demonstrated on Brave.
     val COMPATIBILITY_LEMUR_BROWSER = Compatibility(
         name = "Lemur Browser",
         packageName = "com.lemurbrowser.exts",
