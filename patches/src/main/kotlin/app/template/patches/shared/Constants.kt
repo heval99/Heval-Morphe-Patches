@@ -5196,6 +5196,17 @@ object Constants {
         // WidgetReconfigurationFingerprint now takes the one app caller outside AppWidgetEncapsulationActivity;
         // the Drawer constructor has 19 registers (p0 = v16), so Hide hidden apps entry copies this to v1 first.
         // Smoke test, the matcher (CLI --validate), CLI without -f and the stock-vs-patched comparison pass. Runtime NOT_RUN.
+        // 2026-12-20: three additions on 6.6 build 031, each changing one constant argument (set before the call,
+        // restored after it). Longer calendar look-ahead: the calendar widget's "Number of days to show" slider
+        // (7..21 in steps of 7, default 14) ends at 91; found by string/prefCalendarLookaheadDaysTitle, not an R8 name.
+        // (The registry's pref_calendar_look_ahead_hours default is read only by a change listener and was a no-op;
+        // not used.) Shorter random wallpaper interval: the refresh period row's minimum 3600 s becomes 900 s
+        // (WorkManager's shortest period). Hide promotions also starts the feed's Beaky News banner and tip dismissed.
+        // Smoke test, the real probe (new fingerprints OK-unique), CLI without -f and the method comparisons pass.
+        // Runtime on morphe-test: the slider stops at 91 and the widget at 56 days lists events 20 and 45 days out
+        // (stock 14 days: none); the period dialog accepts 15 minutes and rejects 10 ("between 15 minutes and 30
+        // days"). The Beaky banner did not show even with both flags false (feed conditions), so it is not observed.
+        // Experimental options are already unlocked in stock by long-pressing Version info: no patch.
         targets = listOf(AppTarget(version = "6.6 build 031", versionCode = 660310))
     )
 
@@ -7706,6 +7717,14 @@ object Constants {
     //   Bitmoji, tips, store links and the predictive prompt (need One UI apps, tips or Galaxy Store state), Faster
     //   backspace / suggestion animations (timing) and Voice input (no navigation bar keyboard button here).
     //   On by default: Hide predictive text download prompt and Hide new badges; the rest are opt-in.
+    // 2026-12-20: Bigger emoji history (the recent emoji store's cap of 40 goes through a Patch settings choice of
+    //   80/120/200, default 120; 40 while none is chosen) and opt-in Hide space bar label (the space key's main label
+    //   answers INVISIBLE while the switch is on). Smoke tests, the real probe, CLI without -f and the method
+    //   comparisons pass. Runtime on morphe-test: with 40 seeded emojis, two new ones gave a saved list of 42 with the
+    //   default size and 40 (oldest dropped) with the choice off. Hide space bar label not observed: with one language
+    //   the stock space bar is already blank and language packs cannot be downloaded on the emulator; the label view's
+    //   binding (KeyLabelViewBindingImpl -> getBindableVisible) calls getVisible() virtually, so the gate is reached.
+    //   Known limit: choosing a smaller size later does not shrink a longer list (stock drops one entry per new emoji).
     val COMPATIBILITY_SAMSUNG_KEYBOARD = Compatibility(
         name = "Samsung Keyboard",
         packageName = "com.samsung.android.honeyboard",

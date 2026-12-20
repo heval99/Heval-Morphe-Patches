@@ -14,7 +14,9 @@ import app.template.patches.samsungkeyboard.controls.samsungKeyboardControls
 import app.template.patches.samsungkeyboard.misc.SAMSUNG_KEYBOARD_EXTENSION
 import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
+import app.morphe.patcher.Fingerprint
 import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.addHevalGate
 import app.template.patches.shared.hevalcontrols.addHevalValueHelper
 import app.template.patches.shared.hevalcontrols.featurePatch
 import app.template.patches.shared.hevalcontrols.filterThroughHevalHelper
@@ -49,6 +51,7 @@ internal const val HIDE_PREDICTIVE_PROMPT = "samsungkeyboard.hide_predictive_pro
 internal const val HIDE_TIPS = "samsungkeyboard.hide_tips"
 internal const val HIDE_NEW_BADGES = "samsungkeyboard.hide_new_badges"
 internal const val NO_CONTACTS_ACCESS = "samsungkeyboard.no_contacts_access"
+internal const val HIDE_SPACE_LABEL = "samsungkeyboard.hide_space_label"
 
 private const val STRING = "Ljava/lang/String;"
 private const val CONTEXT = "Landroid/content/Context;"
@@ -532,4 +535,39 @@ val noContactsAccessPatch = samsungKeyboardControls.featurePatch(
     dependencies = setOf(noContactsResourcePatch),
 ) {
     // Nothing to edit in code: the manifest step did the work; this registers the settings row.
+}
+
+/** The space bar's main label (the language name), a view model whose class name the keyboard keeps. */
+internal const val SPACE_LABEL_VIEW_MODEL =
+    "Lcom/samsung/android/honeyboard/textboard/keyboard/presenter/viewmodel/keylabel/SpaceKeyMainKeyLabelViewModel;"
+
+/** Its visibility: the base label's answer, with GONE turned into INVISIBLE so the key keeps its layout. */
+internal object SpaceLabelVisibilityFingerprint : Fingerprint(
+    definingClass = SPACE_LABEL_VIEW_MODEL,
+    name = "getVisible",
+    returnType = "I",
+    parameters = listOf(),
+)
+
+/** View.INVISIBLE: the label is not drawn but keeps its place, as stock does for a hidden label. */
+private const val INVISIBLE = 4
+
+@Suppress("unused")
+val hideSpaceBarLabelPatch = samsungKeyboardControls.featurePatch(
+    HevalFeature(
+        id = HIDE_SPACE_LABEL,
+        name = "Hide space bar label",
+        description = "Removes the language name from the space bar.",
+        category = SamsungKeyboardControlsCategory.TYPING,
+    ),
+    default = false,
+) {
+    // While the switch is on, the label's visibility answers INVISIBLE before asking the base label.
+    val method = SpaceLabelVisibilityFingerprint.method
+    method.addHevalGate(HIDE_SPACE_LABEL) { v ->
+        // const/4 only addresses v0-v15.
+        val const = if (v.removePrefix("v").toInt() < 16) "const/4" else "const/16"
+        "$const $v, $INVISIBLE\nreturn $v"
+    }
+    log.info("Hide space bar label: ${method.definingClass}->${method.name} answers INVISIBLE while the switch is on")
 }

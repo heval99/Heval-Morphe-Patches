@@ -404,3 +404,12 @@ Static survey of 12 apps (Premium/licence work out of scope), then built in bran
 | Hide | Hide Galaxy AI, Hide Translate, Hide Samsung Pass, Hide store links, Hide Bitmoji, Hide tips (switches, opt-in); Hide predictive text download prompt (on); Hide new badges (build-time, on); No contacts access (build-time, opt-in) | "One-handed keyboard on every phone" and "More toolbar buttons": same as our One-handed keyboard and Toolbar item count. mojitok: no list check left in 5.9.50.48. |
 | Look and feel | Frosted glass, Faster backspace, Bigger size range, Faster suggestion animations, Voice input without navigation bar button (switches); Pure black theme, Key vibration length (build-time) | |
 | Our own | Keyboard Lab (Samsung's hidden developer options; QA server item hidden) | Split keyboard on phones (device-class flag inside the mode logic, would mean faking a tablet); minimized keyboard (flag never read); direct writing (S Pen and system handwriting service); emoji shortcut (hardware keyboard only, behaviour unclear: parked); region override (privacy, China mode). |
+
+## Smart Launcher and Samsung Keyboard round (2026-12-20; built, unreleased)
+
+| App | Built | Not built (reason) |
+|---|---|---|
+| Smart Launcher 6.6 build 031 | Longer calendar look-ahead (widget's days slider 7..21 now ends at 91; on), Shorter random wallpaper interval (refresh period minimum 1 h -> 15 min; on), Hide promotions also hides the feed's Beaky News banner and tip | Registry default `pref_calendar_look_ahead_hours`: only a change listener reads it, so changing the default is a no-op. Experimental options: stock unlocks them by long-pressing Version info. Infinite scroll: stock has a setting. Dev settings / dev widget: empty or debug only. SL Partners search engine and SLConfig genuine/free-trial flags: never used outside a debug dump. |
+| Samsung Keyboard 5.9.50.48 | Bigger emoji history (Patch settings choice 80/120/200, default 120; stock 40), Hide space bar label (switch, opt-in) | RecentEmojiProvider exported without permission (privacy lead, needs a caller check), pin limit (not enough evidence), shift-backspace forward delete, calculator (rejected in discovery). |
+
+Runtime (morphe-test): calendar slider and widget, wallpaper period dialog and emoji history PASS; the Beaky banner and the space bar label could not be shown on the emulator (feed conditions; one language, no language pack downloads).

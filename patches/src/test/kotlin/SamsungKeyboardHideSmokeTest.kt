@@ -39,12 +39,14 @@ private val HIDE_PATCHES = setOf(
     "Hide tips",
     "Hide new badges",
     "No contacts access",
+    "Hide space bar label",
 )
 
 private val HIDE_IDS = listOf(
     "samsungkeyboard.hide_galaxy_ai", "samsungkeyboard.hide_translate", "samsungkeyboard.hide_samsung_pass",
     "samsungkeyboard.hide_store_links", "samsungkeyboard.hide_bitmoji", "samsungkeyboard.hide_predictive_prompt",
     "samsungkeyboard.hide_tips", "samsungkeyboard.hide_new_badges", "samsungkeyboard.no_contacts_access",
+    "samsungkeyboard.hide_space_label",
 )
 
 class SamsungKeyboardHideSmokeTest {
@@ -287,6 +289,22 @@ class SamsungKeyboardHideSmokeTest {
             .map { it.readText() }.firstOrNull { it.contains("package=\"$HIDE_PKG\"") } ?: error("no decoded AndroidManifest.xml under $workDir")
         assertTrue("android.permission.READ_CONTACTS" !in manifest, "READ_CONTACTS is still declared")
         assertTrue("android.permission.VIBRATE" in manifest || "uses-permission" in manifest, "the manifest lost its other permissions")
+
+        // --- Hide space bar label: the label's visibility answers INVISIBLE (4) while the switch is on ---
+        run {
+            val type = "Lcom/samsung/android/honeyboard/textboard/keyboard/presenter/viewmodel/keylabel/SpaceKeyMainKeyLabelViewModel;"
+            val visible = byType.getValue(type).methods.single { it.name == "getVisible" && it.params().isEmpty() && it.returnType == "I" }
+            val code = visible.instructions()
+            val label = "space bar label"
+            assertGate(code, 0, "samsungkeyboard.hide_space_label", label)
+            assertEquals(4, (code[4] as NarrowLiteralInstruction).narrowLiteral, "$label: the label does not answer INVISIBLE")
+            assertEquals(Opcode.RETURN, code[5].opcode, "$label: no early return")
+            assertEquals(code[4].reg(), code[5].reg(), "$label: returns another register")
+            assertStockTail(visible, 6, stockOf(visible), 0, label)
+            // Stock: the base label's answer, with GONE (8) turned into INVISIBLE (4).
+            val stock = stockOf(visible).instructions()
+            assertTrue(stock.any { it.opcode == Opcode.INVOKE_SUPER && it.ref()?.name == "getVisible" }, "$label: stock no longer asks the base label")
+        }
 
         // --- Patch settings lists every hide switch ---
         val registry = byType.getValue("Lapp/template/extension/hevalcontrols/Registry;").methods.single { it.name == "encoded" }.instructions()[0].str()!!
