@@ -375,3 +375,13 @@ Static survey of 12 apps (Premium/licence work out of scope), then built in bran
 | TV 2 Nyheder 2026.12.1 | Turn off video autoplay | Text size: server-sent. Open in browser: no Custom Tabs path. |
 | Parked | Pi Music Player extended speeds (three index-based tables; a removed patch would leave a saved speed that crashes the dialog); Castbox subscription limit (overlaps Premium, server-synced, needs an owner decision); Minimalist Launcher review/survey prompts (liveness unconfirmed); Pro Launcher ExperimentalScreen (reachability unconfirmed); BeSoccer staff tools (staging API selector, low user value); mail.com clean links (body link handler not found) | |
 | Already in stock (do not port) | Eurosport spoiler mode, BeSoccer odds toggle/start tab/theme, Bleacher Report spoiler notifications, EX/FX hidden files, Smart Launcher wide grid/icon ranges, Castbox skip intervals, Pi landing tab/screen on/crossfade, TimeTune and Interval Timer keep-screen-on, mail.com screenshots, UpNote FLAG_SECURE (user setting) | |
+
+## Brave ports round (2026-12-20, ideas from other GPL-3.0 bundles, re-anchored on 1.101.67; built, unreleased)
+
+| Patch | Idea source | Our design |
+|---|---|---|
+| Auto-hide toolbar with accessibility services (default on) | kanye-morphe-patches | Only touch exploration (screen readers) still pins the toolbar; upstream freed it for every service, including TalkBack. |
+| Allow incognito screenshots (opt-in) | beepboop brave-patches | Found through Chromium's kept `IncognitoScreenshot` feature name: the 3 incognito window controllers clear FLAG_SECURE, the recents wrapper is forced on. Sync, wallet and password screens keep FLAG_SECURE. |
+| Four-column new tab tiles (opt-in) | dh6k morphe-patches | The `show_background_image` gate before the grid flag write is a nop; the stock grid path already sets 4 columns. |
+| Custom new tab wallpaper (opt-in, build-time image) | dh6k morphe-patches | No new named resource (names are obfuscated): image stored as an asset, the bundled catalog image's decode is redirected to it, native image callbacks fall back to the catalog, credit hidden. Brave's own "Show background images" switch still works. |
+| Not taken | | Undo bar (stock setting), dark theme colours, fonts, child processes, search engine icons: see the blocklist Brave row. |

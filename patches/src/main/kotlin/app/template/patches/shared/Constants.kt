@@ -1910,6 +1910,25 @@ object Constants {
     // J.N.VIIOOZ JNI call) maps BOTH (hide on scroll) to SHOWN before its return; HIDDEN (HTML5 video fullscreen) passes
     // through. Smoke test, FingerprintProbe OK-unique, CLI 2.7.0 without -f, full comparison (the only changed method) and
     // semantic review PASS; runtime NOT_RUN.
+    // 2026-12-20: four patches added on 1.101.67 (430106704), all smoke test + FingerprintProbe OK-unique + CLI 2.7.0
+    // without -f + full comparison (exactly the 10 intended methods changed; manifest and resource values unchanged;
+    // after the last incognito/wallpaper hardening the final bundle was re-applied and each target method re-compared):
+    //   - "Auto-hide toolbar with accessibility services" (default on): the LockedByTabState method (pyj.t()I) now calls
+    //     AccessibilityState's touch-exploration check instead of touch-or-gesture-service, so screen readers keep the
+    //     pinned toolbar and other services no longer pin it. Runtime NOT_RUN (no gesture-capable service on the emulator).
+    //   - "Allow incognito screenshots" (opt-in): the three window controllers that read Chromium's kept
+    //     IncognitoScreenshot feature clear FLAG_SECURE instead of adding it; every Activity.setRecentsScreenshotEnabled
+    //     wrapper (one in the arm64 build, two in the x86_64 build) is forced on. Sync code, wallet and password screens
+    //     keep FLAG_SECURE. Applies together with the universal "Remove screenshot restriction" (smoke test, bundle
+    //     order); the other order holds by code reading (the universal patch never redirects Window.clearFlags).
+    //     Runtime PASS on morphe-test x86_64 (430106708): Private tab window has no SECURE flag, screencap shows the
+    //     page (stock: black), recents shows its preview.
+    //   - "Four-column new tab tiles" (opt-in): the show_background_image gate before MostVisitedTilesLayout's grid flag
+    //     write is a nop. Runtime PASS on morphe-test x86_64: 4-column grid vs stock single row, also with Bookmark speed dial.
+    //   - "Custom new tab wallpaper" (opt-in, build-time image as assets/heval_ntp_wallpaper): the bundled catalog image's
+    //     BitmapFactory.decodeResource goes to the extension, the native image callbacks fall back to the catalog, the
+    //     photo credit is cleared. Runtime PASS on x86_64: test image shown (pixel-sampled), no credit, cold start and
+    //     rotation, Brave's "Show background images" switch still hides and restores it, no OOM in logcat.
     val COMPATIBILITY_BRAVE_EXPERIMENTAL = Compatibility(
         name = "Brave Browser",
         packageName = "com.brave.browser",
