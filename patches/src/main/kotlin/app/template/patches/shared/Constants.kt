@@ -2860,6 +2860,10 @@ object Constants {
     // shows only A.isPro changed (no isProVersion reader touched). Runtime NOT_RUN.
     // 2026-12-15: the fixture is now the Google Play arm64-v8a build of 10.8 (sha256 a738dbf4...6596, same signer;
     // the old APKPure XAPK was armeabi-v7a only); MoonReaderSmokeTest and the real matcher (2/2 OK-unique) pass on it.
+    // 2026-12-20 (10.8): Disable ads step 2: MobileAdsInitProvider.attachInfo only calls super and returns, so the ad
+    // SDK no longer starts at launch. MoonReaderSmokeTest PASS; FingerprintProbe 3/3 OK-unique; CLI without -f + full
+    // comparison (2 methods). Runtime stock vs patched: launch, rotation, background, no crash. Telemetry: still no
+    // analytics or crash SDK.
     val COMPATIBILITY_MOONREADER = Compatibility(
         name = "Moon+ Reader",
         packageName = "com.flyersoft.moonreader",
@@ -4462,6 +4466,11 @@ object Constants {
     //   toString prefix "LinkedInStickyPromoViewState(" (field via toStringFields), and its single (Z)V
     //   constructor passes p1 through LinkedInPromo.linkedInPromoVisible(Z)Z first. No R8 names are used, so
     //   the anchor should carry to newer builds (not yet checked on one). "Get verified" (a separate action row) is untouched.
+    // 2026-12-20 (26.49.9): added Plain caller announcement (Patch settings switch, off by default): Announce caller
+    // ID speaks the app's own "Call from %s" (string/VisiblePushCallerIdTitle, every locale) instead of the Truecaller
+    // sentence. TruecallerAnnounceSmokeTest + TruecallerSmokeTest PASS; AnnounceCallerIdSpeak fingerprint OK-unique;
+    // CLI without -f + full comparison (1 changed + 1 added method). Runtime NOT_RUN (needs a signed-in Truecaller and
+    // an incoming call).
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",
@@ -4828,6 +4837,11 @@ object Constants {
     // on Home, Markets and a quote page; patched shows none and no gaps; the Media vertical video
     // feed (10 videos) had no ad page or pre-roll in either build; no crash. Articles and live
     // coverage were not reached (paywall without an account), so steps 2 and 9 are bytecode-only.
+    // 2026-12-20 (15.15.0): added Hide prediction markets, Disable rating prompts (Airship rate-app action), Disable
+    // nags (Braze pop-ups, campaign bar, welcome tour) and Incognito reading (opt-in, experimental: the related-articles
+    // request drops the Cxense id; Piano requests are unchanged). WsjSmokeTest PASS; FingerprintProbe 23/23 OK-unique;
+    // CLI without -f + full comparison (10 methods). Runtime stock vs patched: launch, rotation, background, no crash
+    // (nags and prediction markets not reached without an account).
     val COMPATIBILITY_WSJ = Compatibility(
         name = "The Wall Street Journal",
         packageName = "wsj.reader_sp",
@@ -5577,6 +5591,16 @@ object Constants {
     // The limit of 20 is a chosen value, not an app constant. NiagaraSmokeTest asserts both edits.
     // Runtime NOT run: whether more than 4 widgets survive restart, backup/restore and sync is
     // unverified, and the home-screen stack, adapter, restore and popup widget paths were not read.
+    // 2026-12-20 (1.16.41): added Custom weather provider (opt-in; Open-Meteo, no account or key; the extension runs
+    // Niagara's own store/cache write by name inside a try, so a network, Open-Meteo or parse error falls back to
+    // Niagara's own service; extension module niagara with unit tests) and Open Breezy Weather (opt-in:
+    // tapping the weather opens Breezy Weather when installed). NiagaraWeatherSmokeTest PASS; FingerprintProbe 8/8
+    // OK-unique; :extensions:niagara unit tests 5/5. CLI 2.7.0 without -f + full comparison on the final bundle: exactly
+    // the fetch method and the Breezy launch method change, the extension classes are added, resources identical.
+    // Runtime on morphe-test (with Enable Premium, fixed location Copenhagen): the home screen shows the temperature,
+    // the weather2 cache holds the Open-Meteo answer, the forecast sheet shows hourly and daily points; with no network
+    // the extension logged the failure and Niagara simply had no weather (no crash). Breezy not installed: the long
+    // press starts nothing, no crash. Open-Meteo is named in the patch description (CC BY 4.0 attribution).
     val COMPATIBILITY_NIAGARA = Compatibility(
         name = "Niagara Launcher",
         packageName = "bitpit.launcher",
@@ -6928,6 +6952,9 @@ object Constants {
     // are untouched. BbcNewsSmokeTest asserts every step with stock-register checks; real matcher
     // OK-unique. CLI 2.7.0 without -f applied it; the full stock-vs-patched comparison shows 32 changed
     // methods, all of them targets, each Promise/Callback settled once. Runtime NOT_RUN.
+    // 2026-12-20 (2026.12.0): added Disable rating prompts (React Native AppRatingManager.requestInAppReview returns
+    // at once). BbcNewsSmokeTest PASS; FingerprintProbe 2/2 OK-unique; CLI without -f + full comparison (1 method).
+    // Runtime NOT_RUN: the fixture is the base split without lib/arm64, so even stock stops on libreactnative.so.
     val COMPATIBILITY_BBCNEWS = Compatibility(
         name = "BBC News",
         packageName = "bbc.mobile.news.ww",
@@ -7771,6 +7798,13 @@ object Constants {
     //     no traffic once AdShift is never initialised) and PromotionsEventWorker (first-party promotion
     //     view/click events posted to Listonic's own API; its Result type is obfuscated, so not hooked).
     // Smoke-tested and bytecode-verified; NOT run on a device.
+    // 2026-12-20 (9.27.1): added Disable rating prompts, Disable update prompts, Disable in-app messages, Hide partner
+    // offers, Hide Premium offers, Hide Premium buttons / Broccoli coins / Assistant suggestions (opt-in), Remove
+    // unneeded permissions, Remove location access (opt-in); Disable ads now also skips ConsentFlowManager.showIfNeeded
+    // (the ad-partner consent form). ListonicSmokeTest PASS; FingerprintProbe 32/34 OK-unique (the 2 others are
+    // intentional multi-matches read with matchAll). CLI 2.7.0 without -f + full comparison: exactly the target methods,
+    // 15 permission entries removed. Runtime on morphe-test (all opt-ins on): no ad-partner consent form, no Buy premium
+    // button or coin counter, the 13 permissions gone, list created, no crash through onboarding and the item picker.
     val COMPATIBILITY_LISTONIC = Compatibility(
         name = "Listonic",
         packageName = "com.l",

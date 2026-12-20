@@ -385,3 +385,14 @@ Static survey of 12 apps (Premium/licence work out of scope), then built in bran
 | Four-column new tab tiles (opt-in) | dh6k morphe-patches | The `show_background_image` gate before the grid flag write is a nop; the stock grid path already sets 4 columns. |
 | Custom new tab wallpaper (opt-in, build-time image) | dh6k morphe-patches | No new named resource (names are obfuscated): image stored as an asset, the bundled catalog image's decode is redirected to it, native image callbacks fall back to the catalog, credit hidden. Brave's own "Show background images" switch still works. |
 | Not taken | | Undo bar (stock setting), dark theme colours, fonts, child processes, search engine icons: see the blocklist Brave row. |
+
+## Peer-gap round (2026-12-20, ideas from other GPL-3.0 bundles' patch lists, re-anchored on our fixtures; built, unreleased)
+
+| App | Built | Not built (reason) |
+|---|---|---|
+| Listonic 9.27.1 | Disable rating prompts; Disable update prompts; Disable in-app messages; Hide partner offers; Hide Premium offers (sale campaigns); Hide Premium buttons, Hide Broccoli coins, Hide Assistant suggestions (opt-in); Remove unneeded permissions, Remove location access (opt-in); Disable ads also skips the ad-partner consent form | Onboarding paywall step (anchor changed in 9.27.1, one-time); "Enjoying the app?" menu row (fixed menu entry, fragile anchor); Food facts tab (fragile registers); GmsCore support (Google sign-in break on a re-signed APK not shown yet). |
+| Moon+ Reader 10.8 | Disable ads: the ad SDK's MobileAdsInitProvider no longer starts it at launch | Disable telemetry: still no analytics or crash SDK (2026-12-15 verdict re-checked). |
+| BBC News 2026.12.0 | Disable rating prompts (React Native AppRatingManager.requestInAppReview) | |
+| WSJ 15.15.0 | Hide prediction markets (Polymarket odds); Disable rating prompts (Airship rate-app action); Disable nags (Braze pop-ups, campaign bar, welcome tour); Incognito reading (opt-in, experimental: recommendations request drops the Cxense id) | Paywall overlay and Piano inline experience: paywall, out of scope. Airship in-app automations: maybe later. |
+| Truecaller 26.49.9 | Plain caller announcement (Patch settings switch, off by default; uses the app's own "Call from %s" in all 55 locales) | |
+| Niagara Launcher 1.16.41 | Custom weather provider (opt-in, Open-Meteo, no account or key; falls back to Niagara's service on error); Open Breezy Weather (opt-in) | MET Norway (terms require an identifying User-Agent with contact details). |

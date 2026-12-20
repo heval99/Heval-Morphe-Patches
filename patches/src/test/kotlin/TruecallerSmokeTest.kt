@@ -190,6 +190,8 @@ private val OPT_IN_FEATURES = listOf(
     Triple("Hide ad controls in Privacy Center", HIDE_AD_CONTROLS_ROW, "Privacy"),
     // #252 (2026-12-18): the Verify on LinkedIn promo card on the profile screen.
     Triple("Hide Verify on LinkedIn", HIDE_LINKEDIN_VERIFY, "Profile menu"),
+    // 2026-12-20: Announce caller ID's plain "Call from <name>" sentence (TruecallerAnnounceSmokeTest).
+    Triple("Plain caller announcement", "truecaller.plain_caller_announcement", "Call screen"),
 )
 
 // Of the controls above, the ones whose switch starts on: SMS verification is needed during sign-up,
@@ -479,6 +481,7 @@ class TruecallerSmokeTest {
                 "Hide Search in Truecaller",
                 "Hide ad controls in Privacy Center",
                 "Hide Verify on LinkedIn",
+                "Plain caller announcement",
                 PROFILE_MENU_PATCH,
                 "GmsCore support",
                 "Spoof signature",
