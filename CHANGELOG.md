@@ -1,3 +1,21 @@
+## 3.6.0-dev.9 (2026-12-20)
+
+> Pre-release on the dev channel. Changes since v3.6.0-dev.8. Stable users get these changes with the next stable release.
+
+### New apps
+- **Lemur Browser:** `2.7.6.049` · Disable ads, Disable telemetry
+
+### Truecaller · 26.49.9
+
+- **Truecaller - Added:** Hide typing status — Stops chats showing others that you are typing
+- **Truecaller - Added:** Private read receipts — Stops sending read receipts but still shows when others read yours
+
+### Download and verify
+
+[patches-3.6.0-dev.9.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.9/patches-3.6.0-dev.9.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.9/SHA256SUMS.txt) · [All changes since v3.6.0-dev.8](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.6.0-dev.8...v3.6.0-dev.9)
+
+Build provenance: `gh attestation verify patches-3.6.0-dev.9.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.6.0-dev.8 (2026-12-20)
 
 > Pre-release on the dev channel. Changes since v3.6.0-dev.7. Stable users get these changes with the next stable release.
