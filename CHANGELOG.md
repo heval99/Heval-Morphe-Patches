@@ -1,3 +1,86 @@
+## 3.6.0-dev.6 (2026-12-20)
+
+> Pre-release on the dev channel. Changes since v3.6.0-dev.5. Stable users get these changes with the next stable release.
+
+In this release: 23 new patches for existing apps, 15 apps with patch changes.
+
+### 365Scores · 15.0.4
+
+- **365Scores - Added:** Disable nags — Stops the rating, tournament promotion and onboarding pop-ups
+- **365Scores - Added:** Hide main tabs — Adds switches to hide tabs from the bottom bar
+
+### Aqua Mail · 2.8.3
+
+- **Aqua Mail - Added:** Clean tracking links — Removes tracking parameters from links you open in emails
+
+### Bold · 6.5.2
+
+- **Bold - Added:** Hide betting content — Hides odds and betting content
+- **Bold - Added:** Keep screen on — Keeps the screen on while a match page is open
+
+### Business Calendar 2 · 2.56.0
+
+- **Business Calendar 2 - Added:** Disable rating prompts — Disables the rating prompt
+
+### Castbox · 11.27.0-261014339
+
+- **Castbox - Added:** Disable rating prompts — Disables the rating prompt
+
+### DRTV · 4.40.6
+
+- **DRTV - Added:** Keep autoplaying episodes — Keeps playing the next episode when you have not touched the player for a while
+- **DRTV - Added:** Next episode countdown — Sets how many seconds the countdown to the next episode lasts
+
+### Hyperion Launcher · 2.2.22
+
+- **Hyperion Launcher - Added:** Extend grid and icon size ranges — Allows smaller and larger grids, docks and icon sizes
+
+### Livescore · 10.6
+
+- **Livescore - Added:** Disable nags — Stops the rating, sign-in, what's new and education pop-ups
+- **Livescore - Added:** Disable update prompts — Disables the optional update prompts
+
+### OneFootball · 15.155.0
+
+- **OneFootball - Added:** Clean shared links — Removes tracking from shared links
+- **OneFootball - Added:** Default match tab — Opens match pages on the tab you choose
+- **OneFootball - Added:** Disable rating prompts — Disables the rating prompt
+- **OneFootball - Added:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### Podcast Republic · 9.17.0-260909124
+
+- **Podcast Republic - Added:** Disable rating prompts — Disables the rating and share prompts
+- **Podcast Republic - Added:** Skip launch splash screen — Opens the app without the launch splash screen
+
+### The Guardian · 6.244.23717
+
+- **The Guardian - Added:** Disable nags — Hides onboarding screens, tooltips, nudge cards, promo offers and the review request
+
+### TimeTune · 5.6.3
+
+- **TimeTune - Added:** Disable nags — Hides the support-the-developer heart and prompt
+
+### TV 2 Nyheder · 2026.12.1-10191:RELEASE
+
+- **TV 2 Nyheder - Added:** Turn off video autoplay — Videos wait for a tap instead of playing on their own
+
+### Viaplay · 26.50.0
+
+- **Viaplay - Added:** Allow free rotation — Lets the video player turn to portrait as well as landscape
+
+### Weather Underground · 6.20.1
+
+- **Weather Underground - Added:** Disable rating prompts — Disables the rating prompt
+
+### Other changes
+- **Improved:** Add 23 patches across 15 apps
+
+### Download and verify
+
+[patches-3.6.0-dev.6.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.6/patches-3.6.0-dev.6.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.6/SHA256SUMS.txt) · [All changes since v3.6.0-dev.5](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.6.0-dev.5...v3.6.0-dev.6)
+
+Build provenance: `gh attestation verify patches-3.6.0-dev.6.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.6.0-dev.5 (2026-12-19)
 
 > Pre-release on the dev channel. Changes since v3.6.0-dev.4. Stable users get these changes with the next stable release.
