@@ -396,3 +396,11 @@ Static survey of 12 apps (Premium/licence work out of scope), then built in bran
 | WSJ 15.15.0 | Hide prediction markets (Polymarket odds); Disable rating prompts (Airship rate-app action); Disable nags (Braze pop-ups, campaign bar, welcome tour); Incognito reading (opt-in, experimental: recommendations request drops the Cxense id) | Paywall overlay and Piano inline experience: paywall, out of scope. Airship in-app automations: maybe later. |
 | Truecaller 26.49.9 | Plain caller announcement (Patch settings switch, off by default; uses the app's own "Call from %s" in all 55 locales) | |
 | Niagara Launcher 1.16.41 | Custom weather provider (opt-in, Open-Meteo, no account or key; falls back to Niagara's service on error); Open Breezy Weather (opt-in) | MET Norway (terms require an identifying User-Agent with contact details). |
+
+## Samsung Keyboard round (2026-12-20, 5.9.50.48; ports from the bundle our support came from plus our own finds; built, unreleased)
+
+| Group | Built | Not built (reason) |
+|---|---|---|
+| Hide | Hide Galaxy AI, Hide Translate, Hide Samsung Pass, Hide store links, Hide Bitmoji, Hide tips (switches, opt-in); Hide predictive text download prompt (on); Hide new badges (build-time, on); No contacts access (build-time, opt-in) | "One-handed keyboard on every phone" and "More toolbar buttons": same as our One-handed keyboard and Toolbar item count. mojitok: no list check left in 5.9.50.48. |
+| Look and feel | Frosted glass, Faster backspace, Bigger size range, Faster suggestion animations, Voice input without navigation bar button (switches); Pure black theme, Key vibration length (build-time) | |
+| Our own | Keyboard Lab (Samsung's hidden developer options; QA server item hidden) | Split keyboard on phones (device-class flag inside the mode logic, would mean faking a tablet); minimized keyboard (flag never read); direct writing (S Pen and system handwriting service); emoji shortcut (hardware keyboard only, behaviour unclear: parked); region override (privacy, China mode). |

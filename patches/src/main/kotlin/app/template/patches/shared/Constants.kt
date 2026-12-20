@@ -7676,6 +7676,36 @@ object Constants {
     // it off One UI (one feed per process). Smoke test asserts both calls. Translation (only English) comes from
     // com.samsung.android.intellivoiceservice, most likely refused to a re-signed app: not changed. Runtime NOT_RUN (no
     // One UI device).
+    // 2026-12-20: 17 patches added on 5.9.50.48 (595048400), each a Patch settings switch unless noted; smoke tests
+    // (SamsungKeyboardHide/Look/ExtrasSmokeTest) and FingerprintProbe (22/22 OK-unique) PASS:
+    //   - Hide group: Hide Galaxy AI (SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI reads, the "Galaxy Ai restriction is
+    //     null" policy check, AI settings rows and toolbar buttons), Hide Translate and Hide Samsung Pass (toolbar
+    //     registration "addBee : "), Hide store links ("getStoreName failed" sticker "+" test, CONTACT_US row), Hide
+    //     Bitmoji (CscFeature_Sip_DisableToolbarAppList reads; 5.9.50.48 has no mojitok list check), Hide predictive
+    //     text download prompt (NEED_TO_DOWNLOAD_SELECTED_LANGUAGES reads, non-Galaxy only), Hide tips (SmartTipLayout
+    //     pop-up), Hide new badges (build-time layouts) and No contacts access (build-time, READ_CONTACTS removed).
+    //     Settings rows go through the split row visibility checks (strings landscape_view_type/split_keyboard_land).
+    //   - Look group: Frosted glass (HoneyBoardService onCreate/onComputeInsets), Faster backspace ("getRepeatInterval
+    //     Time : "), Bigger size range (NORMAL/FLOATING/ONEHAND_HEIGHT tables, named tables only), Faster suggestion
+    //     animations (SEC_FLOATING_FEATURE_SIP_CONFIG_CANDIDATE_DURATION_TYPE), Voice input without navigation bar
+    //     button (honey_voice_guide_dialog_title guide check), and build-time Pure black theme (3 dark colours) and Key
+    //     vibration length (settings_key_tap_feedback slider, custom_vibrate_duration_setting).
+    //   - Keyboard Lab (off by default): the build-type flag reads in KeyboardDeveloperOptions.onCreate, its 7 test
+    //     pages and the About pages' tap listener answer true while the switch is on, and the listener's
+    //     use_developer_options read answers false so six taps reopen the Lab every time (stock ignores taps once
+    //     unlocked and the main settings row stayed hidden on the emulator); the Galaxy apps QA server item is hidden.
+    //     Not built: split keyboard on phones (device-class flag inside the mode logic), minimized SIP (flag
+    //     never read), direct writing (needs an S Pen), emoji shortcut (hardware keyboard only, parked).
+    //   CLI 2.7.0 without -f applied all 17 with Patch settings, non-One UI support and Change package name; the full
+    //   comparison changed exactly the intended methods and resources (re-applied after the Lab re-entry step: the
+    //   listener gains only the helper call). Runtime on morphe-test (x86_64, host GPU, renamed package): typing,
+    //   Patch settings, Key vibration length (value saved), READ_CONTACTS gone, Keyboard Lab unlock, re-entry and
+    //   switch-off, Pure black (0,0,0 vs 1,1,2 in a same-bundle control) and Hide Translate (button gone vs shown) PASS;
+    //   Hide Samsung Pass / Galaxy AI not demonstrable (no such buttons off One UI); Frosted glass not shown on a plain
+    //   background; Bigger size range NOT_RUN (the resize keyboard does not appear on the emulator). Not observed: Hide
+    //   Bitmoji, tips, store links and the predictive prompt (need One UI apps, tips or Galaxy Store state), Faster
+    //   backspace / suggestion animations (timing) and Voice input (no navigation bar keyboard button here).
+    //   On by default: Hide predictive text download prompt and Hide new badges; the rest are opt-in.
     val COMPATIBILITY_SAMSUNG_KEYBOARD = Compatibility(
         name = "Samsung Keyboard",
         packageName = "com.samsung.android.honeyboard",
