@@ -45,7 +45,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 [open an issue](https://github.com/heval99/Heval-Morphe-Patches/issues/new/choose).
 
 <!-- PATCHES_START EXPANDED -->
-> **[v3.7.0-dev.1](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.7.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**118** apps&nbsp;&nbsp;•&nbsp;&nbsp;**602** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-20
+> **[v3.7.0-dev.2](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.7.0-dev.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**119** apps&nbsp;&nbsp;•&nbsp;&nbsp;**604** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-20
 
 🚫 ads&nbsp;&nbsp;🛡️ telemetry / tracking&nbsp;&nbsp;💎 premium / pro&nbsp;&nbsp;🔑 license check&nbsp;&nbsp;🔕 prompts / notifications&nbsp;&nbsp;🧪 experimental
 
@@ -106,18 +106,19 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
 | <img src="assets/icons/org.kman.AquaMail.png" width="20" height="20" alt=""> | **Aqua Mail** | 🚫 🛡️ 💎 🧩 4 | `2.8.3` | APKM | [Play](https://play.google.com/store/apps/details?id=org.kman.AquaMail) |
-| <img src="assets/icons/me.bluemail.mail.png" width="20" height="20" alt=""> | **BlueMail** | 🚫 🛡️ 2 | `2.2.456` | APKM | [Play](https://play.google.com/store/apps/details?id=me.bluemail.mail) |
+| <img src="assets/icons/me.bluemail.mail.png" width="20" height="20" alt=""> | **BlueMail** | 🚫 🛡️ 🧩 3 | `2.2.456` | APKM | [Play](https://play.google.com/store/apps/details?id=me.bluemail.mail) |
 | <img src="https://img.shields.io/badge/-%20-2196F3?style=flat-square" height="14" alt=""> | **Eyecon** | 🚫 🛡️ 💎 🔕 🧩 15 | `4.2026.12.14.1611` | APKM | [Play](https://play.google.com/store/apps/details?id=com.eyecon.global) |
 | <img src="assets/icons/eu.faircode.email.png" width="20" height="20" alt=""> | **FairEmail** | 💎 1 | `1.2344` | APK | [Play](https://play.google.com/store/apps/details?id=eu.faircode.email) |
 | <img src="assets/icons/com.mail.mobile.android.mail.png" width="20" height="20" alt=""> | **mail.com** | 🚫 🛡️ 🔕 🧩 4 | `9.23.4` | APKM | [Play](https://play.google.com/store/apps/details?id=com.mail.mobile.android.mail) |
 | <img src="assets/icons/com.truecaller.png" width="20" height="20" alt=""> | **Truecaller** | 🚫 🛡️ 💎 🔕 🧩 48 | `26.49.9` | APKM | [Play](https://play.google.com/store/apps/details?id=com.truecaller) |
 
-#### 🎵 Music, podcasts & radio <sub>9 apps</sub>
+#### 🎵 Music, podcasts & radio <sub>10 apps</sub>
 
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
 | <img src="https://img.shields.io/badge/-%20-E91E63?style=flat-square" height="14" alt=""> | **Automatic Tag Editor** | 🚫 🛡️ 💎 🧩 5 | `2.4.8` | APKM | [Play](https://play.google.com/store/apps/details?id=com.fillobotto.mp3tagger) |
 | <img src="assets/icons/fm.castbox.audiobook.radio.podcast.png" width="20" height="20" alt=""> | **Castbox** | 🚫 🛡️ 🔕 3 | `11.27.0-261014339` | APKM | [Play](https://play.google.com/store/apps/details?id=fm.castbox.audiobook.radio.podcast) |
+| <img src="https://img.shields.io/badge/-%20-7E57C2?style=flat-square" height="14" alt=""> | **Felicity** | 💎 1 | `0.0.37_alpha-play` | APKM | [Play](https://play.google.com/store/apps/details?id=app.simple.felicity) |
 | <img src="https://img.shields.io/badge/-%20-3F51B5?style=flat-square" height="14" alt=""> | **Flat Equalizer** | 🚫 🛡️ 💎 3 | `6.3.5.8` | APKM | [Play](https://play.google.com/store/apps/details?id=com.jazibkhan.equalizer) |
 | <img src="assets/icons/com.jetappfactory.jetaudio.png" width="20" height="20" alt=""> | **jetAudio** | 💎 1 | `13.2.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.jetappfactory.jetaudio) |
 | <img src="assets/icons/com.Project100Pi.themusicplayer.png" width="20" height="20" alt=""> | **Pi Music Player** | 🚫 🛡️ 💎 3 | `3.2.3.0_release_1` | APKM | [Play](https://play.google.com/store/apps/details?id=com.Project100Pi.themusicplayer) |
@@ -849,12 +850,13 @@ Verified on: `2.8.3`
 
 </details>
 <details>
-<summary><img src="assets/icons/me.bluemail.mail.png" width="16" height="16" alt=""> <b>BlueMail</b> &nbsp;·&nbsp; 2 patches &nbsp;·&nbsp; <code>me.bluemail.mail</code></summary>
+<summary><img src="assets/icons/me.bluemail.mail.png" width="16" height="16" alt=""> <b>BlueMail</b> &nbsp;·&nbsp; 3 patches &nbsp;·&nbsp; <code>me.bluemail.mail</code></summary>
 
 Verified on: `2.2.456`
 
 | Patch | What it does | Default |
 |---|---|:-:|
+| 🧩 **Clean tracking links** | Removes tracking parameters from links you open in emails. | ✅ |
 | 🚫 **Disable ads** | Removes all ads. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics and crash reporting. | ✅ |
 
@@ -990,6 +992,16 @@ Verified on: `11.27.0-261014339`
 | 🚫 **Disable ads** | Removes all ads. | ✅ |
 | 🔕 **Disable rating prompts** | Disables the rating prompt. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics, crash reporting and tracking. | ✅ |
+
+</details>
+<details>
+<summary><b>Felicity</b> &nbsp;·&nbsp; 1 patch &nbsp;·&nbsp; <code>app.simple.felicity</code></summary>
+
+Verified on: `0.0.37_alpha-play`
+
+| Patch | What it does | Default |
+|---|---|:-:|
+| 💎 **Enable Premium** | Unlocks the full version. | ✅ |
 
 </details>
 <details>

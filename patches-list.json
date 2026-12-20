@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.7.0-dev.1",
+  "version": "3.7.0-dev.2",
   "patches": [
     {
       "name": "24-hour time",
@@ -1412,6 +1412,40 @@
                 "ARMEABI_V7A": 200803038,
                 "X86_64": 200803038,
                 "X86": 200803038
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Clean tracking links",
+      "description": "Removes tracking parameters from links you open in emails.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "me.bluemail.mail",
+          "name": "BlueMail",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#006CEF",
+          "signatures": [
+            "46cc9dad502c7581cb5fa56c1e7ea092db8f31948f4a6af2388fcf9391c41af6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.456",
+              "versionCodes": {
+                "ARM64_V8A": 49517,
+                "ARMEABI_V7A": 49517,
+                "X86_64": 49517,
+                "X86": 49517
               },
               "isExperimental": false,
               "minSdk": null,
@@ -10851,6 +10885,40 @@
                 "ARMEABI_V7A": 817,
                 "X86_64": 817,
                 "X86": 817
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable Premium",
+      "description": "Unlocks the full version.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "app.simple.felicity",
+          "name": "Felicity",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#7E57C2",
+          "signatures": [
+            "fc63484813eb054135d0c1f45fc42a8b181a438ad6da1aea1e90990cc4159fdd"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "0.0.37_alpha-play",
+              "versionCodes": {
+                "ARM64_V8A": 37,
+                "ARMEABI_V7A": 37,
+                "X86_64": 37,
+                "X86": 37
               },
               "isExperimental": false,
               "minSdk": null,
