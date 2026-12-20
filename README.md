@@ -45,7 +45,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 [open an issue](https://github.com/heval99/Heval-Morphe-Patches/issues/new/choose).
 
 <!-- PATCHES_START EXPANDED -->
-> **[v3.6.0](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.6.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**118** apps&nbsp;&nbsp;•&nbsp;&nbsp;**599** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-20
+> **[v3.7.0-dev.1](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.7.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**118** apps&nbsp;&nbsp;•&nbsp;&nbsp;**602** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-20
 
 🚫 ads&nbsp;&nbsp;🛡️ telemetry / tracking&nbsp;&nbsp;💎 premium / pro&nbsp;&nbsp;🔑 license check&nbsp;&nbsp;🔕 prompts / notifications&nbsp;&nbsp;🧪 experimental
 
@@ -186,10 +186,10 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
-| <img src="assets/icons/com.brave.browser.png" width="20" height="20" alt=""> | **Brave Browser** | 🚫 🛡️ 💎 🔕 🧩 🧪 24 | `1.101.67` | APKM | [Play](https://play.google.com/store/apps/details?id=com.brave.browser) |
+| <img src="assets/icons/com.brave.browser.png" width="20" height="20" alt=""> | **Brave Browser** | 🚫 🛡️ 💎 🔕 🧩 🧪 25 | `1.101.67` | APKM | [Play](https://play.google.com/store/apps/details?id=com.brave.browser) |
 | <img src="assets/icons/org.mozilla.firefox.png" width="20" height="20" alt=""> | **Firefox** | 🛡️ 🔕 🧩 7 | `162.0.1` | APK | [Play](https://play.google.com/store/apps/details?id=org.mozilla.firefox) |
-| <img src="assets/icons/org.mozilla.focus.png" width="20" height="20" alt=""> | **Firefox Focus** | 🛡️ 🔕 🧩 7 | `162.0.1` | APKM | [Play](https://play.google.com/store/apps/details?id=org.mozilla.focus) |
-| <img src="https://img.shields.io/badge/-%20-F0C050?style=flat-square" height="14" alt=""> | **Lemur Browser** | 🚫 🛡️ 2 | `2.7.6.049` | APKM | [Play](https://play.google.com/store/apps/details?id=com.lemurbrowser.exts) |
+| <img src="assets/icons/org.mozilla.focus.png" width="20" height="20" alt=""> | **Firefox Focus** | 🛡️ 🔕 🧩 8 | `162.0.1` | APKM | [Play](https://play.google.com/store/apps/details?id=org.mozilla.focus) |
+| <img src="https://img.shields.io/badge/-%20-F0C050?style=flat-square" height="14" alt=""> | **Lemur Browser** | 🚫 🛡️ 🧩 3 | `2.7.6.049` | APKM | [Play](https://play.google.com/store/apps/details?id=com.lemurbrowser.exts) |
 | <img src="assets/icons/mark.via.gp.png" width="20" height="20" alt=""> | **Via** | 🛡️ 1 | `7.6.1` | APK | [Play](https://play.google.com/store/apps/details?id=mark.via.gp) |
 
 #### 🏠 Launchers <sub>8 apps</sub>
@@ -1474,7 +1474,7 @@ Verified on: `6.95`
 #### 🌐 Browsers
 
 <details>
-<summary><img src="assets/icons/com.brave.browser.png" width="16" height="16" alt=""> <b>Brave Browser</b> &nbsp;·&nbsp; 24 patches &nbsp;·&nbsp; <code>com.brave.browser</code></summary>
+<summary><img src="assets/icons/com.brave.browser.png" width="16" height="16" alt=""> <b>Brave Browser</b> &nbsp;·&nbsp; 25 patches &nbsp;·&nbsp; <code>com.brave.browser</code></summary>
 
 Verified on: `1.101.67`
 
@@ -1490,6 +1490,7 @@ Verified on: `1.101.67`
 | 🧩 **DNS filter** | Forces a family-safe DNS filter and locks the browser's Secure DNS setting. | ➖ |
 | 🚫 **Disable ads** 🧪 | Hides sponsored new tab images and the Brave Rewards ads popup. | ➖ |
 | 🛡️ **Disable telemetry** 🧪 | Disables usage analytics and crash reports. | ➖ |
+| 🧩 **External download manager** | Lets you send downloads to another app, such as a download manager. | ➖ |
 | 🧩 **Force copy and paste** 🧪 | Lets you select, copy and paste text on pages that block it. | ➖ |
 | 🧩 **Force max refresh rate** 🧪 | Runs Brave at your screen's highest refresh rate. | ➖ |
 | 🧩 **Force picture-in-picture** 🧪 | Allows picture-in-picture on videos that disable it. | ➖ |
@@ -1523,7 +1524,7 @@ Verified on: `162.0.1`
 
 </details>
 <details>
-<summary><img src="assets/icons/org.mozilla.focus.png" width="16" height="16" alt=""> <b>Firefox Focus</b> &nbsp;·&nbsp; 7 patches &nbsp;·&nbsp; <code>org.mozilla.focus</code></summary>
+<summary><img src="assets/icons/org.mozilla.focus.png" width="16" height="16" alt=""> <b>Firefox Focus</b> &nbsp;·&nbsp; 8 patches &nbsp;·&nbsp; <code>org.mozilla.focus</code></summary>
 
 Verified on: `162.0.1`
 
@@ -1534,12 +1535,13 @@ Verified on: `162.0.1`
 | 🔕 **Disable rating prompts** | Disables the rating prompt. | ✅ |
 | 🛡️ **Disable telemetry** | Disables the usage ping and experiments. | ✅ |
 | 🧩 **Enable about:config** | Enables about:config. | ✅ |
+| 🧩 **External download manager** | Lets you send downloads to another app, such as a download manager. | ➖ |
 | 🔕 **Hide promotional prompts** | Hides the search widget promo and tip bubbles. | ✅ |
 | 🧩 **Move address bar to the bottom** | Moves the address bar to the bottom of the screen. | ✅ |
 
 </details>
 <details>
-<summary><b>Lemur Browser</b> &nbsp;·&nbsp; 2 patches &nbsp;·&nbsp; <code>com.lemurbrowser.exts</code></summary>
+<summary><b>Lemur Browser</b> &nbsp;·&nbsp; 3 patches &nbsp;·&nbsp; <code>com.lemurbrowser.exts</code></summary>
 
 Verified on: `2.7.6.049`
 
@@ -1547,6 +1549,7 @@ Verified on: `2.7.6.049`
 |---|---|:-:|
 | 🚫 **Disable ads** | Removes Lemur's banners, pop-ups, sponsored tiles and feed ads. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics, crash reporting and usage beacons. | ✅ |
+| 🧩 **External download manager** | Lets you send downloads to another app, such as a download manager. | ➖ |
 
 </details>
 <details>

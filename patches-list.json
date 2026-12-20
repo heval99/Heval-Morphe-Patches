@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.6.0",
+  "version": "3.7.0-dev.1",
   "patches": [
     {
       "name": "24-hour time",
@@ -12293,6 +12293,94 @@
                 "ARMEABI_V7A": 20222,
                 "X86_64": 20222,
                 "X86": 20222
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "External download manager",
+      "description": "Lets you send downloads to another app, such as a download manager.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.brave.browser",
+          "name": "Brave Browser",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF4500",
+          "signatures": [
+            "9c2db70513515fdbfbbc585b3edf3d7123d4dc67c94ffd306361c1d79bbf18ac"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.101.67",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.lemurbrowser.exts",
+          "name": "Lemur Browser",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F0C050",
+          "signatures": [
+            "eb1e57d8d918e7a0b80cc57780b08e560d3e26e18e375910c2110fe2502b404a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.7.6.049",
+              "versionCodes": {
+                "ARM64_V8A": 276049,
+                "ARMEABI_V7A": 276049,
+                "X86_64": 276049,
+                "X86": 276049
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "External download manager",
+      "description": "Lets you send downloads to another app, such as a download manager.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.focus",
+          "name": "Firefox Focus",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#7542E5",
+          "signatures": [
+            "6203a473be36d64ee37f87fa500edbc79eab930610ab9b9fa4ca7d5c1f1b4ffc"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "162.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 403481955,
+                "ARMEABI_V7A": 403481955,
+                "X86_64": 403481955,
+                "X86": 403481955
               },
               "isExperimental": false,
               "minSdk": null,

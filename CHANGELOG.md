@@ -1,3 +1,28 @@
+## 3.7.0-dev.1 (2026-12-20)
+
+> Pre-release on the dev channel. Changes since v3.6.0. Stable users get these changes with the next stable release.
+
+### Brave Browser · 1.101.67
+
+- **Brave Browser - Added:** External download manager — Lets you send downloads to another app, such as a download manager
+
+### Firefox Focus · 162.0.1
+
+- **Firefox Focus - Added:** External download manager — Lets you send downloads to another app, such as a download manager
+
+### Lemur Browser · 2.7.6.049
+
+- **Lemur Browser - Added:** External download manager — Lets you send downloads to another app, such as a download manager
+
+### Other changes
+- **Improved:** Add External download manager for Brave, Lemur Browser and Firefox Focus
+
+### Download and verify
+
+[patches-3.7.0-dev.1.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.7.0-dev.1/patches-3.7.0-dev.1.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.7.0-dev.1/SHA256SUMS.txt) · [All changes since v3.6.0](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.6.0...v3.7.0-dev.1)
+
+Build provenance: `gh attestation verify patches-3.7.0-dev.1.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.6.0 (2026-12-20)
 
 In this release: 1 new app, 71 new patches for existing apps, 25 apps with patch changes, 6 compatibility updates.
