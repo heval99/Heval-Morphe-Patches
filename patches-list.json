@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.6.0-dev.7",
+  "version": "3.6.0-dev.8",
   "patches": [
     {
       "name": "24-hour time",
@@ -852,6 +852,56 @@
             "200": 200,
             "500": 500,
             "1000": 1000
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bigger emoji history",
+      "description": "Keeps more emojis in the Recent tab.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "emojiHistorySize",
+          "title": "Recent emojis",
+          "description": "How many emojis the Recent tab keeps (stock: 40).",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 120,
+          "values": {
+            "80": 80,
+            "120": 120,
+            "200": 200
           }
         }
       ]
@@ -16837,6 +16887,42 @@
       "options": []
     },
     {
+      "name": "Hide space bar label",
+      "description": "Removes the language name from the space bar.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide sponsored articles",
       "description": "Hides sponsored articles.",
       "default": true,
@@ -17578,6 +17664,42 @@
                 "ARMEABI_V7A": 42423002,
                 "X86_64": 42423002,
                 "X86": 42423002
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Longer calendar look-ahead",
+      "description": "Lets the calendar widget show events up to 13 weeks ahead.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "ginlemon.flowerfree",
+          "name": "Smart Launcher",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2196F3",
+          "signatures": [
+            "dbc3effb13da2f7447a07f29b9e9c605e301d001196301897a1656c75b22de60"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.6 build 031",
+              "versionCodes": {
+                "ARM64_V8A": 660310,
+                "ARMEABI_V7A": 660310,
+                "X86_64": 660310,
+                "X86": 660310
               },
               "isExperimental": false,
               "minSdk": null,
@@ -18676,6 +18798,42 @@
                 "ARMEABI_V7A": 2649009,
                 "X86_64": 2649009,
                 "X86": 2649009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Shorter random wallpaper interval",
+      "description": "Lets the random wallpaper change as often as every 15 minutes.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "ginlemon.flowerfree",
+          "name": "Smart Launcher",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2196F3",
+          "signatures": [
+            "dbc3effb13da2f7447a07f29b9e9c605e301d001196301897a1656c75b22de60"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.6 build 031",
+              "versionCodes": {
+                "ARM64_V8A": 660310,
+                "ARMEABI_V7A": 660310,
+                "X86_64": 660310,
+                "X86": 660310
               },
               "isExperimental": false,
               "minSdk": null,

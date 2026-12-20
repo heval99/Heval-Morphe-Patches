@@ -1,3 +1,26 @@
+## 3.6.0-dev.8 (2026-12-20)
+
+> Pre-release on the dev channel. Changes since v3.6.0-dev.7. Stable users get these changes with the next stable release.
+
+### Samsung Keyboard · 5.9.50.48
+
+- **Samsung Keyboard - Added:** Bigger emoji history — Keeps more emojis in the Recent tab
+- **Samsung Keyboard - Added:** Hide space bar label — Removes the language name from the space bar
+
+### Smart Launcher · 6.6 build 031
+
+- **Smart Launcher - Added:** Longer calendar look-ahead — Lets the calendar widget show events up to 13 weeks ahead
+- **Smart Launcher - Added:** Shorter random wallpaper interval — Lets the random wallpaper change as often as every 15 minutes
+
+### Other changes
+- **Improved:** Add Smart Launcher calendar look-ahead and wallpaper interval patches, Samsung Keyboard emoji history and space bar label
+
+### Download and verify
+
+[patches-3.6.0-dev.8.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.8/patches-3.6.0-dev.8.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.8/SHA256SUMS.txt) · [All changes since v3.6.0-dev.7](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.6.0-dev.7...v3.6.0-dev.8)
+
+Build provenance: `gh attestation verify patches-3.6.0-dev.8.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.6.0-dev.7 (2026-12-20)
 
 > Pre-release on the dev channel. Changes since v3.6.0-dev.6. Stable users get these changes with the next stable release.

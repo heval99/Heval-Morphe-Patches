@@ -45,7 +45,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 [open an issue](https://github.com/heval99/Heval-Morphe-Patches/issues/new/choose).
 
 <!-- PATCHES_START EXPANDED -->
-> **[v3.6.0-dev.7](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.6.0-dev.7)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**117** apps&nbsp;&nbsp;•&nbsp;&nbsp;**591** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-20
+> **[v3.6.0-dev.8](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.6.0-dev.8)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**117** apps&nbsp;&nbsp;•&nbsp;&nbsp;**595** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-20
 
 🚫 ads&nbsp;&nbsp;🛡️ telemetry / tracking&nbsp;&nbsp;💎 premium / pro&nbsp;&nbsp;🔑 license check&nbsp;&nbsp;🔕 prompts / notifications&nbsp;&nbsp;🧪 experimental
 
@@ -202,7 +202,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/com.qqlabs.minimalistlauncher.png" width="20" height="20" alt=""> | **Minimalist Launcher** | 🛡️ 💎 2 | `2.0.1v242` | APKM | [Play](https://play.google.com/store/apps/details?id=com.qqlabs.minimalistlauncher) |
 | <img src="assets/icons/bitpit.launcher.png" width="20" height="20" alt=""> | **Niagara Launcher** | 🛡️ 💎 🧩 6 | `1.16.41` | APK | [Play](https://play.google.com/store/apps/details?id=bitpit.launcher) |
 | <img src="assets/icons/app.prolauncher.png" width="20" height="20" alt=""> | **Pro Launcher** | 🛡️ 💎 2 | `v2.4.6` | APKM | [Play](https://play.google.com/store/apps/details?id=app.prolauncher) |
-| <img src="https://img.shields.io/badge/-%20-2196F3?style=flat-square" height="14" alt=""> | **Smart Launcher** | 🛡️ 💎 🧩 6 | `6.6 build 031` | APKM | [Play](https://play.google.com/store/apps/details?id=ginlemon.flowerfree) |
+| <img src="https://img.shields.io/badge/-%20-2196F3?style=flat-square" height="14" alt=""> | **Smart Launcher** | 🛡️ 💎 🧩 8 | `6.6 build 031` | APKM | [Play](https://play.google.com/store/apps/details?id=ginlemon.flowerfree) |
 
 #### 🛠️ Tools & utilities <sub>16 apps</sub>
 
@@ -222,7 +222,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/com.rawcam.app.png" width="20" height="20" alt=""> | **Native Camera** | 💎 🔑 2 | `1.4.8` | APKM | [Play](https://play.google.com/store/apps/details?id=com.rawcam.app) |
 | <img src="https://img.shields.io/badge/-%20-FAF5FF?style=flat-square" height="14" alt=""> | **NotiAlarm** | 🚫 🛡️ 💎 🔑 4 | `1.3.52` | APKM | [Play](https://play.google.com/store/apps/details?id=com.soosu.notialarm) |
 | <img src="assets/icons/com.pocketcolorwheel.PCW.png" width="20" height="20" alt=""> | **Pocket Color Wheel** | 🚫 🛡️ 2 | `3.27` | APKM | [Play](https://play.google.com/store/apps/details?id=com.pocketcolorwheel.PCW) |
-| <img src="https://img.shields.io/badge/-%20-3E91FF?style=flat-square" height="14" alt=""> | **Samsung Keyboard** | 🛡️ 🔕 🧩 36 | `5.9.50.48` | APK | [Play](https://play.google.com/store/apps/details?id=com.samsung.android.honeyboard) |
+| <img src="https://img.shields.io/badge/-%20-3E91FF?style=flat-square" height="14" alt=""> | **Samsung Keyboard** | 🛡️ 🔕 🧩 38 | `5.9.50.48` | APK | [Play](https://play.google.com/store/apps/details?id=com.samsung.android.honeyboard) |
 | <img src="assets/icons/com.fyxtech.muslim.png" width="20" height="20" alt=""> | **WeMuslim** | 🚫 🛡️ 💎 🧩 12 | `3.5.5` | APKM | [Play](https://play.google.com/store/apps/details?id=com.fyxtech.muslim) |
 
 #### 🎮 Games <sub>3 apps</sub>
@@ -1637,7 +1637,7 @@ Verified on: `v2.4.6`
 
 </details>
 <details>
-<summary><b>Smart Launcher</b> &nbsp;·&nbsp; 6 patches &nbsp;·&nbsp; <code>ginlemon.flowerfree</code></summary>
+<summary><b>Smart Launcher</b> &nbsp;·&nbsp; 8 patches &nbsp;·&nbsp; <code>ginlemon.flowerfree</code></summary>
 
 Verified on: `6.6 build 031`
 
@@ -1648,6 +1648,8 @@ Verified on: `6.6 build 031`
 | 💎 **Fix Galaxy Buds3 Pro widget** | Fixes widget configuration on Samsung One UI 8.5 and keeps the widget layout in sync with its size. | ✅ |
 | 🧩 **Hide hidden apps entry** | Moves Hidden apps from the drawer menu to a long press on the drawer title. | ➖ |
 | 🧩 **Hide promotions** | Hides promo banners, rating and survey prompts. | ✅ |
+| 🧩 **Longer calendar look-ahead** | Lets the calendar widget show events up to 13 weeks ahead. | ✅ |
+| 🧩 **Shorter random wallpaper interval** | Lets the random wallpaper change as often as every 15 minutes. | ✅ |
 | 🧩 **Spoof signature** | Keeps the patched app starting normally. | ✅ |
 
 </details>
@@ -1813,7 +1815,7 @@ Verified on: `3.27`
 
 </details>
 <details>
-<summary><b>Samsung Keyboard</b> &nbsp;·&nbsp; 36 patches &nbsp;·&nbsp; <code>com.samsung.android.honeyboard</code></summary>
+<summary><b>Samsung Keyboard</b> &nbsp;·&nbsp; 38 patches &nbsp;·&nbsp; <code>com.samsung.android.honeyboard</code></summary>
 
 Verified on: `5.9.50.48`
 
@@ -1823,6 +1825,7 @@ Verified on: `5.9.50.48`
 | 🧩 **Always use GIPHY** | Shows GIPHY GIFs in every language. | ➖ |
 | 🧩 **Autofill in any field** | Shows password and autofill suggestions even when the field already has text. | ➖ |
 | 🧩 **Bigger clipboard history** | Keeps more items in the clipboard history. | ✅ |
+| 🧩 **Bigger emoji history** | Keeps more emojis in the Recent tab. | ✅ |
 | 🧩 **Bigger size range** | Lets the keyboard be resized smaller and taller. | ✅ |
 | 🧩 **Change app name** | Renames Samsung Keyboard, so the two keyboards can be told apart. | ✅ |
 | 🧩 **Change package name** | Installs next to the system Samsung Keyboard under its own package name. | ✅ |
@@ -1838,6 +1841,7 @@ Verified on: `5.9.50.48`
 | 🧩 **Hide Translate** | Removes the Translate button from the toolbar. | ➖ |
 | 🧩 **Hide new badges** | Removes the "new" dots from the toolbar and emoji tabs. | ✅ |
 | 🔕 **Hide predictive text download prompt** | Stops asking to download predictive text on phones other than Galaxy. | ✅ |
+| 🧩 **Hide space bar label** | Removes the language name from the space bar. | ➖ |
 | 🧩 **Hide store links** | Removes the Galaxy Store sticker button and Contact us. | ➖ |
 | 🧩 **Hide tips** | Stops the keyboard's pop-up tips. | ➖ |
 | 🧩 **Key vibration length** | Adds a key vibration length slider to Key-tap feedback. | ➖ |
