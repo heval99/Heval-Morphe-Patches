@@ -113,6 +113,23 @@ not the story.
 | Textra (was shipped: "Enable Pro") | `com.textra` | **Dropped by the owner 2026-11-12** (quality focus; code is in git history before this commit). **GitHub #108, 2026-11-02.** The current Play build of 4.87 (versionCode 48767, arm64; Play app-signing cert SHA-256 `a93dd7bddbe5d1539d0450fda15dbcd28c793c390d5fcf04169a4f385c8aff82`, CN=Android, O=Google Inc.) is now wrapped by the full PairIP stack: manifest Application is `com.pairip.application.Application` whose `attachBaseContext` runs `VMRunner.setContext` + `SignatureCheck.verifyIntegrity`, `com.pairip.StartupLauncher.launch()` in `App.<clinit>`, `libpairipcore.so` ships for arm64-v8a, and real app logic is virtualized behind `VMRunner.invoke` stubs woven into the receivers/workers. Emulator 2026-11-02, differential control: the original Play-signed splits install and reach `com.mplus.lib.ui.initialsync.InitialSyncActivity` normally, but the SAME content re-signed with a test key (unpatched STOCK control, and the Enable Pro build) both SIGSEGV (signal 11, SI_KERNEL, fault addr 0x0) inside `base.apk!libpairipcore.so` (offset 0x7e0000) ~2 s after start, in `App.<clinit>` before `onCreate`. This is Morphe's re-signing tripping the PairIP native tamper check, not the patch: the "Enable Pro" bytecode is correct (smoke test passes, `Applied` without `-f`, license getters forced). Same native-VM blocker as Zedge/Backdrops/HabitNow; forcing the Java `SignatureCheck.verifySignatureMatches` is documented not to help. The older APKMirror/APKPure 4.87 vc 48761 (the pinned target) was only ever smoke/CLI-verified, never run; whether it predates the PairIP wrap is unverified. Enable Pro should be withdrawn (or marked unsupported) for the PairIP-wrapped Play build. |
 | KWGT Kustom Widget Maker | `org.kustom.widget` | Checked 2026-11-29 on 3.82b621115 (versionCode 382621115). Full PairIP stack: `VMRunner`, `StartupLauncher`, `LicenseClient`, `SignatureCheck` and `libpairipcore.so`. Pro goes through `pro_key` / `pro_key_integrity`. Same blocker as Zedge. |
 
+## Morphe request board sweep (2026-12-20)
+
+Open app and patch requests from the Morphe request board, checked on Play builds (APKForge, goopdl).
+
+| App | Package | Why |
+|---|---|---|
+| Radio Garden | `com.jonathanpuckey.radiogarden` | 5.1.1 (6194397): PairIP (`libpairipcore.so`) plus DexGuard. Skipped per owner rule for this sweep. |
+| KMPlayer | `com.kmplayer` | 36.04.235 (3604235): PairIP (`Lcom/pairip/` classes). Skipped. |
+| Notewise | `com.yygg.note.app` | 4.2.13 (42018): PairIP. Skipped. |
+| Aloha Browser, TP-Link Tapo | `com.aloha.browser`, `com.tplink.iot` | Play refuses the download for the account's region ("has not acquired"); not retried elsewhere. |
+| Macrorify | `com.kok_emm.mobile` | 1.6.0.2 (218): no ad or analytics SDK; Premium is the server account's `user_premium` (purchase tokens are posted to kok-emm.com, nothing local is set) and installs and Reputation are refused server-side; own signature check plus a PackageManager-proxy check. Not a fit. |
+| Yahoo Mail (parked) | `com.yahoo.mobile.client.android.mail` | 26.49.3 (2005690), no PairIP. Ads and telemetry are client-side gates (ad fetch `modules/ads/p.f`, Firebase/Oath switches), but the Phoenix sign-in registers the client with Play Integrity attestation, so a re-signed build may be unable to sign in, and a real sign-in cannot be tested here. Mail Plus is server-side (mailbox subscriptions). Parked for an owner decision. |
+| My Talking Tom 2: Free purchases (request) | `com.outfit7.mytalkingtom2` | Not portable: My Talking Tom 2 is not IL2CPP (one native `libapp.so`, no `global-metadata.dat`), so the My Talking Tom Debit/CanDebit byte sites do not exist. |
+| Via: ads / premium (requests) | `mark.via.gp` | Via has no ad SDK, no billing and no premium tier; nothing to patch. |
+| Wink premium, BlueMail premium (requests) | `com.meitu.wink`, `me.bluemail.mail` | Server-side entitlements (already recorded in the candidates doc). |
+| Truecaller read receipts (request) | `com.truecaller` | Stock already has a "Read receipts" switch; the new "Private read receipts" and "Hide typing status" patches cover what it cannot do. |
+
 ## Removed at the owner's request
 
 | App | Package | Why |

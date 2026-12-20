@@ -413,3 +413,12 @@ Static survey of 12 apps (Premium/licence work out of scope), then built in bran
 | Samsung Keyboard 5.9.50.48 | Bigger emoji history (Patch settings choice 80/120/200, default 120; stock 40), Hide space bar label (switch, opt-in) | RecentEmojiProvider exported without permission (privacy lead, needs a caller check), pin limit (not enough evidence), shift-backspace forward delete, calculator (rejected in discovery). |
 
 Runtime (morphe-test): calendar slider and widget, wallpaper period dialog and emoji history PASS; the Beaky banner and the space bar label could not be shown on the emulator (feed conditions; one language, no language pack downloads).
+
+## Morphe request board round (2026-12-20; built, unreleased)
+
+| App | Built | Not built (reason) |
+|---|---|---|
+| Lemur Browser 2.7.6.049 (new app) | Disable ads (placement banners and pop-up, sponsored home tiles, Discover "ad" cards), Disable telemetry (analytics gate, Umeng, Firebase switches, search and launch beacons) | Enable Premium: VIP needs login plus server verification of the Play purchase token. Search partner tags (Bing/Baidu FORM codes): unclear value, URL drift risk. |
+| Truecaller 26.49.9 | Hide typing status, Private read receipts (Patch settings > Privacy, both off by default) | A plain read-receipt switch: stock has one. Online/reachability status (`UpdateReachabilityStatus` RPC): lead only, not investigated. |
+
+Rejected and skipped requests from the same sweep are in `docs/patch-blocklist.md` ("Morphe request board sweep"). Runtime: Lemur NOT_RUN (arm64 Chromium crashes under ARM translation, stock too); Truecaller switches shown and toggled, chat behaviour NOT_RUN (needs two signed-in accounts).
