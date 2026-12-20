@@ -1,3 +1,78 @@
+## 3.6.0-dev.7 (2026-12-20)
+
+> Pre-release on the dev channel. Changes since v3.6.0-dev.6. Stable users get these changes with the next stable release.
+
+### BBC News · 2026.12.0
+
+- **BBC News - Added:** Disable rating prompts — Disables the rating prompt
+
+### Brave Browser · 1.101.67
+
+- **Brave Browser - Added:** Allow incognito screenshots — Allows screenshots, screen recording and recent-apps previews of incognito tabs
+- **Brave Browser - Added:** Auto-hide toolbar with accessibility services — Lets the toolbars hide while you scroll when an accessibility app other than a screen reader is on
+- **Brave Browser - Added:** Custom new tab wallpaper — Shows an image you choose as the new tab page background
+- **Brave Browser - Added:** Four-column new tab tiles — Shows the new tab page tiles as a four-column grid instead of one scrolling row
+- **Brave Browser - Improved:** Add incognito screenshots, four-column tiles, custom wallpaper and accessibility auto-hide patches
+
+### Listonic · 9.27.1
+
+- **Listonic - Added:** Disable in-app messages — Hides the marketing pop-ups shown inside the app
+- **Listonic - Added:** Disable rating prompts — Disables the rating prompt and the rating card on the profile screen
+- **Listonic - Added:** Disable update prompts — Stops Listonic from asking you to update the app
+- **Listonic - Added:** Hide Assistant suggestions — Hides the Assistant suggestions below your lists
+- **Listonic - Added:** Hide Broccoli coins — Hides the Broccoli coins button and the coins card
+- **Listonic - Added:** Hide partner offers — Hides the shop leaflets and partner offers on the lists screen and inside lists
+- **Listonic - Added:** Hide Premium buttons — Hides the Premium buttons, cards and sections
+- **Listonic - Added:** Hide Premium offers — Hides the Premium sale campaigns on the lists screen
+- **Listonic - Added:** Remove location access — Removes the location permissions; nearby shops and offers stop using your location
+- **Listonic - Added:** Remove unneeded permissions — Removes the advertising, ad attribution and phone state permissions
+
+### Niagara Launcher · 1.16.41
+
+- **Niagara Launcher - Added:** Custom weather provider — Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account
+- **Niagara Launcher - Added:** Open Breezy Weather — Long-pressing the hourly weather opens Breezy Weather instead of OpenWeather
+
+### Samsung Keyboard · 5.9.50.48
+
+- **Samsung Keyboard - Added:** Bigger size range — Lets the keyboard be resized smaller and taller
+- **Samsung Keyboard - Added:** Faster backspace — Backspace deletes twice as fast at every speed
+- **Samsung Keyboard - Added:** Faster suggestion animations — Halves the suggestion bar's animation time
+- **Samsung Keyboard - Added:** Frosted glass — Makes the keyboard background see-through and blurred
+- **Samsung Keyboard - Added:** Hide Bitmoji — Removes the Bitmoji sticker service
+- **Samsung Keyboard - Added:** Hide Galaxy AI — Removes Galaxy AI from the toolbar, stickers and settings
+- **Samsung Keyboard - Added:** Hide new badges — Removes the "new" dots from the toolbar and emoji tabs
+- **Samsung Keyboard - Added:** Hide predictive text download prompt — Stops asking to download predictive text on phones other than Galaxy
+- **Samsung Keyboard - Added:** Hide Samsung Pass — Removes the Samsung Pass button from the toolbar
+- **Samsung Keyboard - Added:** Hide store links — Removes the Galaxy Store sticker button and Contact us
+- **Samsung Keyboard - Added:** Hide tips — Stops the keyboard's pop-up tips
+- **Samsung Keyboard - Added:** Hide Translate — Removes the Translate button from the toolbar
+- **Samsung Keyboard - Added:** Key vibration length — Adds a key vibration length slider to Key-tap feedback
+- **Samsung Keyboard - Added:** Keyboard Lab — Unlocks Samsung's hidden Keyboard Lab: tap the app name in About Samsung Keyboard six times
+- **Samsung Keyboard - Added:** No contacts access — Removes the contacts permission (names in suggestions)
+- **Samsung Keyboard - Added:** Pure black theme — Makes the Dark and Solid dark themes pure black
+- **Samsung Keyboard - Added:** Voice input without navigation bar button — Starts voice input without asking for the keyboard button on the navigation bar
+- **Samsung Keyboard - Improved:** Add hide, look and feel and Keyboard Lab patches
+
+### The Wall Street Journal · 15.15.0.46456
+
+- **The Wall Street Journal - Added:** Disable nags — Hides marketing pop-ups, the campaign bar and the welcome tour
+- **The Wall Street Journal - Added:** Disable rating prompts — Disables the rating prompt
+- **The Wall Street Journal - Added:** Hide prediction markets — Removes prediction market odds from story cards
+- **The Wall Street Journal - Added:** Incognito reading — Experimental: leaves your reader ID out of the related-articles request
+
+### Truecaller · 26.49.9
+
+- **Truecaller - Added:** Plain caller announcement — Announce caller ID says "Call from <name>" without mentioning Truecaller
+
+### Other changes
+- **Improved:** Add patches for Listonic, Moon+ Reader, BBC News, WSJ, Truecaller and Niagara Launcher
+
+### Download and verify
+
+[patches-3.6.0-dev.7.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.7/patches-3.6.0-dev.7.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.7/SHA256SUMS.txt) · [All changes since v3.6.0-dev.6](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.6.0-dev.6...v3.6.0-dev.7)
+
+Build provenance: `gh attestation verify patches-3.6.0-dev.7.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.6.0-dev.6 (2026-12-20)
 
 > Pre-release on the dev channel. Changes since v3.6.0-dev.5. Stable users get these changes with the next stable release.

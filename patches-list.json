@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.6.0-dev.6",
+  "version": "3.6.0-dev.7",
   "patches": [
     {
       "name": "24-hour time",
@@ -534,6 +534,35 @@
       "options": []
     },
     {
+      "name": "Allow incognito screenshots",
+      "description": "Allows screenshots, screen recording and recent-apps previews of incognito tabs.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.brave.browser",
+          "name": "Brave Browser",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF4500",
+          "signatures": [
+            "9c2db70513515fdbfbbc585b3edf3d7123d4dc67c94ffd306361c1d79bbf18ac"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.101.67",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Always incognito",
       "description": "Never learns from what you type.",
       "default": false,
@@ -712,6 +741,35 @@
       "options": []
     },
     {
+      "name": "Auto-hide toolbar with accessibility services",
+      "description": "Lets the toolbars hide while you scroll when an accessibility app other than a screen reader is on.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.brave.browser",
+          "name": "Brave Browser",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF4500",
+          "signatures": [
+            "9c2db70513515fdbfbbc585b3edf3d7123d4dc67c94ffd306361c1d79bbf18ac"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.101.67",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Autofill in any field",
       "description": "Shows password and autofill suggestions even when the field already has text.",
       "default": false,
@@ -797,6 +855,42 @@
           }
         }
       ]
+    },
+    {
+      "name": "Bigger size range",
+      "description": "Lets the keyboard be resized smaller and taller.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Block marketing notifications",
@@ -1464,6 +1558,81 @@
                 "ARMEABI_V7A": 261207003,
                 "X86_64": 261207003,
                 "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Custom new tab wallpaper",
+      "description": "Shows an image you choose as the new tab page background.",
+      "default": false,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.brave.browser",
+          "name": "Brave Browser",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF4500",
+          "signatures": [
+            "9c2db70513515fdbfbbc585b3edf3d7123d4dc67c94ffd306361c1d79bbf18ac"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.101.67",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "wallpaperFile",
+          "title": "Wallpaper image",
+          "description": "PNG, JPG or WebP image to show behind the new tab page.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Custom weather provider",
+      "description": "Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "bitpit.launcher",
+          "name": "Niagara Launcher",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#03004C",
+          "signatures": [
+            "ccb918002c40334b416899258de4f730a36c5d38821b3cb6fcb8c15a4b8198ed"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.16.41",
+              "versionCodes": {
+                "ARM64_V8A": 1648,
+                "ARMEABI_V7A": 1648,
+                "X86_64": 1648,
+                "X86": 1648
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5077,6 +5246,40 @@
       "options": []
     },
     {
+      "name": "Disable in-app messages",
+      "description": "Hides the marketing pop-ups shown inside the app.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.l",
+          "name": "Listonic",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E8472C",
+          "signatures": [
+            "a466547928e013613e4d99bb06743c45a45bc4dfdeb51aee8974e9d99a859d9b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.27.1",
+              "versionCodes": {
+                "ARM64_V8A": 240092701,
+                "ARMEABI_V7A": 240092701,
+                "X86_64": 240092701,
+                "X86": 240092701
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable license check",
       "description": "Disables the Play Store license check so the app starts.",
       "default": true,
@@ -5681,6 +5884,40 @@
       "options": []
     },
     {
+      "name": "Disable nags",
+      "description": "Hides marketing pop-ups, the campaign bar and the welcome tour.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "wsj.reader_sp",
+          "name": "The Wall Street Journal",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": [
+            "23bb0cd3b5fbc3fdd4f869b2c423ef79ea25ff7c54b06ea29ccd49472f66451f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.15.0.46456",
+              "versionCodes": {
+                "ARM64_V8A": 710046456,
+                "ARMEABI_V7A": 710046456,
+                "X86_64": 710046456,
+                "X86": 710046456
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable native signature check",
       "description": "Skips the native check that kills the app when it is re-signed.",
       "default": true,
@@ -5738,6 +5975,40 @@
                 "ARMEABI_V7A": 11037,
                 "X86_64": 11037,
                 "X86": 11037
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable rating prompts",
+      "description": "Disables the rating prompt.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "bbc.mobile.news.ww",
+          "name": "BBC News",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#BB1919",
+          "signatures": [
+            "fd76b3b8df5fe8fd590957eb0f78a996967dd3c8bd87aff41f47e7799d065dc7"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.12.0",
+              "versionCodes": {
+                "ARM64_V8A": 10007115,
+                "ARMEABI_V7A": 10007115,
+                "X86_64": 10007115,
+                "X86": 10007115
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5956,6 +6227,40 @@
     },
     {
       "name": "Disable rating prompts",
+      "description": "Disables the rating prompt and the rating card on the profile screen.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.l",
+          "name": "Listonic",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E8472C",
+          "signatures": [
+            "a466547928e013613e4d99bb06743c45a45bc4dfdeb51aee8974e9d99a859d9b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.27.1",
+              "versionCodes": {
+                "ARM64_V8A": 240092701,
+                "ARMEABI_V7A": 240092701,
+                "X86_64": 240092701,
+                "X86": 240092701
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable rating prompts",
       "description": "Disables the rating prompt.",
       "default": true,
       "dependencies": [],
@@ -6151,6 +6456,40 @@
                 "ARMEABI_V7A": 90854,
                 "X86_64": 90854,
                 "X86": 90854
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable rating prompts",
+      "description": "Disables the rating prompt.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "wsj.reader_sp",
+          "name": "The Wall Street Journal",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": [
+            "23bb0cd3b5fbc3fdd4f869b2c423ef79ea25ff7c54b06ea29ccd49472f66451f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.15.0.46456",
+              "versionCodes": {
+                "ARM64_V8A": 710046456,
+                "ARMEABI_V7A": 710046456,
+                "X86_64": 710046456,
+                "X86": 710046456
               },
               "isExperimental": false,
               "minSdk": null,
@@ -9664,6 +10003,40 @@
     },
     {
       "name": "Disable update prompts",
+      "description": "Stops Listonic from asking you to update the app.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.l",
+          "name": "Listonic",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E8472C",
+          "signatures": [
+            "a466547928e013613e4d99bb06743c45a45bc4dfdeb51aee8974e9d99a859d9b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.27.1",
+              "versionCodes": {
+                "ARM64_V8A": 240092701,
+                "ARMEABI_V7A": 240092701,
+                "X86_64": 240092701,
+                "X86": 240092701
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable update prompts",
       "description": "Disables the optional update prompts.",
       "default": true,
       "dependencies": [],
@@ -11850,6 +12223,78 @@
       "options": []
     },
     {
+      "name": "Faster backspace",
+      "description": "Backspace deletes twice as fast at every speed.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Faster suggestion animations",
+      "description": "Halves the suggestion bar's animation time.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix Galaxy Buds3 Pro widget",
       "description": "Fixes widget configuration on Samsung One UI 8.5 and keeps the widget layout in sync with its size.",
       "default": true,
@@ -12222,6 +12667,35 @@
       "options": []
     },
     {
+      "name": "Four-column new tab tiles",
+      "description": "Shows the new tab page tiles as a four-column grid instead of one scrolling row.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.brave.browser",
+          "name": "Brave Browser",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF4500",
+          "signatures": [
+            "9c2db70513515fdbfbbc585b3edf3d7123d4dc67c94ffd306361c1d79bbf18ac"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.101.67",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Free purchases",
       "description": "Makes everything you buy with coins, diamonds and tickets free.",
       "default": false,
@@ -12279,6 +12753,43 @@
                 "ARMEABI_V7A": 202606022,
                 "X86_64": 202606022,
                 "X86": 202606022
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Frosted glass",
+      "description": "Makes the keyboard background see-through and blurred.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
               },
               "isExperimental": false,
               "minSdk": null,
@@ -12794,6 +13305,40 @@
       "options": []
     },
     {
+      "name": "Hide Assistant suggestions",
+      "description": "Hides the Assistant suggestions below your lists.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.l",
+          "name": "Listonic",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E8472C",
+          "signatures": [
+            "a466547928e013613e4d99bb06743c45a45bc4dfdeb51aee8974e9d99a859d9b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.27.1",
+              "versionCodes": {
+                "ARM64_V8A": 240092701,
+                "ARMEABI_V7A": 240092701,
+                "X86_64": 240092701,
+                "X86": 240092701
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Assistant tab",
       "description": "Turns off Call Assistant and hides its tab.",
       "default": true,
@@ -12830,6 +13375,43 @@
       "options": []
     },
     {
+      "name": "Hide Bitmoji",
+      "description": "Removes the Bitmoji sticker service.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Blocking tab",
       "description": "Hides the Blocking tab from the bottom navigation bar.",
       "default": true,
@@ -12855,6 +13437,78 @@
                 "ARMEABI_V7A": 2649009,
                 "X86_64": 2649009,
                 "X86": 2649009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Broccoli coins",
+      "description": "Hides the Broccoli coins button and the coins card.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.l",
+          "name": "Listonic",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E8472C",
+          "signatures": [
+            "a466547928e013613e4d99bb06743c45a45bc4dfdeb51aee8974e9d99a859d9b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.27.1",
+              "versionCodes": {
+                "ARM64_V8A": 240092701,
+                "ARMEABI_V7A": 240092701,
+                "X86_64": 240092701,
+                "X86": 240092701
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Galaxy AI",
+      "description": "Removes Galaxy AI from the toolbar, stickers and settings.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
               },
               "isExperimental": false,
               "minSdk": null,
@@ -13083,6 +13737,74 @@
       "options": []
     },
     {
+      "name": "Hide Premium buttons",
+      "description": "Hides the Premium buttons, cards and sections.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.l",
+          "name": "Listonic",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E8472C",
+          "signatures": [
+            "a466547928e013613e4d99bb06743c45a45bc4dfdeb51aee8974e9d99a859d9b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.27.1",
+              "versionCodes": {
+                "ARM64_V8A": 240092701,
+                "ARMEABI_V7A": 240092701,
+                "X86_64": 240092701,
+                "X86": 240092701
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Premium offers",
+      "description": "Hides the Premium sale campaigns on the lists screen.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.l",
+          "name": "Listonic",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E8472C",
+          "signatures": [
+            "a466547928e013613e4d99bb06743c45a45bc4dfdeb51aee8974e9d99a859d9b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.27.1",
+              "versionCodes": {
+                "ARM64_V8A": 240092701,
+                "ARMEABI_V7A": 240092701,
+                "X86_64": 240092701,
+                "X86": 240092701
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Premium tab",
       "description": "Hides the Premium tab in the bottom bar.",
       "default": false,
@@ -13246,6 +13968,43 @@
                 "ARMEABI_V7A": 817,
                 "X86_64": 817,
                 "X86": 817
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Samsung Pass",
+      "description": "Removes the Samsung Pass button from the toolbar.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
               },
               "isExperimental": false,
               "minSdk": null,
@@ -13464,6 +14223,43 @@
                 "ARMEABI_V7A": 261207003,
                 "X86_64": 261207003,
                 "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Translate",
+      "description": "Removes the Translate button from the toolbar.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
               },
               "isExperimental": false,
               "minSdk": null,
@@ -15161,6 +15957,43 @@
       "options": []
     },
     {
+      "name": "Hide new badges",
+      "description": "Removes the \"new\" dots from the toolbar and emoji tabs.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide news",
       "description": "Hides news, match previews and match reports.",
       "default": false,
@@ -15258,6 +16091,40 @@
                 "ARMEABI_V7A": 18750,
                 "X86_64": 18750,
                 "X86": 18750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide partner offers",
+      "description": "Hides the shop leaflets and partner offers on the lists screen and inside lists.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.l",
+          "name": "Listonic",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E8472C",
+          "signatures": [
+            "a466547928e013613e4d99bb06743c45a45bc4dfdeb51aee8974e9d99a859d9b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.27.1",
+              "versionCodes": {
+                "ARM64_V8A": 240092701,
+                "ARMEABI_V7A": 240092701,
+                "X86_64": 240092701,
+                "X86": 240092701
               },
               "isExperimental": false,
               "minSdk": null,
@@ -15373,6 +16240,40 @@
       "options": []
     },
     {
+      "name": "Hide prediction markets",
+      "description": "Removes prediction market odds from story cards.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "wsj.reader_sp",
+          "name": "The Wall Street Journal",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": [
+            "23bb0cd3b5fbc3fdd4f869b2c423ef79ea25ff7c54b06ea29ccd49472f66451f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.15.0.46456",
+              "versionCodes": {
+                "ARM64_V8A": 710046456,
+                "ARMEABI_V7A": 710046456,
+                "X86_64": 710046456,
+                "X86": 710046456
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide predictions and challenges",
       "description": "Hides fan predictions, Pick'em and the weekly challenge reminders.",
       "default": false,
@@ -15400,6 +16301,43 @@
                 "ARMEABI_V7A": 261207003,
                 "X86_64": 261207003,
                 "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide predictive text download prompt",
+      "description": "Stops asking to download predictive text on phones other than Galaxy.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
               },
               "isExperimental": false,
               "minSdk": null,
@@ -16034,6 +16972,43 @@
       "options": []
     },
     {
+      "name": "Hide store links",
+      "description": "Removes the Galaxy Store sticker button and Contact us.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide subscription offers",
       "description": "Hides the plan purchase buttons in Premium settings.",
       "default": true,
@@ -16142,6 +17117,42 @@
       "options": []
     },
     {
+      "name": "Hide tips",
+      "description": "Stops the keyboard's pop-up tips.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide upsells",
       "description": "Hides the upgrade offer.",
       "default": true,
@@ -16165,6 +17176,40 @@
                 "ARMEABI_V7A": 405229,
                 "X86_64": 405229,
                 "X86": 405229
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Incognito reading",
+      "description": "Experimental: leaves your reader ID out of the related-articles request.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "wsj.reader_sp",
+          "name": "The Wall Street Journal",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": [
+            "23bb0cd3b5fbc3fdd4f869b2c423ef79ea25ff7c54b06ea29ccd49472f66451f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.15.0.46456",
+              "versionCodes": {
+                "ARM64_V8A": 710046456,
+                "ARMEABI_V7A": 710046456,
+                "X86_64": 710046456,
+                "X86": 710046456
               },
               "isExperimental": false,
               "minSdk": null,
@@ -16415,6 +17460,76 @@
       "options": []
     },
     {
+      "name": "Key vibration length",
+      "description": "Adds a key vibration length slider to Key-tap feedback.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keyboard Lab",
+      "description": "Unlocks Samsung's hidden Keyboard Lab: tap the app name in About Samsung Keyboard six times.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Log filter update errors",
       "description": "Writes AdGuard's filter update errors to the system log.",
       "default": false,
@@ -16644,6 +17759,43 @@
       "options": []
     },
     {
+      "name": "No contacts access",
+      "description": "Removes the contacts permission (names in suggestions).",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "One-handed keyboard",
       "description": "Offers the one-handed keyboard, for non-Samsung phones.",
       "default": true,
@@ -16669,6 +17821,40 @@
                 "ARMEABI_V7A": 595048400,
                 "X86_64": 595048400,
                 "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Open Breezy Weather",
+      "description": "Long-pressing the hourly weather opens Breezy Weather instead of OpenWeather.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "bitpit.launcher",
+          "name": "Niagara Launcher",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#03004C",
+          "signatures": [
+            "ccb918002c40334b416899258de4f730a36c5d38821b3cb6fcb8c15a4b8198ed"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.16.41",
+              "versionCodes": {
+                "ARM64_V8A": 1648,
+                "ARMEABI_V7A": 1648,
+                "X86_64": 1648,
+                "X86": 1648
               },
               "isExperimental": false,
               "minSdk": null,
@@ -17044,6 +18230,42 @@
       "options": []
     },
     {
+      "name": "Plain caller announcement",
+      "description": "Announce caller ID says \"Call from <name>\" without mentioning Truecaller.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.truecaller",
+          "name": "Truecaller",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0087FF",
+          "signatures": [
+            "7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.49.9",
+              "versionCodes": {
+                "ARM64_V8A": 2649009,
+                "ARMEABI_V7A": 2649009,
+                "X86_64": 2649009,
+                "X86": 2649009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Preserve last active tab",
       "description": "Keeps your last open tab on start instead of opening a new tab page after a break.",
       "default": false,
@@ -17098,6 +18320,40 @@
                 "ARMEABI_V7A": 2649009,
                 "X86_64": 2649009,
                 "X86": 2649009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pure black theme",
+      "description": "Makes the Dark and Solid dark themes pure black.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
               },
               "isExperimental": false,
               "minSdk": null,
@@ -17247,11 +18503,79 @@
       "options": []
     },
     {
+      "name": "Remove location access",
+      "description": "Removes the location permissions; nearby shops and offers stop using your location.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.l",
+          "name": "Listonic",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E8472C",
+          "signatures": [
+            "a466547928e013613e4d99bb06743c45a45bc4dfdeb51aee8974e9d99a859d9b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.27.1",
+              "versionCodes": {
+                "ARM64_V8A": 240092701,
+                "ARMEABI_V7A": 240092701,
+                "X86_64": 240092701,
+                "X86": 240092701
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove screenshot restriction",
       "description": "Allows screenshots and screen recording in apps that block them.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Remove unneeded permissions",
+      "description": "Removes the advertising, ad attribution and phone state permissions.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.l",
+          "name": "Listonic",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E8472C",
+          "signatures": [
+            "a466547928e013613e4d99bb06743c45a45bc4dfdeb51aee8974e9d99a859d9b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.27.1",
+              "versionCodes": {
+                "ARM64_V8A": 240092701,
+                "ARMEABI_V7A": 240092701,
+                "X86_64": 240092701,
+                "X86": 240092701
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
       "options": []
     },
     {
@@ -19590,6 +20914,42 @@
               "version": "1.101.67",
               "versionCodes": null,
               "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Voice input without navigation bar button",
+      "description": "Starts voice input without asking for the keyboard button on the navigation bar.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
+              },
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }
