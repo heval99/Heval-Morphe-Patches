@@ -345,3 +345,33 @@ Implemented in this round instead (reliability, Heval Controls): crash summary (
 Spoiler follow-ups (owner rule "no score anywhere", standings included): FotMob has no standings/league-table masking
 (Sofascore and Flashscore do) — the top gap, needs RE of FotMob's table screen; 365Scores standings and winner-name bolding
 not covered; Sofascore esports game rows and motorsport stage standings not covered (see the patch comments).
+
+## Feature discovery round 5 (2026-12-20, current apps; built, unreleased)
+
+Static survey of 12 apps (Premium/licence work out of scope), then built in branch wip/feat-1220. Evidence per app in the dated Constants comments.
+
+| App | Built | Parked / rejected (reason) |
+|---|---|---|
+| OneFootball 15.155.0 | Disable rating prompts; Hide main tabs (build-time, native bar only); Default match tab (build-time); Clean shared links | **Start tab parked**: `getBottomNavigationActiveTab` only sets the highlighted tab on detail pages; the first screen comes from `FastLaunchSplashScreenActivity.goHome()` (Home or the Flutter container behind `flutter_bottom_navigation`), so a real Start tab needs that launcher path researched. Keep screen on in match pages: maybe later. 24-hour time: already native. |
+| Livescore 10.6 | Disable nags (feedback, sign-in prompt, automatic What's new, education sheet, Play review); Disable update prompts (optional only) | Left stock: Language sheet, Settings What's new, sync-app popup (user-opened), ecosystem dialog (deep-link state machine waits on it). Later: FavoritesEducationPopupUseCase, cricket favourite sheet, DayOne onboarding. Refresh rate, default sport, 24-hour time: already native. |
+| 365Scores 15.0.4 | Disable nags (rate-us, tournament promotion, onboarding wizard, sorting A/B popup); Hide main tabs (Patch settings switches) | Play in-app update branch left to the store; athlete promotion branch not covered. |
+| Weather Underground 6.20.1 | Disable rating prompts | News card: maybe later. Premium header: already gone with Remove ads. |
+| Castbox 11.27.0 | Disable rating prompts | Remote Config promo keys (server-sent), player keep-screen-on: maybe later. Start page: premium-only, rejected. |
+| Podcast Republic 9.17.0 | Disable rating prompts (incl. automatic share prompt); Skip launch splash screen | Battery prompt: maybe later. Playback speeds, themes: already native. |
+| The Guardian 6.244.23717 | Disable nags (6 build-time categories, notification prompts off by default) | Horizontal swipe lock: merged lambda, fragile. |
+| Not built | AiScore update prompts (gate not found); Forza Exact times (obfuscated Compose); Shazam prompts/survey card (R8, pref keys only); MyFitnessPal review (low value); Moon+ Reader (nothing worth building) | |
+
+## Feature discovery round 6 (2026-12-20, creative round across media, launchers, productivity, news/utilities; built, unreleased)
+
+| App | Built | Parked / rejected (reason) |
+|---|---|---|
+| Hyperion 2.2.22 | Extend grid and icon size ranges (grid 3-16, dock 2-10, icons 40-200 incl. the resource clamp) | Minimum 2 columns rejected: Launcher3 drops items that no longer fit. |
+| DR TV 4.40.6 | Keep autoplaying episodes; Next episode countdown (opt-in seconds) | PiP, credits end board, 15 s seek: already native. Playback speed: no player API, would need new UI. |
+| Viaplay 26.50.0 | Allow free rotation (opt-in) | Auto skip intro: no intro markers in the chapter data (end credits only). |
+| Aqua Mail 2.8.3 | Clean tracking links (new extension; unwrap Safe Links / Google redirects) | Copy/share link items stay raw (separate paths). |
+| Business Calendar 2.56.0 | Disable rating prompts | Limits and defaults: already user settings. |
+| TimeTune 5.6.3 | Disable nags (support heart and dialog) | Cross-promo rows: no clean hide (layout surgery). NewFeatureDialog: one-time. |
+| Bold 6.5.2 | Hide betting content; Keep screen on (opt-in) | Spoiler-free: many databinding score sites, high effort. |
+| TV 2 Nyheder 2026.12.1 | Turn off video autoplay | Text size: server-sent. Open in browser: no Custom Tabs path. |
+| Parked | Pi Music Player extended speeds (three index-based tables; a removed patch would leave a saved speed that crashes the dialog); Castbox subscription limit (overlaps Premium, server-synced, needs an owner decision); Minimalist Launcher review/survey prompts (liveness unconfirmed); Pro Launcher ExperimentalScreen (reachability unconfirmed); BeSoccer staff tools (staging API selector, low user value); mail.com clean links (body link handler not found) | |
+| Already in stock (do not port) | Eurosport spoiler mode, BeSoccer odds toggle/start tab/theme, Bleacher Report spoiler notifications, EX/FX hidden files, Smart Launcher wide grid/icon ranges, Castbox skip intervals, Pi landing tab/screen on/crossfade, TimeTune and Interval Timer keep-screen-on, mail.com screenshots, UpNote FLAG_SECURE (user setting) | |

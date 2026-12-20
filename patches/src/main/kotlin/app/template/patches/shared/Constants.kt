@@ -1567,6 +1567,14 @@ object Constants {
     // without -f applied all 10 (output
     // 650554549AF1F79F996F53EA98FB6AE64651C8F772DD8F9B056B84134041458B); independent apply
     // byte-identical. Runtime NOT_RUN.
+        // 2026-12-20 (15.0.4, no target change): new Disable nags (the static popup gate called by the decision method
+        // with MIN_DAYS_RATE_US_MSG / WIZARD_POPUP_ACTIVATION / EncourageMe answers false for RateUs, TournamentPromotion
+        // and EncourageOnboarding; the my_scores_sorting_switch_popup_shown read is forced true; the Play in-app update
+        // branch stays) and Hide main tabs (Patch settings switches for News, Following, Picks, Betting and Promotion:
+        // the getMenuItems builder's returns are filtered, a hidden selected or deep-linked tab takes the stock Scores
+        // path). MainTabsTest passes. Smoke test, real matcher (new fingerprints OK-unique), CLI apply without -f and a
+        // stock-vs-patched comparison pass. Emulator: all five switches leave only Scores (after rotation, theme and recreation
+        // too), no crash; the rate-us, promotion and wizard pop-ups were not triggered (session-gated).
         targets = listOf(
             AppTarget(version = "15.0.4", versionCode = 1504)
         )
@@ -1627,6 +1635,13 @@ object Constants {
         // 2026-12-10: updated to 10.6 (versionCode 2304, Play, same signer); smoke test passed; CLI 2.1.1
         // without -f applied all 3 patches (output 561806DA99B98CC99166EA2EDC548AB54EC6B9F34E80701CF897D95150CAB060);
         // independent apply byte-identical, only the intended 55 methods changed. Runtime NOT_RUN.
+        // 2026-12-20 (10.6, no target change): new Disable nags (FeedbackPopupUseCase, LoginPromptPopupUseCase and
+        // EducateUserPopupUseCase handlePopup, WhatsNewDialogExtKt.showWhatsNewMEVDialog and the sportsbook
+        // SystemReviewFlowProvider.requestSystemReview return at once; tooltips, Language, Settings What's new, sync-app
+        // and ecosystem dialogs stay) and Disable update prompts (ConfigSessionUseCase.isAppUpdateRequired: the
+        // isTimeToShowUpdateDialog result is forced false, forced updates stay). Smoke test, real matcher (new fingerprints
+        // OK-unique), CLI apply without -f and a stock-vs-patched comparison pass. Emulator: launches without a crash; the
+        // gated prompt itself was not reached.
         targets = listOf(AppTarget(version = "10.6", versionCode = 2304))
     )
 
@@ -2093,6 +2108,13 @@ object Constants {
         appIconColor = 0x00B0FF,
         signatures = setOf("da3a93962f82949130f2869637f7abbd0d8f4fff3527a089b06a1078acb7d684"), // CN=Kostya Vasilyev, O="Hypnotica, Inc."
         // 2026-12-17 updated to 2.8.3 (200803038): smoke test PASS; CLI 2.7.0 without -f; full comparison shows the 20 intended premium, telemetry and ad hooks only. Runtime NOT_RUN.
+        // 2026-12-20 (2.8.3, no target change): new Clean tracking links (extension aquamail.mpe, LinkCleaner with unit
+        // tests): the static (String, Activity, MailAccount, Uri)V link dispatcher (strings
+        // com.android.browser.application_id / create_new_tab / "Activity for %s not found: %s" + a chrometabs call)
+        // cleans its Uri first; it serves message taps and the long-press Open item. utm_* and click ids go, Outlook
+        // Safe Links and Google redirects are unwrapped. Copy/share link items stay raw. Smoke test, real matcher (new
+        // fingerprints OK-unique) and CLI apply without -f (bundle a9be8723) and a stock-vs-patched comparison pass.
+        // Emulator: launches without a crash; link cleaning NOT_RUN (needs a mail account).
         targets = listOf(AppTarget(version = "2.8.3", versionCode = 200803038))
     )
 
@@ -2119,6 +2141,10 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x1565C0,
         signatures = setOf("baea216abcdbf01625d10a858453c1c879e451ba5c4dda3eca77c08c6e20c8cd"), // CN=John Celenza, O=Weather Underground
+        // 2026-12-20 (6.20.1, no target change): new Disable rating prompts (SmartRatingsDialog.showInitialDialog, the
+        // only entry to the smart-ratings dialogs, returns at once; the launch counter stays stock). Smoke test, real matcher
+        // (new fingerprints OK-unique), CLI apply without -f and a stock-vs-patched comparison pass. Emulator: two cold
+        // launches without a crash; first-run screen only, so the pop-ups were not reached.
         targets = listOf(AppTarget(version = "6.20.1", versionCode = 2019070035))
     )
 
@@ -2496,6 +2522,17 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x00C853,
         signatures = setOf("5099231f83f0f6d011f15287f37fe37b6392f97b9908f6f44ea6cb86d44356ab"), // CN=Appsolute, OU=SD
+        // 2026-12-20 (15.155.0, no target change): new Disable rating prompts (ShowReviewReminder.onStart returns at once),
+        // Hide main tabs (build-time options; gotos over the chosen tab blocks in
+        // BottomNavigationConfiguratorImpl.showDefaultBottomNavigation, a saved hidden tab falls back to HOME in
+        // OnefootballActivity.getBottomNavigationActiveTab), Default match tab (a null or OVERVIEW page type in
+        // Activities$MatchOverview.newIntent becomes the chosen one, so notifications and links that name Overview
+        // also open it) and Clean shared links (utm_* parameters dropped from match, video and deep-link shares).
+        // Hide main tabs only acts on the native bar: with the server flag flutter_bottom_navigation on, the Flutter
+        // container is used instead. Start tab not built: the launcher, not getBottomNavigationActiveTab, picks the
+        // first screen. Smoke test, real matcher (new fingerprints OK-unique), CLI apply without -f and a stock-vs-patched
+        // comparison pass (Clean shared links fixed to clean both match-link builds, bundle 1c9660e5). Emulator: native bar
+        // live, TV tab gone, matches open on Line-up, no crash.
         targets = listOf(
             // 2026-10-23: updated to version 15.147.0 (versionCode 1045019512; APKMirror bundle,
             // every ABI; signer CN=Appsolute OU=SD, cert SHA-256
@@ -2911,6 +2948,11 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x009688,
         signatures = setOf("53d3dc3f50ea8256ea27768bc0c6c24d44c1dcf8b478fa08496a721658a21a8f"), // CN=Michael Kopplin, O=Mikado Software
+        // 2026-12-20 (2.56.0, no target change): new Disable rating prompts: StoreUtil.showRateUsDialog()Z (constant
+        // true in the Play build; only caller RateUsDialogFragment.showDialog from MainActivity.onCreate) returns
+        // false. Unlock Pro does not cover it. Smoke test, real matcher (new fingerprints OK-unique) and CLI apply
+        // without -f (bundle a9be8723) and a stock-vs-patched comparison pass.
+        // Emulator: launches without a crash; the prompt is date-gated.
         targets = listOf(AppTarget(version = "2.56.0", versionCode = 256001))
     )
 
@@ -3232,6 +3274,12 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0xFF5722,
         signatures = setOf("5efb79c6024b970c74f30a2012aa63cb018140966a397e709bcb11f74fd7de01"), // CN=Yoga Monkey, O=Guru
+        // 2026-12-20 (9.17.0, no target change): new Disable rating prompts (the shared Castbox rater fingerprints plus
+        // the automatic share dialog and pop-up of AudioSubPlayerActivity / FeedItemDetailSlidingDrawer) and Skip launch
+        // splash screen (MainPresenter.checkLaunchSplashScreen, found by splash_display_interval / MainActivityPrefs /
+        // prefSplashLastLaunchTime, answers false, so the ad-only FirstScreenAdsActivity is not started). Smoke test, real
+        // matcher (new fingerprints OK-unique), CLI apply without -f and a stock-vs-patched comparison pass. Emulator: launches
+        // without a crash; the gated prompt itself was not reached.
         targets = listOf(AppTarget(version = "9.17.0-260909124", versionCode = 260909124))
     )
 
@@ -3277,6 +3325,11 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xF44336,
         signatures = setOf("5efb79c6024b970c74f30a2012aa63cb018140966a397e709bcb11f74fd7de01"), // CN=Yoga Monkey, O=Guru
+        // 2026-12-20 (11.27.0, no target change): new Disable rating prompts (the app rater's gate, the one Z method
+        // holding rater_show_time / rater_last_rate / rater_remind_times, answers false and its dialog returns at once;
+        // Play in-app review is only reached from that dialog). Fingerprints shared with Podcast Republic. Smoke test, real
+        // matcher (new fingerprints OK-unique), CLI apply without -f and a stock-vs-patched comparison pass. Runtime NOT_RUN:
+        // the 11.27.0 fixture is an armeabi-v7a-only merge the emulator cannot install.
         targets = listOf(AppTarget(version = "11.27.0-261014339", versionCode = 261014339))
     )
 
@@ -5025,6 +5078,19 @@ object Constants {
         // stripped). HyperionSmokeTest, FingerprintProbe (2 OK-unique), CLI without -f and the full comparison (5 methods changed,
         // manifest and resources unchanged) verified; runtime NOT_RUN.
         // 2026-12-17 updated to 2.2.22 (20222): smoke test PASS; CLI 2.7.0 without -f; full comparison shows the 8 intended premium and telemetry hooks only. Runtime NOT_RUN.
+        // 2026-12-20 (2.2.22, no target change): new Extend grid and icon size ranges. The Grid page factory (literals
+        // 70/130 + the "grid" key) and the four page factories that load string/iconography_drawer_icon_size_title get
+        // new bounds in the Kotlin IntProgression(III) calls' own registers ("Step must be non-zero." anchors the
+        // class), with the stock values restored after each call because R8 shares the registers: desktop/drawer
+        // columns and rows 4..12 -> 3..16 (not 2: Launcher3 drops items that no longer fit), dock icons 4..8 -> 2..10,
+        // icon size 60..140 -> 40..200; row height, dock pages and label size stay. integer/iconography_size_min/max
+        // 60/140 -> 40/200 widens the runtime coerceIn. No clamp on the grid prefs. Smoke test, real matcher (new
+        // fingerprints OK-unique) and CLI apply without -f (bundle a9be8723) and a stock-vs-patched comparison pass.
+        // aapt2 dump resources, stock vs patched: only integer/iconography_size_min/max change; the duplicate
+        // xml/accessibility_service_config names come back as xml/xml_0x7f160000 / _0x7f16001b (same ids and file, no
+        // lookup by name in the dex).
+        // Emulator: sliders reach 3-16 / dock 2-10 (stock 4-12 / 4-8), a 3x3 grid with a 2-icon dock relays the home
+        // screen, icons resize at 40% and 200%.
         targets = listOf(AppTarget(version = "2.2.22", versionCode = 20222))
     )
 
@@ -5197,6 +5263,12 @@ object Constants {
         // without -f applied all four patches; full comparison: 89 methods changed, all intended (getPackageInfo routed through the spoof extension,
         // ad load + ShouldLoadAds, metering, Firebase/Crashlytics/Ophan/push beacon/SDK gate), manifest gains only the analytics-deactivated
         // switch; the aapt2 resource dump differs only by the Windows case-insensitive id renames (rule 12). Runtime NOT_RUN.
+        // 2026-12-20 (6.244.23717, no target change): new Disable nags (the active-messages lambda passes its result
+        // list through a new private static helper before the toSet return, which drops MessageIds of the chosen
+        // build-time categories: onboarding, tooltips, cards, promos and the review request on, notification prompts
+        // off; all 41 names mapped, LegacyPostContentOnboarding and MyGTabVisits stay stock, GuardianSmokeTest fails
+        // on an unmapped name). Smoke test, real matcher (new fingerprints OK-unique), CLI apply without -f and a
+        // stock-vs-patched comparison pass. Emulator: launches without a crash; the gated prompt itself was not reached.
         targets = listOf(AppTarget(version = "6.244.23717", versionCode = 23717))
     )
 
@@ -6785,6 +6857,12 @@ object Constants {
         // Crashlytics, Sessions, Performance or other analytics SDK). TimeTuneSmokeTest, FingerprintProbe
         // (1 OK-unique), CLI without -f and the full comparison (2 methods changed, manifest and resources unchanged)
         // verified; runtime NOT_RUN.
+        // 2026-12-20 (5.6.3, no target change): new Disable nags: the PREF_SHOW_SUPPORT_ANNOUNCEMENT writer (anchored
+        // on PREF_SUPPORT_ANNOUNCEMENT_SHOWN + PREF_RATE_APP + putBoolean) returns early, and the flag's reads in the
+        // schedule menu (heart overflow icon, "Settings" with a heart) and the settings screen (support dialog) are
+        // forced false, so an already-set flag is ignored too. Smoke test, real matcher (new fingerprints OK-unique)
+        // and CLI apply without -f (bundle a9be8723) and a stock-vs-patched comparison pass.
+        // Emulator, flag seeded true: stock shows the heart and "Settings" with a heart, patched shows neither.
         targets = listOf(AppTarget(version = "5.6.3", versionCode = 584))
     )
 
@@ -6901,6 +6979,13 @@ object Constants {
         // 2026-12-14: updated to version 4.40.6 (versionCode 440600, Play merged, same signer); smoke test and real probe
         // pass, CLI 2.7.0 without -f applied all 3 default patches with --validate; comparison: 9 of 9 targeted methods
         // changed as intended, target bodies identical to 4.40.5, no other method changed.
+        // 2026-12-20 (4.40.6, no target change): new Keep autoplaying episodes (PlayerViewModel.chainplayTimedOut
+        // answers false and the inactivity if-gtz in shouldAutoPlayNextEpisode becomes nop; next item, countdown > 0
+        // and the kids-profile Autoplay setting stay) and Next episode countdown (opt-in, 1-60 s: the
+        // chainPlayCountdown store in PlayerViewModel.<init> gets the chosen value; it also moves the end board for
+        // episodes without an end-credits marker; Chromecast keeps its own countdown). Smoke test, real matcher (new
+        // fingerprints OK-unique) and CLI apply without -f (bundle a9be8723) and a stock-vs-patched comparison pass.
+        // Emulator: launches without a crash; playback NOT_RUN (needs a DR login).
         targets = listOf(AppTarget(version = "4.40.6", versionCode = 440600))
     )
 
@@ -6947,6 +7032,12 @@ object Constants {
         // AnalyticsOptions.setAppName + NpawPluginProvider calls (the app-name string is in d9k). Runtime NOT_RUN.
         // 2026-12-19: updated to version 26.50.0 (versionCode 2650000, Play, same signer), no patch code changed.
         // Smoke test and FingerprintProbe pass; CLI without -f applied every default patch. 26.49.0 dropped. Runtime NOT_RUN.
+        // 2026-12-20 (26.50.0, no target change): new Allow free rotation (opt-in): phones get the tablet value -1
+        // instead of sensorLandscape 6 in VPPlayerActivity.onCreate and the player's TVE cell fragment onCreate
+        // ("bundle.pop.fragment"), the only two setRequestedOrientation(6) callers; the activity handles orientation
+        // changes itself (configChanges), so it is not recreated. Smoke test, real matcher (new fingerprints OK-unique)
+        // and CLI apply without -f (bundle a9be8723) and a stock-vs-patched comparison pass.
+        // Emulator: launches without a crash; the player NOT_RUN (needs a subscription).
         targets = listOf(AppTarget(version = "26.50.0", versionCode = 2650000))
     )
 
@@ -7013,6 +7104,12 @@ object Constants {
         // (deactivated manifest read true, AppMeasurementSdk.logEvent returns early), the Crashlytics collection
         // arbiter answers false and Performance Monitoring is off; FCM and Remote Config untouched. No fingerprints
         // (class lookups and shared hooks), so no probe; BoldSmokeTest passes; runtime NOT_RUN.
+        // 2026-12-20 (6.5.2, no target change): new Hide betting content (the match page odds binder, found by
+        // Match.getOdds + OddsItem.getOdds1 + "binding", sees a null odds list and takes the stock GONE path; no other
+        // odds surface found) and Keep screen on (opt-in: MatchDetailsFragment.onViewCreated sets keepScreenOn on its
+        // view, so it ends with the view). Smoke test, real matcher (new fingerprints OK-unique) and CLI apply without
+        // -f (bundle a9be8723) and a stock-vs-patched comparison pass.
+        // Runtime NOT_RUN: both builds stop at the login onboarding sheet; patched launches without a crash.
         targets = listOf(AppTarget(version = "6.5.2", versionCode = 261))
     )
 
@@ -7291,6 +7388,13 @@ object Constants {
         // Same held 10191 APK and signer. Tv2NyhederSmokeTest PASS; real probe OK-unique for both new fingerprints (the
         // 2026-12-13 probe "FAIL" only meant the package had no Fingerprint declarations). CLI without -f and the full
         // stock-vs-patched comparison (20 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
+        // 2026-12-20 (2026.12.1-10191, no target change): new Turn off video autoplay: the PlayerConfiguration
+        // constructor (toString "PlayerConfiguration(articleUrl=", (String, Z x5)) stores isAutoPlay AND isFullScreen,
+        // so inline players wait for a tap (a stock path for autoplayDisabled articles) and full-screen playback still
+        // starts. Smoke test, real matcher (new fingerprints OK-unique) and CLI apply without -f (bundle a9be8723)
+        // and a stock-vs-patched comparison pass.
+        // Runtime NOT_RUN: both builds stop at the TV 2 login wall (no test sign-ins); patched launches without a
+        // crash.
         targets = listOf(AppTarget(version = "2026.12.1-10191:RELEASE", versionCode = 10191))
     )
 
