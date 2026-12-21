@@ -67,6 +67,18 @@ internal object MatchTabBuilderFingerprint : Fingerprint(
     ),
 )
 
+// The Details tab's esports block (26.12.07: a case of the R8-merged Details observer
+// pm7.onChanged(Object)V): it reads the kept EsportsGamesResponse.getGames, then the match's best-of
+// (ESportsEvent.getBestOf, kept) to build the best-of strip, the games title and one row per game.
+// The two kept model calls in that order make it unique; the return type is left open like the tab builder's.
+internal object EsportsDetailsBlockFingerprint : Fingerprint(
+    parameters = listOf("Ljava/lang/Object;"),
+    filters = listOf(
+        methodCall(definingClass = "Lcom/sofascore/model/newNetwork/EsportsGamesResponse;", name = "getGames"),
+        methodCall(definingClass = "Lcom/sofascore/model/mvvm/model/ESportsEvent;", name = "getBestOf"),
+    ),
+)
+
 // The mapper that builds EventRowModel from an Event (26.11.30: ct7.a(Context, mu1, ht7, fn3,
 // Integer)et7). The old (I, I, Object) -> Object shape is gone; the Event now comes from the
 // mu1.f() call. The three kept model calls make it unique; the custom block keeps the shape.

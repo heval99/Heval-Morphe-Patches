@@ -753,6 +753,11 @@ object Constants {
     // media banner's scratch check follows branches (the next block branches before rewriting it). Hide
     // sports' queries moved (rows alone in jem, names alone in qzl). Long-press shortcut, fonts and glass
     // bar unchanged. Real probe, SofascoreSmokeTest + SofascoreGlassSmokeTest; runtime NOT_RUN.
+    // 2026-12-21 (26.12.07 same APK and signer, no AppTarget change, static only, runtime NOT_RUN): Spoiler-free
+    // mode step 15 hides the esports block of the Details tab (best-of strip with the series score, games title
+    // and map rows with scores and winners) on a hidden match page. Anchor: the Details observer found by the
+    // kept EsportsGamesResponse.getGames then ESportsEvent.getBestOf calls (pm7.onChanged); the hook takes the
+    // app's own if-gt series length skip. Real probe, SofascoreSmokeTest; CLI apply without -f.
             AppTarget(
                 version = "26.12.07",
                 versionCode = 261207003
@@ -1142,6 +1147,16 @@ object Constants {
     //   (green_04..green_70) stay green; the dark palette's second slot that held #00985f (the Compose switch
     //   track) gets the night variant, see above; the light theme's bi5 slot that held #33c771 is untouched. Compose slots mapped by simulating the clinit
     //   (register moves), not observed on a device.
+    // 2026-12-21 (245.18750.20261204 same fixture; no AppTarget change; smoke + matcher + CLI apply, runtime NOT_RUN):
+    //   "Default match tab" (opt-in, one choice fotmob.match_tab_<key> over the six hideable tabs; all off is stock
+    //   Facts). Anchor: MatchActivity's fragment attach listener, the only (L, Fragment)V method with
+    //   "Fragment attached: " and "show_lineup"; its one setCurrentItem(I) before "show_lineup" sits behind
+    //   instance-of <Facts fragment> (the const-class before the tab builder's "Facts" key) and a MatchActivity
+    //   ViewPager2 read. Before that call the hook checks the change id read after "show_lineup" and the two
+    //   MatchActivity booleans read after it (notification requests keep the stock call), then passes the stock
+    //   pager/index and MatchActivity.<adapter>.<List> (both fields copied from the listener's own reads) to
+    //   MatchTabs.openTab, which posts setCurrentItem(chosen, false) when the list has the tab (keys remembered by
+    //   MatchTabs.add). setCurrentItem(int, boolean) is the (IZ)V call inside ViewPager2.setCurrentItem(I).
     // 2026-12-18 (245.18750.20261204 same fixture; no AppTarget change; static evidence only, runtime NOT_RUN):
     //   (1) Spoiler-free mode item 18: MatchActivity.onCreate's getBoolean("PARAM_HASSCORE") result goes through
     //   SpoilerFree.headerHasScore(flag, extras) (anchor: the kept class/method name plus the string and the
@@ -1575,6 +1590,18 @@ object Constants {
         // path). MainTabsTest passes. Smoke test, real matcher (new fingerprints OK-unique), CLI apply without -f and a
         // stock-vs-patched comparison pass. Emulator: all five switches leave only Scores (after rotation, theme and recreation
         // too), no crash; the rate-us, promotion and wizard pop-ups were not triggered (session-gated).
+        // 2026-12-21 (15.0.4, no target change): new Disable telemetry and Keep screen on during matches.
+        // Disable telemetry: the in-house analytics facade's single sink (the static void taking the event
+        // class whose toString starts "AnalyticsEvent(eventName=", in the class holding the "app moved to
+        // background, submitting analytics data" line; p00.l in 15.0.4) returns at once, so nothing reaches
+        // the Firehose recorders (its only subscribers; the rate-us and session logic do not read it).
+        // Firebase via forceFirebaseManifestSwitches (Analytics + ad ID, Sessions, Performance; Crashlytics
+        // through the synchronized arbiter getter found by shape, log line stripped: k35.m). AppsFlyerLib
+        // subclass start/logEvent/logSession/logAdRevenue return; Facebook core logEvent returns, auto-log
+        // (instance ()Z here) and advertiser ID getters answer false. Messaging, Installations, Remote Config,
+        // the unused TikTok SDK and the user's "send logs" button are untouched. Keep screen on during
+        // matches: Patch settings switch (patch on, switch off) hooking GameCenterBaseActivity.onResume/onPause
+        // (ScreenOn adds/clears FLAG_KEEP_SCREEN_ON). Smoke test (Scores365SmokeTest + Clone) passes; runtime NOT_RUN.
         targets = listOf(
             AppTarget(version = "15.0.4", versionCode = 1504)
         )
@@ -8062,6 +8089,18 @@ object Constants {
     // AdGuardSmokeTest and AdGuardTvSmokeTest PASS; CLI 2.7.0 without -f applied all three patches on both
     // builds, and a whole-APK comparison showed only the intended methods changed (phone 10, TV 9) with
     // resources byte-identical; runtime NOT_RUN.
+    // 2026-12-21 (#221): "Retry failed filter downloads" (default on, both builds). The user's AdGuardFLM log
+    // showed filter downloads breaking off ("HttpClientBodyError: error decoding response body") and the
+    // same download working seconds later. FlmAdapterImpl.updateFiltersByIds / forceUpdateFiltersByIds
+    // hand their arguments to FilterUpdateRetry at index 0 and their result to it before each
+    // return-object; filters failing with an HTTP client error (or a null result) are downloaded again up
+    // to twice (1.5 s, 3 s pauses, never on the main thread) and the results merged via
+    // UpdateResult.copy$default. pullMetadata's null result gets the same retries. AdGuardSmokeTest and
+    // AdGuardTvSmokeTest PASS (8 tests); FingerprintProbe OK-unique for the three fingerprints on both
+    // builds; CLI 2.7.0 without -f applied it on the TV build. Runtime (TV build, morphe-test emulator):
+    // with the network off it retried twice and showed the stock "Failed to update filters"; with the
+    // network restored during the pause the first retry hit the same body-decoding error and the second
+    // succeeded, Updates then showing "All done". Phone runtime and a full comparison NOT_RUN.
     val COMPATIBILITY_ADGUARD = Compatibility(
         name = "AdGuard",
         packageName = "com.adguard.android",

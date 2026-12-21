@@ -2722,6 +2722,50 @@ class SofascoreSmokeTest {
         val bannerHelper = byType.getValue(DETAIL_MODULES).methods.single { it.name == "hidesMediaBanner" && it.params() == listOf(obj) && it.returnType == "Z" }
         check(bannerHelper.calls("matchPageHides") && bannerHelper.calls("pageHides")) { "hidesMediaBanner does not use the match page rule" }
 
+        // 15. The Details esports block (2026-12-21): right after the stock series length check (the first
+        // if-gt after ESportsEvent.getBestOf, following EsportsGamesResponse.getGames), hidesEsportsSeries(the
+        // getBestOf receiver) -> a scratch dead on both paths -> if-nez to the check's own target, past every
+        // game row; found the way the patch finds it, in the only method that reads the games and the best-of.
+        fun Instruction.callsEsports() = callsHelper("hidesEsportsSeries")
+        val esportsHosts = appMethods.filter { m -> m.instructions().any { it.callsEsports() } }
+        check(esportsHosts.size == 1) { "hidesEsportsSeries is called from ${esportsHosts.map { "${it.definingClass}->${it.name}" }}, expected one method" }
+        val esportsHost = esportsHosts.single()
+        val eh = esportsHost.instructions()
+        val ek = eh.indexOfFirst { it.callsEsports() }
+        check(eh.count { it.callsEsports() } == 1) { "the esports hook is emitted more than once" }
+        val stockE = stockOf(esportsHost).instructions()
+        val gamesRead = stockE.indexOfFirst { it.call()?.let { c -> c.definingClass == "Lcom/sofascore/model/newNetwork/EsportsGamesResponse;" && c.name == "getGames" } == true }
+        val bestOfAt = (gamesRead + 1 until stockE.size).firstOrNull { stockE[it].call()?.let { c -> c.definingClass == "Lcom/sofascore/model/mvvm/model/ESportsEvent;" && c.name == "getBestOf" } == true }
+        check(gamesRead >= 0 && bestOfAt != null) { "the esports hook host does not read the games and then the best-of" }
+        val lengthCheck = (bestOfAt!! + 1 until stockE.size).first { stockE[it].opcode == Opcode.IF_GT }
+        check(ek == lengthCheck + 1) { "the esports hook is at $ek, not right after the series length check at $lengthCheck" }
+        val matchReg = (stockE[bestOfAt] as FiveRegisterInstruction).registerC
+        check((bestOfAt + 1..lengthCheck).none { (stockE[it] as? OneRegisterInstruction)?.registerA == matchReg && stockE[it].opcode.setsRegister() }) {
+            "the match v$matchReg is overwritten before the series length check"
+        }
+        val esportsSkip = stockE.branchTarget(lengthCheck)
+        check((lengthCheck until esportsSkip).count { i ->
+            stockE[i].opcode == Opcode.INVOKE_DIRECT && stockE[i].call()?.let { it.name == "<init>" && it.parameterTypes.any { p -> p.toString() == "Lcom/sofascore/model/newNetwork/EsportsGame;" } } == true
+        } >= 2) { "the skipped block does not build the game rows" }
+        val esportsScratch = (eh[ek + 1] as OneRegisterInstruction).registerA
+        check((eh[ek] as FiveRegisterInstruction).let { it.registerCount == 1 && it.registerC == matchReg } &&
+            eh[ek].call()!!.let { it.parameterTypes.map(CharSequence::toString) == listOf(obj) && it.returnType == "Z" } &&
+            eh[ek + 1].opcode == Opcode.MOVE_RESULT && esportsScratch != matchReg &&
+            eh[ek + 2].opcode == Opcode.IF_NEZ && (eh[ek + 2] as OneRegisterInstruction).registerA == esportsScratch
+        ) { "the esports hook does not pass the match v$matchReg and test its result" }
+        check(eh.branchTarget(ek + 2) == eh.branchTarget(lengthCheck) && eh.branchTarget(lengthCheck) == esportsSkip + 3) {
+            "the esports hook does not jump to the series length check's own target"
+        }
+        check(stockOf(esportsHost).registerDeadAt(esportsScratch, ek) && stockOf(esportsHost).registerDeadAt(esportsScratch, esportsSkip)) {
+            "v$esportsScratch may be read after the esports hook or its target before it is written"
+        }
+        check(stockE.jumpsTo(ek).isEmpty()) { "branches land on the esports hook site" }
+        assertOnlyAdded(esportsHost, listOf(ek, ek + 1, ek + 2), "the esports Details block")
+        val esportsHelper = helper("hidesEsportsSeries", listOf(obj), "Z")
+        check(esportsHelper.calls("matchPageHides") && SPOILER_FREE_MODE.id in esportsHelper.strings()) {
+            "hidesEsportsSeries does not use the master switch and the match page rule"
+        }
+
         // 14. Standings (phase 7, 2026-12-15): StandingsResponse.getStandings passes its stock list register
         // and p0 to SpoilerStandings.standings and returns the result in the same register; nothing else
         // in the app calls the helper, and the getter is the only reader of the table list field.

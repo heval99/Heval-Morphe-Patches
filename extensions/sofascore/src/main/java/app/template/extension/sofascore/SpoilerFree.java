@@ -860,6 +860,21 @@ public final class SpoilerFree {
         }
     }
 
+    /**
+     * Patched into the Details tab's esports block (2026-12-21) with the match, right after the app's own
+     * best-of check: true takes the app's "skip the series block" branch, so the best-of strip (which
+     * fills in the series score), the games title and every game row (map score and winner) are not
+     * added, while the match page rule of {@link #matchPageHides} (master switch on) hides the score.
+     */
+    public static boolean hidesEsportsSeries(Object event) {
+        try {
+            return event != null && HevalSettings.isEnabled(FEATURE_ID) && matchPageHides(event);
+        } catch (Throwable failure) {
+            SpoilerFailures.report("hidesEsportsSeries", MATCH_PAGE, failure);
+            return false;
+        }
+    }
+
     private static final String EVENT_CLASS = "com.sofascore.model.mvvm.model.Event";
 
     /** Whether {@code subject} is Sofascore's Event (or a subclass such as FootballEvent), by class name. */

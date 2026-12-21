@@ -59,7 +59,7 @@ class Scores365SmokeTest {
             patchNames = setOf(
                 "Disable ads", "Enable Premium", "Disable update prompts", "GmsCore support", "Spoof signature",
                 "Spoiler-free mode", "Patch settings", "Hide competitions", "Hide countries", "AMOLED black",
-                "Themed icon", "Disable nags", "Hide main tabs",
+                "Themed icon", "Disable nags", "Hide main tabs", "Disable telemetry", "Keep screen on during matches",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -77,6 +77,8 @@ class Scores365SmokeTest {
         assertHideLists(byType)
         assertDisableNags(classes, stock)
         assertHideMainTabs(classes, stock)
+        assertDisableTelemetry(classes, stock)
+        assertKeepScreenOn(byType, stock)
         assertAmoledBlack(workDir)
         assertThemedIcon(workDir, "@drawable/ic_launcher_foreground",
             "ic_launcher.xml", "ic_launcher_round.xml")
@@ -572,6 +574,126 @@ class Scores365SmokeTest {
         check(jumps.none { d.branchTarget(it) == compareAt }) { "deep link: a jump skips selectableId" }
         check(jumps.any { d.branchTarget(it) == hookAt }) { "deep link: the jump to the comparison does not run selectableId" }
         assertStockRemainder(stockMethod, deepLink, listOf(hookAt, hookAt + 1), "deep link ${deepLink.name}")
+    }
+
+    private fun Method.calls(owner: String, name: String) =
+        instructions().any { it.call()?.let { ref -> ref.definingClass == owner && ref.name == name } == true }
+
+    /**
+     * Disable telemetry: the in-house analytics sink returns at once, the Firebase switches read as
+     * off (Crashlytics through the arbiter getter found by shape), every AppsFlyerLib implementation's
+     * start/logEvent/logSession/logAdRevenue returns at once, and Facebook's core logEvent returns while
+     * its auto-log and advertiser ID getters answer false. Every target is found as the patch finds it.
+     */
+    private fun assertDisableTelemetry(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val all = classes.flatMap { cls -> cls.methods.filter { it.implementation != null } }
+        fun Method.params() = parameterTypes.map(CharSequence::toString)
+
+        // 1. In-house analytics: the facade (holder of the background-flush log line) has one static
+        // void taking the event class (the data class whose toString starts "AnalyticsEvent(eventName=").
+        val eventType = all.single { m ->
+            m.name == "toString" && m.parameterTypes.isEmpty() && m.strings().any { it.startsWith("AnalyticsEvent(eventName=") }
+        }.definingClass
+        val facade = classes.single { cls -> cls.methods.any { "app moved to background, submitting analytics data" in it.strings() } }
+        val sinks = facade.methods.filter {
+            AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.params() == listOf(eventType) && it.implementation != null
+        }
+        assertEquals(1, sinks.size, "analytics sinks taking $eventType in ${facade.type}")
+        val sink = sinks.single()
+        assertReturnsEarlyVoid(sink, "${facade.type}.${sink.name}($eventType) (analytics sink)")
+        val stockSink = stock.single { it.type == facade.type }.method(sink.name, listOf(eventType))
+        assertTrue(stockSink.calls("Ljava/util/concurrent/Executor;", "execute"), "stock analytics sink no longer posts to an executor")
+        assertStockRemainder(stockSink, sink, listOf(0), "analytics sink")
+
+        // 2. Firebase: Analytics (and ad ID), Sessions and Performance as the shared helper sets them;
+        // Crashlytics through the synchronized arbiter getter (log line stripped by R8).
+        val crashGetters = all.filter { m ->
+            AccessFlags.DECLARED_SYNCHRONIZED.isSet(m.accessFlags) && !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                m.returnType == "Z" && m.parameterTypes.isEmpty() && "FirebaseCrashlytics" in m.strings() &&
+                m.calls("Landroid/util/Log;", "isLoggable") && m.calls("Lcom/google/firebase/FirebaseApp;", "isDataCollectionDefaultEnabled")
+        }
+        assertEquals(1, crashGetters.size, "Crashlytics data collection getters: ${crashGetters.map { "${it.definingClass}->${it.name}" }}")
+        assertFirebaseSwitchesForced(
+            classes, analytics = true, crashlytics = true, sessions = true, performance = true,
+            crashlyticsGetter = crashGetters.single(),
+        )
+
+        // 3. AppsFlyer: every send entry point of every AppsFlyerLib implementation returns at once.
+        val sendNames = setOf("start", "logEvent", "logSession", "logAdRevenue", "sendAdRevenue", "sendAdImpression")
+        val appsFlyer = classes.filter { it.superclass == "Lcom/appsflyer/AppsFlyerLib;" }
+        assertTrue(appsFlyer.isNotEmpty(), "no AppsFlyerLib implementation")
+        val sends = appsFlyer.flatMap { cls ->
+            cls.methods.filter { it.name in sendNames && it.returnType == "V" && it.implementation != null }
+        }
+        for (method in sends) assertReturnsEarlyVoid(method, "${method.definingClass}.${method.name}${method.params()} (AppsFlyer)")
+        assertTrue(sends.map { it.name }.toSet().containsAll(setOf("start", "logEvent", "logSession", "logAdRevenue")),
+            "AppsFlyer send methods patched: ${sends.map { it.name }}")
+        assertTrue(sends.count { it.name == "start" } >= 2 && sends.count { it.name == "logEvent" } >= 2, "AppsFlyer start/logEvent overloads")
+
+        // 4. Facebook App Events: the core logEvent (kill-switch string, five fixed parameter types).
+        val logEvents = all.filter { m ->
+            m.returnType == "V" && "app_events_killswitch" in m.strings() && m.params().let {
+                it.size == 6 && it.take(5) == listOf("Ljava/lang/String;", "Ljava/lang/Double;", "Landroid/os/Bundle;", "Z", "Ljava/util/UUID;")
+            }
+        }
+        assertEquals(1, logEvents.size, "Facebook logEvent cores")
+        assertReturnsEarlyVoid(logEvents.single(), "${logEvents.single().definingClass}.${logEvents.single().name} (Facebook logEvent)")
+
+        // 5. Facebook UserSettings: the auto-log getter and the advertiser ID getter answer false.
+        val settings = classes.single { cls ->
+            cls.methods.any { it.name == "<clinit>" && "com.facebook.sdk.AutoLogAppEventsEnabled" in it.strings() } &&
+                cls.methods.any { it.returnType == "Z" && it.parameterTypes.isEmpty() && "auto_log_app_events_enabled" in it.strings() }
+        }
+        val autoLog = settings.methods.single { it.returnType == "Z" && it.parameterTypes.isEmpty() && "auto_log_app_events_enabled" in it.strings() }
+        assertForcedBoolean(autoLog, expected = false, label = "${settings.type}.${autoLog.name}() (Facebook auto-log)")
+        val clinit = settings.method("<clinit>").instructions()
+        val keyAt = clinit.indexOfFirst { it.stringOrNull() == "com.facebook.sdk.AdvertiserIDCollectionEnabled" }
+        val field = (clinit.drop(keyAt + 1).first { it.opcode == Opcode.SPUT_OBJECT } as ReferenceInstruction).reference as FieldReference
+        val advertiserId = settings.methods.single { m ->
+            m.returnType == "Z" && m.parameterTypes.isEmpty() && m.instructions().any { insn ->
+                insn.opcode == Opcode.SGET_OBJECT && ((insn as ReferenceInstruction).reference as FieldReference).name == field.name
+            }
+        }
+        assertForcedBoolean(advertiserId, expected = false, label = "${settings.type}.${advertiserId.name}() (Facebook advertiser ID)")
+    }
+
+    /**
+     * Keep screen on during matches: GameCenterBaseActivity.onResume / onPause start with the ScreenOn
+     * hook on p0 (the activity) and the stock body follows unchanged; ScreenOn reads its own switch and
+     * sets FLAG_KEEP_SCREEN_ON (0x80); the switch is in the Patch settings registry. The patch is on in
+     * Manager, its switch registers off.
+     */
+    private fun assertKeepScreenOn(byType: Map<String, ClassDef>, stock: List<ClassDef>) {
+        val screenOn = "Lapp/template/extension/scores365/ScreenOn;"
+        val feature = app.template.patches.scores365.misc.screen.KEEP_SCREEN_ON
+        val extension = byType[screenOn] ?: error("ScreenOn is not in the patched dex")
+        val keep = extension.method("keepScreenOn", listOf("Landroid/app/Activity;"))
+        assertTrue(feature.id in keep.strings(), "ScreenOn.keepScreenOn does not read ${feature.id}")
+        assertTrue(keep.calls("Landroid/view/Window;", "addFlags") &&
+            keep.instructions().any { it is NarrowLiteralInstruction && it.narrowLiteral == 0x80 }, "ScreenOn.keepScreenOn does not add FLAG_KEEP_SCREEN_ON")
+        assertTrue(extension.method("releaseScreen", listOf("Landroid/app/Activity;")).calls("Landroid/view/Window;", "clearFlags"),
+            "ScreenOn.releaseScreen does not clear the flag")
+
+        val activity = byType.getValue(GATE_ACTIVITY)
+        val stockActivity = stock.single { it.type == GATE_ACTIVITY }
+        for ((name, hook) in listOf("onResume" to "keepScreenOn", "onPause" to "releaseScreen")) {
+            val method = activity.method(name, emptyList())
+            val insns = method.instructions()
+            val first = insns.first()
+            assertTrue(
+                first.opcode == Opcode.INVOKE_STATIC_RANGE && first.call()?.definingClass == screenOn && first.call()?.name == hook &&
+                    (first as RegisterRangeInstruction).startRegister == method.p(0) && first.registerCount == 1,
+                "GameCenterBaseActivity.$name does not start with ScreenOn.$hook(p0); got ${first.opcode} ${first.call()}",
+            )
+            assertEquals(1, insns.count { it.call()?.definingClass == screenOn }, "GameCenterBaseActivity.$name: ScreenOn calls")
+            assertStockRemainder(stockActivity.method(name, emptyList()), method, listOf(0), "GameCenterBaseActivity.$name")
+        }
+
+        val encoded = byType["Lapp/template/extension/hevalcontrols/Registry;"]?.method("encoded", emptyList())?.strings()
+            ?.singleOrNull { it.startsWith("hevalcontrols-registry:") } ?: error("Registry.encoded() was not rewritten")
+        assertTrue(feature.id in encoded, "Patch settings registry has no ${feature.id}")
+        assertEquals(true, app.template.patches.scores365.misc.screen.keepScreenOnPatch.default, "Keep screen on during matches Manager default")
+        assertEquals(false, feature.default, "${feature.id} must register off")
     }
 
     private fun Method.isEntitlementGate(): Boolean =

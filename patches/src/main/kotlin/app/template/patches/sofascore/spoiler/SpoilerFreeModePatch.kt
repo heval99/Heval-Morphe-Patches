@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resource.resourceId
 import app.template.patches.shared.findFreeRegisterChecked
+import app.template.patches.shared.liveRegistersAt
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
@@ -29,6 +30,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -746,6 +748,51 @@ private fun BytecodePatchContext.searchRow(): Pair<MutableMethod, FieldReference
     return method to field
 }
 
+/**
+ * The Details tab's esports block (26.12.07: pm7.onChanged): after reading the games, the method asks
+ * the match for its best-of and skips the whole series block (best-of strip, games title, game rows,
+ * game advantage row) with an `if-gt` when the series is longer than it shows. The hook goes right after
+ * that `if-gt` and takes the same branch for a hidden page. Holds the method, the insertion index, the
+ * branch target, the match register (the getBestOf receiver) and a scratch register dead on both paths.
+ */
+private class EsportsBlock(val method: MutableMethod, val at: Int, val skip: Int, val event: Int, val scratch: Int)
+
+private const val ESPORTS_EVENT = "${MODEL}ESportsEvent;"
+private const val ESPORTS_GAMES_RESPONSE = "Lcom/sofascore/model/newNetwork/EsportsGamesResponse;"
+private const val ESPORTS_GAME = "Lcom/sofascore/model/newNetwork/EsportsGame;"
+
+private fun BytecodePatchContext.esportsBlock(): EsportsBlock {
+    val method = EsportsDetailsBlockFingerprint.method
+    val label = "${method.definingClass}->${method.name}"
+    val insns = method.instructions.toList()
+    val offsets = insns.runningFold(0) { at, insn -> at + insn.codeUnits }
+    val games = insns.indices.filter { insns[it].methodRef()?.let { r -> r.name == "getGames" && r.definingClass == ESPORTS_GAMES_RESPONSE } == true }
+    val read = games.singleOrNull() ?: throw PatchException("$label reads EsportsGamesResponse.getGames ${games.size} times, expected once")
+    val bestOf = (read + 1 until insns.size).firstOrNull { insns[it].methodRef()?.let { r -> r.definingClass == ESPORTS_EVENT && r.name == "getBestOf" } == true }
+        ?: throw PatchException("$label asks no ESportsEvent.getBestOf after reading the games")
+    val call = insns[bestOf] as? FiveRegisterInstruction ?: throw PatchException("$label: getBestOf is not a plain invoke")
+    val event = call.registerC
+    val gt = (bestOf + 1 until insns.size).firstOrNull { insns[it].opcode == Opcode.IF_GT }
+        ?: throw PatchException("$label has no if-gt after getBestOf (the series length check)")
+    val skip = offsets.indexOf(offsets[gt] + (insns[gt] as OffsetInstruction).codeOffset)
+    if (skip <= gt) throw PatchException("$label: the series length check does not jump forward")
+    // Every game row (a constructor taking an EsportsGame) must lie between the check and its target.
+    val rows = insns.indices.filter { i ->
+        insns[i].opcode == Opcode.INVOKE_DIRECT && insns[i].methodRef()?.let { it.name == "<init>" && it.parameterTypes.any { p -> p.toString() == ESPORTS_GAME } } == true
+    }
+    if (rows.isEmpty() || rows.any { it <= gt || it >= skip }) {
+        throw PatchException("$label: the game rows $rows are not all skipped by the series length check ($gt -> $skip)")
+    }
+    if ((bestOf + 1..gt).any { insns[it].writes(event) }) throw PatchException("$label overwrites the match v$event before the series length check")
+    if (event > 15) throw PatchException("$label: the match v$event is above v15")
+    val at = gt + 1
+    method.requireNoBranchTargetAt(at, "Spoiler-free esports hook")
+    val live = method.liveRegistersAt(at) + method.liveRegistersAt(skip)
+    val scratch = (0 until minOf(16, method.implementation!!.registerCount)).firstOrNull { it != event && it !in live }
+        ?: throw PatchException("$label: no register below v16 is dead after the series length check and at its target")
+    return EsportsBlock(method, at, skip, event, scratch)
+}
+
 // Spoiler-free mode (2026-11-08, owner request), phase 1. The user marks a match on its match page or
 // a competition on its page ("Spoiler-free: on/off" in the overflow menu); the marks are two Patch
 // settings lists that depend on the master switch. Each surface has its own switch (on by default,
@@ -855,8 +902,8 @@ private fun BytecodePatchContext.searchRow(): Pair<MutableMethod, FieldReference
 // takes effect at the next such delivery, not at once (inferred; the page keeps what it last built).
 // Un-marking a match whose page is open: its tabs and incidents come back only when the page is
 // reopened (the swipe refresh is disabled in the tab builder).
-// Not covered yet: in the match page, the esports Details game rows (an adapter filled through the
-// adapter base's list setter from EsportsGamesResponse) and the other Details adapters built in
+// Not covered yet: in the match page (the esports Details game rows are step 15's since 2026-12-21),
+// the other Details adapters built in
 // EventDetailsFragment for tennis, volleyball, darts, table tennis, badminton, aussie rules and others
 // (26.11.09: k17, zrh, bei, ot5; not traced), the
 // football momentum graph of the Details tab (its input was not traced; goal markers may remain), the
@@ -925,6 +972,18 @@ private fun BytecodePatchContext.searchRow(): Pair<MutableMethod, FieldReference
 //    none of whose events was seen counts as possibly marked (fails closed, so with a marked competition
 //    an unseen tree hides while any tie is live, and always with final scores kept hidden). The readers
 //    take firstOrNull or iterate; which empty state each shows is not observed (runtime NOT_RUN).
+// Phase 8 (2026-12-21, 26.12.07; owner: spoiler-free means no score anywhere).
+// 15. Esports Details block (sofascore.spoiler_match_page, read in Java): the Details observer (found by
+//    its kept EsportsGamesResponse.getGames then ESportsEvent.getBestOf calls) builds, for an esports
+//    match, the best-of strip (the match row, whose holder fills in the series score from
+//    getHomeScore/getAwayScore), the games title and one row per game (map score and winner), and a game
+//    advantage row. The app itself skips that whole block with an if-gt when the series is longer than
+//    five games; right after that check SpoilerFree.hidesEsportsSeries(match) (master on and the step 6
+//    match page rule) takes the same branch, so the block is never added (no empty section; the app's own
+//    long-series path). The rest of the Details list (lineups and the like) is stock. The two other
+//    readers of the games are the Games tab's view model (dropped by step 9) and the network loader. Read
+//    when the observer runs (every Details data update), so full time shows the block at the next update;
+//    which block a device shows is read from the code, not observed (runtime NOT_RUN).
 @Suppress("unused")
 val spoilerFreeModePatch = sofascoreControls.featurePatch(
     SPOILER_FREE_MODE,
@@ -1017,6 +1076,8 @@ val spoilerFreeModePatch = sofascoreControls.featurePatch(
     val searchReturn = searchRow.instructions.indexOfFirst { it.opcode == Opcode.RETURN_VOID }
     val banner = mediaBannerSite()
     banner.method.requireNoBranchTargetAt(banner.at, "Spoiler-free media banner hook")
+    // Step 15 site (checked by the finder).
+    val esports = esportsBlock()
     // Phase 7 site.
     val (standings, standingsReturn) = standingsGetter()
     val (cupTrees, cupTreesReturn) = cupTreesGetter()
@@ -1195,6 +1256,19 @@ val spoilerFreeModePatch = sofascoreControls.featurePatch(
             if-nez v${banner.scratch}, :heval_skip_banner
         """,
         ExternalLabel("heval_skip_banner", banner.method.getInstruction(banner.skip)),
+    )
+
+    // 15. The Details esports block (sofascore.spoiler_match_page, read in Java): right after the app's
+    // series length check, a hidden page takes the check's own branch, past the best-of strip and the
+    // game rows. The scratch is dead after the check and at its target (checked by the finder).
+    esports.method.addInstructionsWithLabelsChecked(
+        esports.at,
+        """
+            invoke-static { v${esports.event} }, $SPOILER_FREE->hidesEsportsSeries(Ljava/lang/Object;)Z
+            move-result v${esports.scratch}
+            if-nez v${esports.scratch}, :heval_skip_esports
+        """,
+        ExternalLabel("heval_skip_esports", esports.method.getInstruction(esports.skip)),
     )
 
     // 14. Standings (sofascore.spoiler_standings, read in Java): the table list getStandings returns

@@ -8,12 +8,18 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Browser;
 import android.util.Log;
+import android.util.TypedValue;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
@@ -263,12 +269,18 @@ public final class ExternalDownloads {
             if (apps.isEmpty()) return;
             PackageManager pm = activity.getPackageManager();
             CharSequence[] labels = new CharSequence[apps.size() + 1];
+            Drawable[] icons = new Drawable[apps.size() + 1];
             labels[0] = activity.getApplicationInfo().loadLabel(pm);
-            for (int i = 0; i < apps.size(); i++) labels[i + 1] = apps.get(i).loadLabel(pm);
+            icons[0] = activity.getApplicationInfo().loadIcon(pm);
+            for (int i = 0; i < apps.size(); i++) {
+                labels[i + 1] = apps.get(i).loadLabel(pm);
+                icons[i + 1] = apps.get(i).loadIcon(pm);
+            }
             String title = pending.fileName != null ? "Download " + pending.fileName + " with" : "Download with";
-            AlertDialog dialog = new AlertDialog.Builder(activity)
+            AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+            AlertDialog dialog = builder
                     .setTitle(title)
-                    .setItems(labels, (d, which) -> {
+                    .setAdapter(rows(builder.getContext(), labels, icons), (d, which) -> {
                         if (which > 0) handOff(activity, apps.get(which - 1), pending);
                     })
                     .create();
@@ -286,6 +298,38 @@ public final class ExternalDownloads {
         } catch (Throwable failure) {
             Log.e(TAG, "offer", failure);
         }
+    }
+
+    /**
+     * The chooser rows: each app's icon and name at the size of Android's own app chooser. The browser theme's list
+     * text is much smaller than that (#288), so the size is set here instead of taken from the theme.
+     */
+    private static ArrayAdapter<CharSequence> rows(Context context, CharSequence[] labels, Drawable[] icons) {
+        final float density = context.getResources().getDisplayMetrics().density;
+        final int iconSize = Math.round(32 * density);
+        final int gap = Math.round(16 * density);
+        final int minHeight = Math.round(56 * density);
+        return new ArrayAdapter<CharSequence>(context, android.R.layout.select_dialog_item, android.R.id.text1, labels) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                View row = super.getView(position, convertView, parent);
+                try {
+                    TextView text = (TextView) row.findViewById(android.R.id.text1);
+                    text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+                    text.setMinHeight(minHeight);
+                    Drawable icon = icons[position];
+                    if (icon != null) {
+                        icon = icon.mutate();
+                        icon.setBounds(0, 0, iconSize, iconSize);
+                    }
+                    text.setCompoundDrawablesRelative(icon, null, null, null);
+                    text.setCompoundDrawablePadding(gap);
+                } catch (Throwable failure) {
+                    Log.e(TAG, "chooser row", failure);
+                }
+                return row;
+            }
+        };
     }
 
     /** A screen resumed while the chooser just shown sits on another one: move the chooser to it. */

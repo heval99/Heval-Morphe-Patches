@@ -36,6 +36,10 @@ import app.template.patches.fotmob.tabs.MAIN_TAB_FEATURES
 import app.template.patches.fotmob.matchtabs.HIDEABLE_TABS
 import app.template.patches.fotmob.matchtabs.MATCH_TABS
 import app.template.patches.fotmob.matchtabs.MATCH_TAB_FEATURES
+import app.template.patches.fotmob.matchtabs.DEFAULT_MATCH_TAB_FEATURES
+import app.template.patches.fotmob.matchtabs.FOTMOB_MATCH_ACTIVITY
+import app.template.patches.fotmob.matchtabs.OPEN_TAB_CALL
+import app.template.patches.fotmob.matchtabs.VIEW_PAGER2
 import app.template.patches.fotmob.misc.screen.KEEP_SCREEN_ON
 import app.template.patches.fotmob.misc.screen.KEEP_SCREEN_ON_FEATURE
 import app.template.patches.fotmob.misc.screen.MATCH_ACTIVITY
@@ -206,6 +210,7 @@ class FotMobSmokeTest {
                 "Disable live match notification", "Open articles in browser",
                 "Hide main tabs", "Start tab", "Hide notification permission prompt", "Hide onboarding sheets",
                 "Hide match tabs", "Keep screen on in matches", "Hide match facts cards", "Hide Predictor promos",
+                "Default match tab",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -339,6 +344,9 @@ class FotMobSmokeTest {
 
         // 2026-12-01 batch C-I: match page tab hook, league table overlay, keep screen on.
         assertMatchTabsTableAndScreen(classes, stock)
+
+        // 2026-12-21: Default match tab (the attach listener's Facts jump asks MatchTabs.openTab first).
+        assertDefaultMatchTab(classes, stock)
 
         // 2026-12-14: Hide match facts cards, Hide Predictor promos, the resubscribe sheet rule.
         assertFactsCards(classes, stock)
@@ -758,7 +766,7 @@ class FotMobSmokeTest {
                 SPOILER_FREE_KEEP_FINAL, HIDE_COOKIE_BANNERS, DISABLE_UPDATE_PROMPTS, HIDE_PROMO_CARDS,
                 HIDE_SETTINGS_ROWS, DISABLE_LIVE_MATCH_NOTIFICATION, OPEN_ARTICLES_IN_BROWSER,
                 HIDE_NOTIFICATION_PERMISSION_PROMPT, HIDE_ONBOARDING_SHEETS, HIDE_PREDICTOR_PROMOS, TIME_24_HOUR,
-            ) + START_TAB_FEATURES + MAIN_TAB_FEATURES + MATCH_TAB_FEATURES + KEEP_SCREEN_ON_FEATURE + FACTS_CARDS.map { it.feature },
+            ) + START_TAB_FEATURES + MAIN_TAB_FEATURES + MATCH_TAB_FEATURES + DEFAULT_MATCH_TAB_FEATURES + KEEP_SCREEN_ON_FEATURE + FACTS_CARDS.map { it.feature },
         ).split('\n')
         assertTrue(
             encoded.first() == wanted.first() && encoded.size == wanted.size && encoded.toSet() == wanted.toSet(),
@@ -3116,6 +3124,138 @@ class FotMobSmokeTest {
                 val bytes = zip.getInputStream(entry).use { it.readBytes() }
                 DexBackedDexFile(Opcodes.forApi(36), ByteBuffer.wrap(bytes)).classes.toList()
             }
+    }
+
+    /**
+     * Default match tab (2026-12-21, 245). The match activity's attach listener is found like the patch does
+     * (V, (FragmentManager, Fragment), "Fragment attached: " and "show_lineup"). Stock facts first: its first
+     * setCurrentItem(I) runs behind `instance-of <Facts fragment>` (the const-class before the builder's
+     * "Facts" key) and a pager null check. Patched: right before that call, the two MatchActivity request
+     * flags and the change id read after "show_lineup" jump to the unchanged stock call, then the adapter's
+     * tab list (MatchActivity.<adapter>.<List>, as the listener reads it) goes with the stock pager and index
+     * registers to MatchTabs.openTab, whose true result skips to the "show_lineup" code. The scratch register
+     * is written by the stock code before it is read again. MatchTabs.showPage calls the (I, Z)V method that
+     * stock ViewPager2.setCurrentItem(I) delegates to.
+     */
+    private fun assertDefaultMatchTab(classes: List<ClassDef>, stock: List<ClassDef>) {
+        fun listener(all: List<ClassDef>) = all.flatMap { cls -> cls.methods.filter { m ->
+            m.returnType == "V" && m.parameterTypes.size == 2 && m.parameterTypes[1].toString() == "Landroidx/fragment/app/Fragment;" &&
+                m.instructions().let { insns -> insns.any { it.stringOrNull() == "Fragment attached: " } && insns.any { it.stringOrNull() == "show_lineup" } }
+        } }.single()
+        val stockListener = listener(stock)
+        val before = stockListener.instructions()
+        val patched = listener(classes)
+        assertEquals(stockListener.definingClass to stockListener.name, patched.definingClass to patched.name, "the same attach listener")
+        val after = patched.instructions()
+
+        // Stock: the Facts jump and what the hook reads.
+        fun isSetCurrentItem(insn: Instruction) = insn.opcode == Opcode.INVOKE_VIRTUAL && insn.methodRef()?.let {
+            it.definingClass == VIEW_PAGER2 && it.name == "setCurrentItem" && it.parameterTypes.map(CharSequence::toString) == listOf("I")
+        } == true
+        val lineup = before.indexOfFirst { it.stringOrNull() == "show_lineup" }
+        val call = (0 until lineup).single { isSetCurrentItem(before[it]) }
+        val stockCall = before[call] as FiveRegisterInstruction
+        val pagerRead = before[call - 2] as TwoRegisterInstruction
+        assertTrue(
+            before[call - 2].opcode == Opcode.IGET_OBJECT && before[call - 2].fieldRef()?.let { it.definingClass == FOTMOB_MATCH_ACTIVITY && it.type == VIEW_PAGER2 } == true &&
+                pagerRead.registerA == stockCall.registerC && before[call - 1].opcode == Opcode.IF_EQZ,
+            "stock: the Facts jump does not read the pager from MatchActivity",
+        )
+        val activity = pagerRead.registerB
+        val builder = stock.flatMap { cls -> cls.methods.filter { m ->
+            m.name == "invokeSuspend" && m.instructions().any { it.stringOrNull() == "Should show odds tab, building url" }
+        } }.single().instructions()
+        val factsKey = builder.indexOfFirst { it.stringOrNull() == "Facts" }
+        val factsClass = ((builder[(factsKey - 1 downTo 0).first { builder[it].opcode == Opcode.CONST_CLASS }] as ReferenceInstruction).reference as TypeReference).type
+        assertEquals(Opcode.INSTANCE_OF, before[call - 4].opcode, "stock: the Facts jump has no instance-of check")
+        assertEquals(factsClass, ((before[call - 4] as ReferenceInstruction).reference as TypeReference).type, "stock: the jump is the Facts fragment's")
+        val request = before[lineup + 1].fieldRef()!!
+        assertTrue(request.definingClass == FOTMOB_MATCH_ACTIVITY && request.type == "Ljava/lang/String;", "stock: \"show_lineup\" is not compared with a MatchActivity String")
+        val flags = before.drop(lineup).filter { it.opcode == Opcode.IGET_BOOLEAN && it.fieldRef()?.definingClass == FOTMOB_MATCH_ACTIVITY }
+            .map { it.fieldRef()!!.let { f -> "${f.name}:${f.type}" } }.distinct()
+        assertEquals(2, flags.size, "stock: MatchActivity request flags after \"show_lineup\": $flags")
+        val adapterRead = (0 until call).single { i ->
+            before[i].opcode == Opcode.IGET_OBJECT && before[i].fieldRef()?.let { it.definingClass == FOTMOB_MATCH_ACTIVITY && it.type != VIEW_PAGER2 } == true &&
+                before.getOrNull(i + 3)?.fieldRef()?.let { it.definingClass == before[i].fieldRef()!!.type && it.type == "Ljava/util/List;" } == true
+        }
+        val adapter = before[adapterRead].fieldRef()!!
+        val tabs = before[adapterRead + 3].fieldRef()!!
+
+        // Patched: the inserted block, then the untouched stock call, then the stock "show_lineup" code.
+        val inserted = 11
+        assertEquals(before.size + inserted, after.size, "the listener grows by the hook only")
+        val scratch = (after[call] as TwoRegisterInstruction).registerA
+        assertTrue(scratch <= 15 && scratch !in setOf(activity, stockCall.registerC, stockCall.registerD), "scratch v$scratch clashes with a stock register")
+        val expectedOps = listOf(
+            Opcode.IGET_BOOLEAN, Opcode.IF_NEZ, Opcode.IGET_BOOLEAN, Opcode.IF_NEZ, Opcode.IGET_OBJECT, Opcode.IF_NEZ,
+            Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_NEZ,
+        )
+        assertEquals(expectedOps, (call until call + inserted).map { after[it].opcode }, "Default match tab hook opcodes")
+        val readFlags = listOf(after[call], after[call + 2]).map { it.fieldRef()!!.let { f -> "${f.name}:${f.type}" } }
+        assertEquals(flags.toSet(), readFlags.toSet(), "the hook reads both request flags")
+        for (at in listOf(call, call + 2, call + 4, call + 6)) {
+            val read = after[at] as TwoRegisterInstruction
+            assertTrue(read.registerA == scratch && read.registerB == activity, "hook read at $at is not v$scratch <- v$activity")
+            assertEquals(FOTMOB_MATCH_ACTIVITY, after[at].fieldRef()!!.definingClass, "hook read at $at is not a MatchActivity field")
+        }
+        assertEquals("${request.name}:${request.type}", after[call + 4].fieldRef()!!.let { "${it.name}:${it.type}" }, "the hook reads the change id")
+        assertEquals("${adapter.name}:${adapter.type}", after[call + 6].fieldRef()!!.let { "${it.name}:${it.type}" }, "the hook reads the adapter")
+        val listRead = after[call + 7] as TwoRegisterInstruction
+        assertTrue(listRead.registerA == scratch && listRead.registerB == scratch, "the tab list read is not v$scratch <- v$scratch")
+        assertEquals("${tabs.definingClass}->${tabs.name}:${tabs.type}", after[call + 7].fieldRef()!!.let { "${it.definingClass}->${it.name}:${it.type}" }, "the hook reads the tab list")
+        val open = after[call + 8] as FiveRegisterInstruction
+        assertEquals(OPEN_TAB_CALL, open.methodRef()!!.let { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }, "openTab call")
+        assertEquals(listOf(stockCall.registerC, stockCall.registerD, scratch), listOf(open.registerC, open.registerD, open.registerE), "openTab(pager, stock index, tabs) registers")
+        assertEquals(3, open.registerCount, "openTab argument count")
+        assertEquals(scratch, (after[call + 9] as OneRegisterInstruction).registerA, "openTab result register")
+        for (at in listOf(call + 1, call + 3, call + 5, call + 10)) {
+            assertEquals(scratch, (after[at] as OneRegisterInstruction).registerA, "if-nez at $at tests v$scratch")
+        }
+        for (at in listOf(call + 1, call + 3, call + 5)) assertEquals(call + inserted, after.branchTarget(at), "request check at $at goes to the stock call")
+        assertEquals(call + inserted + 1, after.branchTarget(call + 10), "a handled open skips the stock call")
+        val keptCall = after[call + inserted] as FiveRegisterInstruction
+        assertTrue(isSetCurrentItem(after[call + inserted]) && keptCall.registerC == stockCall.registerC && keptCall.registerD == stockCall.registerD,
+            "the stock setCurrentItem(v${stockCall.registerC}, v${stockCall.registerD}) is not kept after the hook")
+        assertEquals("show_lineup", after[call + inserted + 1].stringOrNull(), "the handled-open target is the \"show_lineup\" code")
+        // The scratch register is dead at the hook: after the stock call (no jump goes back before it), either
+        // no stock instruction names it, or straight-line stock code writes it before anything reads it.
+        fun names(insn: Instruction, register: Int) = when (insn) {
+            is FiveRegisterInstruction -> listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG).take(insn.registerCount).contains(register)
+            is RegisterRangeInstruction -> register in insn.startRegister until insn.startRegister + insn.registerCount
+            is TwoRegisterInstruction -> insn.registerA == register || insn.registerB == register
+            is OneRegisterInstruction -> insn.registerA == register
+            else -> false
+        }
+        assertTrue((call + 1 until before.size).none { i -> before[i] is OffsetInstruction && before.branchTarget(i) <= call }, "a stock jump goes back before the Facts jump")
+        val scratchUnused = (call + 1 until before.size).none { names(before[it], scratch) }
+        for (i in if (scratchUnused) IntRange.EMPTY else call + 1 until before.size) {
+            val insn = before[i]
+            val reads = when (insn) {
+                is FiveRegisterInstruction -> listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG).take(insn.registerCount)
+                is TwoRegisterInstruction -> listOfNotNull(insn.registerB, insn.registerA.takeUnless { insn.opcode.setsRegister() })
+                is OneRegisterInstruction -> listOfNotNull(insn.registerA.takeUnless { insn.opcode.setsRegister() })
+                else -> emptyList()
+            }
+            assertTrue(scratch !in reads, "stock reads scratch v$scratch at $i before writing it")
+            if (insn.opcode.setsRegister() && (insn as? OneRegisterInstruction)?.registerA == scratch) break
+            assertTrue(insn !is OffsetInstruction, "a branch at $i comes before the stock code writes scratch v$scratch")
+            if (insn.opcode == Opcode.RETURN_VOID) break
+        }
+
+        // MatchTabs.showPage: ((ViewPager2) p0).<setCurrentItem(int, boolean)>(p1, p2), the method stock
+        // ViewPager2.setCurrentItem(I) delegates to.
+        val pagerClass = stock.single { it.type == VIEW_PAGER2 }
+        val delegate = pagerClass.method("setCurrentItem", listOf("I")).instructions().single {
+            it.opcode == Opcode.INVOKE_VIRTUAL && it.methodRef()?.parameterTypes?.map(CharSequence::toString) == listOf("I", "Z")
+        }.methodRef()!!
+        val matchTabs = classes.single { it.type == MATCH_TABS }
+        val showPage = matchTabs.method("showPage", listOf("Ljava/lang/Object;", "I", "Z")).instructions()
+        assertEquals(listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID), showPage.map { it.opcode }, "showPage body")
+        assertEquals(VIEW_PAGER2, ((showPage[0] as ReferenceInstruction).reference as TypeReference).type, "showPage casts to ViewPager2")
+        val showCall = showPage[1] as FiveRegisterInstruction
+        assertEquals("${delegate.definingClass}->${delegate.name}", showCall.methodRef()!!.let { "${it.definingClass}->${it.name}" }, "showPage calls setCurrentItem(int, boolean)")
+        assertEquals(listOf(0, 1, 2), listOf(showCall.registerC, showCall.registerD, showCall.registerE), "showPage passes (pager, index, smooth)")
+        assertTrue(matchTabs.methods.any { it.name == "openTab" && it.returnType == "Z" }, "MatchTabs.openTab is missing")
     }
 
     private fun Instruction.methodRef(): MethodReference? =

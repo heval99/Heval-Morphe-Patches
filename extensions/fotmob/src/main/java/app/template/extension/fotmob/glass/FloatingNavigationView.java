@@ -41,6 +41,8 @@
  * bar's glass, moving and hiding with the bar. Beside the button the tabs may shrink to a compact
  * width; on a chosen tint the selection pill is strengthened to show against the glass.
  * 2026-12-19: Width below 0 and Button spacing reach the compact bar; the pill hugs the icon without labels.
+ * 2026-12-21: the tabs are flattened to one colour (plain outside the lens, selected under it) only while the
+ * finger holds the lens; while the pill only slides to a picked tab they keep their own colours (#260).
  */
 package app.template.extension.fotmob.glass;
 
@@ -1034,7 +1036,10 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         }
         final int tabs = canvas.save();
         clipToBar(canvas, navigation);
-        if (lensed && this.neutral != 0) {
+        // Only while the finger holds the lens are all tabs drawn in the plain tab colour (the lens shows
+        // the selected colour). While the pill only slides to a picked tab the tabs keep their own colours;
+        // flattening them then showed the new tab's icon white and a badge as a grey pill (#260).
+        if (lensed && this.neutral != 0 && this.indicator.isHeld()) {
             drawTabs(canvas, navigation);
         } else if (this.recolorsSelected || this.recolorsOthers) {
             drawRecoloredTabs(canvas, navigation);
@@ -1122,7 +1127,10 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         this.surface.drawInLens(canvas, this.lensInBar, press);
         canvas.restoreToCount(surface);
         this.indicator.draw(canvas);
-        final int tabs = (this.accent != 0) ? canvas.saveLayer(null, this.accentPaint) : canvas.save();
+        // Under a held lens every tab takes the selected colour; under a sliding pill the tabs keep their
+        // own colours (or the readable selected ink on a chosen tint), so a badge keeps its look (#260).
+        final boolean inked = this.accent != 0 && (this.indicator.isHeld() || this.recolorsSelected);
+        final int tabs = inked ? canvas.saveLayer(null, this.accentPaint) : canvas.save();
         for (View item : this.tabs.items()) {
             final int save = canvas.save();
             if (magnifyUnderLens(canvas, item, press)) {

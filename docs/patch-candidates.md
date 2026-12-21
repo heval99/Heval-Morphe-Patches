@@ -342,9 +342,10 @@ Implemented in this round instead (reliability, Heval Controls): crash summary (
 | 6 | AMOLED dialogs / startup frames | Dialogs: no change (they follow the recoloured surfaces). Startup: **Flashscore fixed** (night `splash_screen_background` = #000000; it was navy #001e28). 365Scores splash already #000000, Sofascore #0c0c0d (effectively black). FotMob #1a1a1a left: its AMOLED is a runtime switch and the splash is drawn before any patch code, so a static change would ignore the switch. |
 | 7 | Sofascore custom font digits | **Built**: tabular `roboto_medium_numbers` / `sofascore_mono_regular` stay stock by default; "Replace score digits" option opts in. |
 
-Spoiler follow-ups (owner rule "no score anywhere", standings included): FotMob has no standings/league-table masking
-(Sofascore and Flashscore do) — the top gap, needs RE of FotMob's table screen; 365Scores standings and winner-name bolding
-not covered; Sofascore esports game rows and motorsport stage standings not covered (see the patch comments).
+Spoiler follow-ups (owner rule "no score anywhere", standings included): FotMob league tables are covered since
+e1f7831d (winner name, bracket score, shared goal text and league tables); 365Scores winner bolding is covered
+(SPOILER_WINNER), its standings are not; Sofascore esports game rows on the Details tab built 2026-12-21 (see the
+round below); motorsport stage standings stay open (a stage cannot be marked).
 
 ## Feature discovery round 5 (2026-12-20, current apps; built, unreleased)
 
@@ -439,3 +440,14 @@ Limits (Chromium): Java hears of a download only after the transfer starts, and 
 |---|---|
 | BlueMail 2.2.456 | Built: "Clean tracking links" (board patch request "clean-links"), the Aqua Mail `LinkCleaner` reused through a new `clean(String)`: React Native's `Linking.openURL` and react-native-inappbrowser's `open()` clean the link before opening it. Runtime NOT_RUN (needs a signed-in account); a `target=_blank` link the message WebView opens without telling the JS side would bypass both hooks (unchecked). |
 | Felicity 0.0.37_alpha-play (new app, board request, 86 votes) | Built: "Enable Premium". The full version is a local encrypted-prefs flag read only through `getBoolean("is_full_version_", false)`; the hook makes the library's `getDecryptedObject` return `Boolean.TRUE` for that key. No PairIP, no ad or analytics SDK, so no Disable ads / Disable telemetry. Runtime PASS: 20 days after install stock shows "Trial Expired", the patched build opens to the library. The app reads its signing certificate in a few places (no effect after re-signing; recheck on updates). |
+
+## Sports apps round (2026-12-21; built, unreleased)
+
+| App | Outcome |
+|---|---|
+| 365Scores 15.0.4 | Built: "Disable telemetry" (Firebase Analytics/Crashlytics/Sessions/Performance via the shared manifest switches with a shape-anchored Crashlytics getter; AppsFlyer start/logEvent/logSession/logAdRevenue; Facebook App Events logEvent, auto-log and advertiser-ID getters; the in-house analytics sink, where every event of the ~760-call facade is queued, returns at once). Messaging, Installations and Remote Config untouched. "Keep screen on during matches" (Heval Controls, off by default like the other sports apps): FLAG_KEEP_SCREEN_ON on GameCenterBaseActivity in onResume, cleared in onPause. Smoke, probe (all 20 fingerprints OK-unique) and CLI apply PASS; runtime NOT_RUN. |
+| Sofascore 26.12.07 | Built: Spoiler-free mode hides the esports block on the match Details tab (best-of series score strip, game/map rows, game-advantage row) while the page hides scores, by taking the app's own skip for long series; the Games tab was already covered. Smoke, probe, CLI apply and extension unit tests PASS; runtime NOT_RUN. |
+| FotMob 245.18750 | Built: "Default match tab" (Heval Controls choice, stock Facts: Commentary, Lineup, Table, Stats, Playoff, H2H). It replaces only the stock "no request" jump to Facts in the fragment-attach listener; notification requests (line-up, pass map, player stats) keep their tab, a missing or hidden tab falls back to Facts, and restored state should keep the user's tab (read from the code: the listener is added after super.onCreate; not observed). Odds is not offered. Smoke, probe, CLI apply and extension unit tests PASS; runtime NOT_RUN. |
+| AdGuard / AdGuard TV 4.16.3 (#221) | Built: "Retry failed filter downloads" (default on): filters that fail with an HTTP client error are downloaded again up to twice, plus null metadata pulls. Runtime PASS on the TV build (emulator): the body-decoding error recovered on the second retry. |
+| Flashscore 26.12.1 | Nothing built. Leads needing a check first: forcing PREVIEW_LOGIN_REQUIRED / AUDIO_COMMENT_LOGIN_REQUIRED off (the server may still need a login; logged-out emulator check), and AUDIO_COMMENT_HEADER_BUTTON_ENABLED off (consumer untraced, may be a no-op). GAMBLING_WARNING_OVERLAY_ENABLED has no field in 26.12.1 (R8 dropped it): do not force it. |
+| Not built | Sofascore phone landscape (`bool/lock_portrait`; layouts not designed for it), more Skip tips keys (one-time hints), the Analyst promo modal (unchecked whether an existing patch blocks it); 365Scores standings spoiler gap (row binder not found yet). Rejected: 365Scores "Hide betting" (the stock Odds settings switch already feeds the central betting gate), clean shared links for FotMob/365Scores (no tracking parameters), Flashscore onboarding/notification prompt (one-off), OneTrust consent prompt (consent choice). |
