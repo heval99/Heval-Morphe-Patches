@@ -1,3 +1,29 @@
+## 3.7.0-dev.3 (2026-12-21)
+
+> Pre-release on the dev channel. Changes since v3.7.0-dev.2. Stable users get these changes with the next stable release.
+
+### 365Scores · 15.0.4
+
+- **365Scores - Added:** Disable telemetry — Disables analytics, tracking and crash reports
+- **365Scores - Added:** Keep screen on during matches — Keeps the screen on while a match page is open
+
+### AdGuard (Android TV) · 4.16.3
+
+- **AdGuard (Android TV) - Added:** Retry failed filter downloads — Retries filter downloads that break off partway
+
+### FotMob · 245.18750.20261204
+
+- **FotMob - Added:** Default match tab — Adds a setting to open match pages on the tab you choose
+
+### Other changes
+- **Improved:** Add 365Scores telemetry and screen-on, FotMob default match tab and AdGuard filter download retry
+
+### Download and verify
+
+[patches-3.7.0-dev.3.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.7.0-dev.3/patches-3.7.0-dev.3.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.7.0-dev.3/SHA256SUMS.txt) · [All changes since v3.7.0-dev.2](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.7.0-dev.2...v3.7.0-dev.3)
+
+Build provenance: `gh attestation verify patches-3.7.0-dev.3.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.7.0-dev.2 (2026-12-20)
 
 > Pre-release on the dev channel. Changes since v3.7.0-dev.1. Stable users get these changes with the next stable release.
