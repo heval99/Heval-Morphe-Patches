@@ -45,7 +45,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 [open an issue](https://github.com/heval99/Heval-Morphe-Patches/issues/new/choose).
 
 <!-- PATCHES_START EXPANDED -->
-> **[v3.7.0-dev.4](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.7.0-dev.4)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**119** apps&nbsp;&nbsp;•&nbsp;&nbsp;**608** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-22
+> **[v4.0.0-dev.1](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v4.0.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**119** apps&nbsp;&nbsp;•&nbsp;&nbsp;**608** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-22
 
 🚫 ads&nbsp;&nbsp;🛡️ telemetry / tracking&nbsp;&nbsp;💎 premium / pro&nbsp;&nbsp;🔑 license check&nbsp;&nbsp;🔕 prompts / notifications&nbsp;&nbsp;🧪 experimental
 

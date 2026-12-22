@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.7.0-dev.4",
+  "version": "4.0.0-dev.1",
   "patches": [
     {
       "name": "24-hour time",
@@ -326,7 +326,7 @@
           "title": "Colour scheme",
           "description": "A club's colours, or the colour entered below. Material You is not available in FotMob.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "Arsenal",
           "values": {
             "Arsenal": "Arsenal",
@@ -353,7 +353,7 @@
           "title": "Custom colour",
           "description": "A colour as #RRGGBB, for example #2E7D32. Used only when the scheme is \"Custom colour\". It is darkened in the light theme and lightened in the dark theme where it would be hard to read.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": null,
           "values": null
         }
@@ -397,7 +397,7 @@
           "title": "Colour scheme",
           "description": "A club's colours, the Material You colours of the phone's wallpaper (Android 12 and newer; older phones keep the stock blue), or the colour entered below.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "Material You (Android 12+)",
           "values": {
             "Arsenal": "Arsenal",
@@ -425,7 +425,7 @@
           "title": "Custom colour",
           "description": "A colour as #RRGGBB, for example #2E7D32. Used only when the scheme is \"Custom colour\". It is darkened in the light theme and lightened in the dark theme where it would be hard to read.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": null,
           "values": null
         }
@@ -845,7 +845,7 @@
           "title": "Clipboard history size",
           "description": "How many items the clipboard history keeps.",
           "required": true,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 200,
           "values": {
             "100": 100,
@@ -896,7 +896,7 @@
           "title": "Recent emojis",
           "description": "How many emojis the Recent tab keeps (stock: 40).",
           "required": true,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 120,
           "values": {
             "80": 80,
@@ -1209,7 +1209,7 @@
           "title": "App name",
           "description": "Shown in the keyboard list and App info.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "Samsung Keyboard (Heval)",
           "values": null
         }
@@ -1258,7 +1258,7 @@
           "title": "Package name",
           "description": "Must be a valid Android package name.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "app.heval.honeyboard",
           "values": null
         }
@@ -1276,7 +1276,7 @@
           "title": "Version code",
           "description": "The version code to set. The default is the highest one Android accepts.",
           "required": true,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 2147483647,
           "values": null
         }
@@ -1496,7 +1496,7 @@
           "title": "Columns",
           "description": "How many columns the clipboard panel has (1 to 6).",
           "required": true,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 3,
           "values": {
             "1": 1,
@@ -1687,7 +1687,7 @@
           "title": "Wallpaper image",
           "description": "PNG, JPG or WebP image to show behind the new tab page.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "",
           "values": null
         }
@@ -1760,7 +1760,7 @@
           "title": "DNS-over-HTTPS resolver",
           "description": "The https address of the DNS-over-HTTPS resolver the browser must use.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "https://doh.cleanbrowsing.org/doh/family-filter/",
           "values": {
             "CleanBrowsing Family": "https://doh.cleanbrowsing.org/doh/family-filter/",
@@ -1774,7 +1774,7 @@
           "title": "Custom DNS-over-HTTPS resolver",
           "description": "Optional. Your own https address, for example a NextDNS address (https://dns.nextdns.io/<id>). When filled in it replaces the resolver chosen above; leave it empty to use that one.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": null,
           "values": null
         },
@@ -1783,7 +1783,7 @@
           "title": "Mode",
           "description": "Strict never uses the normal DNS, so nothing loads while the resolver is unreachable. Fallback is easier to get around.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "strict",
           "values": {
             "Strict (no browsing when the resolver is down)": "strict",
@@ -1827,7 +1827,7 @@
           "title": "DNS-over-HTTPS resolver",
           "description": "The https address of the DNS-over-HTTPS resolver the browser must use.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "https://doh.cleanbrowsing.org/doh/family-filter/",
           "values": {
             "CleanBrowsing Family": "https://doh.cleanbrowsing.org/doh/family-filter/",
@@ -1841,7 +1841,7 @@
           "title": "Custom DNS-over-HTTPS resolver",
           "description": "Optional. Your own https address, for example a NextDNS address (https://dns.nextdns.io/<id>). When filled in it replaces the resolver chosen above; leave it empty to use that one.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": null,
           "values": null
         },
@@ -1850,7 +1850,7 @@
           "title": "Mode",
           "description": "Strict never uses the normal DNS, so nothing loads while the resolver is unreachable. Fallback is easier to get around.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "strict",
           "values": {
             "Strict (no browsing when the resolver is down)": "strict",
@@ -1897,7 +1897,7 @@
           "title": "DNS-over-HTTPS resolver",
           "description": "The https address of the DNS-over-HTTPS resolver the browser must use.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "https://doh.cleanbrowsing.org/doh/family-filter/",
           "values": {
             "CleanBrowsing Family": "https://doh.cleanbrowsing.org/doh/family-filter/",
@@ -1911,7 +1911,7 @@
           "title": "Custom DNS-over-HTTPS resolver",
           "description": "Optional. Your own https address, for example a NextDNS address (https://dns.nextdns.io/<id>). When filled in it replaces the resolver chosen above; leave it empty to use that one.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": null,
           "values": null
         },
@@ -1920,7 +1920,7 @@
           "title": "Mode",
           "description": "Strict never uses the normal DNS, so nothing loads while the resolver is unreachable. Fallback is easier to get around.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "strict",
           "values": {
             "Strict (no browsing when the resolver is down)": "strict",
@@ -2112,7 +2112,7 @@
           "title": "Match tab",
           "description": "The tab match pages open on.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "LINE_UP",
           "values": {
             "Ticker": "TICKER",
@@ -5815,7 +5815,7 @@
           "title": "Onboarding and welcome",
           "description": "Hides the welcome screen, the homepage onboarding cards and the homepage customisation banners.",
           "required": true,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         },
@@ -5824,7 +5824,7 @@
           "title": "Notification prompts",
           "description": "Hides the prompts and cards that ask you to turn on notifications.",
           "required": true,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
         },
@@ -5833,7 +5833,7 @@
           "title": "Tooltips and badges",
           "description": "Hides the tooltips and the blue badges on new tabs.",
           "required": true,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         },
@@ -5842,7 +5842,7 @@
           "title": "Nudge cards",
           "description": "Hides the cards that suggest features, teams to follow and feedback.",
           "required": true,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         },
@@ -5851,7 +5851,7 @@
           "title": "Promo offers",
           "description": "Hides the subscription promo offers and price-rise messages.",
           "required": true,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         },
@@ -5860,7 +5860,7 @@
           "title": "Play review request",
           "description": "Skips the Google Play review request.",
           "required": true,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         }
@@ -13253,7 +13253,7 @@
           "title": "Push via Google Play services",
           "description": "Only Google sign-in uses MicroG RE; notifications use Google Play services, which must be installed.",
           "required": true,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
         }
@@ -13337,7 +13337,7 @@
           "title": "Push via Google Play services",
           "description": "Only Google sign-in uses MicroG RE; notifications use Google Play services, which must be installed.",
           "required": true,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
         }
@@ -13421,7 +13421,7 @@
           "title": "Package name",
           "description": "Package name of the patched app. Keep the original to install over the existing app. A different name installs next to it, but can break features that are tied to the original package name.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "com.scores365",
           "values": {
             "Original (recommended)": "com.scores365",
@@ -15977,7 +15977,7 @@
           "title": "Hide Games hub",
           "description": "Removes the Games hub tab from the bottom bar.",
           "required": true,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         },
@@ -15986,7 +15986,7 @@
           "title": "Hide TV",
           "description": "Removes the TV tab from the bottom bar.",
           "required": true,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         },
@@ -15995,7 +15995,7 @@
           "title": "Hide Flicks",
           "description": "Removes the Flicks tab from the bottom bar.",
           "required": true,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         },
@@ -16004,7 +16004,7 @@
           "title": "Hide Marketplace",
           "description": "Removes the Marketplace tab from the bottom bar.",
           "required": true,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         }
@@ -18117,7 +18117,7 @@
           "title": "Dark style",
           "description": "In dark mode, tint the page, cards and top bar with your wallpaper colours, or keep the page pure black.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "Tinted page",
           "values": {
             "Tinted page": "Tinted page",
@@ -18200,7 +18200,7 @@
           "title": "Seconds",
           "description": "How long the countdown lasts (1 to 60 seconds).",
           "required": true,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 5,
           "values": {
             "3": 3,
@@ -18430,7 +18430,7 @@
           "title": "YouTube Music package",
           "description": "Package name of the patched YouTube Music app that \"Open in YouTube Music\" should open.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "app.morphe.android.apps.youtube.music",
           "values": {
             "Morphe YouTube Music": "app.morphe.android.apps.youtube.music"
@@ -18441,7 +18441,7 @@
           "title": "YouTube package",
           "description": "Package name of the patched YouTube app that \"Open in YouTube\" should open.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "app.morphe.android.youtube",
           "values": {
             "Morphe YouTube": "app.morphe.android.youtube"
@@ -18452,7 +18452,7 @@
           "title": "Spotify package",
           "description": "Package name of a modified Spotify app that \"Open in Spotify\" should open. Leave empty for the stock Spotify.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": null,
           "values": null
         }
@@ -19841,7 +19841,7 @@
           "title": "Installer package",
           "description": "The installer package CamScanner should see. Google Play is the default.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "com.android.vending",
           "values": {
             "Google Play Store": "com.android.vending",
@@ -20842,7 +20842,7 @@
           "title": "Items",
           "description": "How many items the toolbar's top row holds (8 to 12).",
           "required": true,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 8,
           "values": {
             "8": 8,
@@ -21342,7 +21342,7 @@
           "title": "Font file",
           "description": "TTF or OTF file to use for FotMob's text. A variable font also gives the medium and bold weights.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "",
           "values": null
         },
@@ -21351,7 +21351,7 @@
           "title": "Medium font file",
           "description": "Optional TTF or OTF file for medium text. Without it, medium text uses the font file.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "",
           "values": null
         },
@@ -21360,7 +21360,7 @@
           "title": "Bold font file",
           "description": "Optional TTF or OTF file for semi-bold and bold text. Without it, they use the font file.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "",
           "values": null
         }
@@ -21404,7 +21404,7 @@
           "title": "Font file",
           "description": "TTF or OTF file to use for Sofascore's text. A variable font also gives the medium and bold weights.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "",
           "values": null
         },
@@ -21413,7 +21413,7 @@
           "title": "Medium font file",
           "description": "Optional TTF or OTF file for medium text. Without it, medium text uses the font file.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "",
           "values": null
         },
@@ -21422,7 +21422,7 @@
           "title": "Bold font file",
           "description": "Optional TTF or OTF file for bold text. Without it, bold text uses the font file.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "",
           "values": null
         },
@@ -21431,7 +21431,7 @@
           "title": "Replace score digits",
           "description": "Also uses the font for scores and clocks. Off keeps Sofascore's fixed-width digits so columns line up.",
           "required": true,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
         }

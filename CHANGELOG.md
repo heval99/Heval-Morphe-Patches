@@ -1,3 +1,18 @@
+## 4.0.0-dev.1 (2026-12-22)
+
+> Pre-release on the dev channel. Changes since v3.7.0-dev.4. Stable users get these changes with the next stable release.
+
+### Important
+- **Breaking:** Needs Morphe Manager 2.11.0 or newer
+
+No user-facing changes.
+
+### Download and verify
+
+[patches-4.0.0-dev.1.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.1/patches-4.0.0-dev.1.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.1/SHA256SUMS.txt) · [All changes since v3.7.0-dev.4](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.7.0-dev.4...v4.0.0-dev.1)
+
+Build provenance: `gh attestation verify patches-4.0.0-dev.1.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.7.0-dev.4 (2026-12-22)
 
 > Pre-release on the dev channel. Changes since v3.7.0-dev.3. Stable users get these changes with the next stable release.
