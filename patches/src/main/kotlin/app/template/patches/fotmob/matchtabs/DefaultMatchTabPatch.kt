@@ -10,7 +10,7 @@ import app.template.patches.fotmob.controls.fotMobControls
 import app.template.patches.shared.Constants.COMPATIBILITY_FOTMOB
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
-import app.template.patches.shared.findFreeRegisterChecked
+import app.morphe.patcher.util.findFreeRegister
 import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -192,7 +192,7 @@ val defaultMatchTabPatch = bytecodePatch(
 
         // 3. Before the Facts jump: any notification request keeps the stock call; otherwise openTab decides.
         // One scratch register: dead at the call (the listener writes it again before any read).
-        val scratch = listener.findFreeRegisterChecked(jump.call, jump.activity, jump.pager, jump.index)
+        val scratch = listener.findFreeRegister(jump.call, jump.activity, jump.pager, jump.index)
         if (listOf(scratch, jump.activity, jump.pager, jump.index).any { it > 15 }) {
             throw PatchException("the Facts jump hook needs v$scratch, v${jump.activity}, v${jump.pager}, v${jump.index} in 4-bit operands")
         }

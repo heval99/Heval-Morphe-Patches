@@ -7,7 +7,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.Constants.COMPATIBILITY_FELICITY
 import app.template.patches.shared.addInstructionsWithLabelsChecked
-import app.template.patches.shared.findFreeRegisterChecked
+import app.morphe.patcher.util.findFreeRegister
 import com.android.tools.smali.dexlib2.AccessFlags
 
 internal const val FULL_VERSION_KEY = "is_full_version_"
@@ -37,7 +37,7 @@ val enablePremiumPatch = bytecodePatch(
         val read = EncryptedPrefsGetDecryptedObjectFingerprint.method
         val registers = read.implementation!!.registerCount
         val p0 = registers - 2
-        val tmp = read.findFreeRegisterChecked(0, p0, registers - 1)
+        val tmp = read.findFreeRegister(0, p0, registers - 1)
         if (tmp >= p0 || tmp > 15) throw PatchException("getDecryptedObject: no 4-bit local scratch register (got v$tmp)")
         read.addInstructionsWithLabelsChecked(
             0,

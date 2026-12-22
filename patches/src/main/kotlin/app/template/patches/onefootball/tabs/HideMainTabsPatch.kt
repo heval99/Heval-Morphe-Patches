@@ -8,7 +8,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.Constants.COMPATIBILITY_ONEFOOTBALL
 import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
-import app.template.patches.shared.findFreeRegisterChecked
+import app.morphe.patcher.util.findFreeRegister
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -84,7 +84,7 @@ val hideMainTabsPatch = bytecodePatch(
             throw PatchException("Hide main tabs: getBottomNavigationActiveTab no longer returns valueOf(...) directly")
         }
         val tab = result.registerA
-        val scratch = activeTab.findFreeRegisterChecked(valueOf + 2, tab)
+        val scratch = activeTab.findFreeRegister(valueOf + 2, tab)
         if (tab > 15 || scratch > 15) {
             throw PatchException("Hide main tabs: getBottomNavigationActiveTab registers v$tab / v$scratch do not fit if-eq")
         }
