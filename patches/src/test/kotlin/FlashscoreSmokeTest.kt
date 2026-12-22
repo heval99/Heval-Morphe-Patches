@@ -372,7 +372,7 @@ class FlashscoreSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.12.1",
+            version = "26.12.2",
             patchNames = FLASHSCORE_PATCHES,
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

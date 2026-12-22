@@ -2056,6 +2056,9 @@ object Constants {
     // BILLING_UP_TO_LIFETIME (analytics suffixes "1m", "1y", "lifetime").
     // Ad SDKs: Google Mobile Ads (app-open), Meta Audience Network, PubMatic.
     // Re-verified 2026-09-17 on 1.3.61.0907 with morphe-cli -f: both patches still apply.
+    // 2026-12-22: updated to version 1.3.69.1218 (versionCode 10576, Play arm64, same signer), no patch code changed.
+    // EasyNotesSmokeTest PASS, CLI 2.7.0 --validate without -f, full comparison: the same 12 methods as 1.3.68.1207.
+    // Runtime NOT_RUN.
     val COMPATIBILITY_EASYNOTES = Compatibility(
         name = "EasyNotes",
         packageName = "easynotes.notes.notepad.notebook.privatenotes.note",
@@ -2082,8 +2085,8 @@ object Constants {
             // EasyNotesSmokeTest PASS; CLI 2.7.0 without -f; full comparison: 12 changed methods (9 telemetry + 3 App
             // gates), manifest and resources unchanged. Runtime NOT_RUN.
             AppTarget(
-                version = "1.3.68.1207",
-                versionCode = 10575
+                version = "1.3.69.1218",
+                versionCode = 10576
             )
         )
     )
@@ -2113,6 +2116,9 @@ object Constants {
     // 2026-12-13: updated to version 1.2344 (versionCode 2344, Google Play build, same signer). FairEmailSmokeTest PASS,
     // FingerprintProbe OK-unique, CLI 2.7.0 without -f changed only ActivityBilling.isPro (full comparison and semantic review
     // PASS). Runtime NOT_RUN.
+    // 2026-12-22: updated to version 1.2345 (versionCode 2345, Google Play build, same signer), no patch code
+    // changed. FairEmailSmokeTest PASS, CLI 2.7.0 --validate without -f changed only ActivityBilling.isPro. Runtime
+    // NOT_RUN.
     val COMPATIBILITY_FAIREMAIL = Compatibility(
         name = "FairEmail",
         packageName = "eu.faircode.email",
@@ -2120,7 +2126,7 @@ object Constants {
         appIconColor = 0x2196F3,
         signatures = setOf("e02067249f5a350e0ec703fe9df4dd682e0291a09f0c2e041050bbe7c064f5c9"), // O=FairCode
         targets = listOf(
-            AppTarget(version = "1.2344", versionCode = 2344)
+            AppTarget(version = "1.2345", versionCode = 2345)
         )
     )
 
@@ -2538,6 +2544,9 @@ object Constants {
     // tu8.F0 via tu8.f()) false. New opt-in "Keep screen on" hooks EventListActivity.onResume/onPause (kept class,
     // framework names). New opt-in "Clean shared links" replaces the EXTRA_TEXT putExtra of the news share, the
     // only method holding the "https://flashscore.onelink.me/" template and "deep_link_sub1=" strings.
+    // 2026-12-22: updated to version 26.12.2 (versionCode 532, same signer), no patch code changed.
+    // FlashscoreSmokeTest PASS, the real matcher found every fingerprint, CLI 2.7.0 --validate without -f applied all
+    // 24 patches, stock-vs-patched comparison reviewed. Runtime NOT_RUN.
     val COMPATIBILITY_FLASHSCORE = Compatibility(
         name = "Flashscore",
         packageName = "eu.livesport.FlashScore_com",
@@ -2548,7 +2557,7 @@ object Constants {
         appIconColor = 0x1E88E5,
         signatures = setOf("2c8830db33069e1beb410e5f37ea0949b4c5852fde108c6e3895738e07226550"), // CN=Pavel Cvetler, O=LiveSport s.r.o.
         targets = listOf(
-            AppTarget(version = "26.12.1", versionCode = 530, description = FLASHSCORE_SOURCE_NOTE),
+            AppTarget(version = "26.12.2", versionCode = 532, description = FLASHSCORE_SOURCE_NOTE),
         )
     )
 
@@ -2900,13 +2909,20 @@ object Constants {
     // SDK no longer starts at launch. MoonReaderSmokeTest PASS; FingerprintProbe 3/3 OK-unique; CLI without -f + full
     // comparison (2 methods). Runtime stock vs patched: launch, rotation, background, no crash. Telemetry: still no
     // analytics or crash SDK.
+    // 2026-12-22: updated to version 11.0 (versionCode 1100004, Play arm64, same signer). 11.0 is obfuscated (A is
+    // now C3/g, MrAd is r3/e), logic unchanged, so the fingerprints find both gates by what they read: isPro as the
+    // ()Z reading the boolean loaded from "subscribeAdFree" and one more, the ad gate as the ()Z of the class with
+    // the rewarded-video log text that reads a boolean and an int. All automatic ad paths (constructor, D, J, v) ask
+    // that gate. Still no analytics or crash SDK. MoonReaderSmokeTest PASS, CLI 2.7.0 --validate without -f, full
+    // comparison: 3 changed methods. Runtime stock vs patched: launch, rotation, background, no crash; the stock
+    // "Remove Ads" menu row still shows and opens the app's own offers.
     val COMPATIBILITY_MOONREADER = Compatibility(
         name = "Moon+ Reader",
         packageName = "com.flyersoft.moonreader",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x283593,
         signatures = setOf("5ac646ebc68017e4cc582b11b1c2ae5d29b15d9b0ac3a54fc60972417b41c9ad"), // CN=Seany Zhou
-        targets = listOf(AppTarget(version = "10.8", versionCode = 1008000))
+        targets = listOf(AppTarget(version = "11.0", versionCode = 1100004))
     )
 
     // Verified 2026-10-10 against com.foobnix.pdf.reader 9.4.20 (versionCode 7175) from APKPure.
@@ -3684,6 +3700,9 @@ object Constants {
     // Runtime 2026-10-12 (Play-certified API 35 emulator): patched app starts cleanly, drawer
     // shows "Premium+ / Lifetime", MIX unlocked, no banner on the AMRAP screen (stock shows a
     // filled banner + paywall); no crashes or JS errors.
+    // 2026-12-22: updated to version 1.48.6 (versionCode 10000420, Play, same signer), no patch code changed.
+    // SmartWodSmokeTest PASS, CLI 2.7.0 --validate without -f applied both patches, full comparison: 15 changed
+    // methods. Runtime NOT_RUN.
     val COMPATIBILITY_SMARTWOD = Compatibility(
         name = "SmartWOD Timer",
         packageName = "net.smartwod.timer",
@@ -3713,7 +3732,7 @@ object Constants {
         // modules sit on those SDKs, so their promises still resolve; the RN Crashlytics
         // sendUnsentReports() returns early so queued reports are never uploaded); Firebase Performance is not
         // bundled; RevenueCat's own reporting is the billing path and is left alone. Runtime NOT run.
-        targets = listOf(AppTarget(version = "1.48.3", versionCode = 10000419))
+        targets = listOf(AppTarget(version = "1.48.6", versionCode = 10000420))
     )
 
     // Verified 2026-10-12 against me.bluemail.mail 2.2.408 (versionCode 47587, APKMirror bundle
@@ -4605,6 +4624,9 @@ object Constants {
     // 2026-11-07: updated to 3.2.5 (Play arm64 build via gplaydl, versionCode 3431793, same signer), all patches apply unchanged; smoke + CLI without -f.
     // Real-device check (Android 15, arm64), patched build: cold start to sign-up (no account),
     // no crash log.
+    // 2026-12-22: updated to version 3.6.1 (versionCode 3531108, Play, same signer), no patch code changed.
+    // HevySmokeTest PASS, CLI 2.7.0 --validate without -f applied both patches, full comparison: 7 changed methods
+    // and the Hermes bundle. Runtime NOT_RUN.
     val COMPATIBILITY_HEVY = Compatibility(
         name = "Hevy",
         packageName = "com.hevy",
@@ -4649,7 +4671,7 @@ object Constants {
         // from the app (no io.branch classes or bnc_ strings), so Block telemetry & trackers drops its Branch
         // tracking-state step; HevySmokeTest fails if Branch comes back. Smoke test and FingerprintProbe pass,
         // CLI without -f applied the default patches. Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "3.6.0", versionCode = 3507525))
+        targets = listOf(AppTarget(version = "3.6.1", versionCode = 3531108))
     )
 
     // Verified 2026-10-13 against easy.launcher 1.10.28 (versionCode 11028, the owner's APKMirror
@@ -5076,13 +5098,21 @@ object Constants {
     // Settings" variant was assessed and not built: Settings is an Activity, tab clicks and programmatic
     // selection (deep link, state restore) share one MainBottomNavigationLayout dispatch method, and the label
     // sits in the obfuscated tab model. NOT examined: the runtime.
+    // 2026-12-22: updated to version 3.6.0 (versionCode 153, Play arm64, same signer; libagora-ey.so is
+    // byte-identical, so the dumped values still hold). R8 now renames the coroutine classes: Disable ads finds the
+    // StateFlow<Boolean> privilege form by its (AuthorityType)Z transform and MutableStateFlow(value) by shape; the
+    // new privilege-details form (ad-free hours) stays stock. Hide Messages tab also covers the new Ramadan tab model
+    // (a subclass with its own fields) and finds the pager's add through the "messageTab" null check.
+    // WeMuslimSmokeTest PASS, CLI 2.7.0 --validate without -f applied all 12, comparison reviewed. Runtime (default
+    // patches + Hide Messages tab): launch, rotation, background, Home/Prayer/Ummah/Me each open their own page, no
+    // ad seen, no crash; the re-signed stock build crashes in libagora-ey.so as expected. Ramadan bar NOT_RUN.
     val COMPATIBILITY_WEMUSLIM = Compatibility(
         name = "WeMuslim",
         packageName = "com.fyxtech.muslim",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x00A63B,
         signatures = setOf("5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"), // CN=athan, O=yalla
-        targets = listOf(AppTarget(version = "3.5.5", versionCode = 151))
+        targets = listOf(AppTarget(version = "3.6.0", versionCode = 153))
     )
 
     // Added 2026-10-14 on owner request: ads only. Pro and paywalled content are
@@ -6118,6 +6148,10 @@ object Constants {
     // 2026-11-11: updated to 10.71.1 (versionCode 1626; Play arm64-v8a build via gplaydl, same Airweb
     // signer). The GMA library anchors are unchanged; LequipeSmokeTest passes. This is the first
     // arm64-v8a build of the target (earlier targets were armeabi-v7a only). Still experimental.
+    // 2026-12-22: updated to version 10.74.0 (versionCode 1640, Play, same signer), no patch code changed. The Piano
+    // sender has a tenth send method (page.display with the offer campaign), which Disable telemetry already covers.
+    // LequipeSmokeTest PASS, CLI 2.7.0 --validate without -f applied both patches, full comparison: 46 changed
+    // methods = targets. Runtime NOT_RUN.
     val COMPATIBILITY_LEQUIPE = Compatibility(
         name = "L'Équipe",
         packageName = "lequipe.fr",
@@ -6136,7 +6170,7 @@ object Constants {
         // getAutoLogAppEventsEnabled false). Consent and the cookie wall are untouched. Smoke test
         // and real matcher run on 10.73.0; CLI 2.7.0 without -f applied it and the full comparison shows
         // 20 changed methods = targets. Runtime NOT_RUN. Taboola is still not covered by Disable ads.
-        targets = listOf(AppTarget(version = "10.73.0", versionCode = 1631, isExperimental = true))
+        targets = listOf(AppTarget(version = "10.74.0", versionCode = 1640, isExperimental = true))
     )
 
     // Written 2026-10-17 against de.transfermarkt.v2 4.3.2 (versionCode 2075, Play bundle merged).
@@ -6168,6 +6202,9 @@ object Constants {
     // consent dialog still shown, home / article / match / player pages render with no ad frames or
     // gaps (stock showed banners), back button works. Push: neither run logged a token or a
     // Firebase error, so re-signed push is undetermined (same in stock).
+    // 2026-12-22: updated to version 4.4.2 (versionCode 2082, Play, same signer), no patch code changed (the test now
+    // ignores main.js local names). TransfermarktSmokeTest PASS, CLI 2.7.0 --validate without -f applied the three
+    // patches, full comparison: 7 changed methods + the extension, index.html and main.<hash>.js. Runtime NOT_RUN.
     val COMPATIBILITY_TRANSFERMARKT = Compatibility(
         name = "Transfermarkt",
         packageName = "de.transfermarkt.v2",
@@ -6191,7 +6228,7 @@ object Constants {
         // AppRate plugin is never called (nothing left pending). TransfermarktSmokeTest asserts both edits exactly;
         // CLI 2.7.0 without -f applied it, and the stock-vs-patched comparison shows only index.html and main.<hash>.js
         // changed. Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "4.4.1", versionCode = 2081))
+        targets = listOf(AppTarget(version = "4.4.2", versionCode = 2082))
     )
 
     // Written 2026-10-18 against org.mozilla.focus 158.0 (versionCode 402802337 for both the
@@ -6369,6 +6406,9 @@ object Constants {
     // browser flag: Hide promotional prompts finds it as the Function1 whose <init> takes only
     // booleans, and the patch-time proof accepts the single if-ne case branch. Smoke + CLI without
     // -f; not runtime-tested.
+    // 2026-12-22: updated to version 162.0.2 (Play arm64 build, versionCode 2016202823, same signer), no patch code
+    // changed. FirefoxSmokeTest PASS, CLI 2.7.0 --validate without -f applied all seven, full comparison: 33 changed
+    // methods + 1 helper, as on 162.0.1. Runtime NOT_RUN.
     val COMPATIBILITY_FIREFOX = Compatibility(
         name = "Firefox",
         packageName = "org.mozilla.firefox",
@@ -6396,8 +6436,8 @@ object Constants {
             // CLI 2.7.0 without -f applied all seven; full comparison: 33 changed methods in 17 classes + 1 helper,
             // the same set as 162.0 (only R8 rename: the default-browser guard is now yc2$a.b). Runtime NOT_RUN.
             AppTarget(
-                version = "162.0.1",
-                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 2016202079),
+                version = "162.0.2",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 2016202823),
             )
         )
     )
@@ -6534,6 +6574,12 @@ object Constants {
     // otherwise; every Pro gate reads that flow. Enable Premium returns true from the entitlement
     // check and seeds the manager with Active, so both the pre-callback frames and the listener are
     // Pro. Disable ads and Disable telemetry were added 2026-12-15 (see the dated line below).
+    // 2026-12-22: updated to version 2.4.7 (versionCode 511, Play arm64, same signer). The subscription classes moved
+    // to domain/pro/subscription and the lifetime product ids to a (String)Z helper beside the check. New resolver
+    // SubscriptionManager.d(Long) answers Free after a RevenueCat error when no entitlement is stored, so Enable
+    // Premium now makes it answer Active too. BooklySmokeTest PASS, CLI 2.7.0 --validate without -f, full comparison:
+    // 20 changed methods. Runtime: stock and patched launch; patched Settings says "Bookly Pro is purchased and
+    // active" online and after a cold start in airplane mode.
     val COMPATIBILITY_BOOKLY = Compatibility(
         name = "Bookly",
         packageName = "com.twodoor.bookly",
@@ -6545,7 +6591,7 @@ object Constants {
         // build) to Google Play (arm64); same signer.
         // 2026-11-20: updated to version 2.4.5 (versionCode 509, same signer). R8 removed the constructor of SubscriptionState$Active, so Enable Premium now seeds it with Object.<init> like SubscriptionManager.b (do not restore Active.<init>). Smoke test + CLI without -f + whole-APK method diff verified; runtime: cold start matched stock on the emulator but both stalled at the splash screen, so the entitlement effect was not observed.
         // 2026-12-15: added Disable ads and Disable telemetry on 2.4.5 (509, same signer). Ads: the app's own interstitial and rewarded helpers call GMA directly (AppLovin/Meta are only GMA mediation adapters), so every GMA load entry point returns at once (shared GMA_LOAD_HOOKS, SDK names); MobileAds.initialize and the UMP consent flow are left alone. Telemetry: Firebase Analytics/Crashlytics/Sessions switches forced in the bytecode (Crashlytics getter by kept class DataCollectionArbiter + synchronized ()Z shape, the log line is stripped; no Performance SDK) and Superwall's EventsQueue.addIfAllowed answers false (no event upload; triggers unaffected). BooklySmokeTest, FingerprintProbe (3 OK-unique), CLI without -f and the full comparison (17 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "2.4.5", versionCode = 509))
+        targets = listOf(AppTarget(version = "2.4.7", versionCode = 511))
     )
 
     // Verified 2026-10-27 against com.qqlabs.minimalistlauncher 1.22.8 (versionCode 236, APKPure XAPK
@@ -6830,6 +6876,9 @@ object Constants {
     // SplashScreenActivity; a license-only build starts and Settings shows "Premium Upgrade" plus
     // an ad banner; the full patched build reaches MainActivity, Settings shows "Premium User" and
     // the banner is gone.
+    // 2026-12-22: updated to version 1.3.54 (versionCode 350103261, Play, same signer), no patch code changed.
+    // NotialarmSmokeTest PASS, CLI 2.7.0 --validate without -f applied the four patches, full comparison: 9 changed
+    // methods. Runtime NOT_RUN.
     val COMPATIBILITY_NOTIALARM = Compatibility(
         name = "NotiAlarm",
         packageName = "com.soosu.notialarm",
@@ -6864,7 +6913,7 @@ object Constants {
         // 2026-12-13: updated to 1.3.51 (350103258). Autopilot: smoke test PASS, matcher (CLI --validate) PASS, CLI without -f PASS, stock-vs-patched comparison PASS, semantic review PASS (main-session); runtime NOT_RUN.
         // 2026-12-19: updated to version 1.3.52 (versionCode 350103259, Play, same signer), no patch code changed.
         // Smoke test, the matcher (CLI --validate), CLI without -f and the stock-vs-patched comparison pass. Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "1.3.52", versionCode = 350103259))
+        targets = listOf(AppTarget(version = "1.3.54", versionCode = 350103261))
     )
 
     // 2026-11-07 (#133): EX File Manager 1.6.2 (versionCode 51), Play arm64 via gplaydl. The Play
@@ -8027,6 +8076,9 @@ object Constants {
     // fresh, CLI without -f Applied, decompile check of the changed methods (5 methods, nothing else changed);
     // runtime NOT_RUN. Known uncovered surface: the video-gallery interstitial (Hi/e in 26.6.0) loads and shows
     // a full-screen ad behind its own paid-user check and is not touched (reachability unchecked).
+    // 2026-12-22: updated to version 26.6.10.31141 (versionCode 202606100, Play arm64, same signer), no patch code
+    // changed. MyTalkingTom2SmokeTest PASS, CLI 2.7.0 --validate without -f, full comparison: 5 changed methods.
+    // Runtime NOT_RUN.
     val COMPATIBILITY_MY_TALKING_TOM_2 = Compatibility(
         name = "My Talking Tom 2",
         packageName = "com.outfit7.mytalkingtom2",
@@ -8034,7 +8086,7 @@ object Constants {
         appIconColor = 0xF5A623,
         signatures = setOf("45307b7ee00c3bd28f9c30b01a5bb446ba569bd3993831db8c053edb2227e7ce"), // O=Outfit7 Limited
         // 2026-12-07: updated to 26.6.1.30742 (202606010, Play arm64-v8a, same signer). MyTalkingTom2SmokeTest and CLI without -f verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "26.6.1.30742", versionCode = 202606010))
+        targets = listOf(AppTarget(version = "26.6.10.31141", versionCode = 202606100))
     )
 
     // Verified 2026-11-28 against com.adguard.android 4.16.1 (versionCode 42421001), the official
@@ -8255,13 +8307,16 @@ object Constants {
     // with the clock 20 days past install, stock shows "Trial Expired" (screenshot) and the patched build's UI tree is the
     // library home screen; at install time the patched Settings has no Purchase entry (screenshot). The app reads its
     // signing certificate in a few places; no effect after re-signing, recheck on updates.
+    // 2026-12-22: updated to version 0.0.38_alpha-play (versionCode 38, Play, same signer), no patch code changed.
+    // FelicitySmokeTest PASS, CLI 2.7.0 --validate without -f changed only getDecryptedObject. Runtime NOT_RUN on
+    // 0.0.38.
     val COMPATIBILITY_FELICITY = Compatibility(
         name = "Felicity",
         packageName = "app.simple.felicity",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x7E57C2,
         signatures = setOf("fc63484813eb054135d0c1f45fc42a8b181a438ad6da1aea1e90990cc4159fdd"),
-        targets = listOf(AppTarget(version = "0.0.37_alpha-play", versionCode = 37))
+        targets = listOf(AppTarget(version = "0.0.38_alpha-play", versionCode = 38))
     )
 
     // Added 2026-12-20 (Morphe request board) on com.lemurbrowser.exts 2.7.6.049 (versionCode 276049, Play arm64-v8a
@@ -8405,6 +8460,9 @@ object Constants {
     //     Runtime NOT_RUN.
     //   - The app reports its signing-certificate hash to Eyecon's server when remote config enables
     //     it; the effect on a re-signed build is unknown. Runtime NOT_RUN.
+    // 2026-12-22: updated to version 4.2026.12.18.1733 (versionCode 818, Play arm64, same signer), no patch code
+    // changed. EyeconSmokeTest PASS, CLI 2.7.0 --validate without -f applied all 15 patches (83 changed methods in 41
+    // classes). Runtime NOT_RUN.
     val COMPATIBILITY_EYECON = Compatibility(
         name = "Eyecon",
         packageName = "com.eyecon.global",
@@ -8458,7 +8516,7 @@ object Constants {
         // puts a const of another register between the AI check's move-result and its branch; Hide AI chat button
         // skips that const (only when it leaves the check register alone). CLI 2.7.0 without -f applied the five
         // default patches (77 changed methods in 35 classes). EyeconSmokeTest PASS with the fix; with Hide AI chat button selected too, 78 methods (the ad-free gates are now l7/l.o and l7/l.r). Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "4.2026.12.14.1611", versionCode = 817))
+        targets = listOf(AppTarget(version = "4.2026.12.18.1733", versionCode = 818))
     )
 
     // Yara Kids 44 (versionCode 44), verified 2026-12-04 on the merged Play split set (arm64-v8a,

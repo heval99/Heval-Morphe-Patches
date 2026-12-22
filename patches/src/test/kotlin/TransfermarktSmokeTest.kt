@@ -112,7 +112,7 @@ class TransfermarktSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "4.4.1",
+            version = "4.4.2",
             patchNames = setOf("Disable ads", "Disable telemetry", "Disable rating prompts"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -265,7 +265,10 @@ class TransfermarktSmokeTest {
         val ratingBody = js.substring(ratingCheck.range.last + 1)
         assertTrue(ratingBody.startsWith("return;this.preferencesService.get(\"appRatingStatus\")"), "checkAppRatingStatus does not return at once: ${ratingBody.take(60)}")
         // The AppRate bridge and requestRating stay as they are (only the hidden card's button reaches them).
-        assertTrue("requestRating(Z){const H=this;D.setPreferences(" in js, "requestRating was changed")
+        // The minifier renames its locals between versions, so they are matched by shape.
+        val requestRating = Regex("""requestRating\(\w+\)\{const \w+=this;\w+\.setPreferences\(""")
+        assertEquals(1, requestRating.findAll(stockJs).count(), "stock requestRating definitions")
+        assertEquals(1, requestRating.findAll(js).count(), "requestRating was changed")
         // Nothing else in main.js changed: five "return;" in, the "de" of allow:["de"] out.
         assertEquals(stockJs.length + (AD_METHODS.size + 1) * "return;".length - "\"de\"".length, js.length, "main.js length")
         var expectedJs = stockJs.replace(OUTBRAIN_FEATURE, OUTBRAIN_FEATURE_OFF)

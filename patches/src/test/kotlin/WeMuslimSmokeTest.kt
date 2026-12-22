@@ -7,7 +7,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -61,7 +63,7 @@ class WeMuslimSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "3.5.5",
+            version = "3.6.0",
             patchNames = setOf(
                 "Fix native encryption check",
                 "Disable ads",
@@ -148,21 +150,49 @@ class WeMuslimSmokeTest {
                 "${hasAuthority.label()} lost its stock (AuthorityType)Z check",
             )
         }
-        val authorityFlow = wallet.methods.single {
+        // Of the two suspend forms only the StateFlow<Boolean> one is guarded; the privilege details
+        // (3.6.0's ad-free hours) stay stock.
+        val suspendForms = wallet.methods.filter {
             it.returnType == "Ljava/lang/Object;" && it.implementation != null &&
-                it.params() == listOf(AUTHORITY_TYPE, "Lkotlin/coroutines/Continuation;")
+                it.params().size == 2 && it.params().first() == AUTHORITY_TYPE
         }
+        val (guarded, stockForms) = suspendForms.partition { form ->
+            val first = (form.instructions().firstOrNull() as? ReferenceInstruction)?.reference as? FieldReference
+            first?.name == "AUTHORITY_TYPE_NO_ADS"
+        }
+        assertTrue(guarded.size == 1 && stockForms.size == 1, "suspend forms guarded ${guarded.map { it.label() }}, stock ${stockForms.map { it.label() }}")
+        val authorityFlow = guarded.single()
         assertNoAdsGuard(authorityFlow, authorityFlow.label())
         authorityFlow.instructions().let { insns ->
             val boxed = (insns.getOrNull(2) as? ReferenceInstruction)?.reference as? FieldReference
             val flow = (insns.getOrNull(3) as? ReferenceInstruction)?.reference as? MethodReference
             assertTrue(
                 boxed?.definingClass == "Ljava/lang/Boolean;" && boxed.name == "TRUE" &&
-                    flow?.definingClass == "Lkotlinx/coroutines/flow/StateFlowKt;" && flow.name == "MutableStateFlow" &&
+                    insns.getOrNull(3)?.opcode == Opcode.INVOKE_STATIC &&
+                    flow?.parameterTypes?.map(CharSequence::toString) == listOf("Ljava/lang/Object;") &&
                     insns.getOrNull(4)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
                     insns.getOrNull(5)?.opcode == Opcode.RETURN_OBJECT,
                 "${authorityFlow.label()} does not return MutableStateFlow(TRUE) for NO_ADS; got $boxed / $flow",
             )
+            // The new flow really is what every caller casts the answer to (StateFlow, SharedFlow or Flow).
+            val byType = classes.associateBy { it.type }
+            fun superTypes(type: String): Set<String> = byType[type]?.let { c ->
+                (c.interfaces + listOfNotNull(c.superclass)).flatMap { superTypes(it) }.toSet()
+            }.orEmpty() + type
+            val flowTypes = superTypes(flow!!.returnType)
+            val casts = classes.flatMap { it.methods }.flatMap { caller ->
+                val body = caller.instructions()
+                body.indices.filter {
+                    val call = (body[it] as? ReferenceInstruction)?.reference as? MethodReference
+                    call?.definingClass == WALLET_EXPORT && call.name == authorityFlow.name &&
+                        call.parameterTypes.map(CharSequence::toString) == authorityFlow.params()
+                }.mapNotNull { at ->
+                    body.drop(at).firstOrNull { it.opcode == Opcode.CHECK_CAST }
+                        ?.let { ((it as ReferenceInstruction).reference as TypeReference).type }
+                }
+            }
+            assertTrue(casts.size >= 10, "only ${casts.size} callers of ${authorityFlow.label()} found")
+            assertTrue(casts.all { it in flowTypes }, "callers cast the flow to ${casts.toSet() - flowTypes}, which ${flow.returnType} is not")
         }
 
         // Disable ads, step 2: the open-page ad gate answers false. Found like the patch: the
@@ -395,34 +425,39 @@ class WeMuslimSmokeTest {
                 m.returnType == "Ljava/lang/String;" && m.params().isEmpty() && tabNames.all { m.referencesString(it) }
             }
         } ?: error("tab model class (type method with home/worship/ummah/message/me) not found")
-        val tabCtor = tabModel.methods.single { it.name == "<init>" && it.params() == listOf("I") }
-        val tabInsns = tabCtor.instructions()
-        val tabAdd = tabInsns.indexOfFirst { it.opcode == Opcode.ADD_INT_LIT8 }
-        assertTrue(tabAdd >= 0, "${tabCtor.label()} has no add-int/lit8 (Hide Messages tab step 1 missing)")
-        val tabP1 = tabCtor.implementation!!.registerCount - 1
-        val addInsn = tabInsns[tabAdd] as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-        assertTrue(
-            (tabInsns[tabAdd] as NarrowLiteralInstruction).narrowLiteral == -3 &&
-                addInsn.registerA == tabP1 && addInsn.registerB == tabP1 &&
-                tabInsns[tabAdd - 1].opcode == Opcode.IGET &&
-                tabInsns[tabAdd + 1].opcode == Opcode.IF_NEZ &&
-                tabInsns[tabAdd + 2].opcode == Opcode.IPUT_BOOLEAN &&
-                tabInsns.last().opcode == Opcode.RETURN_VOID,
-            "${tabCtor.label()} does not store false for type 3 before returning",
-        )
-        val tabStore = (tabInsns[tabAdd + 2] as ReferenceInstruction).reference as FieldReference
-        val tabLoad = (tabInsns[tabAdd - 1] as ReferenceInstruction).reference as FieldReference
-        assertTrue(
-            tabStore.definingClass == tabModel.type && tabStore.type == "Z" && tabLoad.type == "I" &&
-                tabLoad.definingClass == tabModel.type,
-            "${tabCtor.label()} reads/stores the wrong fields: $tabLoad / $tabStore",
-        )
-        // The type method keeps mapping 3 to "message" (checked statically on 3.5.5: const/4 3 then
+        // 3.6.0 has a second model, a subclass for the Ramadan look of the bar with its own fields.
+        val tabModels = listOf(tabModel) + classes.filter { it.superclass == tabModel.type }
+        assertEquals(2, tabModels.size, "tab models ${tabModels.map { it.type }}")
+        for (model in tabModels) {
+            val tabCtor = model.methods.single { it.name == "<init>" && it.params() == listOf("I") }
+            val tabInsns = tabCtor.instructions()
+            val tabAdd = tabInsns.indexOfFirst { it.opcode == Opcode.ADD_INT_LIT8 }
+            assertTrue(tabAdd >= 0, "${tabCtor.label()} has no add-int/lit8 (Hide Messages tab step 1 missing)")
+            val tabP1 = tabCtor.implementation!!.registerCount - 1
+            val addInsn = tabInsns[tabAdd] as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+            assertTrue(
+                (tabInsns[tabAdd] as NarrowLiteralInstruction).narrowLiteral == -3 &&
+                    addInsn.registerA == tabP1 && addInsn.registerB == tabP1 &&
+                    tabInsns[tabAdd - 1].opcode == Opcode.IGET &&
+                    tabInsns[tabAdd + 1].opcode == Opcode.IF_NEZ &&
+                    tabInsns[tabAdd + 2].opcode == Opcode.IPUT_BOOLEAN &&
+                    tabInsns.last().opcode == Opcode.RETURN_VOID,
+                "${tabCtor.label()} does not store false for type 3 before returning",
+            )
+            val tabStore = (tabInsns[tabAdd + 2] as ReferenceInstruction).reference as FieldReference
+            val tabLoad = (tabInsns[tabAdd - 1] as ReferenceInstruction).reference as FieldReference
+            assertTrue(
+                tabStore.definingClass == model.type && tabStore.type == "Z" && tabLoad.type == "I" &&
+                    tabLoad.definingClass == model.type,
+                "${tabCtor.label()} reads/stores the wrong fields: $tabLoad / $tabStore",
+            )
+        }
+        // The type method keeps mapping 3 to "message" (checked statically on 3.6.0: const/4 3 then
         // if-eq to the const-string "message" block); the constant 3 above relies on it.
 
         // Step 2: MainActivity's pager builder (found by the string "messageTab") no longer adds the
-        // message page: no ArrayList.add sits between the "messageTab" and "meTab" strings (stock has
-        // one), while the other four pages are still added.
+        // message page: the null check that jumps to the "messageTab" error is not followed by an
+        // ArrayList.add any more, while those of the other four pages still are.
         val pagerBuilder = allMethods.singleOrNull {
             it.implementation != null && it.returnType == "V" && it.referencesString("messageTab")
         } ?: error("pager builder (string messageTab) not found or not unique")
@@ -433,12 +468,19 @@ class WeMuslimSmokeTest {
         fun stringIndex(value: String) = pagerInsns.indexOfFirst {
             ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == value
         }
-        val messageName = stringIndex("messageTab")
-        val meName = stringIndex("meTab")
-        assertTrue(messageName in 0 until meName, "pager builder strings are out of order: $messageName / $meName")
-        assertTrue(
-            (messageName until meName).none { it.isArrayListAdd() },
-            "pager builder still adds the message page after \"messageTab\"",
+        val pagerOffsets = pagerInsns.runningFold(0) { offset, insn -> offset + insn.codeUnits }
+        fun pageIsAdded(page: String): Boolean {
+            val error = pagerOffsets[stringIndex(page).also { assertTrue(it >= 0, "pager builder has no \"$page\"") }]
+            val check = pagerInsns.indices.single {
+                val branch = pagerInsns[it] as? com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+                branch?.opcode == Opcode.IF_EQZ && pagerOffsets[it] + branch.codeOffset == error
+            }
+            return (check + 1).isArrayListAdd()
+        }
+        assertEquals(
+            listOf("homeTab", "prayerTab", "ummahTab", "meTab"),
+            listOf("homeTab", "prayerTab", "ummahTab", "messageTab", "meTab").filter(::pageIsAdded),
+            "pages the pager builder adds",
         )
         assertTrue(
             pagerInsns.indices.count { it.isArrayListAdd() } == 4,

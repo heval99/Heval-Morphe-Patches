@@ -12,6 +12,7 @@ import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.template.patches.wemuslim.misc.encryption.bypassNativeEncryptionPatch
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -24,7 +25,7 @@ private const val MESSAGE_TAB_PAGE = "messageTab"
 private const val RED_DOT_FIELD = "msgMainTabRedDotView"
 private const val VIEW_HIDER = "Lapp/template/extension/wemuslim/ViewHider;"
 
-// Tab type 3 of the bottom bar's tab model (R8-renamed, `ecc` in 3.5.5): 0 home, 1 worship,
+// Tab type 3 of the bottom bar's tab model (R8-renamed): 0 home, 1 worship,
 // 2 ummah, 3 message, 4 me. The model has one method that turns the type into those five strings,
 // which is how the class is found.
 internal object NavigationTabTypeFingerprint : Fingerprint(
@@ -85,50 +86,70 @@ val hideMessagesTabPatch = bytecodePatch(
         // MainBottomNavigationItemView sets its visibility from that flag, the layout counts only
         // visible tabs to number the pages (a hidden one gets -1) and its select/click methods return
         // early for a hidden tab, so a deep link to "message" selects nothing. The model constructor
-        // therefore stores false for type 3. Ummah is hidden the same way by hasUmmah, and the
-        // layout only rewrites the Ummah flag, never this one.
+        // therefore stores false for type 3. 3.6.0 adds a subclass for the Ramadan look of the bar, with
+        // its own type and visible fields, so every subclass gets the same store. Ummah is
+        // hidden the same way by hasUmmah, and the layout only rewrites the Ummah flag, never this one.
         val typeMethod = NavigationTabTypeFingerprint.method
         val tabType = typeMethod.definingClass
-        val typeField = (typeMethod.instructions.firstOrNull() as? ReferenceInstruction)?.reference as? FieldReference
-            ?: throw PatchException("Hide Messages tab: $tabType type method does not start with a field read")
-        val constructor = mutableClassDefBy(tabType).methods.singleOrNull {
-            it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("I") &&
-                it.implementation != null
-        } ?: throw PatchException("Hide Messages tab: no $tabType-><init>(I)V")
-        val visibleField = constructor.instructions
-            .filter { it.opcode == Opcode.IPUT_BOOLEAN }
-            .map { (it as ReferenceInstruction).reference as FieldReference }
-            .singleOrNull { it.definingClass == tabType }
-            ?: throw PatchException("Hide Messages tab: $tabType-><init>(I)V has no single boolean field store")
-        val lastReturn = constructor.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
-        if (lastReturn < 0) throw PatchException("Hide Messages tab: $tabType-><init>(I)V has no return-void")
-        // p1 (the type) is dead at the return; type - 3 == 0 leaves p1 == 0, the false to store.
-        constructor.addInstructionsWithLabelsChecked(
-            lastReturn,
-            """
-                iget p1, p0, $tabType->${typeField.name}:${typeField.type}
-                add-int/lit8 p1, p1, -0x3
-                if-nez p1, :keep
-                iput-boolean p1, p0, $tabType->${visibleField.name}:Z
-                :keep
-                nop
-            """.trimIndent(),
-        )
+        val typeGetter = typeMethod.instructions.firstNotNullOfOrNull {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf { call ->
+                call.definingClass == tabType && call.returnType == "I" && call.parameterTypes.isEmpty()
+            }
+        } ?: throw PatchException("Hide Messages tab: $tabType type method does not ask a type getter")
+        val models = mutableListOf(tabType)
+        classDefForEach { if (it.superclass == tabType) models += it.type }
+        for (model in models) {
+            val methods = mutableClassDefBy(model).methods
+            // Each model answers its type and its visible flag from fields of its own.
+            val typeField = methods.singleOrNull { it.name == typeGetter.name && it.returnType == "I" && it.parameterTypes.isEmpty() }
+                ?.instructions?.firstOrNull()?.takeIf { it.opcode == Opcode.IGET }
+                ?.let { (it as ReferenceInstruction).reference as FieldReference }?.takeIf { it.definingClass == model }
+                ?: throw PatchException("Hide Messages tab: $model does not return its type from its own field")
+            val constructor = methods.singleOrNull {
+                it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("I") &&
+                    it.implementation != null
+            } ?: throw PatchException("Hide Messages tab: no $model-><init>(I)V")
+            val visibleField = constructor.instructions
+                .filter { it.opcode == Opcode.IPUT_BOOLEAN }
+                .map { (it as ReferenceInstruction).reference as FieldReference }
+                .singleOrNull { it.definingClass == model }
+                ?: throw PatchException("Hide Messages tab: $model-><init>(I)V has no single boolean field store")
+            val lastReturn = constructor.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+            if (lastReturn < 0) throw PatchException("Hide Messages tab: $model-><init>(I)V has no return-void")
+            // p1 (the type) is dead at the return; type - 3 == 0 leaves p1 == 0, the false to store.
+            constructor.addInstructionsWithLabelsChecked(
+                lastReturn,
+                """
+                    iget p1, p0, $model->${typeField.name}:${typeField.type}
+                    add-int/lit8 p1, p1, -0x3
+                    if-nez p1, :keep
+                    iput-boolean p1, p0, $model->${visibleField.name}:Z
+                    :keep
+                    nop
+                """.trimIndent(),
+            )
+        }
 
         // 2. The pager: MainActivity adds the message page unconditionally, and the tab bar numbers
         // its tabs by visible entries, so the page has to go too or the Me tab would point one past
         // the list. Pages are looked up by their type string, never by a fixed index. The call to
-        // remove is the ArrayList.add after the "messageTab" null check.
+        // remove is the ArrayList.add right after the null check that jumps to the "messageTab" error.
         val builder = PagerBuilderFingerprint.method
         val instructions = builder.instructions.toList()
         val nameIndex = instructions.indexOfFirst {
             ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == MESSAGE_TAB_PAGE
         }
-        val addIndex = (nameIndex + 1 until instructions.size).firstOrNull {
-            val call = (instructions[it] as? ReferenceInstruction)?.reference as? MethodReference
-            instructions[it].opcode == Opcode.INVOKE_VIRTUAL && call?.definingClass == "Ljava/util/ArrayList;" &&
-                call.name == "add" && call.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
-        } ?: throw PatchException("Hide Messages tab: no ArrayList.add after \"$MESSAGE_TAB_PAGE\" in ${builder.definingClass}")
+        val nullCheck = instructions.indexOfFirst {
+            it.opcode == Opcode.IF_EQZ && (it as? BuilderOffsetInstruction)?.target?.location?.index == nameIndex
+        }
+        val addIndex = nullCheck + 1
+        val add = (instructions.getOrNull(addIndex) as? ReferenceInstruction)?.reference as? MethodReference
+        if (nullCheck < 0 || instructions[addIndex].opcode != Opcode.INVOKE_VIRTUAL ||
+            add?.definingClass != "Ljava/util/ArrayList;" || add.name != "add" ||
+            add.parameterTypes.map(CharSequence::toString) != listOf("Ljava/lang/Object;")
+        ) {
+            throw PatchException("Hide Messages tab: no ArrayList.add after the \"$MESSAGE_TAB_PAGE\" check in ${builder.definingClass}")
+        }
         // The result of add() is not read (no move-result follows).
         if (instructions.getOrNull(addIndex + 1)?.opcode == Opcode.MOVE_RESULT) {
             throw PatchException("Hide Messages tab: the add() result of \"$MESSAGE_TAB_PAGE\" is read")

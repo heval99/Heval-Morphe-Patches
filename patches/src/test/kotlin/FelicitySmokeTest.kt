@@ -39,7 +39,7 @@ class FelicitySmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "app.simple.felicity",
-            version = "0.0.37_alpha-play",
+            version = "0.0.38_alpha-play",
             patchNames = setOf("Enable Premium"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

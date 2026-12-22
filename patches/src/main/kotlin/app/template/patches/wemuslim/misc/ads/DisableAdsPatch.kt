@@ -11,15 +11,16 @@ import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_WEMUSLIM
 import app.template.patches.wemuslim.misc.encryption.bypassNativeEncryptionPatch
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import app.template.patches.shared.addInstructionsWithLabelsChecked
 
-private const val CONTINUATION = "Lkotlin/coroutines/Continuation;"
-private const val STATE_FLOW_KT = "Lkotlinx/coroutines/flow/StateFlowKt;"
-private const val MUTABLE_STATE_FLOW = "Lkotlinx/coroutines/flow/MutableStateFlow;"
 private const val GMA = "Lcom/google/android/gms/ads/"
 
 // WeMuslim's membership is server-side (protobuf MembershipDetail / privilege lists from the
@@ -64,12 +65,11 @@ val disableAdsPatch = bytecodePatch(
             ?: throw PatchException("Disable ads: expected one $WALLET_EXPORT implementation, found ${implementations.map { it.type }}")
         val walletMethods = mutableClassDefBy(wallet).methods
 
-        fun authorityMethod(returnType: String, parameters: List<String>): MutableMethod {
+        fun authorityMethod(form: String, isForm: (Method) -> Boolean): MutableMethod {
             val method = walletMethods.singleOrNull {
-                it.returnType == returnType && it.implementation != null &&
-                    !AccessFlags.STATIC.isSet(it.accessFlags) &&
-                    it.parameterTypes.map(CharSequence::toString) == parameters
-            } ?: throw PatchException("Disable ads: no single ${wallet.type} (${parameters.joinToString()})$returnType")
+                it.implementation != null && !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    it.parameterTypes.firstOrNull()?.toString() == AUTHORITY_TYPE && isForm(it)
+            } ?: throw PatchException("Disable ads: no single $form authority check in ${wallet.type}")
             // This method, or a copy of it with v0 free at entry. R8 may leave a method no local
             // register at all (3.5.4's (AuthorityType)Z reuses p0 as its scratch register); the
             // patcher's clone then adds registers and moves the parameters back down at entry, so
@@ -85,7 +85,7 @@ val disableAdsPatch = bytecodePatch(
         }
 
         // p1 is the AuthorityType; v0 is the first local, written before it is read.
-        val hasAuthority = authorityMethod("Z", listOf(AUTHORITY_TYPE))
+        val hasAuthority = authorityMethod("synchronous") { it.returnType == "Z" && it.parameterTypes.size == 1 }
         hasAuthority.addInstructionsWithLabelsChecked(
             0,
             """
@@ -98,22 +98,49 @@ val disableAdsPatch = bytecodePatch(
         )
 
         // The suspend form returns its StateFlow<Boolean> directly (never COROUTINE_SUSPENDED for
-        // NO_ADS): a MutableStateFlow holding Boolean.TRUE, which callers collect or read.
-        if (classDefBy(STATE_FLOW_KT).methods.none {
-                it.name == "MutableStateFlow" && it.returnType == MUTABLE_STATE_FLOW &&
-                    it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
-            }
-        ) {
-            throw PatchException("Disable ads: $STATE_FLOW_KT has no MutableStateFlow(Object)")
+        // NO_ADS): a MutableStateFlow holding Boolean.TRUE, which callers collect or read. 3.6.0
+        // renames the coroutine classes and adds a second suspend form, the privilege's details
+        // (the ad-free hours left), which stays stock. The Boolean one is the form whose flow
+        // transform asks the synchronous (AuthorityType)Z check.
+        val authorityFlow = authorityMethod("StateFlow<Boolean>") { method ->
+            method.returnType == "Ljava/lang/Object;" && method.parameterTypes.size == 2 &&
+                method.references<TypeReference>(Opcode.NEW_INSTANCE).any { created ->
+                    classDefByOrNull(created.type)?.methods?.any { transform ->
+                        transform.name == "invokeSuspend" && transform.references<MethodReference>(Opcode.INVOKE_STATIC).any {
+                            it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == listOf(AUTHORITY_TYPE)
+                        }
+                    } == true
+                }
         }
-        val authorityFlow = authorityMethod("Ljava/lang/Object;", listOf(AUTHORITY_TYPE, CONTINUATION))
+        // StateFlowImpl is the type of the flows that form reads, MutableStateFlow(value) the one
+        // static method that makes it from an Object.
+        val flowTypes = authorityFlow.references<FieldReference>(Opcode.SGET_OBJECT, Opcode.IGET_OBJECT).map { it.type }.toSet()
+            .filter { type ->
+                val methods = classDefByOrNull(type)?.methods?.toList().orEmpty()
+                methods.any { it.name == "getValue" && it.returnType == "Ljava/lang/Object;" && it.parameterTypes.isEmpty() } &&
+                    methods.any { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;") }
+            }
+        val flowType = flowTypes.singleOrNull()
+            ?: throw PatchException("Disable ads: expected one state flow type in ${authorityFlow.key()}, found $flowTypes")
+        val factories = mutableListOf<Method>()
+        classDefForEach { classDef ->
+            if (AccessFlags.PUBLIC.isSet(classDef.accessFlags)) {
+                factories += classDef.methods.filter {
+                    it.returnType == flowType && AccessFlags.STATIC.isSet(it.accessFlags) &&
+                        AccessFlags.PUBLIC.isSet(it.accessFlags) &&
+                        it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
+                }
+            }
+        }
+        val newStateFlow = factories.singleOrNull()
+            ?: throw PatchException("Disable ads: expected one $flowType factory, found ${factories.map { it.key() }}")
         authorityFlow.addInstructionsWithLabelsChecked(
             0,
             """
                 sget-object v0, $AUTHORITY_TYPE->$NO_ADS:$AUTHORITY_TYPE
                 if-ne p1, v0, :stock
                 sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
-                invoke-static {v0}, $STATE_FLOW_KT->MutableStateFlow(Ljava/lang/Object;)$MUTABLE_STATE_FLOW
+                invoke-static {v0}, ${newStateFlow.key()}
                 move-result-object v0
                 return-object v0
             """,
@@ -160,5 +187,9 @@ val disableAdsPatch = bytecodePatch(
         }
     }
 }
+
+private inline fun <reified T> Method.references(vararg opcodes: Opcode): List<T> = implementation?.instructions
+    ?.filter { it.opcode in opcodes }
+    ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? T }.orEmpty()
 
 private fun MethodReference.key() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"

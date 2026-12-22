@@ -15,8 +15,9 @@ import java.io.File
 private const val PKG = "com.twodoor.bookly"
 private const val CUSTOMER_INFO = "Lcom/revenuecat/purchases/CustomerInfo;"
 private const val PREMIUM_PRODUCT = "chest_of_diamonds_3000"
-private const val MANAGER = "Lcom/twodoorgames/bookly/subscription/SubscriptionManager;"
-private const val ACTIVE = "Lcom/twodoorgames/bookly/subscription/SubscriptionState\$Active;"
+private const val MANAGER = "Lcom/twodoorgames/bookly/domain/pro/subscription/SubscriptionManager;"
+private const val STATE = "Lcom/twodoorgames/bookly/domain/pro/subscription/SubscriptionState;"
+private const val ACTIVE = "Lcom/twodoorgames/bookly/domain/pro/subscription/SubscriptionState\$Active;"
 private const val GMA = "Lcom/google/android/gms/ads/"
 private const val INTERSTITIAL = "${GMA}interstitial/InterstitialAd;"
 private const val REWARDED = "${GMA}rewarded/RewardedAd;"
@@ -48,17 +49,16 @@ class BooklySmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "2.4.5",
+            version = "2.4.7",
             patchNames = setOf("Enable Premium", "Disable ads", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val diagnostics = "emitted classes=${classes.size}"
 
         // 1. The lifetime entitlement check returns true at once.
-        val checks = classes.flatMap { it.methods }.filter {
-            it.returnType == "Z" &&
-                it.parameterTypes.map(CharSequence::toString) == listOf(CUSTOMER_INFO) &&
-                PREMIUM_PRODUCT in it.strings()
+        val checks = classes.filter { c -> c.methods.any { PREMIUM_PRODUCT in it.strings() } }.flatMap { it.methods }.filter {
+            it.returnType == "Z" && AccessFlags.STATIC.isSet(it.accessFlags) &&
+                it.parameterTypes.map(CharSequence::toString) == listOf(CUSTOMER_INFO)
         }
         assertEquals(1, checks.size, "lifetime checks: ${checks.map { it.label() }}")
         assertForcedBoolean(checks.single(), expected = true, label = "lifetime check", diagnostics = diagnostics)
@@ -100,6 +100,22 @@ class BooklySmokeTest {
         val resolves = ctorCall!!.definingClass == "Ljava/lang/Object;" ||
             (ctorCall.definingClass == ACTIVE && activeClass.methods.any { it.name == "<init>" })
         assertTrue(resolves, "Active constructor call targets undefined ${ctorCall.definingClass}-><init>")
+
+        // 2b. The manager's resolver (used after a RevenueCat error) answers a new Active first.
+        val resolver = manager.methods.single {
+            it.returnType == STATE && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Long;")
+        }
+        val resolved = resolver.implementation!!.instructions.take(3)
+        assertEquals(
+            listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.RETURN_OBJECT),
+            resolved.map { it.opcode },
+            "${resolver.label()} does not answer a new state at once",
+        )
+        assertEquals(
+            ACTIVE,
+            ((resolved[0] as ReferenceInstruction).reference as com.android.tools.smali.dexlib2.iface.reference.TypeReference).type,
+            "${resolver.label()} does not answer Active",
+        )
 
         // 3. Disable ads: every GMA load entry point returns at once (every overload).
         assertAllReturnEarly(classes, "${GMA}BaseAdView;", "loadAd")
