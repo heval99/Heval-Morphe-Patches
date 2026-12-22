@@ -27,7 +27,7 @@ utility apps.
 
 ## 🚀 Quick start
 
-1. Install [Morphe Manager](https://morphe.software) 2.5.0 or newer (older versions cannot load these bundles).
+1. Install [Morphe Manager](https://morphe.software) 2.11.0 or newer (older versions cannot load these bundles).
 2. Tap **[Add to Morphe](https://morphe.software/add-source?github=heval99/Heval-Morphe-Patches)**,
    or add this repository as a patch source by hand:
    `https://github.com/heval99/Heval-Morphe-Patches`
@@ -2034,9 +2034,7 @@ future releases. This is how LibrePods was removed at its developer's request.
 ./gradlew :patches:buildAndroid
 ```
 
-The bundle is written to `patches/build/libs/`. The Morphe Gradle plugin is downloaded from
-GitHub Packages, so set `GITHUB_ACTOR` and `GITHUB_TOKEN` (a token with `read:packages`)
-first. See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation) for
+The bundle is written to `patches/build/libs/`. No GitHub token is needed. See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation) for
 details.
 
 ## 🔗 Other projects

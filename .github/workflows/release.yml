@@ -17,9 +17,6 @@ jobs:
     name: Release
     permissions:
       contents: write
-      # Read-only: the Morphe Gradle plugin and libraries come from the MorpheApp GitHub Packages
-      # registry. The build itself only publishes to mavenLocal (the plugin's DummyMavenLocal).
-      packages: read
       id-token: write
       attestations: write
     runs-on: ubuntu-latest
@@ -36,7 +33,7 @@ jobs:
           java-version: '21'
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 'lts/*'
           cache: 'npm'
@@ -55,8 +52,6 @@ jobs:
       # builds its own with the next version, and a leftover file would be published with it (it was
       # once, as patches-2.3.0-dev.6.mpp inside the dev.7 release) and make the attest step skip.
       - name: Test
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ./gradlew -Pkotlin.daemon.jvmargs=-Xmx4g -Dorg.gradle.jvmargs=-Xmx3g --no-daemon \
             :patches:test :extensions:webviewads:testDebugUnitTest :extensions:fotmob:testDebugUnitTest \

@@ -134,7 +134,7 @@ class BraveNtpWallpaperSmokeTest {
                         if (entry == null || entry.isNull || !entry.isScalar) continue
                         val value = entry.resValue ?: continue
                         out["%08x %s".format(entry.resourceId, entry.resConfig.qualifiers)] =
-                            "${value.type}:${value.data}:${value.valueAsString}"
+                            "${value.dataType()}:${value.data}:${value.dataAsString}"
                     }
                     return out
                 }
