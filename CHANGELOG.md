@@ -1,3 +1,35 @@
+## 3.7.0-dev.4 (2026-12-22)
+
+> Pre-release on the dev channel. Changes since v3.7.0-dev.3. Stable users get these changes with the next stable release.
+
+In this release: 15 compatibility updates.
+
+### Compatibility updates
+- **Bookly:** `2.4.5` → `2.4.7`
+- **EasyNotes:** `1.3.68.1207` → `1.3.69.1218`
+- **Eyecon:** `4.2026.12.14.1611` → `4.2026.12.18.1733`
+- **FairEmail:** `1.2344` → `1.2345`
+- **Felicity:** `0.0.37_alpha-play` → `0.0.38_alpha-play`
+- **Firefox:** `162.0.1` → `162.0.2`
+- **Flashscore:** `26.12.1` → `26.12.2`
+- **Hevy:** `3.6.0` → `3.6.1`
+- **L'Équipe:** `10.73.0` → `10.74.0`
+- **Moon+ Reader:** `10.8` → `11.0`
+- **My Talking Tom 2:** `26.6.1.30742` → `26.6.10.31141`
+- **NotiAlarm:** `1.3.52` → `1.3.54`
+- **SmartWOD Timer:** `1.48.3` → `1.48.6`
+- **Transfermarkt:** `4.4.1` → `4.4.2`
+- **WeMuslim:** `3.5.5` → `3.6.0`
+
+### Other changes
+- **Improved:** Update 15 apps to their latest verified versions
+
+### Download and verify
+
+[patches-3.7.0-dev.4.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.7.0-dev.4/patches-3.7.0-dev.4.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.7.0-dev.4/SHA256SUMS.txt) · [All changes since v3.7.0-dev.3](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.7.0-dev.3...v3.7.0-dev.4)
+
+Build provenance: `gh attestation verify patches-3.7.0-dev.4.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.7.0-dev.3 (2026-12-21)
 
 > Pre-release on the dev channel. Changes since v3.7.0-dev.2. Stable users get these changes with the next stable release.
