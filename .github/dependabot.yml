@@ -25,3 +25,6 @@ updates:
     target-branch: dev
     schedule:
       interval: monthly
+    ignore:
+      # A newer patcher raises the Morphe Manager version users need, so it is upgraded by hand
+      - dependency-name: "io.github.morpheapp:morphe-patcher"
