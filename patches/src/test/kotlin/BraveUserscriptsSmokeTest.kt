@@ -251,6 +251,31 @@ class BraveUserscriptsSmokeTest {
             assertEquals(false, activity.boolAttr("exported"), "$name must not be exported")
         }
         assertEquals(before.size + 3, after.size, "exactly three activities were added")
+
+        // What the review showed is what gets installed: Install stores the reviewed script and downloads nothing (#298).
+        val installCalls = classes.single { it.type == "${EXT_PREFIX}UserscriptInstallActivity;" }.methods.single { it.name == "install" }
+            .instructions().mapNotNull { it.methodRef() }.filter { it.definingClass == "${EXT_PREFIX}MonkeyStore;" }.map { it.name }
+        assertEquals(listOf("importReviewed"), installCalls, "what Install calls")
+
+        // 6. Root Mount (issue #289): the component factory asks ScreenHost for the class name before its
+        // stock body, which is otherwise unchanged, and the host is a stock activity our screens can use.
+        val factoryType = "Lorg/chromium/chrome/browser/base/SplitCompatAppComponentFactory;"
+        val factoryParams = listOf("Ljava/lang/ClassLoader;", "Ljava/lang/String;", "Landroid/content/Intent;")
+        val created = classes.single { it.type == factoryType }.method("instantiateActivity", factoryParams)
+        val createdInsns = created.instructions()
+        val mapper = createdInsns[0].methodRef()
+        assertEquals("${EXT_PREFIX}ScreenHost;->className", "${mapper?.definingClass}->${mapper?.name}")
+        val p1 = created.implementation!!.registerCount - 3
+        assertEquals(listOf(p1 + 1, p1 + 2), regsOf(createdInsns[0]), "className does not get (name, intent)")
+        assertEquals(p1 + 1, (createdInsns[1] as OneRegisterInstruction).registerA, "the class name is not replaced")
+        val stockCreated = patchedApkClasses(apk).single { it.type == factoryType }.method("instantiateActivity", factoryParams)
+        assertEquals(stockCreated.instructions().map(::shape), createdInsns.drop(2).map(::shape), "the stock factory body changed")
+        val hostName = ((classes.single { it.type == "${EXT_PREFIX}ScreenHost;" }.method("hostActivity", emptyList())
+            .instructions().first() as ReferenceInstruction).reference as StringReference).string
+        val hostActivity = before[hostName] ?: error("host \"$hostName\" is not in the stock manifest")
+        assertTrue(hostActivity.boolAttr("exported") != true && hostActivity.descendants("intent-filter").isEmpty(),
+            "$hostName is reachable from other apps")
+
         ZipFile(patched).use { zip ->
             val table = zip.getInputStream(zip.getEntry("resources.arsc")).readBytes()
             for (text in listOf("bravemonkey_userscripts", "Userscripts")) {

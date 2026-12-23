@@ -274,7 +274,7 @@ class BraveFullscreenModeSmokeTest {
             }
         }
 
-        // 8. Nothing else in the app changed (the Userscripts page-load hook aside).
+        // 8. Nothing else in the app changed (the Userscripts page-load hook and its screens' host aside).
         val changed = host.flatMap { c ->
             c.methods.filter { m ->
                 val s = StockMethods.find(m)
@@ -285,7 +285,8 @@ class BraveFullscreenModeSmokeTest {
         val expected = listOf(getter, onCreate, touch, action, builder).map { it.key() }.toSet()
         val others = changed.map { it.key() }.filterNot { it in expected }
         assertEquals(expected, changed.map { it.key() }.toSet() intersect expected, "a hooked method is unchanged")
-        assertEquals(1, others.size, "unexpected changes: $others")
-        assertTrue(others.single().contains("(Lorg/chromium/content_public/browser/Page;"), "only the page-load hook besides: $others")
+        val (screens, pageLoad) = others.partition { ";->instantiateActivity(" in it }
+        assertEquals(1 to 1, screens.size to pageLoad.size, "unexpected changes: $others")
+        assertTrue(pageLoad.single().contains("(Lorg/chromium/content_public/browser/Page;"), "only the page-load hook besides: $others")
     }
 }
