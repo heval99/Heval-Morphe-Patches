@@ -443,6 +443,13 @@ private fun assertFixtureMatches(
 }
 
 /**
+ * Every method with code that [predicate] accepts, in class order. Searched in parallel: a check that walks all classes of
+ * a large app many times would otherwise take minutes. [predicate] must only read.
+ */
+internal fun List<ClassDef>.methodsWithCodeWhere(predicate: (Method) -> Boolean): List<Method> =
+    parallelStream().map { c -> c.methods.filter { it.implementation != null && predicate(it) } }.toList().flatten()
+
+/**
  * Applies [patchNames] (filtered to patches compatible with [pkg]) to [apk] and returns every
  * class of the patched APK, one ClassDef per type, in ART load order. Pass [filterByCompatibility] = false for universal patches
  * that declare no compatibility at all (they apply to any package).
@@ -533,6 +540,7 @@ fun applyPatches(
         missing.isEmpty(),
         "${missing.size} stock classes are missing from the patched APK, e.g. ${missing.take(5)}"
     )
+    assertExtensionUsesAllowed(classes)
     return classes
 }
 
