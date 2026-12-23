@@ -25,6 +25,8 @@ val patchListGeneratorClasspath = configurations.create("patchListGeneratorClass
 dependencies {
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)
+    // Without it the option types in patches-list.json read "(Kotlin reflection is not available)".
+    patchListGeneratorClasspath(kotlin("reflect"))
 
     // Provides app.morphe.util helpers (returnEarly, findMutableMethodOf, getReference, etc.)
     // used by patches ported from Heval-Patches.
