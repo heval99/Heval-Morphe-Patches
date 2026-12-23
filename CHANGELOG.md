@@ -1,3 +1,20 @@
+## 4.0.0-dev.5 (2026-12-23)
+
+> Pre-release on the dev channel. Changes since v4.0.0-dev.4. Stable users get these changes with the next stable release.
+
+### Sofascore · 26.12.07
+
+- **Sofascore - Improved:** The info pop-ups of the hide options in Patch settings show real Off and On pictures
+
+### Shared patches
+- **Improved:** Patch settings is much shorter. Switches of one kind, such as tabs, cards or sports, are now one row with a list to tick, with the app's own icons where it has them. Saved choices stay as they were
+
+### Download and verify
+
+[patches-4.0.0-dev.5.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.5/patches-4.0.0-dev.5.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.5/SHA256SUMS.txt) · [All changes since v4.0.0-dev.4](https://github.com/heval99/Heval-Morphe-Patches/compare/v4.0.0-dev.4...v4.0.0-dev.5)
+
+Build provenance: `gh attestation verify patches-4.0.0-dev.5.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 4.0.0-dev.4 (2026-12-23)
 
 > Pre-release on the dev channel. Changes since v4.0.0-dev.3. Stable users get these changes with the next stable release.
