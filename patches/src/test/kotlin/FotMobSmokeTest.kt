@@ -34,6 +34,13 @@ import app.template.patches.fotmob.prompts.PROMPT_QUEUE
 import app.template.patches.fotmob.tabs.MAIN_TABS
 import app.template.patches.fotmob.tabs.MAIN_TAB_FEATURES
 import app.template.patches.fotmob.matchtabs.HIDEABLE_TABS
+import app.template.patches.fotmob.pagetabs.DEFAULT_PAGE_TAB_FEATURES
+import app.template.patches.fotmob.pagetabs.HIDE_PAGE_TAB_FEATURES
+import app.template.patches.fotmob.pagetabs.LEAGUE_ACTIVITY
+import app.template.patches.fotmob.pagetabs.PAGE_TABS
+import app.template.patches.fotmob.pagetabs.PLAYER_ACTIVITY
+import app.template.patches.fotmob.pagetabs.TABBED_PAGES
+import app.template.patches.fotmob.pagetabs.TEAM_ACTIVITY
 import app.template.patches.fotmob.matchtabs.MATCH_TABS
 import app.template.patches.fotmob.matchtabs.MATCH_TAB_FEATURES
 import app.template.patches.fotmob.matchtabs.DEFAULT_MATCH_TAB_FEATURES
@@ -210,7 +217,7 @@ class FotMobSmokeTest {
                 "Disable live match notification", "Open articles in browser",
                 "Hide main tabs", "Start tab", "Hide notification permission prompt", "Hide onboarding sheets",
                 "Hide match tabs", "Keep screen on in matches", "Hide match facts cards", "Hide Predictor promos",
-                "Default match tab",
+                "Default match tab", "Hide league, team and player tabs", "Default league, team and player tabs",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -347,6 +354,7 @@ class FotMobSmokeTest {
 
         // 2026-12-21: Default match tab (the attach listener's Facts jump asks MatchTabs.openTab first).
         assertDefaultMatchTab(classes, stock)
+        assertPageTabs(classes, stock)
 
         // 2026-12-14: Hide match facts cards, Hide Predictor promos, the resubscribe sheet rule.
         assertFactsCards(classes, stock)
@@ -766,7 +774,7 @@ class FotMobSmokeTest {
                 SPOILER_FREE_KEEP_FINAL, HIDE_COOKIE_BANNERS, DISABLE_UPDATE_PROMPTS, HIDE_PROMO_CARDS,
                 HIDE_SETTINGS_ROWS, DISABLE_LIVE_MATCH_NOTIFICATION, OPEN_ARTICLES_IN_BROWSER,
                 HIDE_NOTIFICATION_PERMISSION_PROMPT, HIDE_ONBOARDING_SHEETS, HIDE_PREDICTOR_PROMOS, TIME_24_HOUR,
-            ) + START_TAB_FEATURES + MAIN_TAB_FEATURES + MATCH_TAB_FEATURES + DEFAULT_MATCH_TAB_FEATURES + KEEP_SCREEN_ON_FEATURE + FACTS_CARDS.map { it.feature },
+            ) + START_TAB_FEATURES + MAIN_TAB_FEATURES + MATCH_TAB_FEATURES + DEFAULT_MATCH_TAB_FEATURES + HIDE_PAGE_TAB_FEATURES + DEFAULT_PAGE_TAB_FEATURES + KEEP_SCREEN_ON_FEATURE + FACTS_CARDS.map { it.feature },
         ).split('\n')
         assertTrue(
             encoded.first() == wanted.first() && encoded.size == wanted.size && encoded.toSet() == wanted.toSet(),
@@ -3256,6 +3264,115 @@ class FotMobSmokeTest {
         assertEquals("${delegate.definingClass}->${delegate.name}", showCall.methodRef()!!.let { "${it.definingClass}->${it.name}" }, "showPage calls setCurrentItem(int, boolean)")
         assertEquals(listOf(0, 1, 2), listOf(showCall.registerC, showCall.registerD, showCall.registerE), "showPage passes (pager, index, smooth)")
         assertTrue(matchTabs.methods.any { it.name == "openTab" && it.returnType == "Z" }, "MatchTabs.openTab is missing")
+    }
+
+    /**
+     * League, team and player page tabs: each builder's finished list passes through its PageTabs.hide method
+     * before the page uses it, the league page's asked-for tab goes through leagueStart before its comparison
+     * and the index it opens through leagueIndex(activity, index),
+     * and the team and player observers call openTeam / openPlayer(activity, pager, tabs) right after the
+     * adapter got the tabs, borrowing the adapter's register and putting the adapter back.
+     */
+    private fun assertPageTabs(classes: List<ClassDef>, stock: List<ClassDef>) {
+        fun params(m: Method) = m.parameterTypes.map(CharSequence::toString)
+        fun args(insn: Instruction) = (insn as FiveRegisterInstruction).let {
+            listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG).take(it.registerCount)
+        }
+        fun List<Instruction>.jumps() = indices.filter { this[it] is OffsetInstruction && this[it].opcode !in setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH, Opcode.FILL_ARRAY_DATA) }
+        // The hooked method, its instructions, the hook indexes by PageTabs method, and its stock twin.
+        class Hooked(val patched: List<Instruction>, val before: List<Instruction>, val calls: Map<String, Int>)
+        fun hooked(hook: String): Hooked {
+            val method = classes.flatMap { it.methods }.single { m -> m.definingClass != PAGE_TABS && m.instructions().any { it.methodRef()?.let { r -> r.definingClass == PAGE_TABS && r.name == hook } == true } }
+            val insns = method.instructions()
+            val calls = insns.indices.filter { insns[it].methodRef()?.definingClass == PAGE_TABS }.associateBy { insns[it].methodRef()!!.name }
+            return Hooked(insns, stock.single { it.type == method.definingClass }.method(method.name, params(method)).instructions(), calls)
+        }
+        // The nop that aligns a switch or array payload comes and goes with the code size before it.
+        fun List<Instruction>.opcodes() = filterIndexed { i, insn -> insn.opcode != Opcode.NOP || getOrNull(i + 1)?.opcode?.name?.endsWith("-payload") != true }.map { it.opcode }
+        fun remainder(hook: Hooked, inserted: Set<Int>, label: String) = assertEquals(
+            hook.before.opcodes(), hook.patched.filterIndexed { i, _ -> i !in inserted }.opcodes(), "$label: the stock code around the hooks changed",
+        )
+        fun List<Instruction>.listOfTab(key: String): Int {
+            val add = drop(indexOfFirst { it.stringOrNull() == key }).first { it.methodRef()?.let { r -> r.definingClass == "Ljava/util/ArrayList;" && r.name == "add" } == true }
+            return args(add)[0]
+        }
+
+        // 1. The league builder: filter, then the lookup.
+        val league = hooked("hideLeague")
+        assertEquals(setOf("hideLeague", "leagueStart"), league.calls.keys, "league page hooks")
+        val hide = league.calls.getValue("hideLeague")
+        val l = league.patched
+        assertEquals(listOf(l.listOfTab("TOTW4")), args(l[hide]), "hideLeague argument")
+        assertEquals(Opcode.IGET_BOOLEAN, l[hide + 1].opcode, "hideLeague is not right before the lookup")
+        assertTrue(l.jumps().none { l.branchTarget(it) == hide + 1 } && l.jumps().any { l.branchTarget(it) == hide }, "a jump to the lookup skips hideLeague")
+        assertTrue(l.indices.filter { l[it].stringOrNull() in TABBED_PAGES[0].hideable.map { tab -> tab.first } }.all { it < hide }, "a league tab is built after the filter")
+        val startCall = l.indices.single { l[it].methodRef()?.name == "leagueStart" }
+        val asked = (l[startCall - 1] as TwoRegisterInstruction).registerA
+        assertTrue(l[startCall - 1].opcode == Opcode.IGET_OBJECT && l[startCall - 1].fieldRef()!!.let { it.type == "Ljava/lang/String;" && it.definingClass == l[hide + 1].fieldRef()!!.definingClass }, "leagueStart does not follow the read of the asked-for tab")
+        assertEquals(listOf(asked), args(l[startCall]), "leagueStart argument")
+        assertTrue(l[startCall + 1].opcode == Opcode.MOVE_RESULT_OBJECT && (l[startCall + 1] as OneRegisterInstruction).registerA == asked, "leagueStart result")
+        assertTrue(l[startCall + 2].methodRef()?.name == "equals" && args(l[startCall + 2])[1] == asked, "the stock comparison does not get the answer")
+        remainder(league, setOf(hide, startCall, startCall + 1), "league page")
+
+        val opens = hooked("leagueIndex")
+        val indexCall = opens.calls.getValue("leagueIndex")
+        val o = opens.patched
+        val index = (o[indexCall - 1] as TwoRegisterInstruction).registerA
+        val pagerRead = o[indexCall + 3] as TwoRegisterInstruction
+        assertEquals(listOf(Opcode.IGET, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_LT, Opcode.IGET_OBJECT), (indexCall - 1..indexCall + 3).map { o[it].opcode }, "leagueIndex place")
+        assertTrue(o[indexCall + 3].fieldRef()!!.let { it.definingClass == LEAGUE_ACTIVITY && it.type == VIEW_PAGER2 }, "leagueIndex is not before the league pager")
+        assertEquals(listOf(pagerRead.registerB, index), args(o[indexCall]), "leagueIndex(activity, index)")
+        assertEquals(listOf(index, index), listOf((o[indexCall + 1] as OneRegisterInstruction).registerA, (o[indexCall + 2] as TwoRegisterInstruction).registerA), "leagueIndex answer")
+        remainder(opens, setOf(indexCall, indexCall + 1), "league observer")
+
+        // 2. The team and player builders.
+        val team = hooked("hideTeam")
+        val teamAt = team.calls.getValue("hideTeam")
+        assertEquals(listOf(team.patched.listOfTab("Transfers")), args(team.patched[teamAt]), "hideTeam argument")
+        assertTrue(team.patched[teamAt + 1].methodRef()?.name == "emit" && args(team.patched[teamAt + 1])[1] == args(team.patched[teamAt])[0], "hideTeam is not right before the list is emitted")
+        assertTrue(team.patched.jumps().none { team.patched.branchTarget(it) == teamAt + 1 }, "a jump skips hideTeam")
+        remainder(team, setOf(teamAt), "team page")
+        val player = hooked("hidePlayer")
+        val playerAt = player.calls.getValue("hidePlayer")
+        val returned = player.patched[playerAt + 1]
+        assertTrue(returned.opcode == Opcode.RETURN_OBJECT && (returned as OneRegisterInstruction).registerA == args(player.patched[playerAt]).single(), "hidePlayer is not right before the return of its list")
+        assertEquals(1, player.patched.count { it.opcode == Opcode.RETURN_OBJECT }, "player builder returns")
+        assertTrue(player.patched.jumps().none { player.patched.branchTarget(it) == playerAt + 1 }, "a jump skips hidePlayer")
+        remainder(player, setOf(playerAt), "player page")
+
+        // 3. The observers.
+        for ((open, activityType) in listOf("openTeam" to TEAM_ACTIVITY, "openPlayer" to PLAYER_ACTIVITY)) {
+            val hook = hooked(open)
+            val call = hook.calls.getValue(open)
+            val code = hook.patched
+            val (adapter, list) = args(code[call - 2])
+            val read = code[call - 4] as TwoRegisterInstruction
+            val field = code[call - 4].fieldRef()!!
+            assertTrue(code[call - 2].opcode == Opcode.INVOKE_VIRTUAL && code[call - 2].methodRef()!!.definingClass == field.type && field.definingClass == activityType && read.registerA == adapter,
+                "$open does not follow the adapter's tab list call")
+            assertEquals(listOf(read.registerB, adapter, list), args(code[call]), "$open(activity, pager, tabs) registers")
+            val pager = code[call - 1] as TwoRegisterInstruction
+            assertTrue(code[call - 1].opcode == Opcode.IGET_OBJECT && code[call - 1].fieldRef()!!.let { it.definingClass == activityType && it.type == VIEW_PAGER2 } &&
+                pager.registerA == adapter && pager.registerB == read.registerB, "$open does not get the activity's pager")
+            val restore = code[call + 1] as TwoRegisterInstruction
+            assertTrue(code[call + 1].opcode == Opcode.IGET_OBJECT && code[call + 1].fieldRef()!!.let { it.definingClass == activityType && it.name == field.name } &&
+                restore.registerA == adapter && restore.registerB == read.registerB, "$open does not put the adapter back")
+            remainder(hook, setOf(call - 1, call, call + 1), open)
+        }
+
+        // 4. The stubs, and the keys on both sides.
+        val extension = classes.single { it.type == PAGE_TABS }
+        val key = extension.methods.single { it.name == "keyOf" }
+        val body = key.instructions().take(3)
+        assertEquals(listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT), body.map { it.opcode }, "keyOf body")
+        val descriptor = l.drop(l.indexOfFirst { it.stringOrNull() == "TOTW4" }).first { it.opcode == Opcode.INVOKE_DIRECT }.methodRef()!!.definingClass
+        assertTrue(body[1].fieldRef()!!.let { it.definingClass == descriptor && it.type == "Ljava/lang/String;" }, "keyOf does not read the tab descriptor's key")
+        assertTrue(body.all { (it as OneRegisterInstruction).registerA == key.implementation!!.registerCount - 1 }, "keyOf writes another register than p0")
+        val show = extension.method("showPage", listOf("Ljava/lang/Object;", "I", "Z")).instructions()
+        assertEquals(listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID), show.map { it.opcode }, "showPage body")
+        assertEquals(listOf("I", "Z"), show[1].methodRef()!!.parameterTypes.map(CharSequence::toString), "showPage calls setCurrentItem(int, boolean)")
+        val known = extension.methods.flatMap { it.instructions() }.mapNotNull { it.stringOrNull() }.toSet()
+        for (page in TABBED_PAGES) assertTrue(known.containsAll((page.hideable + page.startOnly).map { it.first }), "PageTabs does not know every ${page.id} tab")
     }
 
     private fun Instruction.methodRef(): MethodReference? =

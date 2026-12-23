@@ -265,6 +265,11 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     /** This bar logged that the search button had no room (once per live bar, never the preview). */
     private boolean loggedNoRoom;
 
+    /** How far Hide on scroll has slid the bar down, and whether the whole view is moved by it. */
+    private float slide;
+
+    private boolean slidWhole;
+
     /** The live bar's last layout had no room for the search button (the page shows a hint). */
     private static volatile boolean liveSearchHasNoRoom;
 
@@ -457,6 +462,46 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         if (!this.failure.isFailed()) {
             this.hideOnScroll.track(list);
         }
+    }
+
+    /** Hide on scroll moved the bar: {@code slide} pixels below its place, 0 when it is back. */
+    void setSlide(float slide) {
+        this.slide = slide;
+        applySlide();
+    }
+
+    /**
+     * With the search button shown only the bar slides and the button stays (#279); a moved view gets no
+     * touches outside its moved bounds, so then the bar is only drawn lower. Else the whole view moves.
+     */
+    private void applySlide() {
+        final boolean whole = !showsSearchButton();
+        if (whole || this.slidWhole) {
+            setTranslationY(whole ? this.slide : 0f);
+        }
+        this.slidWhole = whole && this.slide != 0f;
+        this.surface.setDrop(barSlide());
+        invalidate();
+    }
+
+    /** How far below its place the bar is drawn; 0 when the whole view is moved instead. */
+    private float barSlide() {
+        return this.slidWhole ? 0f : this.slide;
+    }
+
+    /** While the bar is out beside the search button, touches on its empty place belong to the page. */
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN && !this.failure.isFailed() && barSlide() != 0f
+                && this.hideOnScroll.isOut() && !insideSearchButton(event.getX(), event.getY())) {
+            return false;
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
+    private boolean insideSearchButton(float x, float y) {
+        return showsSearchButton() && x >= this.searchButton.getLeft() && x < this.searchButton.getRight()
+                && y >= this.searchButton.getTop() && y < this.searchButton.getBottom();
     }
 
     private void onPageScrolled() {
@@ -706,7 +751,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
                 this.indicator.slideTo(boundsOf(selected));
             }
         }
-        final boolean barBackdrop = this.surface.backdropNeedsRedraw(source(), navigation);
+        final boolean barBackdrop = !this.hideOnScroll.isGone() && this.surface.backdropNeedsRedraw(source(), navigation);
         final boolean buttonBackdrop = showsSearchButton()
                 && this.searchSurface.backdropNeedsRedraw(source(), this.searchButton);
         if (barBackdrop || buttonBackdrop) {
@@ -990,6 +1035,9 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         }
         this.surface.setSize(navigation.getWidth(), navigation.getHeight());
         this.indicator.setBarWidth(navigation.getWidth());
+        if (this.slide != 0f) {
+            applySlide(); // the search button may have come or gone while the bar was out
+        }
     }
 
     @Override
@@ -1018,11 +1066,15 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
             super.dispatchDraw(canvas);
             return;
         }
+        if (barSlide() != 0f && this.hideOnScroll.isGone()) {
+            drawSearchButton(canvas); // nothing of the bar is on screen
+            return;
+        }
         final boolean lensed = this.indicator.isLens();
         final float press = this.indicator.pressProgress();
         this.lensBounds.set(this.indicator.bounds());
         final int shifted = canvas.save();
-        canvas.translate(barShift(navigation), 0f);
+        canvas.translate(barShift(navigation), barSlide());
         final int bar = canvas.save();
         if (lensed) {
             this.lens.clipOut(canvas, this.lensBounds);

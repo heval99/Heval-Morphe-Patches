@@ -90,7 +90,7 @@ public final class NavigationBarPage {
 
     private final int cardColor;
 
-    /** Null below Android 12L, where the floating bar is never installed. */
+    /** Null below FloatingNavigationBar.MIN_SDK, where the floating bar is never installed. */
     private final GlassPreview preview;
 
     private final LinearLayout settingsColumn;
@@ -135,7 +135,7 @@ public final class NavigationBarPage {
         } finally {
             colors.recycle();
         }
-        this.preview = Build.VERSION.SDK_INT >= 32 ? new GlassPreview(activity, this.cardColor, this.textColor) : null;
+        this.preview = Build.VERSION.SDK_INT >= FloatingNavigationBar.MIN_SDK ? new GlassPreview(activity, this.cardColor, this.textColor) : null;
         this.settingsColumn = column();
     }
 
@@ -159,7 +159,7 @@ public final class NavigationBarPage {
         if (this.preview != null) {
             page.addView(this.preview, previewParams);
         } else {
-            page.addView(text("The floating navigation bar needs Android 12L or later.", 14, this.secondaryColor,
+            page.addView(text("The floating navigation bar needs Android " + FloatingNavigationBar.MIN_ANDROID + " or later.", 14, this.secondaryColor,
                     false), previewParams);
         }
         this.settingsColumn.setPadding(inset, 0, inset, dp(24));
@@ -262,7 +262,7 @@ public final class NavigationBarPage {
 
     private String behaviourDescription(BehaviourSetting behaviour) {
         if (behaviour == BehaviourSetting.SEARCH_BUTTON && behaviour.isEnabled(this.activity)
-                && Build.VERSION.SDK_INT >= 32 && FloatingNavigationView.searchButtonHasNoRoom()) {
+                && Build.VERSION.SDK_INT >= FloatingNavigationBar.MIN_SDK && FloatingNavigationView.searchButtonHasNoRoom()) {
             return SEARCH_NO_ROOM;
         }
         return behaviour.description();

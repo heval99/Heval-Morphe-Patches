@@ -4,13 +4,16 @@ import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.annotation.TargetApi;
 import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityManager;
-import android.view.animation.AccelerateInterpolator;
-import android.view.animation.DecelerateInterpolator;
+import android.view.animation.Interpolator;
+import android.view.animation.PathInterpolator;
 
 /**
  * "Hide on scroll" (#279): slides the floating bar below the screen edge while the page scrolls down
@@ -20,12 +23,16 @@ import android.view.animation.DecelerateInterpolator;
  * comes back at the top of the list, on a tab change, when the list leaves the screen or can no longer
  * scroll, when the bar is hidden with the stock bar, and when it is detached. Decisions: ScrollHiding.
  */
-@TargetApi(32) // only the glass bar uses it, and FloatingNavigationBar.install returns below 32
+@TargetApi(31) // only the glass bar uses it, and FloatingNavigationBar.install returns below MIN_SDK
 final class HideOnScroll {
 
-    private static final long HIDE_MS = 180;
+    private static final long SLIDE_MS = 300;
 
-    private static final long SHOW_MS = 220;
+    /**
+     * Moves early and settles late. An accelerating exit spent most of its time barely moving and then left
+     * within a few frames, which looked like the bar just vanished (#279).
+     */
+    private static final Interpolator SLIDE = new PathInterpolator(0.4f, 0f, 0.2f, 1f);
 
     /** Per list: a child whose top tracks the content, and the content offset seen last. */
     private static final class Track {
@@ -35,7 +42,7 @@ final class HideOnScroll {
         int offset;
     }
 
-    private final View bar;
+    private final FloatingNavigationView bar;
 
     private final ScrollHiding hiding;
 
@@ -53,15 +60,30 @@ final class HideOnScroll {
     private boolean out;
 
     /**
-     * Whether the bar's translation is ours and not yet back at 0. Showing only undoes our own slide,
-     * so with the setting off nothing here touches a translation the app may set.
+     * Whether the bar's slide is not yet back at 0. Showing only undoes our own slide, so with the
+     * setting off nothing here touches a translation the app may set.
      */
     private boolean moved;
 
-    HideOnScroll(View bar) {
+    /** How far the bar is slid down now, in pixels. */
+    private float position;
+
+    private ValueAnimator sliding;
+
+    HideOnScroll(FloatingNavigationView bar) {
         this.bar = bar;
         this.hiding = new ScrollHiding(GlassUnits.dp(bar.getContext(), ScrollHiding.THRESHOLD_DP));
         this.hiddenExtra = GlassUnits.dp(bar.getContext(), ScrollHiding.HIDDEN_EXTRA_DP);
+    }
+
+    /** The bar is out or on its way out, so it takes no touches. */
+    boolean isOut() {
+        return this.out;
+    }
+
+    /** The bar is out and at rest: nothing of it is on screen. */
+    boolean isGone() {
+        return this.out && this.sliding == null;
     }
 
     void setEnabled(boolean enabled) {
@@ -143,8 +165,8 @@ final class HideOnScroll {
         if (this.out || this.moved) {
             this.out = false;
             this.moved = false;
-            this.bar.animate().cancel();
-            this.bar.setTranslationY(0f);
+            stopSliding();
+            place(0f);
         }
     }
 
@@ -153,18 +175,40 @@ final class HideOnScroll {
         final float target = hide ? ScrollHiding.hiddenOffset(this.bar.getHeight(), bottomMargin(this.bar),
                 this.hiddenExtra) : 0f;
         this.moved = true;
-        this.bar.animate().cancel();
+        stopSliding();
         if (!animate || !this.bar.isAttachedToWindow()) {
-            this.bar.setTranslationY(target);
+            place(target);
             this.moved = hide;
             return;
         }
-        this.bar.animate()
-                .translationY(target)
-                .setDuration(hide ? HIDE_MS : SHOW_MS)
-                .setInterpolator(hide ? new AccelerateInterpolator() : new DecelerateInterpolator())
-                .withEndAction(hide ? null : () -> this.moved = false)
-                .start();
+        final ValueAnimator animator = ValueAnimator.ofFloat(this.position, target);
+        animator.setDuration(SLIDE_MS);
+        animator.setInterpolator(SLIDE);
+        animator.addUpdateListener((frame) -> place((float) frame.getAnimatedValue()));
+        animator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator ended) {
+                if (HideOnScroll.this.sliding == ended) { // not one that a newer slide replaced
+                    HideOnScroll.this.sliding = null;
+                    HideOnScroll.this.moved = hide;
+                }
+            }
+        });
+        this.sliding = animator;
+        animator.start();
+    }
+
+    private void stopSliding() {
+        final ValueAnimator running = this.sliding;
+        this.sliding = null;
+        if (running != null) {
+            running.cancel();
+        }
+    }
+
+    private void place(float position) {
+        this.position = position;
+        this.bar.setSlide(position);
     }
 
     /** How far the list's content moved since the last event, 0 when unknown (new anchor). */

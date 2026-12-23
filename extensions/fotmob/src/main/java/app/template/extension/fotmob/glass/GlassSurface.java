@@ -165,6 +165,8 @@ public final class GlassSurface extends ViewOutlineProvider {
 
     private GlassBackdrop backdrop;
 
+    private float drop;
+
     private Drawable tint;
 
     private int tintAlpha;
@@ -257,6 +259,7 @@ public final class GlassSurface extends ViewOutlineProvider {
         final float blurRadius = dpExact(this.context, blurStrengthDp);
         if (this.backdrop == null) {
             this.backdrop = new GlassBackdrop(blurRadius, this.edgeRefraction);
+            this.backdrop.setDrop(this.drop);
             this.backdrop.setShape(this.width, this.height, radius(this.height));
         } else if (blurRadius != this.blurRadius) {
             this.backdrop.setRadius(blurRadius);
@@ -275,6 +278,14 @@ public final class GlassSurface extends ViewOutlineProvider {
 
     void resolveBackdropColor(View view) {
         this.backdropColor = windowColor(view) | OPAQUE_ALPHA;
+    }
+
+    /** How far below its view the bar is drawn (it slides away on its own beside the search button). */
+    void setDrop(float pixels) {
+        this.drop = pixels;
+        if (this.backdrop != null) {
+            this.backdrop.setDrop(pixels);
+        }
     }
 
     boolean backdropNeedsRedraw(View source, View bar) {

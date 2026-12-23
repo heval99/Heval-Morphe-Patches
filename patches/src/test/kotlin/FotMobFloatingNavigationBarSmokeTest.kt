@@ -125,6 +125,10 @@ class FotMobFloatingNavigationBarSmokeTest {
         assertEquals("${FMB_GLASS_PACKAGE}FloatingNavigationBar;", FLOATING_NAVIGATION_BAR_CLASS)
         val install = byType.getValue(FLOATING_NAVIGATION_BAR_CLASS).method("install", listOf("Landroid/view/View;"))
         assertEquals("V", install.returnType, "install returns void")
+        // The bar starts on Android 12L: install compares SDK_INT with 32 before anything else (minSdk stays low, #278).
+        val sdkRead = install.instructions().indexOfFirst { it.fieldRef()?.name == "SDK_INT" }
+        val minSdk = install.instructions().drop(sdkRead).firstNotNullOfOrNull { (it as? NarrowLiteralInstruction)?.narrowLiteral }
+        assertTrue(sdkRead >= 0 && minSdk == 32, "install does not stop below API 32 (reads $minSdk)")
         assertTrue(AccessFlags.STATIC.isSet(install.accessFlags) && AccessFlags.PUBLIC.isSet(install.accessFlags), "install is public static")
         // FloatingNavigationBar.FEATURE (a compile-time constant, inlined into install) is the registered id.
         assertTrue(FLOATING_NAVIGATION_BAR.id in install.strings(), "install does not read the ${FLOATING_NAVIGATION_BAR.id} switch")
@@ -144,6 +148,15 @@ class FotMobFloatingNavigationBarSmokeTest {
         val view = byType.getValue("${FMB_GLASS_PACKAGE}FloatingNavigationView;")
         assertTrue("HideOnScroll.onScrolled" in view.methods.single { it.name == "onPageScrolled" }.calls(),
             "FloatingNavigationView.onPageScrolled does not call HideOnScroll.onScrolled")
+        // #279 the search button stays while the bar is out: the glass is drawn lower by barSlide, and touches on
+        // the empty place go to the page.
+        assertTrue("FloatingNavigationView.setSlide" in byType.getValue("${FMB_GLASS_PACKAGE}HideOnScroll;").methods.single { it.name == "place" }.calls(),
+            "HideOnScroll.place does not move the bar through setSlide")
+        assertTrue("FloatingNavigationView.barSlide" in view.methods.single { it.name == "drawGlass" }.calls(),
+            "FloatingNavigationView.drawGlass ignores barSlide")
+        assertTrue(view.methods.single { it.name == "dispatchTouchEvent" }.calls()
+            .containsAll(listOf("HideOnScroll.isOut", "FloatingNavigationView.insideSearchButton")),
+            "FloatingNavigationView.dispatchTouchEvent keeps the touches of a hidden bar")
         // #279 search button: it opens FotMob's search screen by its manifest name, with a plain Intent.
         val openSearch = view.methods.single { it.name == "openSearch" }
         assertTrue("com.fotmob.android.feature.search.ui.FloatingSearchActivity" in openSearch.strings(),
