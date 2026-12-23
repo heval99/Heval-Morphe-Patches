@@ -1,3 +1,17 @@
+## 4.0.0-dev.3 (2026-12-23)
+
+> Pre-release on the dev channel. Changes since v4.0.0-dev.2. Stable users get these changes with the next stable release.
+
+### Truecaller · 26.49.9
+
+- **Truecaller - Fixed:** With the floating navigation bar on, the app no longer closes once when you reopen it after Android cleared it from memory
+
+### Download and verify
+
+[patches-4.0.0-dev.3.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.3/patches-4.0.0-dev.3.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.3/SHA256SUMS.txt) · [All changes since v4.0.0-dev.2](https://github.com/heval99/Heval-Morphe-Patches/compare/v4.0.0-dev.2...v4.0.0-dev.3)
+
+Build provenance: `gh attestation verify patches-4.0.0-dev.3.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 4.0.0-dev.2 (2026-12-23)
 
 > Pre-release on the dev channel. Changes since v4.0.0-dev.1. Stable users get these changes with the next stable release.
