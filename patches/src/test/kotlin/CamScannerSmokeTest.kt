@@ -213,7 +213,7 @@ class CamScannerSmokeTest {
     }
 }
 
-private fun assertInstallSourceSpoofed(classes: List<ClassDef>, installer: String) {
+internal fun assertInstallSourceSpoofed(classes: List<ClassDef>, installer: String) {
     fun MethodReference.isNameGetter(): Boolean {
         val params = parameterTypes.map { it.toString() }
         return (definingClass == "Landroid/content/pm/PackageManager;" &&

@@ -4,6 +4,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
 import app.template.patches.camscanner.PirateDialogFingerprint
 import app.template.patches.camscanner.PirateToastFingerprint
+import app.template.patches.camscanner.misc.signature.resignedBuildPatch
 import app.template.patches.shared.Constants.COMPATIBILITY_CAMSCANNER
 
 /**
@@ -18,6 +19,7 @@ val hidePiracyWarningPatch = bytecodePatch(
     description = "Removes the not-genuine dialog and toast.",
 ) {
     compatibleWith(COMPATIBILITY_CAMSCANNER)
+    dependsOn(resignedBuildPatch)
 
     execute {
         PirateDialogFingerprint.method.returnEarly(true)

@@ -1,7 +1,9 @@
 package app.template.patches.camscanner.telemetry
 
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
+import app.template.patches.camscanner.misc.signature.resignedBuildPatch
 import app.template.patches.shared.Constants.COMPATIBILITY_CAMSCANNER
 
 /**
@@ -20,11 +22,13 @@ val disableTelemetryPatch = bytecodePatch(
     description = "Stops CamScanner's LogAgent telemetry from starting.",
 ) {
     compatibleWith(COMPATIBILITY_CAMSCANNER)
+    dependsOn(resignedBuildPatch)
 
     execute {
         val logAgent = mutableClassDefBy("Lcom/intsig/logagent/LogAgent;")
         logAgent.methods
-            .filter { it.name == "Init" && it.returnType == "I" }
+            .filter { it.name == "Init" && it.returnType == "I" && it.implementation != null }
+            .ifEmpty { throw PatchException("LogAgent has no Init(...)I") }
             .forEach { it.returnEarly(0) }
 
         // Drop the events instead of throwing; the throw is the only thing record() does without an agent.
