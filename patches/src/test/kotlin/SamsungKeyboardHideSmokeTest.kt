@@ -140,7 +140,7 @@ class SamsungKeyboardHideSmokeTest {
         val stockClasses = patchedApkClasses(apk)
         val stockByType = stockClasses.associateBy { it.type }
         val app = classes.filter { it.type in stockByType }
-        fun methodsWhere(predicate: (Method) -> Boolean) = app.flatMap { c -> c.methods.filter { it.implementation != null && predicate(it) } }
+        fun methodsWhere(predicate: (Method) -> Boolean) = app.methodsWithCodeWhere(predicate)
         fun stockOf(m: Method) = stockByType.getValue(m.definingClass).methods.single { it.name == m.name && it.params() == m.params() && it.returnType == m.returnType }
 
         assertTrue(HIDE in byType, "the Hide extension class is not merged")

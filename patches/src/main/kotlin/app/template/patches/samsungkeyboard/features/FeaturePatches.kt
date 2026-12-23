@@ -22,6 +22,7 @@ import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.addHevalValueHelper
 import app.template.patches.shared.hevalcontrols.featurePatch
 import app.template.patches.shared.hevalcontrols.filterThroughHevalHelper
+import app.template.patches.shared.isWide
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -40,6 +41,7 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodRefere
 private val log = java.util.logging.Logger.getLogger("SamsungKeyboard")
 
 private fun Instruction.field() = (this as? ReferenceInstruction)?.reference as? FieldReference
+private fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 private fun Instruction.register() = (this as OneRegisterInstruction).registerA
 
@@ -59,8 +61,7 @@ private fun Instruction.touches(r: Int): Boolean {
         }
         if (this@touches is RegisterRangeInstruction) addAll(startRegister until startRegister + registerCount)
     }
-    val wide = opcode.name.contains("WIDE") || opcode.name.endsWith("_LONG") || opcode.name.endsWith("_DOUBLE")
-    return used.any { it == r || (wide && it == r - 1) }
+    return used.any { it == r || (opcode.isWide && it == r - 1) }
 }
 
 private fun MutableMethod.sig() = "$definingClass->$name"
@@ -314,29 +315,38 @@ val toolbarItemCountPatch = bytecodePatch(
         val count = items.value ?: throw PatchException("$what: no value")
         if (count !in TOOLBAR_ITEMS) throw PatchException("$what: $count is not between 8 and 12")
 
-        // 1. The cap is split across two delegates in 5.9.50.48: the toolbar view model calls bl.c.i(),
-        //    the saved-toolbar loader calls uk.g.i(); both delegate to the active uk.e preset's i()I.
-        //    The preset family itself is not patched (one implementation returns the fixed 4 of the
-        //    small modes).
-        val cap = ToolbarCapFingerprint.method
-        val setCap = ToolbarUserSetCapFingerprint.method
+        // 1. The cap is split across two delegates (bl.c.i() and uk.g.i() in 5.9.50.48): the toolbar view model asks
+        //    its own preset, the saved-toolbar loader its base class; both ask the active preset. Neither is found by
+        //    its R8 name: the loader clamps the saved count with Math.min(saved, cap), which gives the cap and the
+        //    preset interface, and the view model's preset implements that interface. The preset family itself is not
+        //    patched (one implementation returns the fixed 4 of the small modes).
         val loader = ToolbarUserSetLoaderFingerprint.method
+        val base = ToolbarUserSetLoaderFingerprint.classDef.superclass
         val loaderCode = loader.code()
-        val loaderCapCalls = loaderCode.count { ins ->
-            val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
-            ins.opcode == Opcode.INVOKE_VIRTUAL && ref != null &&
-                ref.definingClass == setCap.definingClass && ref.name == setCap.name &&
-                ref.parameterTypes.isEmpty() && ref.returnType == "I"
+        val capCall = loaderCode.indexOfFirst { ins ->
+            val ref = ins.call()
+            ins.opcode == Opcode.INVOKE_VIRTUAL && ref?.definingClass == base && ref?.parameterTypes?.isEmpty() == true && ref.returnType == "I"
         }
-        if (loaderCapCalls == 0) {
-            throw PatchException("$what: ${loader.sig()} never calls ${setCap.sig()}, so ${setCap.sig()} is not the toolbar cap")
+        if (capCall < 0) throw PatchException("$what: ${loader.sig()} asks its base class $base for no number")
+        val capResult = loaderCode[capCall + 1]
+        val clamp = loaderCode.drop(capCall + 2).firstOrNull { it.call()?.definingClass == "Ljava/lang/Math;" }
+        if (capResult.opcode != Opcode.MOVE_RESULT || clamp?.call()?.name != "min" || !clamp.touches(capResult.register())) {
+            throw PatchException("$what: ${loader.sig()} does not clamp with ${loaderCode[capCall].call()}, so it is not the toolbar cap")
         }
-        val capCalls = cap.code().count { ins ->
-            val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
-            ins.opcode == Opcode.INVOKE_INTERFACE && ref != null && ref.name == cap.name &&
-                ref.parameterTypes.isEmpty() && ref.returnType == "I"
+        val capName = loaderCode[capCall].call()!!.name
+        fun MutableClass.cap() = methods.singleOrNull { it.name == capName && it.parameterTypes.isEmpty() && it.returnType == "I" }
+            ?: throw PatchException("$what: $type has no $capName()I")
+        fun MutableMethod.preset() = code().mapNotNull { ins -> ins.call()?.takeIf { ins.opcode == Opcode.INVOKE_INTERFACE } }
+            .singleOrNull { it.name == capName && it.parameterTypes.isEmpty() && it.returnType == "I" }?.definingClass
+            ?: throw PatchException("$what: ${sig()} does not delegate $capName()I once")
+        val setCap = mutableClassDefBy(base!!).cap()
+        val viewModelPreset = ToolbarPresetFingerprint.classDef
+        val cap = viewModelPreset.cap()
+        val preset = setCap.preset()
+        val implemented = viewModelPreset.interfaces.flatMap { listOf(it) + (classDefByOrNull(it)?.interfaces ?: emptyList()) }
+        if (cap.preset() != preset || preset !in implemented) {
+            throw PatchException("$what: ${cap.sig()} and ${setCap.sig()} do not ask the same preset interface")
         }
-        if (capCalls == 0) throw PatchException("$what: ${cap.sig()} never delegates ${cap.name}()I")
 
         // 2. Both delegates' int returns go through Choices.toolbarItems, which turns a 7 or 8 into the
         //    chosen count and leaves any other answer alone; with no count chosen it hands back the
@@ -403,7 +413,15 @@ val restoreKeyVibrationPatch = samsungKeyboardControls.featurePatch(
     ),
 ) {
     val what = "Restore key vibration"
-    val gate = KeyVibrationGateFingerprint.method
+    // The gate (qj.i.o() in 5.9.50.48) is the no-argument boolean the vibration method asks first; it reads the
+    // haptic-support flag before the system's vibration state.
+    val vibrate = KeyVibrationLogFingerprint.method
+    val gateCall = vibrate.code().firstNotNullOfOrNull { it.call() }
+        ?.takeIf { it.definingClass == vibrate.definingClass && it.parameterTypes.isEmpty() && it.returnType == "Z" }
+        ?: throw PatchException("$what: ${vibrate.sig()} does not ask a gate of its own class first")
+    val gate = KeyVibrationLogFingerprint.classDef.methods.single {
+        it.name == gateCall.name && it.parameterTypes.isEmpty() && it.returnType == "Z"
+    }
     val flag = gate.code().firstNotNullOfOrNull { ins -> ins.field()?.takeIf { ins.opcode == Opcode.SGET_BOOLEAN } }
         ?: throw PatchException("$what: no boolean flag read in ${gate.sig()}")
     val clinit = FeaturesClinitFingerprint.method

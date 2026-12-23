@@ -101,8 +101,7 @@ class SamsungKeyboardSmokeTest {
         return register
     }
 
-    private fun List<ClassDef>.methodsWhere(predicate: (Method) -> Boolean) =
-        flatMap { c -> c.methods.filter { it.implementation != null && predicate(it) } }
+    private fun List<ClassDef>.methodsWhere(predicate: (Method) -> Boolean) = methodsWithCodeWhere(predicate)
 
     private fun xml(text: String) = DocumentBuilderFactory.newInstance().newDocumentBuilder()
         .parse(text.byteInputStream()).documentElement
@@ -169,6 +168,26 @@ class SamsungKeyboardSmokeTest {
         assertTrue(systemAccess.any { it.name == "fieldSet" }, "the input-features reflective write does not go through SystemAccess.fieldSet")
         assertTrue(systemAccess.any { it.name.startsWith("secure") } && systemAccess.any { it.name.startsWith("context") },
             "SystemAccess has no Settings.Secure / Context redirect")
+        // Key sound and vibration: Android refuses an ordinary app these system settings, so a refused write is kept and read back.
+        val shimMethods = byType.getValue("${EXT}SystemAccess;").methods
+        fun usesKept(shim: String, kept: String) = shimMethods.filter { it.name == shim }.let { all ->
+            all.isNotEmpty() && all.all { m -> m.instructions().any { it.call()?.let { c -> c.definingClass == "${EXT}KeptSettings;" && c.name == kept } == true } }
+        }
+        assertTrue(usesKept("systemPutInt", "keep") && usesKept("systemPutInt", "drop"), "a refused key sound or vibration switch is not kept")
+        assertTrue(usesKept("systemGetInt", "get"), "the kept key sound or vibration switch is not read back")
+        for (shim in listOf("systemPutInt", "systemGetInt")) assertTrue(systemAccess.any { it.name == shim }, "the keyboard does not call SystemAccess.$shim")
+        val keptNames = byType.getValue("${EXT}KeptSettings;").methods.flatMap { it.strings() }
+        for (name in listOf("sip_key_feedback_sound", "sip_key_feedback_vibration")) {
+            assertTrue(name in keptNames, "$name is not kept")
+            assertTrue(app.methodsWhere { name in it.strings() }.isNotEmpty(), "the keyboard no longer uses $name")
+        }
+        // One UI's status bar control refuses an ordinary app, and the keyboard catches nothing there: no direct call may stay.
+        val statusBar = "Landroid/app/SemStatusBarManager;"
+        val stockStatusBar = stockByType.values.flatMap { c -> c.methods.flatMap { m -> m.instructions().mapNotNull { it.call() } } }
+            .count { it.definingClass == statusBar }
+        assertTrue(stockStatusBar > 0, "stock no longer calls SemStatusBarManager")
+        assertEquals(0, invokes.count { it.definingClass == statusBar }, "direct SemStatusBarManager calls left in the app")
+        assertEquals(stockStatusBar, systemAccess.count { it.name.startsWith("semStatusBarManager") }, "guarded SemStatusBarManager calls")
 
         // --- sem* members go to the generated Sem shims, and no direct One UI call is left in the app ---
         val shims = invokes.filter { it.definingClass == "${EXT}Sem;" }
@@ -578,8 +597,7 @@ class SamsungKeyboardSmokeTest {
         assertEquals(1, logGates.size, "key vibration log gate candidates")
         val flagReaders = app.methodsWhere { m ->
             m.returnType == "Z" && m.params().isEmpty() &&
-                m.instructions().any { it.opcode == Opcode.SGET_BOOLEAN } &&
-                m.instructions().any { it.call()?.let { c -> c.definingClass == "Lem/f;" && c.name == "Q" && c.returnType == "Z" } == true }
+                m.definingClass == logGates.single().definingClass && m.instructions().firstOrNull()?.opcode == Opcode.SGET_BOOLEAN
         }
         assertEquals(1, flagReaders.size, "key vibration flag readers")
         val flagReader = flagReaders.single()

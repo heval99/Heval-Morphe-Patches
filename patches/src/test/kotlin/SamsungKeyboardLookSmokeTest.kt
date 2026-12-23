@@ -53,8 +53,7 @@ class SamsungKeyboardLookSmokeTest {
     private fun Instruction.reg() = (this as OneRegisterInstruction).registerA
     private fun MethodReference.desc() = "(${parameterTypes.joinToString("")})$returnType"
     private fun Method.params() = parameterTypes.map(CharSequence::toString)
-    private fun List<ClassDef>.methodsWhere(predicate: (Method) -> Boolean) =
-        flatMap { c -> c.methods.filter { it.implementation != null && predicate(it) } }
+    private fun List<ClassDef>.methodsWhere(predicate: (Method) -> Boolean) = methodsWithCodeWhere(predicate)
 
     private fun assertLookCall(code: List<Instruction>, at: Int, name: String, desc: String, label: String, objectResult: Boolean = false): Int {
         val call = code[at].call()
