@@ -216,4 +216,82 @@ class ForzaFootballSmokeTest {
         // Installations reads the SHA-1 through one).
         assertSpoofSignature(classes, PKG, SIGNATURE_SHA1)
     }
+
+    /**
+     * Hide match and tournament tabs: the match page loses exactly the list adds of the hidden tabs, and
+     * the tournament tab list is copied without the hidden tabs right before its return.
+     */
+    @Test
+    fun `Hide match and tournament tabs drops only the chosen tabs`() {
+        val root = repoRoot()
+        val apk = File(root, "apks/forzafootball/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        val stock = patchedApkClasses(apk)
+        val patch = "Hide match and tournament tabs"
+        // Videos is hidden on both pages by the default options.
+        val patched = applyPatches(
+            apk = apk, workDir = File(workDir, "pagetabs"), pkg = PKG, version = "7.0.1",
+            patchNames = setOf(patch), allPatches = loadAllPatches(newestPatchBundle(root)),
+            options = mapOf(
+                patch to mapOf(
+                    "hideMatchStats" to true, "hideMatchTable" to true,
+                    "hideTournamentTable" to true, "hideTournamentPlayoff" to true,
+                ),
+            ),
+        ).associateBy { it.type }
+        fun Method.patchedSelf() = patched.getValue(definingClass).method(name, parameterTypes.map(CharSequence::toString))
+        /** The one enum with exactly the constants [names]. */
+        fun tabEnum(names: Set<String>) = stock.single { cls ->
+            cls.superclass == "Ljava/lang/Enum;" &&
+                cls.staticFields.filter { it.type == cls.type }.map { it.name }.toSet() == names
+        }.type
+
+        // Match page: 7 entries are still created, only the ones left are added to the list.
+        val matchTab = tabEnum(setOf("Stats", "Tables", "Knockout", "MatchInfo", "Odds", "Videos", "Lineup"))
+        fun Method.entries(): List<Int> = instructions().withIndex().filter { (_, insn) ->
+            insn.calledMethod()?.let { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf(matchTab, "Z") } == true
+        }.map { it.index }
+        val page = stock.flatMap { it.methods }.single { it.name != "<clinit>" && it.entries().size == 7 }
+        val order = listOf("Stats", "Tables", "Knockout", "MatchInfo", "Odds", "Videos", "Lineup")
+        val hidden = setOf("Stats", "Tables", "Knockout", "Videos")
+        val adds = page.entries().map { it + 1 }
+        val insns = page.instructions()
+        adds.forEach { assertEquals("add", insns[it].calledMethod()?.name, "stock list add at $it") }
+        // The tab of each entry, checked against the order: the enum constant in the constructor's second register.
+        page.entries().forEachIndexed { n, at ->
+            val tab = (insns[at] as FiveRegisterInstruction).registerD
+            val load = (at - 1 downTo 0).first { insns[it].enumConstantOf(matchTab) != null && (insns[it] as OneRegisterInstruction).registerA == tab }
+            assertEquals(order[n], insns[load].enumConstantOf(matchTab), "entry $n")
+        }
+        val removed = adds.filterIndexed { n, _ -> order[n] in hidden }.toSet()
+        assertEquals(4, removed.size, "removed adds")
+        assertEquals(page.code().filterIndexed { i, _ -> i !in removed }, page.patchedSelf().code(), "match page: other code changed")
+
+        // Tournament page.
+        val tournamentTab = tabEnum(setOf("Overview", "Playoff", "Table", "Odds", "Matches", "PlayerStats", "Videos"))
+        val tabs = stock.filter { it.type != tournamentTab }.flatMap { it.methods }.single { m ->
+            m.instructions().any { it.calledMethod()?.let { c -> c.definingClass == tournamentTab && c.name == "getEntries" } == true }
+        }
+        val before = tabs.instructions()
+        val after = tabs.patchedSelf()
+        val entries = before.indexOfFirst { it.calledMethod()?.name == "getEntries" }
+        val end = (entries until before.size).first { before[it].opcode == Opcode.RETURN_OBJECT }
+        val list = (before[end] as OneRegisterInstruction).registerA
+        val (copy, tab) = (0..2).filter { it != list }
+        val array = "Ljava/util/ArrayList;"
+        val inserted = listOf(
+            "check-cast v$list Ljava/util/Collection;",
+            "new-instance v$copy $array",
+            "invoke-direct[$copy, $list] $array-><init>(Ljava/util/Collection;)V",
+        ) + listOf("Table", "Playoff", "Videos").flatMap {
+            listOf(
+                "sget-object v$tab $tournamentTab->$it:$tournamentTab",
+                "invoke-virtual[$copy, $tab] $array->remove(Ljava/lang/Object;)Z",
+            )
+        } + "move-object v$list v$copy"
+        assertEquals(tabs.code().take(end) + inserted + tabs.code().drop(end), after.code(), "tournament tabs")
+        val jumps = branchesTo(before, end)
+        assertTrue(jumps.isNotEmpty(), "no stock branch to the tournament tabs' return")
+        assertEquals(jumps, branchesTo(after.instructions(), end), "a path to the return skips the filter")
+    }
 }
