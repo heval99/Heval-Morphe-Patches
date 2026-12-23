@@ -73,6 +73,11 @@ Java classes (package `app.template.extension.hevalcontrols`):
 | `ui.ListPicker`, `ui.OptionImageLoader`, `ui.ImageRefresh` | The picker of a list setting, and the loader and cache of its option images (see [List settings](#list-settings-pickers)). |
 | `ui.Profiles`, `ui.CalmMode` | Saved profiles, and the Calm mode decision (see Calm mode below). |
 
+The look (2026-12-23): a large title that moves into the bar on scroll, rows as separate rounded tiles
+(`ui.Segments`), a coloured icon circle per category, one search box style (`ui.SearchBox`) and a
+52 x 32 dp switch with a check mark. On Android 12+ `ui.Palette` tints the surfaces from the wallpaper
+(the light page background only half as strong), except in the AMOLED theme.
+
 The extension is pure Java (minSdk 23, no androidx, no kotlin-stdlib, no resources). An `.mpe`
 is a single dex file. Its resources and manifest are discarded, so every string and colour lives
 in code, and the patch adds the manifest entries.
@@ -453,7 +458,10 @@ switches: each switch is registered only when its anchor exists in the app. Swit
 | `sofascore.date_order_{day, month, year}` (3, one "Date order" choice) | Date order | off (Normal) | yes | the app's one date skeleton lookup (static (String, Locale)String around `DateFormat.getBestDateTimePattern`) gets `DateOrder.locale(locale)`: en-GB, en-US or sv-SE order while a choice is on, so skeleton dates ("MMMd", "yMMdd") change order. "Year first" (sv-SE) only changes numeric dates that include a year; text-month dates and dates without a year look like Day first (CLDR reasoning, not tested). Dates built from literal SimpleDateFormat patterns (80 call sites) are not covered; month and day names stay in the phone's language. Static only, runtime NOT_RUN (2026-12-01) |
 | `sofascore.competition_tab_{details, matches, standings, knockout, stats}` (5, one "Default competition tab" choice) | Default competition tab | off (Normal) | no | LeagueActivity.onCreate index 0 (`PageTabs.onCreate`: notes a page created without saved state) and the season observer (the onChanged holding "initialTab", "basketball", "football") where the initialTab extra turned out null: `PageTabs.competitionTab` answers the chosen tab once for a fresh page, and it is used only when the page's tab list has it (the adapter's own indexOf); otherwise the stock sport default (Details for football and basketball, Matches otherwise). Deep links with a tab and restored pages stay stock. Static only, runtime NOT_RUN (2026-12-18) |
 | `sofascore.team_tab_{matches, standings, squad, top_players, statistics, media}` (6, one "Default team tab" choice) | Default team tab | off (Normal) | no | TeamActivity.onCreate index 0 (`PageTabs.onCreate`) and right after it stores the INITIAL_TAB extra in its field: with no extra, `PageTabs.teamTab` writes the chosen tab into the field only (the register keeps the extra for the stock Player stats check); the page selects it when the head flags arrive if the team has the tab, else stays on its first tab as stock. Details is the stock first tab, so it is not offered. Static only, runtime NOT_RUN (2026-12-18) |
+| `sofascore.hide_trending_matches` | Hide trending matches | on | yes | the date page's loader of its popular matches answers null before the request is sent; the page leaves the Trending matches block out, as after a failed request. Pinned leagues then come first, in the order of Sofascore's own Leagues > Pinned > Reorder |
+| `sofascore.hide_team_logos`, `sofascore.hide_row_{bell, live_stream, crowdsourcing}` (4) | Simpler match rows | off | yes | the Compose match rows leave a missing part out themselves: `MatchRows.logo` nulls the logo parameter of both team line constructors (EventTeamLine, CricketTeamLine), `liveStream` / `crowdsourcing` filter every read of those icons in the row drawing code, `bell` nulls the row end where it is drawn, only when it is the Bell type (won/drawn/lost marks stay; the row model itself may not lack an end). The older view rows (player and manager lists) keep theirs. Logos and bell seen on the emulator; no match with either small icon came up, so those two are static only |
 | `sofascore.hide_card_{compare_teams, team_form, head_to_head, featured_players, community_corner, tennis_ranking, offer_banners}` (7) | Hide match cards | off | no | the Details module adder's list (`DetailModules.filterModules`, the same hook as Hide TV channels), by module enum name: COMPARE_TEAMS, COMPARE_TROPHIES, TENNIS_COMPARE, MMA_COMPARISON_INFO / TEAM_FORM, MMA_PREMATCH_FORM / PREMATCH_H2H / FEATURED_PLAYERS / EDITOR_COMMUNITY_CORNER / TENNIS_RANKING / NBA_BANNER, PROMOTION_BANNER, TORNEO_BANNER, OFFERS_BANNER; a renamed module is kept, a switch is registered only while the enum has one of its names; read when the page builds its modules. What each module shows is read from its name, not seen on screen. Static only, runtime NOT_RUN (2026-12-18) |
+| `sofascore.hide_{competition, team, player}_tab_*` (21) | Hide X on competition / team / player pages | off | no | the page adapter's "set the tabs" method (one for all pages) starts with `PageTabs.visibleTabs`, which drops the hidden tabs when the list is of one of the three pages' tab enums; Details is never offered, and a list that would end up empty stays whole (2026-12-23) |
 | `sofascore.player_tab_{statistics, matches, career_statistics, media, fantasy}` (5, one "Default player tab" choice) | Default player tab | off (Normal) | no | PlayerActivity.onCreate index 0 (`PageTabs.onCreate`) and right after it stores the SELECT_TAB extra in its field: with no extra, `PageTabs.playerTab` writes the chosen tab into the field; the profile observer selects it once if the player has the tab. A page opened from Fantasy still ends on Fantasy (stock selects it afterwards). Details is the stock first tab, so it is not offered (2026-12-23) |
 | `sofascore.favorites_tab_{teams, competitions, athletes}` (3, one "Default Favorites tab" choice) | Default Favorites tab | off (Normal) | no | FavoritesRootFragment's view setup: index 0 notes the saved state (`PageTabs.onFavoritesView`); after the page callback is registered, `PageTabs.favoritesTab` answers the chosen tab for a view without saved state, and the adapter's own lookup and `setCurrentItem(int, false)` select it. A tab the app asks for (Ticket Tracker) is applied later and wins (2026-12-23) |
 | `sofascore.hide_competition_card_{player_of_the_season, team_of_the_week, top_performances, player_updates, popular_players, featured_match, previous_winners, goat_vote, contributors}` (9) | Hide competition cards | off | no | LeagueDetailsFragment's one (List, state)ArrayList card builder (`CompetitionCards.filter`), by card enum name; the header, footer and unknown cards always stay, a switch is registered only while the enum has one of its names. Promotion banners have no switch: Block marketing notifications already hides those views (2026-12-23) |
@@ -1079,12 +1087,12 @@ public static List<Country> filterCountries(List<Country> countries) {
 
 **Screen.** A list row shows the name, the description and a state line ("None hidden", "3
 hidden", "3 hidden (paused)", "3 hidden, restart required") with an "Edit" hint; it is spoken as a
-button. Tapping it shows the picker in place of the main screen: the name and a "Done" button, the
+button. Tapping it shows the picker in place of the main screen: the app bar with the name, the
 description, the "N hidden" summary (a polite live region), a note when pause, safe mode or a
 dependency keeps the picks from applying, a search field (case- and accent-insensitive, on the
-label and the key), "Clear all" (it turns into "Undo clear" until the next change) and an
-alphabetical checklist (locale collation). Every tap is saved at once. Each checklist row is one
-48 dp+ focus stop, announced as a checkbox with its label and "Hidden" or "Shown". Back or Done
+label and the key), "Clear all" (it turns into "Undo clear" until the next change) and a
+checklist: the picks from when it was opened first, then the rest, both alphabetical (locale collation). Every tap is saved at once. Each checklist row is one
+48 dp+ focus stop, announced as a checkbox with its label and "Hidden" or "Shown". Back
 returns to the main screen; the open picker and its search survive rotation and theme changes.
 With no options yet it says "Nothing to pick yet. Items appear here after the app has shown them."
 
@@ -1190,9 +1198,11 @@ The limits are stated in the UI, too. Safe mode cannot help when:
 
 **Home** (since 2026-12-19): search, notices (safe mode, engine failure, a pending restart, the pause),
 one row per category (`Groups`, `SettingsLayout`), then "Pause all patches", "Theme of this screen",
-"Settings management", "Help and diagnostics" and "About". An app with few settings shows them all on Home, without search. Search
-(`SettingsSearch`) looks at names, descriptions, sections and option names; a result opens the setting
-in its category, and Back returns to that result.
+"Profiles and backup", "Help and diagnostics" and "About". A category row says how many of its settings are on
+(`SettingsLayout.Page.onCount`). An app with few settings shows them all on Home, without search. Search
+(`SettingsSearch`) looks at names, descriptions, sections and option names. Since 2026-12-23 the results are the
+settings themselves, grouped by place, so they can be changed right there; the heading above them opens their category,
+and Back returns to the results.
 
 **Category pages** list the settings in titled sections. A row has an icon (the feature's `icon` key,
 else its category's: `ui/Icons.java`, drawn in code), a name, a description cut at two lines (a circled
@@ -1202,13 +1212,26 @@ picker ("Normal" plus one entry per switch; picking one turns the others off, an
 older profile or import: `HevalSettings.applyChoices`). A list row opens its
 [picker](#list-settings-pickers); a list named "Marked …" counts "marked", the others "hidden".
 
+**Off / On drawings** (2026-12-23, issue #275): a setting that changes the look always has the "i" button, and its
+dialog shows the screen with the setting off and on. `ui/PreviewScene.java` names those settings by the id's part
+after the app, so one drawing serves every app with that option; `ui/Preview.java` draws them in code in the screen's
+colours, without words. Add a scene only for a major visual change a sentence explains badly.
+
 **Restart** (2026-12-23): Home has a notice and every other screen except the pickers and app pages a bar
 at the bottom while changes wait for a restart. "Restart now" starts the launcher activity in a fresh
 process and also ends the app's other processes; an app without a launcher icon (Samsung Keyboard)
 comes back on Patch settings.
 
+**Settings that need another one** (`Requirements`, 2026-12-23): a switch is shown as it works, so it is off and
+dimmed while something it needs is off, and its saved choice comes back when that goes on. Turning it on also
+turns on what it needs, and a message says so. It is set in below the switch it needs when both are in one section.
+
+**Undo** (2026-12-23): after a reset, a profile, an import or Calm mode a bar offers "Undo" until the next change.
+It puts back the stored choices exactly (`HevalSettings.savedChoices` / `restoreChoices`), so a setting that was on its
+default stays on it.
+
 **Row states:** nothing when a switch simply works; "Restart to apply"; "Needs X" (its dependency is
-off); "Needs a patch that isn't in this app" (its dependency was not selected when patching; a tap says
+off; not on a row that is set in below X); "Needs a patch that isn't in this app" (its dependency was not selected when patching; a tap says
 the same); failed; and "Fixed when the app was patched". Paused and safe mode dim the rows and show their
 notice on the category page too.
 
@@ -1216,7 +1239,7 @@ notice on the category page too.
 
 - Each row is one focus stop, announced as a switch with its state (`setStateDescription` on
   API 30+). A list row is announced as a button with its "N hidden" state; picker rows as
-  checkboxes. A row's info button (shown only while its description is cut) is a separate
+  checkboxes. A row's info button (shown while its description is cut or it has a drawing) is a separate
   button, "Full description of <name>".
 - Headings are marked on API 28+.
 - Touch targets are at least 48 dp.
@@ -1236,10 +1259,11 @@ counts only). Failures appear as an exception class and frame only. The report h
 app content or identifiers.
 The clipboard copy is marked sensitive.
 
-**Profiles, export and import** (2026-11-09). The Settings management page has "Save current settings" (a name of 1 to
+**Profiles, export and import** (2026-11-09). The "Profiles and backup" page ("Settings management" before 2026-12-23)
+has "Save as a profile" (a name of 1 to
 40 characters, at most 20 profiles, kept in their own `heval_profiles` file so a reset never removes
-them; an existing name asks before it is replaced), one row per saved profile (Apply, or Delete after a
-question), export to a file, share or clipboard, and import from a file or the clipboard (with a
+them; an existing name asks before it is replaced), one row per saved profile that says how many settings differ from now (Apply; Replace or Delete after a
+question), "Back up" (file, clipboard or share) and "Restore" (file or clipboard, with a
 confirmation that says what changes). App pages (`Feature.page`, e.g. the Navigation bar page) keep their
 own values; the reset and profile texts name them. The text is
 `hevalcontrols-settings:1` followed by one line per choice (`f TAB id TAB 1|0` for a switch,
@@ -1252,7 +1276,7 @@ this empties). A profile or import is applied
 in one write (`HevalSettings.applyChoices`). Covered by `SettingsTransferTest`; the screen part has
 not run on a device.
 
-**Calm mode** (2026-11-09) is a one-tap row at the top of the Settings management page, shown when the registry has
+**Calm mode** (2026-11-09) is a one-tap row at the top of the "Profiles and backup" page, shown when the registry has
 at least one switch with the `calm` flag (`HevalFeature(calm = true)`, the twelfth registry field, `1`). It
 first saves the current choices as the profile "Before Calm mode" (replacing an older one), then turns every
 calm switch on in one write; nothing else changes, so turning it off is applying that profile. Since
@@ -1310,7 +1334,10 @@ Rules:
 A page row (`HevalPageFeature`, kind `PAGE`) opens a settings page that the app's own extension
 builds, for settings that are not on/off switches (for example the floating bar's "Navigation bar"
 page with sliders and a live preview, Truecaller and FotMob, #260). The class named by `page` must
-have `public static View create(Activity activity, Runnable close, Runnable restart)`. The settings
+have `public static View create(Activity activity, Runnable close, Runnable restart)`. A page can also
+offer the same method with a last `int[]`: it then gets the screen's colours (background, surface,
+surface variant, text, secondary, accent, on accent, outline; only append to that order), so it looks
+like the rest of the screen. The settings
 screen loads it from the app's class loader (the name comes from the patch-time registry, never from
 an intent) and shows the view in place of the main screen; back or `close` returns, `restart`
 restarts the app. A page row is never on, is not saved, exported or imported, and is not part of

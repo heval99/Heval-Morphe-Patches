@@ -60,6 +60,18 @@ public final class SettingsLayout {
             for (Feature option : options) if (option.restartRequired) return true;
             return false;
         }
+
+        /**
+         * Whether the row changes the app: its switch or one of its options is on, or something is picked, and
+         * what it needs is on too. The pause and safe mode do not count. False for pages and patch-time rows.
+         */
+        public boolean isOn() {
+            if (type == PAGE || type == FIXED) return false;
+            for (Feature option : options) {
+                if (HevalSettings.isChosen(option.id) && Requirements.met(option)) return true;
+            }
+            return false;
+        }
     }
 
     /** One titled block of rows on a page. */
@@ -86,6 +98,13 @@ public final class SettingsLayout {
         public int itemCount() {
             int n = 0;
             for (Section section : sections) n += section.items.size();
+            return n;
+        }
+
+        /** How many of the page's rows are on ({@link Item#isOn()}). */
+        public int onCount() {
+            int n = 0;
+            for (Section section : sections) for (Item item : section.items) if (item.isOn()) n++;
             return n;
         }
     }

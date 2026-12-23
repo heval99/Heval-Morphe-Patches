@@ -4,14 +4,10 @@ import android.annotation.TargetApi;
 import android.content.Context;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
-import android.text.Editable;
-import android.text.InputType;
-import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
@@ -40,9 +36,10 @@ import app.template.extension.hevalcontrols.HevalSettings;
 
 /**
  * The picker of a list feature ("pick items to hide"), shown by {@link HevalControlsActivity} in
- * place of its main screen: the feature name, an "N hidden" summary, a search field, "Clear all"
- * (which turns into "Undo clear" until the next change) and an alphabetical checklist of the
- * options from {@link HevalSettings#options(String)}. Every tap is saved at once, like a switch.
+ * place of its main screen, below the app bar with the feature's name: a search field, an "N hidden"
+ * summary, "Clear all" (which turns into "Undo clear" until the next change) and a checklist of the
+ * options from {@link HevalSettings#options(String)}: the current picks first, then the others, both
+ * alphabetical. Every tap is saved at once, like a switch.
  *
  * <p>Each checklist row is one focus stop, announced as a checkbox with its label and state.
  */
@@ -68,82 +65,50 @@ final class ListPicker {
         this.feature = feature;
 
         panel = views.column();
-        panel.setPaddingRelative(views.dp(16), views.dp(12), views.dp(16), views.dp(12));
-
-        LinearLayout header = views.row();
-        TextView title = views.text(feature.name, 22, palette.text, true);
-        Views.markHeading(title);
-        header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        Button done = views.primaryButton("Done");
-        done.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                ListPicker.this.activity.closePicker(true);
-            }
-        });
-        LinearLayout.LayoutParams doneParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        doneParams.setMarginStart(views.dp(12));
-        header.addView(done, doneParams);
-        panel.addView(header);
+        int side = activity.sideMarginDp();
+        panel.setPaddingRelative(views.dp(side), views.dp(4), views.dp(side), views.dp(12));
 
         if (!feature.description.isEmpty()) {
-            views.add(panel, views.description(feature.description, 0), 6);
+            TextView about = views.description(feature.description, 0);
+            about.setPaddingRelative(views.dp(16), 0, views.dp(16), 0);
+            panel.addView(about);
         }
-        summary = views.text("", 14, palette.text, true);
-        // Spoken after every change without moving focus.
-        summary.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        views.add(panel, summary, 8);
-        inactiveNote = views.text("", 13, palette.warning, false);
-        views.add(panel, inactiveNote, 4);
-
-        LinearLayout tools = views.row();
-        search = new EditText(activity);
-        search.setSingleLine(true);
-        search.setHint("Search");
-        search.setTextSize(16);
-        search.setTextColor(palette.text);
-        search.setHintTextColor(palette.muted);
-        search.setMinHeight(views.dp(48));
-        search.setMinimumHeight(views.dp(48));
-        search.setPaddingRelative(views.dp(14), views.dp(8), views.dp(14), views.dp(8));
-        search.setBackground(views.interactive(palette.surface, palette.outline, 12, palette.accent));
-        search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        search.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        search.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        search.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
-        search.addTextChangedListener(new TextWatcher() {
+        SearchBox box = new SearchBox(activity, views, palette, "Search", new SearchBox.Listener() {
             @Override
-            public void beforeTextChanged(CharSequence text, int start, int count, int after) { }
-
-            @Override
-            public void onTextChanged(CharSequence text, int start, int before, int count) { }
-
-            @Override
-            public void afterTextChanged(Editable text) {
-                adapter.filter(text.toString());
+            public void changed(String text) {
+                adapter.filter(text);
                 updateEmpty();
             }
         });
-        tools.addView(search, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        search = box.field;
+        views.add(panel, box.view, 12);
+
+        LinearLayout tools = views.row();
+        tools.setPaddingRelative(views.dp(16), 0, 0, 0);
+        summary = views.text("", 14, palette.text, true);
+        // Spoken after every change without moving focus.
+        summary.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        tools.addView(summary, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         clear = views.button("Clear all");
+        clear.setBackground(views.interactive(0, 0, 12, palette.accent));
         clear.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 clearOrUndo(view);
             }
         });
-        LinearLayout.LayoutParams clearParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        clearParams.setMarginStart(views.dp(8));
-        tools.addView(clear, clearParams);
-        views.add(panel, tools, 12);
+        tools.addView(clear, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        views.add(panel, tools, 8);
+        inactiveNote = views.text("", 13, palette.warning, false);
+        inactiveNote.setPaddingRelative(views.dp(16), 0, views.dp(16), 0);
+        views.add(panel, inactiveNote, 4);
 
         list = new ListView(activity);
         list.setAdapter(adapter);
-        list.setDivider(new ColorDrawable(palette.line));
-        list.setDividerHeight(Math.max(1, views.dp(1) / 2));
-        list.setBackground(views.shape(palette.surface, palette.line, 14));
+        list.setDivider(new ColorDrawable(0));
+        list.setDividerHeight(views.dp(2));
+        list.setDrawSelectorOnTop(true);
+        list.setBackground(views.shape(0, 0, 22));
         list.setClipToOutline(true);
         list.setSelector(new ColorDrawable(palette.ripple));
         list.setCacheColorHint(0);
@@ -159,7 +124,7 @@ final class ListPicker {
         empty.setGravity(Gravity.CENTER);
         empty.setPaddingRelative(views.dp(16), views.dp(24), views.dp(16), views.dp(24));
         LinearLayout.LayoutParams listParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
-        listParams.topMargin = views.dp(12);
+        listParams.topMargin = views.dp(8);
         panel.addView(list, listParams);
         views.add(panel, empty, 12);
     }
@@ -201,6 +166,7 @@ final class ListPicker {
                     ? "You can pick up to " + HevalSettings.MAX_HIDDEN + " items" : "Could not save the change");
         }
         undo = null;
+        if (saved) activity.pickerChanged();
         adapter.notifyDataSetChanged();
         update();
         if (saved) view.announceForAccessibility(option.label + ", " + stateWord(hide));
@@ -228,6 +194,7 @@ final class ListPicker {
                 activity.toast("Could not save the change");
             }
         }
+        activity.pickerChanged();
         adapter.notifyDataSetChanged();
         update();
     }
@@ -242,8 +209,6 @@ final class ListPicker {
                     : HevalSettings.isSafeMode() ? "Safe mode is on, so nothing is hidden right now. Your picks are kept."
                     : HevalSettings.isPaused() ? "Patches are paused, so nothing is hidden right now. Your picks are kept."
                     : "Another feature this list needs is off, so nothing is hidden right now.";
-        } else if (feature.restartRequired && HevalSettings.stateOf(feature) == HevalSettings.State.RESTART_REQUIRED) {
-            note = "Restart the app to apply the change.";
         }
         inactiveNote.setText(note == null ? "" : note);
         inactiveNote.setVisibility(note == null ? View.GONE : View.VISIBLE);
@@ -278,7 +243,12 @@ final class ListPicker {
             this.label = label;
             this.icon = icon;
             this.imageUrl = imageUrl;
-            this.folded = fold(label) + "\n" + fold(key);
+            this.folded = fold(label) + "\n" + (key == null ? "" : fold(key));
+        }
+
+        /** A line between the items: it has no key and can't be tapped. */
+        static Option heading(String title) {
+            return new Option(null, title, null, null);
         }
     }
 
@@ -298,11 +268,17 @@ final class ListPicker {
     private final class OptionAdapter extends BaseAdapter {
         private final List<Option> all = new ArrayList<>();
         private final List<Option> visible = new ArrayList<>();
+        /**
+         * The items picked when the list was opened, shown first. Not updated by a tap: a row that jumps away
+         * under the finger is worse than one that stays where it was until the list is opened again.
+         */
+        private Set<String> first = new HashSet<>();
         /** Whether any option has an icon: then every row keeps an icon column, so labels line up. */
         private boolean icons;
 
         void load(Map<String, String> options) {
             all.clear();
+            first = new HashSet<>(HevalSettings.pickedHidden(feature.id));
             icons = false;
             for (Map.Entry<String, String> entry : options.entrySet()) {
                 String icon = HevalSettings.optionIcon(feature.id, entry.getKey());
@@ -324,10 +300,44 @@ final class ListPicker {
         void filter(String query) {
             String needle = fold(query.trim());
             visible.clear();
+            List<Option> rest = new ArrayList<>();
             for (Option option : all) {
-                if (needle.isEmpty() || option.folded.contains(needle)) visible.add(option);
+                if (!needle.isEmpty()) {
+                    if (option.folded.contains(needle)) visible.add(option);
+                } else if (first.contains(option.key)) {
+                    visible.add(option);
+                } else {
+                    rest.add(option);
+                }
+            }
+            if (needle.isEmpty()) {
+                if (!visible.isEmpty()) {
+                    visible.add(0, Option.heading("Your picks"));
+                    if (!rest.isEmpty()) visible.add(Option.heading("Everything else"));
+                }
+                visible.addAll(rest);
             }
             notifyDataSetChanged();
+        }
+
+        @Override
+        public boolean areAllItemsEnabled() {
+            return false;
+        }
+
+        @Override
+        public boolean isEnabled(int position) {
+            return getItem(position) != null;
+        }
+
+        @Override
+        public int getViewTypeCount() {
+            return 2;
+        }
+
+        @Override
+        public int getItemViewType(int position) {
+            return visible.get(position).key == null ? 1 : 0;
         }
 
         int total() {
@@ -341,7 +351,9 @@ final class ListPicker {
 
         @Override
         public Option getItem(int position) {
-            return position >= 0 && position < visible.size() ? visible.get(position) : null;
+            Option option = position >= 0 && position < visible.size() ? visible.get(position) : null;
+            // A heading is not an item.
+            return option == null || option.key == null ? null : option;
         }
 
         @Override
@@ -351,9 +363,16 @@ final class ListPicker {
 
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
+            Option option = visible.get(position);
+            if (option.key == null) {
+                TextView heading = convertView instanceof TextView ? (TextView) convertView : views.text("", 14, palette.accent, true);
+                heading.setPaddingRelative(views.dp(16), views.dp(16), views.dp(16), views.dp(8));
+                Views.markHeading(heading);
+                heading.setText(option.label);
+                return heading;
+            }
             Holder holder = convertView == null ? null : (Holder) convertView.getTag();
             if (holder == null) holder = new Holder();
-            Option option = visible.get(position);
             boolean hidden = HevalSettings.pickedHidden(feature.id).contains(option.key);
             holder.option = option;
             holder.hidden = hidden;
@@ -391,7 +410,8 @@ final class ListPicker {
         boolean hidden;
 
         Holder() {
-            row.setMinimumHeight(views.dp(52));
+            row.setMinimumHeight(views.dp(56));
+            row.setBackground(views.shape(palette.surface, 0, 5));
             row.setPaddingRelative(views.dp(16), views.dp(4), views.dp(8), views.dp(4));
             // A fixed-width column, so the labels line up whatever the icon's width.
             icon.setGravity(Gravity.CENTER);

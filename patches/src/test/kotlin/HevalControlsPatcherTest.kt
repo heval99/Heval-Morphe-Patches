@@ -108,6 +108,7 @@ class HevalControlsPatcherTest {
             "HevalSettings;", "Registry;", "RegistryCodec;", "CrashGuard;", "InitProvider;", "PrefsStore;",
             "ui/HevalControlsActivity;", "ui/ListPicker;", "ui/OptionImageLoader;", "ui/Views;", "ui/Palette;",
             "ui/Diagnostics;", "ui/Icons;", "ui/CalmMode;", "ui/ImageRefresh;", "ui/RowInfo;",
+            "ui/Preview;", "ui/PreviewScene;",
             "Groups;", "SettingsLayout;", "SettingsSearch;", "SettingsTransfer;",
         ).forEach { assertTrue("$EXTENSION$it" in byType, "$EXTENSION$it is not in the patched dex") }
 
@@ -128,10 +129,13 @@ class HevalControlsPatcherTest {
         assertTrue(activityCalls.none { it.definingClass == "${EXTENSION}HevalSettings;" && it.name == "isEnabled" },
             "HevalControlsActivity calls HevalSettings.isEnabled, which marks a hook as reached")
         // Issue #274: the info button of a cut description and its full-text dialog.
-        listOf("isCut", "text", "label").forEach { name ->
+        listOf("isCut", "notes", "label").forEach { name ->
             assertTrue(activityCalls.any { it.definingClass == "${EXTENSION}ui/RowInfo;" && it.name == name },
                 "HevalControlsActivity does not call RowInfo.$name")
         }
+        // Issue #275: the dialog draws the settings that have a scene.
+        assertTrue(activityCalls.any { it.definingClass == "${EXTENSION}ui/PreviewScene;" && it.name == "of" })
+        assertTrue(activityCalls.any { it.definingClass == "${EXTENSION}ui/Preview;" && it.name == "<init>" })
 
         // Registry getters were rewritten.
         val registry = byType.getValue("${EXTENSION}Registry;")

@@ -33,12 +33,10 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PersistableBundle;
-import android.text.Editable;
 import android.text.InputType;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
-import android.text.TextWatcher;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.view.Gravity;
@@ -51,7 +49,6 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
@@ -81,6 +78,7 @@ import app.template.extension.hevalcontrols.Feature;
 import app.template.extension.hevalcontrols.Groups;
 import app.template.extension.hevalcontrols.HevalSettings;
 import app.template.extension.hevalcontrols.Registry;
+import app.template.extension.hevalcontrols.Requirements;
 import app.template.extension.hevalcontrols.SettingsLayout;
 import app.template.extension.hevalcontrols.SettingsLayout.Item;
 import app.template.extension.hevalcontrols.SettingsSearch;
@@ -99,7 +97,7 @@ import app.template.extension.hevalcontrols.SettingsTransfer;
  *   <li>A category: its sections ({@link Feature#category}) with switches, choices, lists and pages, and
  *       its patch-time features last, read-only.</li>
  *   <li>A list picker ({@link ListPicker}) or an app page ({@link Feature#page}).</li>
- *   <li>Settings management (file and clipboard transfer, profiles, Calm mode, reset), Help and
+ *   <li>Profiles and backup (Calm mode, profiles, file and clipboard transfer, reset), Help and
  *       diagnostics, About.</li>
  * </ul>
  * The stack, the search text and each screen's scroll position survive a configuration change.
@@ -109,11 +107,14 @@ public final class HevalControlsActivity extends Activity {
     static final String TITLE = "Patch settings";
     /** Row descriptions are cut after this many lines; the info button and spoken text have the full text. */
     static final int DESCRIPTION_LINES = 2;
-    /** The static factory a page class provides: {@code View create(Activity, Runnable close, Runnable restart)}. */
+    /**
+     * The static factory a page class provides: {@code View create(Activity, Runnable close, Runnable restart)},
+     * or the same with a last {@code int[]} that takes this screen's colours ({@link #pageColors}).
+     */
     static final String PAGE_FACTORY = "create";
 
     static final String HOME = "home", MANAGE = "manage", DIAGNOSTICS = "diagnostics", ABOUT = "about";
-    /** Row key prefix of a search result (the setting's own row has the plain key). */
+    /** Row key prefix of the heading above search results, which opens their category. */
     private static final String RESULT = "result:";
     static final String GROUP = "group:", LIST = "list:", PAGE = "page:";
 
@@ -144,8 +145,10 @@ public final class HevalControlsActivity extends Activity {
     private Profiles profiles;
 
     private LinearLayout root;
-    private LinearLayout appBar, restartBar;
-    private TextView restartText;
+    private LinearLayout appBar, restartBar, undoBar;
+    private TextView restartText, undoText;
+    /** The choices before the last reset, profile, import or Calm mode, while "Undo" is offered. */
+    private Map<String, Object> undo;
     private TextView appBarTitle;
     private FrameLayout body;
     private ScrollView scroll;
@@ -162,7 +165,9 @@ public final class HevalControlsActivity extends Activity {
     private String pickerQuery;
 
     /** Views of the shown screen that {@link #refresh()} updates. */
-    private final List<Runnable> bindings = new ArrayList<>();
+    private List<Runnable> bindings = new ArrayList<>();
+    /** The same for the rows of the search results, which come and go while the screen stays. */
+    private final List<Runnable> resultBindings = new ArrayList<>();
     /** Row views of the shown screen by item key, for jumps and focus. */
     private final Map<String, View> rowViews = new HashMap<>();
     private EditText searchField;
@@ -200,6 +205,8 @@ public final class HevalControlsActivity extends Activity {
         root.addView(appBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         body = new FrameLayout(this);
         root.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        undoBar = buildUndoBar();
+        root.addView(undoBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         restartBar = buildRestartBar();
         root.addView(restartBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(root);
@@ -370,11 +377,58 @@ public final class HevalControlsActivity extends Activity {
         return bar;
     }
 
+    /** Says what a reset, profile, import or Calm mode did and takes it back; stays until the next change. */
+    private LinearLayout buildUndoBar() {
+        LinearLayout bar = views.row();
+        bar.setBackgroundColor(palette.accentContainer);
+        bar.setPaddingRelative(views.dp(16), views.dp(8), views.dp(16), views.dp(8));
+        undoText = views.text("", 14, palette.text, false);
+        undoText.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        bar.addView(undoText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        Button button = views.button("Undo");
+        button.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                boolean restored = HevalSettings.restoreChoices(undo);
+                if (restored) dropUndo();
+                refresh();
+                toast(restored ? "Your earlier settings are back" : "Could not save the change");
+            }
+        });
+        bar.addView(button, wrap(12));
+        bar.setVisibility(View.GONE);
+        return bar;
+    }
+
+    /** Shows {@code message} with an Undo back to {@code before}, or as a toast when that could not be read. */
+    private void offerUndo(String message, Map<String, Object> before) {
+        undo = before;
+        if (before == null) {
+            dropUndo();
+            toast(message);
+            return;
+        }
+        undoBar.setVisibility(View.VISIBLE);
+        undoText.setText(message);
+    }
+
+    /** After any other change an undo would also take that one back, so it goes away. */
+    private void dropUndo() {
+        undo = null;
+        undoBar.setVisibility(View.GONE);
+    }
+
+    /** The list picker saved a change. */
+    void pickerChanged() {
+        dropUndo();
+        updateRestartBar();
+    }
+
     private void updateRestartBar() {
         int pending = HevalSettings.isEngineFailed() ? 0 : HevalSettings.pendingRestartCount();
         String screen = top();
-        // Home shows a notice, and the picker and app pages have their own note and layout.
-        boolean shown = pending > 0 && !screen.equals(HOME) && !screen.startsWith(LIST) && !screen.startsWith(PAGE);
+        // Home shows a notice, and app pages have their own note and layout.
+        boolean shown = pending > 0 && !screen.equals(HOME) && !screen.startsWith(PAGE);
         restartText.setText(restartMessage(pending));
         restartBar.setVisibility(shown ? View.VISIBLE : View.GONE);
     }
@@ -383,7 +437,7 @@ public final class HevalControlsActivity extends Activity {
         return pending == 1 ? "One change applies after the app restarts." : pending + " changes apply after the app restarts.";
     }
 
-    private ImageView iconButton(String icon, String label, int color) {
+    ImageView iconButton(String icon, String label, int color) {
         ImageView button = new ImageView(this);
         button.setImageDrawable(Icons.of(icon, color, views.dp(24)));
         button.setScaleType(ImageView.ScaleType.CENTER);
@@ -433,11 +487,6 @@ public final class HevalControlsActivity extends Activity {
         return false;
     }
 
-    /** The picker's Done button. */
-    void closePicker(boolean restoreFocus) {
-        if (top().startsWith(LIST)) pop();
-    }
-
     private void rememberScroll() {
         if (scroll != null && !stack.isEmpty()) scrollPositions.putInt(top(), scroll.getScrollY());
     }
@@ -451,6 +500,7 @@ public final class HevalControlsActivity extends Activity {
         pageView = null;
         body.removeAllViews();
         bindings.clear();
+        resultBindings.clear();
         rowViews.clear();
         searchField = null;
         results = null;
@@ -464,7 +514,9 @@ public final class HevalControlsActivity extends Activity {
         String screen = top();
         if (screen.startsWith(LIST)) {
             Feature feature = Registry.get().feature(screen.substring(LIST.length()));
-            appBar.setVisibility(View.GONE);
+            appBar.setVisibility(View.VISIBLE);
+            appBarTitle.setText(feature.name);
+            showBarTitle(true);
             picker = new ListPicker(this, views, palette, feature);
             body.addView(picker.panel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             picker.start(pickerQuery);
@@ -493,12 +545,21 @@ public final class HevalControlsActivity extends Activity {
             content.setPaddingRelative(views.dp(side), views.dp(4), views.dp(side), views.dp(32));
             scroll.addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             body.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            final TextView largeTitle = views.text("", 32, palette.text, false);
+            Views.markHeading(largeTitle);
+            largeTitle.setPaddingRelative(views.dp(8), views.dp(12), views.dp(8), views.dp(screen.equals(HOME) ? 4 : 12));
+            content.addView(largeTitle);
+            if (screen.equals(HOME)) {
+                TextView app = views.text(appLine(), 14, palette.secondary, false);
+                app.setPaddingRelative(views.dp(8), 0, views.dp(8), views.dp(12));
+                content.addView(app);
+            }
             String title;
             if (screen.equals(HOME)) {
                 title = TITLE;
                 buildHome(content);
             } else if (screen.equals(MANAGE)) {
-                title = "Settings management";
+                title = "Profiles and backup";
                 buildManage(content);
             } else if (screen.equals(DIAGNOSTICS)) {
                 title = "Help and diagnostics";
@@ -512,6 +573,14 @@ public final class HevalControlsActivity extends Activity {
                 buildGroup(content, page);
             }
             appBarTitle.setText(title);
+            largeTitle.setText(title);
+            showBarTitle(false);
+            scroll.setOnScrollChangeListener(new View.OnScrollChangeListener() {
+                @Override
+                public void onScrollChange(View view, int x, int y, int oldX, int oldY) {
+                    showBarTitle(y > largeTitle.getBottom() - views.dp(12));
+                }
+            });
             paneTitle(title);
             refresh();
             final int y = scrollPositions.getInt(screen, 0);
@@ -536,11 +605,30 @@ public final class HevalControlsActivity extends Activity {
         updateRestartBar();
     }
 
+    /** The bar's title takes over once the large one has scrolled away; only one of them is read out. */
+    private void showBarTitle(boolean shown) {
+        float alpha = shown ? 1f : 0f;
+        if (appBarTitle.getAlpha() == alpha) return;
+        appBarTitle.setAlpha(alpha);
+        appBarTitle.setImportantForAccessibility(shown ? View.IMPORTANT_FOR_ACCESSIBILITY_AUTO : View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    }
+
+    /** "Sofascore 26.12.21", below the title on Home. */
+    private String appLine() {
+        String label;
+        try {
+            label = String.valueOf(getPackageManager().getApplicationLabel(getApplicationInfo()));
+        } catch (Throwable unavailable) {
+            label = "";
+        }
+        return (label + " " + Diagnostics.runningVersion(this)).trim();
+    }
+
     /** Readable line length: on wide screens (landscape, tablets) the column stays at most this wide. */
     private static final int MAX_CONTENT_DP = 680;
 
     /** 16 dp, or wider on a wide screen so the content column stays {@link #MAX_CONTENT_DP} wide and centred. */
-    private int sideMarginDp() {
+    int sideMarginDp() {
         int width = getResources().getConfiguration().screenWidthDp;
         return width > MAX_CONTENT_DP + 32 ? (width - MAX_CONTENT_DP) / 2 : 16;
     }
@@ -563,7 +651,7 @@ public final class HevalControlsActivity extends Activity {
 
     /** A short accent wash over a row that a search result opened. */
     private void highlight(final View row) {
-        final GradientDrawable wash = views.shape(palette.accent, 0, 0);
+        final GradientDrawable wash = Segments.wash(views, row, palette.accent);
         wash.setAlpha(72);
         row.setForeground(wash);
         if (!android.animation.ValueAnimator.areAnimatorsEnabled()) {
@@ -602,7 +690,7 @@ public final class HevalControlsActivity extends Activity {
         }
     }
 
-    private void hideKeyboard() {
+    void hideKeyboard() {
         try {
             InputMethodManager input = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
             View focused = getCurrentFocus();
@@ -615,6 +703,7 @@ public final class HevalControlsActivity extends Activity {
     /** Re-reads every visible state (rows, notices). Cheap: a few map reads per row. */
     void refresh() {
         for (Runnable binding : bindings) binding.run();
+        for (Runnable binding : resultBindings) binding.run();
         updateRestartBar();
     }
 
@@ -657,12 +746,17 @@ public final class HevalControlsActivity extends Activity {
             LinearLayout card = card();
             for (SettingsLayout.Page page : layout.pages) {
                 final String key = page.group.key;
-                navRow(card, page.group.title, summaryOf(page), page.group.icon, new View.OnClickListener() {
+                LinearLayout row = navRow(card, page.group.title, summaryOf(page), page.group.icon, new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
                         push(GROUP + key, GROUP + key);
                     }
                 }, GROUP + key);
+                // The category's own colour in place of the neutral circle.
+                ViewGroup.LayoutParams badge = row.getChildAt(0).getLayoutParams();
+                row.removeViewAt(0);
+                row.addView(views.badge(page.group.icon, hueOf(key)), 0, badge);
+                countOn(row, page);
             }
             if (card.getChildCount() > 0) views.add(categories, card, 12);
         }
@@ -670,7 +764,7 @@ public final class HevalControlsActivity extends Activity {
         LinearLayout general = card();
         pauseRow(general);
         themeRow(general);
-        navRow(general, "Settings management", "Back up, restore, profiles and reset", Icons.SLIDERS, pushing(MANAGE), MANAGE);
+        navRow(general, "Profiles and backup", "Save, restore or reset your choices", Icons.SLIDERS, pushing(MANAGE), MANAGE);
         navRow(general, "Help and diagnostics", "If something stops working", Icons.HELP, pushing(DIAGNOSTICS), DIAGNOSTICS);
         navRow(general, "About", null, Icons.INFO, pushing(ABOUT), ABOUT);
         views.add(categories, general, flat ? 24 : 16);
@@ -680,6 +774,24 @@ public final class HevalControlsActivity extends Activity {
             searchField.setSelection(query.length());
         }
         updateResults();
+    }
+
+    /** "4 on" before the row's chevron; nothing while none is on, or while no patch applies anyway. */
+    private void countOn(final LinearLayout row, final SettingsLayout.Page page) {
+        final TextView count = views.text("", 14, palette.accent, false);
+        count.setSingleLine(true);
+        LinearLayout.LayoutParams params = wrap(12);
+        row.addView(count, row.getChildCount() - 1, params);
+        final CharSequence what = row.getContentDescription();
+        bindings.add(new Runnable() {
+            @Override
+            public void run() {
+                int on = inactive() ? 0 : page.onCount();
+                count.setText(on + " on");
+                count.setVisibility(on == 0 ? View.GONE : View.VISIBLE);
+                row.setContentDescription(on == 0 ? what : what + ". " + on + " on");
+            }
+        });
     }
 
     private View.OnClickListener pushing(final String screen) {
@@ -784,68 +896,23 @@ public final class HevalControlsActivity extends Activity {
     }
 
     private View searchBox() {
-        LinearLayout box = views.row();
-        box.setMinimumHeight(views.dp(56));
-        box.setPaddingRelative(views.dp(16), 0, views.dp(4), 0);
-        box.setBackground(views.shape(palette.surfaceVariant, 0, 28));
-        ImageView icon = new ImageView(this);
-        icon.setImageDrawable(Icons.of(Icons.SEARCH, palette.secondary, views.dp(22)));
-        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        box.addView(icon, new LinearLayout.LayoutParams(views.dp(22), views.dp(22)));
-        final EditText field = new EditText(this);
-        field.setSingleLine(true);
-        field.setHint("Search settings");
-        field.setTextSize(16);
-        field.setTextColor(palette.text);
-        field.setHintTextColor(palette.secondary);
-        field.setBackground(null);
-        field.setMinHeight(views.dp(48));
-        field.setPaddingRelative(views.dp(12), views.dp(8), views.dp(8), views.dp(8));
-        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        field.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        field.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        field.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
-        box.addView(field, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        final ImageView clear = iconButton(Icons.CLOSE, "Clear search", palette.secondary);
-        clear.setVisibility(View.GONE);
-        clear.setOnClickListener(new View.OnClickListener() {
+        SearchBox box = new SearchBox(this, views, palette, "Search settings", new SearchBox.Listener() {
             @Override
-            public void onClick(View view) {
-                field.setText("");
-                field.requestFocus();
-            }
-        });
-        box.addView(clear, new LinearLayout.LayoutParams(views.dp(48), views.dp(48)));
-        field.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence text, int start, int count, int after) { }
-
-            @Override
-            public void onTextChanged(CharSequence text, int start, int before, int count) { }
-
-            @Override
-            public void afterTextChanged(Editable text) {
-                query = text.toString();
-                clear.setVisibility(query.isEmpty() ? View.GONE : View.VISIBLE);
+            public void changed(String text) {
+                query = text;
                 updateResults();
                 updateBackCallback();
             }
         });
-        field.setOnEditorActionListener(new TextView.OnEditorActionListener() {
-            @Override
-            public boolean onEditorAction(TextView view, int action, android.view.KeyEvent event) {
-                hideKeyboard();
-                return true;
-            }
-        });
-        searchField = field;
-        return box;
+        searchField = box.field;
+        return box.view;
     }
 
     /** Search results in place of the categories while the field has text. */
     private void updateResults() {
         if (results == null || categories == null) return;
         results.removeAllViews();
+        resultBindings.clear();
         if (query.trim().isEmpty()) {
             results.setVisibility(View.GONE);
             categories.setVisibility(View.VISIBLE);
@@ -860,28 +927,57 @@ public final class HevalControlsActivity extends Activity {
         count.setPaddingRelative(views.dp(16), 0, views.dp(16), 0);
         views.add(results, count, 16);
         if (hits.isEmpty()) return;
-        LinearLayout card = card();
-        int shown = 0;
-        for (SettingsSearch.Hit hit : hits) {
-            if (shown++ == MAX_RESULTS) break;
-            final Item item = hit.item;
-            String where = item.group.title.equalsIgnoreCase(item.section) ? item.section
+        // The settings themselves, so they can be changed right here; best match first, kept by section.
+        Map<String, List<Item>> places = new LinkedHashMap<>();
+        for (SettingsSearch.Hit hit : hits.subList(0, Math.min(hits.size(), MAX_RESULTS))) {
+            Item item = hit.item;
+            String place = item.group.title.equalsIgnoreCase(item.section) ? item.section
                     : item.group.title + " \u203a " + item.section;
-            navRow(card, item.title, where, null, new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    jumpTo(item);
-                }
-            }, RESULT + item.key());
+            List<Item> items = places.get(place);
+            if (items == null) places.put(place, items = new ArrayList<>());
+            items.add(item);
         }
-        views.add(results, card, 8);
+        List<Runnable> screenBindings = bindings;
+        bindings = resultBindings;
+        try {
+            boolean first = true;
+            for (Map.Entry<String, List<Item>> place : places.entrySet()) {
+                views.add(results, placeHeading(place.getKey(), place.getValue().get(0)), first ? 0 : 8);
+                LinearLayout card = card();
+                for (Item item : place.getValue()) addRow(card, item);
+                views.add(results, card, 0);
+                first = false;
+            }
+        } finally {
+            bindings = screenBindings;
+        }
+        for (Runnable binding : resultBindings) binding.run();
     }
 
-    /** Opens the row's category and highlights the row. The search text stays for Back. */
-    private void jumpTo(Item item) {
-        hideKeyboard();
-        pendingJump = item.key();
-        push(GROUP + item.group.key, RESULT + item.key());
+    /** Where the results below it are; opens that category at {@code item}. The search text stays for Back. */
+    private View placeHeading(String place, final Item item) {
+        LinearLayout heading = views.row();
+        heading.setMinimumHeight(views.dp(48));
+        heading.setPaddingRelative(views.dp(16), views.dp(4), views.dp(12), views.dp(4));
+        heading.setBackground(views.interactive(0, 0, 20, palette.accent));
+        heading.addView(views.text(place, 14, palette.accent, true),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        trailing(heading, glyph(Icons.CHEVRON), 24);
+        heading.setFocusable(true);
+        heading.setClickable(true);
+        heading.setContentDescription("Open " + place);
+        asButton(heading);
+        final String key = RESULT + item.key();
+        heading.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                hideKeyboard();
+                pendingJump = item.key();
+                push(GROUP + item.group.key, key);
+            }
+        });
+        rowViews.put(key, heading);
+        return heading;
     }
 
     // -------------------------------------------------------------------------------------------
@@ -932,23 +1028,27 @@ public final class HevalControlsActivity extends Activity {
         return heading;
     }
 
-    /** A rounded group of rows; rows inside are separated by inset dividers. */
+    /** A group of rows, each its own tile. */
     private LinearLayout card() {
-        LinearLayout card = views.column();
-        card.setBackground(views.shape(palette.surface, 0, 20));
-        // Row ripples stay inside the rounded corners.
-        card.setClipToOutline(true);
-        return card;
+        return new Segments(views);
     }
 
-    private void addDivider(LinearLayout card) {
-        if (card.getChildCount() == 0) return;
-        View line = new View(this);
-        line.setBackgroundColor(palette.line);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, views.dp(1) / 2));
-        params.setMarginStart(views.dp(16));
-        params.setMarginEnd(views.dp(16));
-        card.addView(line, params);
+    /** The icon colour of a category: the same one everywhere, so a category is recognised at a glance. */
+    private static int hueOf(String groupKey) {
+        switch (groupKey) {
+            case Groups.SPOILERS: return 265;
+            case Groups.CONTENT: return 215;
+            case Groups.CALLS: return 140;
+            case Groups.MESSAGES: return 195;
+            case Groups.TYPING: return 230;
+            case Groups.NAVIGATION: return 170;
+            case Groups.APPEARANCE: return 325;
+            case Groups.NOTIFICATIONS: return 35;
+            case Groups.PROMOTIONS: return 5;
+            case Groups.PRIVACY: return 120;
+            case Groups.PERFORMANCE: return 50;
+            default: return -1;
+        }
     }
 
     /** A row's parts: title, optional description (cut, with an info button) and a status line shown only when needed. */
@@ -971,19 +1071,14 @@ public final class HevalControlsActivity extends Activity {
     }
 
     private RowParts baseRow(LinearLayout card, String title, String description, String iconKey, Feature about) {
-        addDivider(card);
         LinearLayout row = views.row();
-        row.setMinimumHeight(views.dp(56));
-        row.setPaddingRelative(views.dp(16), views.dp(12), views.dp(12), views.dp(12));
-        row.setBackground(views.interactive(0, 0, 0, palette.accent));
+        row.setMinimumHeight(views.dp(iconKey == null ? 64 : 72));
+        row.setPaddingRelative(views.dp(iconKey == null ? 20 : 16), views.dp(12), views.dp(16), views.dp(12));
         row.setFocusable(true);
         if (iconKey != null) {
-            ImageView icon = new ImageView(this);
-            icon.setImageDrawable(Icons.of(iconKey, palette.accent, views.dp(24)));
-            icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(views.dp(24), views.dp(24));
+            LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(views.dp(40), views.dp(40));
             iconParams.setMarginEnd(views.dp(16));
-            row.addView(icon, iconParams);
+            row.addView(views.badge(iconKey, -1), iconParams);
         }
         LinearLayout texts = views.column();
         TextView titleView = views.text(title, 16, palette.text, false);
@@ -1068,9 +1163,12 @@ public final class HevalControlsActivity extends Activity {
         return HevalSettings.isPaused() || HevalSettings.isSafeMode() || HevalSettings.isEngineFailed();
     }
 
-    private void switchRow(LinearLayout card, Item item) {
+    private void switchRow(LinearLayout card, final Item item) {
         final Feature feature = item.feature;
         final RowParts parts = baseRow(card, feature.name, feature.description, null, feature);
+        // Set in below the switch it needs, which says why it is off without a line of text on every row.
+        final boolean below = needsRowAbove(card, item);
+        if (below) parts.row.setPaddingRelative(views.dp(36), views.dp(12), views.dp(16), views.dp(12));
         final Switch toggle = views.toggle(false);
         trailing(parts.row, toggle, 0);
         rowViews.put(item.key(), parts.row);
@@ -1079,9 +1177,19 @@ public final class HevalControlsActivity extends Activity {
             @Override
             public void onClick(View view) {
                 if (unavailable(feature)) return;
-                boolean enabled = !HevalSettings.isChosen(feature.id);
-                afterSave(HevalSettings.setEnabled(feature.id, enabled), view, feature.name + (enabled ? " on" : " off")
-                        + (feature.restartRequired ? ". Applies after a restart." : ""));
+                String after = feature.restartRequired ? ". Applies after a restart." : "";
+                if (item.isOn()) {
+                    afterSave(HevalSettings.setEnabled(feature.id, false), view, feature.name + " off" + after);
+                    return;
+                }
+                Map<String, Boolean> plan = Requirements.toTurnOn(feature);
+                if (plan == null) {
+                    toast("Needs " + dependencyNames(feature) + " first");
+                    return;
+                }
+                boolean saved = HevalSettings.applyChoices(plan, null);
+                afterSave(saved, view, feature.name + " on" + after);
+                if (saved) tellAlsoOn(plan, feature);
             }
         });
         parts.row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
@@ -1091,26 +1199,44 @@ public final class HevalControlsActivity extends Activity {
                 // Spoken as a switch, with the row as the single focus stop.
                 info.setClassName(Switch.class.getName());
                 info.setCheckable(true);
-                info.setChecked(HevalSettings.isChosen(feature.id));
+                info.setChecked(item.isOn());
             }
         });
         bindings.add(new Runnable() {
             @Override
             public void run() {
                 HevalSettings.State state = HevalSettings.stateOf(feature);
-                boolean chosen = HevalSettings.isChosen(feature.id);
-                toggle.setChecked(chosen);
+                // Shown as it works: off while something it needs is off, whatever was chosen for it.
+                boolean met = Requirements.met(feature);
+                toggle.setChecked(item.isOn());
                 toggle.setEnabled(state != HevalSettings.State.UNSUPPORTED);
-                String text = statusText(feature, state, chosen);
-                parts.status(text, statusColor(state));
-                parts.row.setAlpha(inactive() || state == HevalSettings.State.UNSUPPORTED ? 0.6f : 1f);
-                describe(parts.row, what(feature), text);
+                String text = statusText(feature, state, false);
+                String needs = text == null && !met ? "Needs " + dependencyNames(feature) : null;
+                parts.status(needs != null && !below ? needs : text, statusColor(state));
+                parts.row.setAlpha(inactive() || !met ? 0.6f : 1f);
+                describe(parts.row, what(feature), needs != null ? needs : text);
             }
         });
     }
 
     /** A feature whose dependency is not in this APK: its patch was not selected when the app was patched. */
     private static final String LEFT_OUT = "Needs a patch that isn't in this app";
+
+    /** Whether a switch this one needs stands above it in {@code card}; search results may show it alone. */
+    private boolean needsRowAbove(LinearLayout card, Item item) {
+        for (String id : item.feature.dependencies) {
+            Item needed = layout.item(id);
+            View above = needed == null || needed.type != Item.SWITCH ? null : rowViews.get(needed.key());
+            if (above != null && above.getParent() == card) return true;
+        }
+        return false;
+    }
+
+    /** Says which other switches went on with {@code feature}, because it needs them. */
+    private void tellAlsoOn(Map<String, Boolean> plan, Feature feature) {
+        List<String> others = Requirements.others(plan, feature);
+        if (!others.isEmpty()) toast("Also turned on: " + TextUtils.join(", ", others));
+    }
 
     /** Tells why a tap does nothing. */
     private boolean unavailable(Feature feature) {
@@ -1232,9 +1358,13 @@ public final class HevalControlsActivity extends Activity {
             boolean wanted = i == picked;
             if (HevalSettings.isChosen(option.id) != wanted) switches.put(option.id, wanted);
         }
+        // An option may need another switch, like a switch row does.
+        Map<String, Boolean> plan = picked < 0 ? null : Requirements.toTurnOn(item.options.get(picked));
+        if (plan != null) for (String id : plan.keySet()) if (!HevalSettings.isChosen(id)) switches.put(id, Boolean.TRUE);
         boolean saved = switches.isEmpty() || HevalSettings.applyChoices(switches, null);
         afterSave(saved, row, item.title + ": " + (picked < 0 ? "Normal" : item.options.get(picked).name)
                 + (item.restartRequired() ? ". Applies after a restart." : ""));
+        if (saved && plan != null) tellAlsoOn(plan, item.options.get(picked));
     }
 
     private void listRow(LinearLayout card, final Item item) {
@@ -1307,13 +1437,15 @@ public final class HevalControlsActivity extends Activity {
 
     /**
      * Adds a row's info button after its text column (issue #274): a 48 dp circled "i" that is shown
-     * only while the description is cut ({@link RowInfo#isCut}) and opens {@link #showInfo}. It is its
+     * only while the description is cut ({@link RowInfo#isCut}), or always for a setting with a drawing
+     * ({@link PreviewScene}), and opens {@link #showInfo}. It is its
      * own focus stop and click target, so a tap on the rest of the row does what it always did.
      */
     private void infoButton(LinearLayout row, final TextView description, final Feature feature) {
         final ImageView info = iconButton(Icons.INFO, RowInfo.label(feature.name), palette.secondary);
         info.setImageDrawable(Icons.of(Icons.INFO, palette.secondary, views.dp(20)));
-        info.setVisibility(View.GONE);
+        boolean drawn = PreviewScene.of(feature.id) != null;
+        info.setVisibility(drawn ? View.VISIBLE : View.GONE);
         info.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -1321,6 +1453,7 @@ public final class HevalControlsActivity extends Activity {
             }
         });
         row.addView(info, new LinearLayout.LayoutParams(views.dp(48), views.dp(48)));
+        if (drawn) return;
         description.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
             public void onLayoutChange(View view, int left, int top, int right, int bottom,
@@ -1342,13 +1475,57 @@ public final class HevalControlsActivity extends Activity {
         });
     }
 
-    /** A dialog with the feature's name, full description, dependencies and restart note. */
+    /**
+     * A dialog with the feature's name, an Off / On drawing for a setting that changes the look (issue #275),
+     * the full description and its notes (dependencies, restart).
+     */
     private void showInfo(Feature feature) {
+        LinearLayout content = views.column();
+        content.setPadding(views.dp(24), views.dp(12), views.dp(24), views.dp(4));
+        PreviewScene scene = PreviewScene.of(feature.id);
+        if (scene != null) {
+            boolean on = feature.buildTimeOnly || HevalSettings.isChosen(feature.id);
+            LinearLayout pair = views.row();
+            pair.addView(previewColumn(scene, false, !on), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            second.setMarginStart(views.dp(12));
+            pair.addView(previewColumn(scene, true, on), second);
+            // Two phones side by side stay small on a wide screen.
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(
+                    Math.min(views.dp(300), getResources().getDisplayMetrics().widthPixels - views.dp(96)), ViewGroup.LayoutParams.WRAP_CONTENT);
+            size.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+            size.bottomMargin = views.dp(16);
+            content.addView(pair, size);
+        }
+        views.add(content, views.text(feature.description, 15, palette.secondary, false), 0);
         String needs = feature.dependencies.isEmpty() ? "" : dependencyNames(feature);
-        show(new AlertDialog.Builder(this)
-                .setTitle(feature.name)
-                .setMessage(RowInfo.text(feature.description, needs, feature.restartRequired, feature.buildTimeOnly))
-                .setPositiveButton("Close", null));
+        for (String note : RowInfo.notes(needs, feature.restartRequired, feature.buildTimeOnly)) {
+            TextView line = views.text(note, 13, palette.secondary, false);
+            line.setBackground(views.shape(palette.surfaceVariant, 0, 12));
+            line.setPadding(views.dp(12), views.dp(10), views.dp(12), views.dp(10));
+            views.add(content, line, 12);
+        }
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(content);
+        show(new AlertDialog.Builder(this).setTitle(feature.name).setView(scroll).setPositiveButton("Close", null));
+    }
+
+    /** One drawing with its "Off" or "On" label; the one that matches the current choice is marked. */
+    private LinearLayout previewColumn(PreviewScene scene, boolean on, boolean current) {
+        LinearLayout column = views.column();
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+        int edge = views.dp(4);
+        frame.setPadding(edge, edge, edge, edge);
+        android.graphics.drawable.GradientDrawable border = views.shape(palette.background, 0, 16);
+        border.setStroke(views.dp(current ? 2 : 1), current ? palette.accent : palette.line);
+        frame.setBackground(border);
+        frame.addView(new Preview(this, palette, scene, on));
+        views.add(column, frame, 0);
+        TextView label = views.text(on ? "On" : "Off", 13, current ? palette.accent : palette.muted, current);
+        label.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        if (current) label.setContentDescription((on ? "On" : "Off") + ", your choice");
+        views.add(column, label, 8);
+        return column;
     }
 
     private void pauseRow(LinearLayout card) {
@@ -1419,67 +1596,90 @@ public final class HevalControlsActivity extends Activity {
         if (feature == null || !feature.isPage() || HevalSettings.missingDependency(feature) != null) return null;
         try {
             Class<?> type = Class.forName(feature.page, true, getClassLoader());
-            Object made = type.getMethod(PAGE_FACTORY, Activity.class, Runnable.class, Runnable.class)
-                    .invoke(null, this, new Runnable() {
-                        @Override
-                        public void run() {
-                            if (top().startsWith(PAGE)) pop();
-                        }
-                    }, new Runnable() {
-                        @Override
-                        public void run() {
-                            restartApp();
-                        }
-                    });
+            Runnable close = new Runnable() {
+                @Override
+                public void run() {
+                    if (top().startsWith(PAGE)) pop();
+                }
+            };
+            Runnable restart = new Runnable() {
+                @Override
+                public void run() {
+                    restartApp();
+                }
+            };
+            Object made;
+            try {
+                made = type.getMethod(PAGE_FACTORY, Activity.class, Runnable.class, Runnable.class, int[].class)
+                        .invoke(null, this, close, restart, pageColors());
+            } catch (NoSuchMethodException plainPage) {
+                made = type.getMethod(PAGE_FACTORY, Activity.class, Runnable.class, Runnable.class)
+                        .invoke(null, this, close, restart);
+            }
             return made instanceof View ? (View) made : null;
         } catch (Throwable failure) {
             return null;
         }
     }
 
+    /** The colours an app page can take over. The order is part of the page contract: only append. */
+    private int[] pageColors() {
+        return new int[] {palette.background, palette.surface, palette.surfaceVariant, palette.text, palette.secondary,
+                palette.accent, palette.onAccent, palette.outline};
+    }
+
     // -------------------------------------------------------------------------------------------
-    // Settings management
+    // Profiles and backup
     // -------------------------------------------------------------------------------------------
 
     private void buildManage(LinearLayout content) {
-        views.add(content, sectionHeading("Back up and restore"), 8);
-        LinearLayout transfer = card();
-        actionRow(transfer, "Export to a file", "Saves your choices as a small text file.", Icons.DOWNLOAD, new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                startExport();
-            }
-        });
-        actionRow(transfer, "Import from a file", "Applies a file saved with Export.", Icons.UPLOAD, new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                startImport();
-            }
-        });
-        actionRow(transfer, "Copy to clipboard", "Copies your choices as text.", Icons.COPY, new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                copySettings();
-            }
-        });
-        actionRow(transfer, "Paste from clipboard", "Applies settings you copied.", Icons.PASTE, new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                importFromClipboard();
-            }
-        });
-        actionRow(transfer, "Share", "Sends your choices as text.", Icons.SHARE, new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                shareSettings();
-            }
-        });
-        views.add(content, transfer, 8);
-
-        views.add(content, sectionHeading("Profiles"), 24);
+        views.add(content, sectionHeading("Profiles"), 8);
         LinearLayout profileCard = card();
         buildProfiles(profileCard);
         views.add(content, profileCard, 8);
+
+        views.add(content, sectionHeading("Backup"), 24);
+        LinearLayout transfer = card();
+        actionRow(transfer, "Back up", "Save your choices to a file, or copy or share them as text.", Icons.DOWNLOAD, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                choose("Back up", new String[] {"Save to a file", "Copy as text", "Share"}, new Runnable[] {
+                        new Runnable() {
+                            @Override
+                            public void run() {
+                                startExport();
+                            }
+                        }, new Runnable() {
+                            @Override
+                            public void run() {
+                                copySettings();
+                            }
+                        }, new Runnable() {
+                            @Override
+                            public void run() {
+                                shareSettings();
+                            }
+                        }});
+            }
+        });
+        actionRow(transfer, "Restore", "Bring choices back from a file or copied text.", Icons.UPLOAD, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                choose("Restore", new String[] {"From a file", "From the clipboard"}, new Runnable[] {
+                        new Runnable() {
+                            @Override
+                            public void run() {
+                                startImport();
+                            }
+                        }, new Runnable() {
+                            @Override
+                            public void run() {
+                                importFromClipboard();
+                            }
+                        }});
+            }
+        });
+        views.add(content, transfer, 8);
 
         views.add(content, sectionHeading("Reset"), 24);
         LinearLayout reset = card();
@@ -1492,8 +1692,8 @@ public final class HevalControlsActivity extends Activity {
             }
         });
         views.add(content, reset, 8);
-        TextView note = views.text("Exports and profiles hold only your choices on this screen: no account, content or app data."
-                + (pages.isEmpty() ? "" : " " + pages + " keeps its own settings: they are not exported, saved or reset here."),
+        TextView note = views.text("Backups and profiles hold only your choices on this screen: no account, content or app data."
+                + (pages.isEmpty() ? "" : " " + pages + " keeps its own settings: they are not saved or reset here."),
                 13, palette.secondary, false);
         note.setPaddingRelative(views.dp(16), 0, views.dp(16), 0);
         views.add(content, note, 16);
@@ -1537,12 +1737,26 @@ public final class HevalControlsActivity extends Activity {
                     }
                 });
         for (final String name : profiles.names()) {
-            navRow(card, name, "Apply or delete", Icons.LIST, new View.OnClickListener() {
+            final RowParts parts = baseRow(card, name, " ", Icons.LIST, null);
+            trailing(parts.row, glyph(Icons.CHEVRON), 24);
+            parts.row.setClickable(true);
+            parts.row.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
                     profileActions(name);
                 }
-            }, null);
+            });
+            asButton(parts.row);
+            bindings.add(new Runnable() {
+                @Override
+                public void run() {
+                    int changes = SettingsTransfer.changes(SettingsTransfer.parse(profiles.get(name), Registry.get()));
+                    String summary = changes < 0 ? "Can't be read" : changes == 0 ? "Same as your current settings"
+                            : changes == 1 ? "1 setting differs from now" : changes + " settings differ from now";
+                    parts.description.setText(summary);
+                    parts.row.setContentDescription(name + ". " + summary);
+                }
+            });
         }
     }
 
@@ -1609,11 +1823,11 @@ public final class HevalControlsActivity extends Activity {
                 return HevalSettings.applyChoices(switches, null);
             }
         };
+        Map<String, Object> before = HevalSettings.savedChoices();
         switch (CalmMode.activate(calm, store, settings, Profiles.MAX_PROFILES)) {
             case APPLIED:
                 rebuildScreen();
-                toast("Calm mode is on (" + calm.size() + " settings). Your earlier choices are saved as "
-                        + CalmMode.BACKUP_NAME + ".");
+                offerUndo("Calm mode is on. Your earlier choices are saved as " + CalmMode.BACKUP_NAME + ".", before);
                 break;
             case ALREADY_CALM:
                 toast("Calm mode is already on" + (profiles.get(CalmMode.BACKUP_NAME) != null
@@ -1653,19 +1867,22 @@ public final class HevalControlsActivity extends Activity {
                         if (name == null) {
                             toast("Use a name of 1 to " + Profiles.MAX_NAME + " characters");
                         } else if (profiles.get(name) != null) {
-                            confirm("Replace " + name + "?", "The profile gets your current choices. Its old ones are lost.",
-                                    "Replace", new Runnable() {
-                                        @Override
-                                        public void run() {
-                                            saveProfile(name);
-                                        }
-                                    });
+                            confirmReplace(name);
                         } else {
                             saveProfile(name);
                         }
                     }
                 })
                 .setNegativeButton("Cancel", null));
+    }
+
+    private void confirmReplace(final String name) {
+        confirm("Replace " + name + "?", "The profile gets your current choices. Its old ones are lost.", "Replace", new Runnable() {
+            @Override
+            public void run() {
+                saveProfile(name);
+            }
+        });
     }
 
     private void saveProfile(String name) {
@@ -1693,13 +1910,29 @@ public final class HevalControlsActivity extends Activity {
                 .setNegativeButton("Cancel", null));
     }
 
+    /** A dialog that runs the action of the entry that is tapped. */
+    private void choose(String title, String[] entries, final Runnable[] actions) {
+        show(new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setItems(entries, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        actions[which].run();
+                    }
+                })
+                .setNegativeButton("Cancel", null));
+    }
+
     private void profileActions(final String name) {
         show(new AlertDialog.Builder(this)
                 .setTitle(name)
-                .setItems(new String[] {"Apply", "Delete"}, new DialogInterface.OnClickListener() {
+                .setItems(new String[] {"Apply", "Replace with current settings", "Delete"}, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        if (which == 0) {
+                        if (which == 1) {
+                            confirmReplace(name);
+                        } else if (which == 0) {
+                            Map<String, Object> before = HevalSettings.savedChoices();
                             SettingsTransfer.Parsed parsed = SettingsTransfer.parse(profiles.get(name), Registry.get());
                             if (!parsed.valid) {
                                 toast("That profile can't be read");
@@ -1707,7 +1940,7 @@ public final class HevalControlsActivity extends Activity {
                                 toast("Could not apply " + name);
                             } else {
                                 refresh();
-                                toast("Applied " + name + (parsed.skipped > 0 ? " (" + parsed.skipped + " not in this app)" : ""));
+                                offerUndo("Applied " + name + (parsed.skipped > 0 ? " (" + parsed.skipped + " not in this app)" : ""), before);
                             }
                         } else {
                             confirm("Delete " + name + "?", "Your current settings stay as they are.", "Delete", new Runnable() {
@@ -1736,9 +1969,11 @@ public final class HevalControlsActivity extends Activity {
                 .setPositiveButton("Reset", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
+                        Map<String, Object> before = HevalSettings.savedChoices();
                         boolean saved = HevalSettings.resetAll();
                         refresh();
-                        toast(saved ? "Settings are back to their defaults" : "Could not save the change");
+                        if (saved) offerUndo("Settings are back to their defaults", before);
+                        else toast("Could not save the change");
                     }
                 })
                 .setNegativeButton("Cancel", null));
@@ -1754,7 +1989,7 @@ public final class HevalControlsActivity extends Activity {
         try {
             startActivityForResult(create, REQUEST_EXPORT);
         } catch (ActivityNotFoundException | SecurityException missing) {
-            toast("No app on this device can save files. Use Copy to clipboard instead.");
+            toast("No app on this device can save files. Use Copy as text instead.");
         }
     }
 
@@ -1766,7 +2001,7 @@ public final class HevalControlsActivity extends Activity {
         try {
             startActivityForResult(open, REQUEST_IMPORT);
         } catch (ActivityNotFoundException | SecurityException missing) {
-            toast("No app on this device can open files. Use Paste from clipboard instead.");
+            toast("No app on this device can open files. Use From the clipboard instead.");
         }
     }
 
@@ -1922,9 +2157,10 @@ public final class HevalControlsActivity extends Activity {
                 .setPositiveButton("Apply", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
+                        Map<String, Object> before = HevalSettings.savedChoices();
                         if (SettingsTransfer.apply(parsed)) {
                             refresh();
-                            toast("Settings imported");
+                            offerUndo("Settings imported", before);
                         } else {
                             message("Can't import", "The settings could not be saved. Nothing was changed.");
                         }
@@ -1942,7 +2178,7 @@ public final class HevalControlsActivity extends Activity {
             case "newer format":
                 return "These settings come from a newer patch bundle. Update the patches, then try again.";
             default:
-                return "The " + source + " has no Patch settings. Use a file or text made with Export or Copy.";
+                return "The " + source + " has no Patch settings. Use a file or text made with Back up.";
         }
     }
 
@@ -2066,19 +2302,17 @@ public final class HevalControlsActivity extends Activity {
     }
 
     private void paragraph(LinearLayout card, String text) {
-        addDivider(card);
         TextView view = views.text(text, 14, palette.text, false);
-        view.setPaddingRelative(views.dp(16), views.dp(12), views.dp(16), views.dp(12));
+        view.setPaddingRelative(views.dp(20), views.dp(14), views.dp(20), views.dp(14));
         card.addView(view);
     }
 
     /** A label and a value on one line, or stacked when the value is long. */
     private void infoLine(LinearLayout card, String label, String value) {
-        addDivider(card);
         boolean stacked = value.length() > 28;
         LinearLayout line = stacked ? views.column() : views.row();
         line.setMinimumHeight(views.dp(48));
-        line.setPaddingRelative(views.dp(16), views.dp(12), views.dp(16), views.dp(12));
+        line.setPaddingRelative(views.dp(20), views.dp(12), views.dp(20), views.dp(12));
         line.setFocusable(true);
         line.setContentDescription(label + ": " + value);
         TextView name = views.text(label, 14, palette.secondary, false);
@@ -2301,7 +2535,8 @@ public final class HevalControlsActivity extends Activity {
 
     /** Shows the result of a change; TalkBack hears the new state only when it was really saved. */
     private void afterSave(boolean saved, View view, String announcement) {
-        if (!saved) toast("Could not save the change");
+        if (saved) dropUndo();
+        else toast("Could not save the change");
         refresh();
         if (saved) view.announceForAccessibility(announcement);
     }

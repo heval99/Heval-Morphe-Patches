@@ -75,6 +75,27 @@ public class SettingsTransferTest {
     }
 
     @Test
+    public void countsTheRowsAProfileWouldChange() {
+        SettingsTransfer.Parsed profile = SettingsTransfer.parse(SettingsTransfer.export(Registry.get()), Registry.get());
+        assertEquals(0, SettingsTransfer.changes(profile));
+        HevalSettings.setEnabled("quiet", true);
+        HevalSettings.setHidden("countries", set("FR"));
+        assertEquals(2, SettingsTransfer.changes(profile));
+        assertEquals(-1, SettingsTransfer.changes(SettingsTransfer.parse("nothing", Registry.get())));
+    }
+
+    @Test
+    public void theOptionsOfOneChoiceCountAsOneChange() {
+        Registry.install("hevalcontrols-registry:1\n"
+                + "slow\tSlower\t\tMotion\t0\t0\t0\t\t\t\tSpeed\n"
+                + "off\tOff\t\tMotion\t0\t0\t0\t\t\t\tSpeed\n");
+        HevalSettings.initForTests(new FakeStore());
+        HevalSettings.setEnabled("slow", true);
+        assertEquals(1, SettingsTransfer.changes(SettingsTransfer.parse(
+                "hevalcontrols-settings:1\nf\tslow\t0\nf\toff\t1\n", Registry.get())));
+    }
+
+    @Test
     public void anOlderProfileLeavesOneOptionOfAChoiceOn() {
         Registry.install("hevalcontrols-registry:1\n"
                 + "tab.a\tA\t\tTabs\t0\t0\t0\t\t\t\tStart tab\n"

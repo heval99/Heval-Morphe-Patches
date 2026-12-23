@@ -173,13 +173,14 @@ class FotMobFloatingNavigationBarSmokeTest {
             "FloatingNavigationBar does not hand the installed bar to the page preview")
         val pageClass = "L" + FLOATING_NAVIGATION_BAR_PAGE.page.replace('.', '/') + ";"
         val page = byType.getValue(pageClass)
-        val create = page.methods.singleOrNull {
-            it.name == "create" && it.parameterTypes.map(CharSequence::toString) ==
-                listOf("Landroid/app/Activity;", "Ljava/lang/Runnable;", "Ljava/lang/Runnable;")
-        }
-        assertTrue(create != null && create.returnType == "Landroid/view/View;" && AccessFlags.STATIC.isSet(create.accessFlags) &&
-            AccessFlags.PUBLIC.isSet(create.accessFlags) && AccessFlags.PUBLIC.isSet(page.accessFlags),
-            "NavigationBarPage.create(Activity, Runnable, Runnable) is not a public static View factory")
+        // The plain factory, and the one that takes the Patch settings screen's colours (2026-12-23).
+        val factory = listOf("Landroid/app/Activity;", "Ljava/lang/Runnable;", "Ljava/lang/Runnable;")
+        val factories = page.methods.filter {
+            it.name == "create" && it.returnType == "Landroid/view/View;" &&
+                AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
+        }.map { it.parameterTypes.map(CharSequence::toString) }.toSet()
+        assertTrue(factories == setOf(factory, factory + "[I") && AccessFlags.PUBLIC.isSet(page.accessFlags),
+            "NavigationBarPage lacks a public static create(Activity, Runnable, Runnable[, int[]]) View factory: $factories")
     }
 
     private fun assertRegistered(byType: Map<String, ClassDef>, patchDefault: Boolean?, patchDescription: String?) {

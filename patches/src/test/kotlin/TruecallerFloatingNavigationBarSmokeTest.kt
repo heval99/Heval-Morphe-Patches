@@ -169,11 +169,16 @@ class TruecallerFloatingNavigationBarSmokeTest {
         assertEquals(listOf(FLOATING_NAVIGATION_BAR.id), FLOATING_NAVIGATION_BAR_PAGE.dependencies)
         assertFalse(FLOATING_NAVIGATION_BAR_PAGE.default, "a page row is never on")
         val pageClass = "L" + FLOATING_NAVIGATION_BAR_PAGE.page.replace('.', '/') + ";"
-        val create = byType[pageClass]?.methods?.singleOrNull { it.name == "create" }
-        assertTrue(create != null && create.returnType == "Landroid/view/View;" &&
-            create.parameterTypes.map(CharSequence::toString) ==
-                listOf("Landroid/app/Activity;", "Ljava/lang/Runnable;", "Ljava/lang/Runnable;"),
-            "the page class is merged with create(Activity, Runnable, Runnable): View")
+        // The plain factory, and the one that takes the Patch settings screen's colours (2026-12-23).
+        val factory = listOf("Landroid/app/Activity;", "Ljava/lang/Runnable;", "Ljava/lang/Runnable;")
+        assertEquals(
+            setOf(factory, factory + "[I"),
+            byType.getValue(pageClass).methods.filter {
+                it.name == "create" && it.returnType == "Landroid/view/View;" &&
+                    AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)
+            }.map { it.parameterTypes.map(CharSequence::toString) }.toSet(),
+            "the page class is merged with both public static create(Activity, Runnable, Runnable[, int[]]): View",
+        )
 
         // Only this feature patch is applied, so the registry holds exactly its record and that of the
         // Navigation bar page it registers (#260), in registration order.

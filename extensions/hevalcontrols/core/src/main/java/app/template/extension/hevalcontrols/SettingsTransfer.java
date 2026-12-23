@@ -209,6 +209,24 @@ public final class SettingsTransfer {
         return HevalSettings.applyChoices(parsed.switches, parsed.lists);
     }
 
+    /**
+     * How many rows applying {@code parsed} would change, or -1 for an invalid text. The options of one
+     * choice ({@link Feature#choice}) count once.
+     */
+    public static int changes(Parsed parsed) {
+        if (parsed == null || !parsed.valid) return -1;
+        Set<String> changed = new java.util.HashSet<>();
+        for (Map.Entry<String, Boolean> entry : parsed.switches.entrySet()) {
+            Feature feature = Registry.get().feature(entry.getKey());
+            if (feature == null || HevalSettings.isChosen(feature.id) == entry.getValue()) continue;
+            changed.add(feature.choice.isEmpty() ? feature.id : feature.category + '\t' + feature.choice);
+        }
+        for (Map.Entry<String, Set<String>> entry : parsed.lists.entrySet()) {
+            if (!HevalSettings.pickedHidden(entry.getKey()).equals(entry.getValue())) changed.add(entry.getKey());
+        }
+        return changed.size();
+    }
+
     /** The feature ids a text names that this app lists, for tests and messages. */
     static List<String> featureIds(Parsed parsed) {
         List<String> ids = new ArrayList<>(parsed.switches.keySet());

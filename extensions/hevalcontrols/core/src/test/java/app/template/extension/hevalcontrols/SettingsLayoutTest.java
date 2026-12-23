@@ -76,6 +76,22 @@ public class SettingsLayoutTest {
         }
     }
 
+    // ---- Search while typing ----
+
+    @Test
+    public void synonymsWorkBeforeTheWordIsComplete() {
+        SettingsLayout layout = SettingsLayout.of(RegistryCodec.decode("hevalcontrols-registry:1\n"
+                + "a.alerts\tHide alerts for marked matches\t\tSpoilers\t1\t0\t0\t\n"
+                + "a.links\tClean shared links\t\tPrivacy\t1\t0\t0\t\n").features);
+        for (String typed : new String[] {"noti", "notif", "notification", "notifications"}) {
+            List<SettingsSearch.Hit> hits = SettingsSearch.search(layout, typed);
+            assertEquals(typed, 1, hits.size());
+            assertEquals(typed, "a.alerts", hits.get(0).item.key());
+        }
+        assertTrue(SettingsSearch.search(layout, "not").isEmpty());
+        assertTrue(SettingsSearch.search(layout, "better").isEmpty());
+    }
+
     // ---- Groups ----
 
     @Test

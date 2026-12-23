@@ -448,15 +448,52 @@ public final class HevalSettings {
             try {
                 for (String key : current.readAll().keySet()) {
                     // Picked list keys go too; seen options are not a choice and stay.
-                    if (key.startsWith(FEATURE_PREFIX) || key.startsWith(LIST_PREFIX) || KEY_PAUSED.equals(key)) {
-                        removes.add(key);
-                    }
+                    if (isChoiceKey(key)) removes.add(key);
                 }
             } catch (Throwable failure) {
                 return false;
             }
             return write(null, removes);
         }
+    }
+
+    /**
+     * The saved choices and the pause exactly as stored, for {@link #restoreChoices}; null when they can't be
+     * read. A setting the user never touched is not in it, so an undo leaves it on its default.
+     */
+    public static Map<String, Object> savedChoices() {
+        synchronized (LOCK) {
+            Store current = store;
+            if (current == null) return null;
+            try {
+                Map<String, Object> saved = new HashMap<>();
+                for (Map.Entry<String, ?> entry : current.readAll().entrySet()) {
+                    if (!isChoiceKey(entry.getKey())) continue;
+                    Object value = entry.getValue();
+                    // The store may hand out its own set, which must not change with it.
+                    saved.put(entry.getKey(), value instanceof Set ? new HashSet<>((Set<?>) value) : value);
+                }
+                return saved;
+            } catch (Throwable failure) {
+                return null;
+            }
+        }
+    }
+
+    /** Puts back what {@link #savedChoices()} returned, in one write; choices made since are dropped. */
+    public static boolean restoreChoices(Map<String, Object> saved) {
+        if (saved == null) return false;
+        synchronized (LOCK) {
+            Map<String, Object> now = savedChoices();
+            if (now == null) return false;
+            List<String> removes = new ArrayList<>();
+            for (String key : now.keySet()) if (!saved.containsKey(key)) removes.add(key);
+            return write(new HashMap<>(saved), removes);
+        }
+    }
+
+    private static boolean isChoiceKey(String key) {
+        return key.startsWith(FEATURE_PREFIX) || key.startsWith(LIST_PREFIX) || KEY_PAUSED.equals(key);
     }
 
     private static boolean write(Map<String, Object> puts, List<String> removes) {

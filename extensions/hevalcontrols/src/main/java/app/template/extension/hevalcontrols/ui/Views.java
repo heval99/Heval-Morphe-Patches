@@ -11,6 +11,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
@@ -18,6 +19,7 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -130,35 +132,78 @@ final class Views {
         parent.addView(child, params);
     }
 
-    /** A Switch drawn from palette shapes; not focusable on its own (its row is). */
+    /**
+     * A round thumb of {@code sizeDp}, centred in the 32 dp height of the track, with an optional icon on it.
+     * Layer insets, not an InsetDrawable: that one reports its insets as optical insets, and Switch then
+     * shrinks the track by them.
+     */
+    private Drawable thumb(int sizeDp, int color, Drawable icon) {
+        GradientDrawable circle = shape(color, 0, sizeDp / 2);
+        circle.setSize(dp(sizeDp), dp(sizeDp));
+        LayerDrawable layers = new LayerDrawable(icon == null ? new Drawable[] {circle} : new Drawable[] {circle, icon});
+        int inset = (dp(32) - dp(sizeDp)) / 2;
+        layers.setLayerInset(0, inset, inset, inset, inset);
+        if (icon != null) {
+            int iconInset = (dp(32) - dp(16)) / 2;
+            layers.setLayerInset(1, iconInset, iconInset, iconInset, iconInset);
+        }
+        return layers;
+    }
+
+    private Drawable track(int fill, int border) {
+        GradientDrawable track = shape(fill, 0, 16);
+        track.setStroke(dp(2), border);
+        track.setSize(dp(52), dp(32));
+        return track;
+    }
+
+    /** A row's background on the row surface with its own corner sizes, a ripple and a focus ring. */
+    Drawable tile(int topDp, int bottomDp) {
+        StateListDrawable states = new StateListDrawable();
+        GradientDrawable focused = corners(palette.surface, topDp, bottomDp);
+        focused.setStroke(dp(2), palette.accent);
+        states.addState(new int[] {android.R.attr.state_focused}, focused);
+        states.addState(new int[] {}, corners(palette.surface, topDp, bottomDp));
+        return new RippleDrawable(ColorStateList.valueOf(palette.ripple), states, corners(0xffffffff, topDp, bottomDp));
+    }
+
+    GradientDrawable corners(int fill, int topDp, int bottomDp) {
+        GradientDrawable drawable = shape(fill, 0, 0);
+        float top = dp(topDp), bottom = dp(bottomDp);
+        drawable.setCornerRadii(new float[] {top, top, top, top, bottom, bottom, bottom, bottom});
+        return drawable;
+    }
+
+    /** An icon on a 40 dp circle; {@code hue} (0 to 359) gives it its own colour, -1 a neutral one. */
+    ImageView badge(String icon, int hue) {
+        ImageView view = new ImageView(context);
+        view.setImageDrawable(Icons.of(icon, hue < 0 ? palette.text : palette.badgeIcon(hue), dp(22)));
+        view.setScaleType(ImageView.ScaleType.CENTER);
+        view.setBackground(shape(hue < 0 ? palette.surfaceVariant : palette.badge(hue), 0, 20));
+        view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return view;
+    }
+
+    /** A Switch drawn from palette shapes, with a check mark while on; not focusable on its own (its row is). */
     @SuppressWarnings("deprecation")
     Switch toggle(boolean checked) {
         Switch view = new Switch(context);
         view.setShowText(false);
         view.setSplitTrack(false);
-        view.setSwitchMinWidth(dp(44));
-        view.setMinWidth(dp(48));
+        view.setSwitchMinWidth(dp(52));
+        view.setMinWidth(dp(52));
         view.setMinHeight(dp(48));
         view.setThumbTintList(null);
         view.setTrackTintList(null);
+        int[] disabled = {-android.R.attr.state_enabled}, on = {android.R.attr.state_checked}, off = {};
         StateListDrawable thumbs = new StateListDrawable();
-        GradientDrawable off = shape(palette.light ? 0xffffffff : 0xffdfe2ea, palette.outline, 11);
-        off.setSize(dp(22), dp(22));
-        GradientDrawable on = shape(palette.onAccent, palette.accent, 11);
-        on.setSize(dp(22), dp(22));
-        GradientDrawable disabled = shape(palette.muted, 0, 11);
-        disabled.setSize(dp(22), dp(22));
-        thumbs.addState(new int[] {-android.R.attr.state_enabled}, disabled);
-        thumbs.addState(new int[] {android.R.attr.state_checked}, on);
-        thumbs.addState(new int[] {}, off);
+        thumbs.addState(disabled, thumb(16, palette.muted, null));
+        thumbs.addState(on, thumb(24, palette.onAccent, Icons.of(Icons.CHECK, palette.accent, dp(16))));
+        thumbs.addState(off, thumb(16, palette.outline, null));
         view.setThumbDrawable(thumbs);
         StateListDrawable tracks = new StateListDrawable();
-        GradientDrawable trackOn = shape(palette.accent, palette.accent, 12);
-        trackOn.setSize(dp(44), dp(24));
-        GradientDrawable trackOff = shape(palette.track, palette.outline, 12);
-        trackOff.setSize(dp(44), dp(24));
-        tracks.addState(new int[] {android.R.attr.state_checked}, trackOn);
-        tracks.addState(new int[] {}, trackOff);
+        tracks.addState(on, track(palette.accent, palette.accent));
+        tracks.addState(off, track(palette.surfaceVariant, palette.outline));
         view.setTrackDrawable(tracks);
         view.setChecked(checked);
         // The row carries focus, the click and the spoken description.
