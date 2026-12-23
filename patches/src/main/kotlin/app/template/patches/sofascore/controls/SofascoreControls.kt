@@ -45,8 +45,14 @@ internal const val SOFASCORE_START_SPORT = "Lapp/template/extension/sofascore/St
 /** The "Default match tab" hook (the match page's initialTab when none was given) in extensions/sofascore. */
 internal const val SOFASCORE_MATCH_TAB = "Lapp/template/extension/sofascore/MatchTab;"
 
-/** The "Default competition tab" and "Default team tab" hooks (fresh-page note, initial tab) in extensions/sofascore. */
+/** The "Default competition / team / player / Favorites tab" hooks (fresh-page note, initial tab) in extensions/sofascore. */
 internal const val SOFASCORE_PAGE_TABS = "Lapp/template/extension/sofascore/PageTabs;"
+
+/** The "Hide competition cards" hook (the competition page's card list) in extensions/sofascore. */
+internal const val SOFASCORE_COMPETITION_CARDS = "Lapp/template/extension/sofascore/CompetitionCards;"
+
+/** The "Hide shorts and influencer videos" hook (the group a feed place gets) in extensions/sofascore. */
+internal const val SOFASCORE_FEED_VIDEOS = "Lapp/template/extension/sofascore/FeedVideos;"
 
 /** The "Date order" hook (the locale of the date skeleton lookup) in extensions/sofascore. */
 internal const val SOFASCORE_DATE_ORDER = "Lapp/template/extension/sofascore/DateOrder;"
@@ -64,7 +70,8 @@ internal object SofascoreControlsCategory {
     const val LEAGUES = "Leagues and countries"
     const val SPORTS = "Sports"
     const val MATCH_PAGE = "Match page"
-    const val PAGES = "Competition and team pages"
+    const val PAGES = "Competition, team and player pages"
+    const val FEED = "Never Miss"
     const val MAIN_TABS = "Bottom tabs"
     const val POPUPS = "Pop-ups and banners"
     const val BETTING = "Betting and promotions"

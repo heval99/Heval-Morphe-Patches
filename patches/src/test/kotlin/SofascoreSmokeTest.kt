@@ -1,5 +1,8 @@
 import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.isGoto
+import app.template.patches.shared.isTwoAddress
+import app.template.patches.shared.isWide
 import app.template.patches.sofascore.controls.SOFASCORE_CONTROLS
 import app.template.patches.sofascore.controls.SOFASCORE_CONTROLS_ENTRY
 import app.template.patches.sofascore.controls.SOFASCORE_EXTERNAL_LINKS
@@ -41,6 +44,9 @@ import app.template.patches.shared.misc.theme.CLUB_COLOURS
 import app.template.patches.shared.misc.theme.accent
 import app.template.patches.shared.misc.theme.argb
 import app.template.patches.sofascore.misc.time.TIME_24_HOUR
+import app.template.patches.sofascore.misc.tips.HIDE_INBOX_TIPS
+import app.template.patches.sofascore.misc.video.FEED_GROUP_NAMES
+import app.template.patches.sofascore.misc.video.FEED_VIDEO_FEATURES
 import app.template.patches.sofascore.misc.video.TURN_OFF_VIDEO_AUTOPLAY
 import app.template.patches.sofascore.layout.HIDE_MATCH_CHAT
 import app.template.patches.sofascore.layout.MAIN_TAB_FEATURES
@@ -51,8 +57,17 @@ import app.template.patches.sofascore.layout.DEFAULT_COMPETITION_TAB_FEATURES
 import app.template.patches.sofascore.layout.DEFAULT_COMPETITION_TAB_TITLES
 import app.template.patches.sofascore.layout.DEFAULT_TEAM_TAB_FEATURES
 import app.template.patches.sofascore.layout.DEFAULT_TEAM_TAB_TITLES
+import app.template.patches.sofascore.layout.DEFAULT_PLAYER_TAB_FEATURES
+import app.template.patches.sofascore.layout.DEFAULT_PLAYER_TAB_TITLES
+import app.template.patches.sofascore.layout.DEFAULT_FAVORITES_TAB_FEATURES
+import app.template.patches.sofascore.layout.DEFAULT_FAVORITES_TAB_TITLES
+import app.template.patches.sofascore.layout.FAVORITES_ROOT
 import app.template.patches.sofascore.layout.LEAGUE_ACTIVITY_CLASS
+import app.template.patches.sofascore.layout.PLAYER_ACTIVITY_CLASS
 import app.template.patches.sofascore.layout.TEAM_ACTIVITY_CLASS
+import app.template.patches.sofascore.details.COMPETITION_CARDS
+import app.template.patches.sofascore.details.COMPETITION_CARD_FEATURES
+import app.template.patches.sofascore.details.LEAGUE_DETAILS_FRAGMENT
 import app.template.patches.sofascore.details.MATCH_CARDS
 import app.template.patches.sofascore.details.MATCH_CARD_FEATURES
 import app.template.patches.sofascore.misc.theme.COLOUR_BLIND_DAY
@@ -204,6 +219,11 @@ private val SOFASCORE_PATCHES = setOf(
     "Default competition tab",
     "Default team tab",
     "Hide match cards",
+    "Default player tab",
+    "Default Favorites tab",
+    "Hide competition cards",
+    "Hide inbox tips",
+    "Hide shorts and influencer videos",
     "Date order",
     "Slower widget refresh",
     "Spoiler-free mode",
@@ -242,6 +262,11 @@ private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     DEFAULT_COMPETITION_TAB_FEATURES.map { it.second } +
     DEFAULT_TEAM_TAB_FEATURES.map { it.second } +
     MATCH_CARD_FEATURES.map { it.second } +
+    DEFAULT_PLAYER_TAB_FEATURES.map { it.second } +
+    DEFAULT_FAVORITES_TAB_FEATURES.map { it.second } +
+    COMPETITION_CARD_FEATURES.map { it.second } +
+    HIDE_INBOX_TIPS +
+    FEED_VIDEO_FEATURES +
     DATE_ORDER_FEATURES +
     DISABLE_RATING_PROMPTS +
     BLOCK_MARKETING_NOTIFICATIONS +
@@ -377,10 +402,9 @@ class SofascoreSmokeTest {
                 is OneRegisterInstruction -> listOf(registerA)
                 else -> emptyList()
             }
-            // *_2ADDR forms read their A register as well as writing it.
-            val read = if (writes() != null && !opcode.name.endsWith("_2ADDR")) all.drop(1) else all
-            val wide = opcode.name.let { "WIDE" in it || "LONG" in it || "DOUBLE" in it }
-            return if (wide) read + read.map { it + 1 } else read
+            // The /2addr forms read their A register as well as writing it.
+            val read = if (writes() != null && !opcode.isTwoAddress) all.drop(1) else all
+            return if (opcode.isWide) read + read.map { it + 1 } else read
         }
         val seen = HashSet<Int>()
         val work = ArrayDeque(listOf(start))
@@ -1283,6 +1307,9 @@ class SofascoreSmokeTest {
 
         // Default competition tab, Default team tab and Hide match cards (2026-12-18).
         assertPageTabsAndCards(classes, stockClasses)
+
+        // Default Favorites tab, Hide competition cards, Hide inbox tips, Hide shorts and influencer videos (2026-12-23).
+        assertFavoritesCardsTipsAndFeed(classes, stockClasses)
 
         // Hide from pages (2026-11-23): the Leagues tab's country row hook (the page gates are in assertSpoilerFree).
         assertQuickHideRow(classes, stockClasses)
@@ -2909,9 +2936,9 @@ class SofascoreSmokeTest {
     }
 
     /**
-     * Default competition tab and Default team tab (2026-12-18), Hide match cards (2026-12-18).
-     * Both page onCreates start with `invoke-static/range {p0 .. p1} PageTabs.onCreate` before the stock
-     * invoke-super. Team: right after the INITIAL_TAB store (iput-object vV, p0, <field>) comes `if-nez vV;
+     * Default competition tab and Default team tab (2026-12-18), Default player tab (2026-12-23), Hide match cards (2026-12-18).
+     * The page onCreates start with `invoke-static/range {p0 .. p1} PageTabs.onCreate` before the stock
+     * invoke-super. Team (player the same with SELECT_TAB and playerTab): right after the INITIAL_TAB store (iput-object vV, p0, <field>) comes `if-nez vV;
      * const-class vS; invoke-static {p0, vS} teamTab; move-result-object vS; if-eqz vS; check-cast vS;
      * iput-object vS, p0, <field>`, vV untouched and vS dead in the stock code there. Competition: in the
      * season observer, between the initialTab cast (vV) and its stock if-nez, `if-nez vV; const-class vT;
@@ -2926,8 +2953,8 @@ class SofascoreSmokeTest {
             .single { it.name == "onCreate" && it.params() == listOf("Landroid/os/Bundle;") }
         fun List<ClassDef>.enumNames(type: String) = single { it.type == type }.methods.single { it.name == "<clinit>" }.strings().toSet()
 
-        // 1. The fresh-page note at the start of both onCreates.
-        for (type in listOf(LEAGUE_ACTIVITY_CLASS, TEAM_ACTIVITY_CLASS)) {
+        // 1. The fresh-page note at the start of the onCreates.
+        for (type in listOf(LEAGUE_ACTIVITY_CLASS, TEAM_ACTIVITY_CLASS, PLAYER_ACTIVITY_CLASS)) {
             val method = classes.onCreate(type)
             val p = method.instructions()
             val stock = stockClasses.onCreate(type).instructions()
@@ -2939,15 +2966,15 @@ class SofascoreSmokeTest {
             ) { "$type.onCreate does not start with PageTabs.onCreate(p0, p1) before the stock code: ${p.take(2).map { it.opcode }}" }
         }
 
-        // 2. Team: the seed right after the INITIAL_TAB store.
-        run {
-            val method = classes.onCreate(TEAM_ACTIVITY_CLASS)
-            val stockMethod = stockClasses.onCreate(TEAM_ACTIVITY_CLASS)
+        // 2. Team and player: the seed right after the tab extra's store.
+        fun assertSeed(activityClass: String, extra: String, pick: String, offered: List<Pair<String, String>>) {
+            val method = classes.onCreate(activityClass)
+            val stockMethod = stockClasses.onCreate(activityClass)
             val p = method.instructions()
             val stock = stockMethod.instructions()
             fun storeIndex(list: List<Instruction>): Int {
-                val key = list.indexOfFirst { it.opcode == Opcode.CONST_STRING && ((it as ReferenceInstruction).reference as StringReference).string == "INITIAL_TAB" }
-                return (key + 1 until list.size).first { list[it].opcode == Opcode.IPUT_OBJECT && list[it].field()?.definingClass == TEAM_ACTIVITY_CLASS }
+                val key = list.indexOfFirst { it.opcode == Opcode.CONST_STRING && ((it as ReferenceInstruction).reference as StringReference).string == extra }
+                return (key + 1 until list.size).first { list[it].opcode == Opcode.IPUT_OBJECT && list[it].field()?.definingClass == activityClass }
             }
             val si = storeIndex(stock)
             val pi = storeIndex(p)
@@ -2963,7 +2990,7 @@ class SofascoreSmokeTest {
                     (p[pi] as TwoRegisterInstruction).registerA == value && (p[pi] as TwoRegisterInstruction).registerB == activity &&
                     p[pi + 1].opcode == Opcode.IF_NEZ && (p[pi + 1] as OneRegisterInstruction).registerA == value && p.branchTarget(pi + 1) == after &&
                     p[pi + 2].opcode == Opcode.CONST_CLASS && ((p[pi + 2] as ReferenceInstruction).reference as TypeReference).type == field.type &&
-                    p[pi + 3].opcode == Opcode.INVOKE_STATIC && p[pi + 3].call()?.definingClass == pageTabs && p[pi + 3].call()?.name == "teamTab" &&
+                    p[pi + 3].opcode == Opcode.INVOKE_STATIC && p[pi + 3].call()?.definingClass == pageTabs && p[pi + 3].call()?.name == pick &&
                     call != null && call.registerCount == 2 && call.registerC == activity && call.registerD == scratch &&
                     p[pi + 4].opcode == Opcode.MOVE_RESULT_OBJECT && (p[pi + 4] as OneRegisterInstruction).registerA == scratch &&
                     p[pi + 5].opcode == Opcode.IF_EQZ && (p[pi + 5] as OneRegisterInstruction).registerA == scratch && p.branchTarget(pi + 5) == after &&
@@ -2971,12 +2998,14 @@ class SofascoreSmokeTest {
                     p[pi + 7].opcode == Opcode.IPUT_OBJECT && (p[pi + 7] as TwoRegisterInstruction).registerA == scratch &&
                     (p[pi + 7] as TwoRegisterInstruction).registerB == activity && p[pi + 7].field() == field &&
                     scratch != value && scratch != activity
-            ) { "the INITIAL_TAB store is not followed by the PageTabs.teamTab seed: ${p.subList(pi, minOf(p.size, pi + 9)).map { it.opcode }}" }
-            check(p[after].opcode == stock[si + 1].opcode && p[after].call() == stock[si + 1].call()) { "the stock code after the INITIAL_TAB store moved" }
-            check(stockMethod.registerDeadAt(scratch, si + 1)) { "v$scratch is live in the stock TeamActivity.onCreate after the INITIAL_TAB store" }
+            ) { "the $extra store is not followed by the PageTabs.$pick seed: ${p.subList(pi, minOf(p.size, pi + 9)).map { it.opcode }}" }
+            check(p[after].opcode == stock[si + 1].opcode && p[after].call() == stock[si + 1].call()) { "the stock code after the $extra store moved" }
+            check(stockMethod.registerDeadAt(scratch, si + 1)) { "v$scratch is live in the stock $activityClass onCreate after the $extra store" }
             val names = classes.enumNames(field.type)
-            DEFAULT_TEAM_TAB_TITLES.forEach { (tab, _) -> check(tab in names) { "$tab not in ${field.type}" } }
+            offered.forEach { (tab, _) -> check(tab in names) { "$tab not in ${field.type}" } }
         }
+        assertSeed(TEAM_ACTIVITY_CLASS, "INITIAL_TAB", "teamTab", DEFAULT_TEAM_TAB_TITLES)
+        assertSeed(PLAYER_ACTIVITY_CLASS, "SELECT_TAB", "playerTab", DEFAULT_PLAYER_TAB_TITLES)
 
         // 3. Competition: the seed in the season observer, between the initialTab cast and its null check.
         run {
@@ -3053,6 +3082,148 @@ class SofascoreSmokeTest {
         val filter = detailModules.methods.single { it.name == "filterModules" }.instructions()
         check(filter.any { it.call()?.name == "hiddenCards" } && filter.any { it.call()?.name == "withoutModules" && it.call()?.parameterTypes?.size == 5 }) {
             "DetailModules.filterModules does not apply the hidden cards"
+        }
+    }
+
+    /**
+     * The four hooks of 2026-12-23. Default Favorites tab: the fragment's view setup notes its saved state
+     * first, and after the page callback registration on pager vP comes `const-class vT; invoke-static {p0, vT}
+     * favoritesTab; move-result-object vT; if-eqz vT; <the stock lazy adapter read> vS; invoke-virtual {vS, vT}
+     * (Enum)I; move-result vS; if-ltz vS; const/4 vT, 0; invoke-virtual {vP, vS, vT} (IZ)V`, with vT and vS dead in the
+     * stock code there. Competition cards: the card builder's list goes through CompetitionCards.filter first.
+     * Inbox tips: the coroutine that saves the app's own messages answers Unit at once behind its gate. Feed
+     * groups: all four picks lead to FeedVideos.group in front of the stock null test.
+     */
+    private fun assertFavoritesCardsTipsAndFeed(classes: List<ClassDef>, stockClasses: List<ClassDef>) {
+        val extension = "Lapp/template/extension/sofascore/"
+        val byType = classes.associateBy { it.type }
+        fun enumWith(vararg names: String) = classes.single { c ->
+            c.superclass == "Ljava/lang/Enum;" && c.methods.any { it.name == "<clinit>" && it.strings().containsAll(names.toList()) }
+        }
+        fun Instruction.type() = ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type
+        fun Instruction.args() = (this as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG).take(it.registerCount) }
+        fun Instruction.a() = (this as OneRegisterInstruction).registerA
+        /** The patched code from [from] is the stock code from [stockFrom], instruction for instruction. */
+        fun assertSameTail(p: List<Instruction>, from: Int, stock: List<Instruction>, stockFrom: Int, label: String) {
+            val left = p.drop(from).map { it.opcode }.filter { it != Opcode.NOP }
+            val right = stock.drop(stockFrom).map { it.opcode }.filter { it != Opcode.NOP }
+            check(left == right) { "$label: the stock code after the hook changed" }
+        }
+
+        // 1. Default Favorites tab.
+        run {
+            fun List<ClassDef>.setup() = single { it.type == FAVORITES_ROOT }.methods
+                .single { it.returnType == "V" && it.params() == listOf("Landroid/view/View;", "Landroid/os/Bundle;") }
+            val method = classes.setup()
+            val stockMethod = stockClasses.setup()
+            val p = method.instructions()
+            val stock = stockMethod.instructions()
+            val pagerType = "Landroidx/viewpager2/widget/ViewPager2;"
+            val p0 = method.implementation!!.registerCount - 3
+            check(p[0].opcode == Opcode.INVOKE_STATIC && p[0].call()?.definingClass == "${extension}PageTabs;" &&
+                p[0].call()?.name == "onFavoritesView" && p[0].args() == listOf(p0, p0 + 2)) { "Favorites does not note its saved state first" }
+            val si = stock.indices.last { stock[it].call()?.definingClass == pagerType }
+            val at = si + 2 // the note, then the instruction after the callback registration
+            check(p[at - 1].call() == stock[si].call()) { "the page callback registration moved" }
+            val pager = stock[si].args()[0]
+            val tab = p[at].a()
+            val scratch = p[at + 4].a()
+            val end = at + 13
+            val setAdapter = stock.indexOfFirst { it.call()?.name == "setAdapter" }
+            val tabEnum = enumWith("EVENTS", "TICKET_TRACKER", "TEAMS", "COMPETITIONS", "ATHLETES")
+            val jump = p[at + 12].call()
+            check(
+                p[at].opcode == Opcode.CONST_CLASS && p[at].type() == tabEnum.type &&
+                    p[at + 1].call()?.definingClass == "${extension}PageTabs;" && p[at + 1].call()?.name == "favoritesTab" && p[at + 1].args() == listOf(p0, tab) &&
+                    p[at + 2].opcode == Opcode.MOVE_RESULT_OBJECT && p[at + 2].a() == tab &&
+                    p[at + 3].opcode == Opcode.IF_EQZ && p[at + 3].a() == tab && p.branchTarget(at + 3) == end &&
+                    p[at + 4].opcode == Opcode.IGET_OBJECT && p[at + 4].field() == stock[setAdapter - 4].field() && (p[at + 4] as TwoRegisterInstruction).registerB == p0 &&
+                    p[at + 5].opcode == Opcode.INVOKE_INTERFACE && p[at + 5].call() == stock[setAdapter - 3].call() && p[at + 5].args() == listOf(scratch) &&
+                    p[at + 6].opcode == Opcode.MOVE_RESULT_OBJECT && p[at + 6].a() == scratch &&
+                    p[at + 7].opcode == Opcode.CHECK_CAST && p[at + 7].type() == stock[setAdapter - 1].type() && p[at + 7].a() == scratch &&
+                    p[at + 8].opcode == Opcode.INVOKE_VIRTUAL && p[at + 8].call()?.returnType == "I" && p[at + 8].args() == listOf(scratch, tab) &&
+                    p[at + 9].opcode == Opcode.MOVE_RESULT && p[at + 9].a() == scratch &&
+                    p[at + 10].opcode == Opcode.IF_LTZ && p[at + 10].a() == scratch && p.branchTarget(at + 10) == end &&
+                    p[at + 11].opcode == Opcode.CONST_4 && p[at + 11].a() == tab && (p[at + 11] as NarrowLiteralInstruction).narrowLiteral == 0 &&
+                    p[at + 12].opcode == Opcode.INVOKE_VIRTUAL && jump?.definingClass == pagerType && jump.parameterTypes.map(CharSequence::toString) == listOf("I", "Z") &&
+                    p[at + 12].args() == listOf(pager, scratch, tab) && setOf(pager, scratch, tab, p0).size == 4
+            ) { "the Favorites tab hook is ${p.subList(at, minOf(p.size, at + 14)).map { it.opcode }}" }
+            // The same two calls the app uses for a tab it asks for itself.
+            val request = stockClasses.asSequence().flatMap { it.methods }.filter { m ->
+                val calls = m.instructions().mapNotNull { it.call() }
+                p[at + 8].call() in calls && jump in calls && m.instructions().any { it.opcode == Opcode.CHECK_CAST && it.type() == FAVORITES_ROOT }
+            }.toList()
+            check(request.isNotEmpty()) { "no stock code selects a Favorites tab with ${p[at + 8].call()} and $jump" }
+            check(stockMethod.registerDeadAt(tab, si + 1) && stockMethod.registerDeadAt(scratch, si + 1)) { "v$tab or v$scratch is live after the page callback" }
+            assertSameTail(p, end, stock, si + 1, "Favorites view setup")
+            val names = tabEnum.methods.single { it.name == "<clinit>" }.strings()
+            check(DEFAULT_FAVORITES_TAB_TITLES.all { it.first in names }) { "a Favorites tab is not in ${tabEnum.type}" }
+        }
+
+        // 2. Hide competition cards.
+        run {
+            fun List<ClassDef>.builder() = single { it.type == LEAGUE_DETAILS_FRAGMENT }.methods
+                .single { it.returnType == "Ljava/util/ArrayList;" && it.params().size == 2 && it.params()[0] == "Ljava/util/List;" }
+            val method = classes.builder()
+            val p = method.instructions()
+            val list = method.implementation!!.registerCount - 2
+            check(
+                p[0].opcode == Opcode.INVOKE_STATIC_RANGE && p[0].call()?.definingClass == "${extension}CompetitionCards;" && p[0].call()?.name == "filter" &&
+                    (p[0] as RegisterRangeInstruction).startRegister == list && (p[0] as RegisterRangeInstruction).registerCount == 1 &&
+                    p[1].opcode == Opcode.MOVE_RESULT_OBJECT && p[1].a() == list
+            ) { "the competition card builder does not filter its list first: ${p.take(3).map { it.opcode }}" }
+            assertSameTail(p, 2, stockClasses.builder().instructions(), 0, "competition card builder")
+            val cardEnum = enumWith("TOP_WEEKLY_PERFORMERS", "TOTW", "HEADER_VIEW")
+            val fields = cardEnum.methods.single { it.name == "<clinit>" }.instructions().let { code ->
+                code.indices.filter { code[it].opcode == Opcode.CONST_STRING }.associate { i ->
+                    code[i].stringOrNull()!! to code.drop(i).first { it.opcode == Opcode.SPUT_OBJECT }.field()!!.name
+                }
+            }
+            val used = stockClasses.single { it.type == LEAGUE_DETAILS_FRAGMENT }.methods.flatMap { it.instructions() }
+                .filter { it.opcode == Opcode.SGET_OBJECT }.mapNotNull { it.field() }.filter { it.definingClass == cardEnum.type }.map { it.name }.toSet()
+            val strings = byType.getValue("${extension}CompetitionCards;").methods.flatMap { it.strings() }.toSet()
+            COMPETITION_CARDS.forEach { (key, _, cards) ->
+                check(cards.all { fields[it] in used }) { "the page never shows one of $cards (card $key)" }
+                check(strings.containsAll(cards + key)) { "CompetitionCards lacks one of ${cards + key}" }
+            }
+        }
+
+        // 3. Hide inbox tips.
+        run {
+            fun List<ClassDef>.writer() = flatMap { it.methods }.single { m ->
+                m.name == "invokeSuspend" && "app_session" in m.strings() && m.instructions().any { it.field()?.name == "LOCAL_WELCOME" }
+            }
+            val method = classes.writer()
+            assertGatedPath(method, HIDE_INBOX_TIPS.id, "local inbox messages", listOf(Opcode.SGET_OBJECT, Opcode.RETURN_OBJECT))
+            val p = method.instructions()
+            check(p[4].field()?.type == "Lkotlin/Unit;" && p[4].a() == p[5].a()) { "the inbox tips gate does not return Unit" }
+            assertSameTail(p, 6, stockClasses.writer().instructions(), 0, "local inbox messages")
+        }
+
+        // 4. Hide shorts and influencer videos.
+        run {
+            val group = enumWith(*FEED_GROUP_NAMES.toTypedArray()).type
+            fun List<ClassDef>.grouping() = filter { it.type != group && !it.type.startsWith("Lapp/template/") }.flatMap { it.methods }
+                .single { m -> m.instructions().any { it.opcode == Opcode.SGET_OBJECT && it.field()?.definingClass == group } }
+            val p = classes.grouping().instructions()
+            val stock = stockClasses.grouping().instructions()
+            val hook = p.indexOfFirst { it.call()?.definingClass == "${extension}FeedVideos;" }
+            val register = (p[hook] as RegisterRangeInstruction).startRegister
+            check(
+                p[hook].call()?.name == "group" && (p[hook] as RegisterRangeInstruction).registerCount == 1 &&
+                    p[hook + 1].opcode == Opcode.MOVE_RESULT_OBJECT && p[hook + 1].a() == register &&
+                    p[hook + 2].opcode == Opcode.CHECK_CAST && p[hook + 2].type() == group && p[hook + 2].a() == register &&
+                    p[hook + 3].opcode == Opcode.IF_EQZ && p[hook + 3].a() == register
+            ) { "the feed group hook is ${p.subList(hook, hook + 4).map { it.opcode }}" }
+            val picks = p.indices.filter { p[it].opcode == Opcode.SGET_OBJECT && p[it].field()?.type == group }
+            check(picks.size == FEED_GROUP_NAMES.size && picks.all { i ->
+                p[i].a() == register && (i + 1 == hook || p[i + 1].opcode.isGoto && p.branchTarget(i + 1) == hook)
+            }) { "a feed group pick skips FeedVideos.group: $picks, hook at $hook" }
+            check(p.indices.none { p[it] is OffsetInstruction && p.branchTarget(it) in hook + 1..hook + 3 }) { "a jump lands inside or behind the feed group hook" }
+            assertSameTail(p, hook + 3, stock, hook, "feed grouping")
+            check(p.take(hook).map { it.opcode } == stock.take(hook).map { it.opcode }) { "the feed grouping before the hook changed" }
+            val strings = byType.getValue("${extension}FeedVideos;").let { c -> c.methods.flatMap { it.strings() } }.toSet()
+            check(strings.containsAll(FEED_VIDEO_FEATURES.map { it.id } + "SHORTS_GROUP" + "INFLUENCER_VIDEO_GROUP")) { "FeedVideos lacks an id or a group name" }
         }
     }
 

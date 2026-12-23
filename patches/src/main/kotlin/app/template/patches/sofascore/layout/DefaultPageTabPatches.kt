@@ -32,6 +32,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 internal const val LEAGUE_ACTIVITY_CLASS = "Lcom/sofascore/results/league/LeagueActivity;"
 internal const val TEAM_ACTIVITY_CLASS = "Lcom/sofascore/results/team/TeamActivity;"
+internal const val PLAYER_ACTIVITY_CLASS = "Lcom/sofascore/results/player/PlayerActivity;"
 
 /** The competition tabs offered, as tab enum names (the extension's PageTabs.COMPETITION_TABS lists the same ones). */
 internal val DEFAULT_COMPETITION_TAB_TITLES = listOf(
@@ -43,6 +44,15 @@ internal val DEFAULT_COMPETITION_TAB_TITLES = listOf(
 internal val DEFAULT_TEAM_TAB_TITLES = listOf(
     "MATCHES" to "Matches", "STANDINGS" to "Standings", "SQUAD" to "Squad", "TOP_PLAYERS" to "Top players",
     "STATISTICS" to "Statistics", "MEDIA" to "Media",
+)
+
+/**
+ * The player tabs offered (PageTabs.PLAYER_TABS), titled like the app's tabs. Details is the page's first
+ * tab already, so it is not offered.
+ */
+internal val DEFAULT_PLAYER_TAB_TITLES = listOf(
+    "STATISTICS" to "Statistics", "MATCHES" to "Matches", "CAREER_STATISTICS" to "Career", "MEDIA" to "Media",
+    "FANTASY" to "Fantasy",
 )
 
 private fun pageTabFeatures(prefix: String, page: String, choice: String, titles: List<Pair<String, String>>) =
@@ -64,6 +74,10 @@ internal val DEFAULT_COMPETITION_TAB_FEATURES =
 
 /** One option per tab of the "Default team tab" choice (stock is "Normal"). */
 internal val DEFAULT_TEAM_TAB_FEATURES = pageTabFeatures("team_tab", "Team", "Default team tab", DEFAULT_TEAM_TAB_TITLES)
+
+/** One option per tab of the "Default player tab" choice (stock is "Normal"). */
+internal val DEFAULT_PLAYER_TAB_FEATURES =
+    pageTabFeatures("player_tab", "Player", "Default player tab", DEFAULT_PLAYER_TAB_TITLES)
 
 internal object LeagueActivityCreateFingerprint : Fingerprint(
     definingClass = LEAGUE_ACTIVITY_CLASS,
@@ -98,6 +112,14 @@ internal object TeamActivityCreateFingerprint : Fingerprint(
     strings = listOf(string("INITIAL_TAB", StringComparisonType.EQUALS)),
 )
 
+internal object PlayerActivityCreateFingerprint : Fingerprint(
+    definingClass = PLAYER_ACTIVITY_CLASS,
+    name = "onCreate",
+    returnType = "V",
+    parameters = listOf("Landroid/os/Bundle;"),
+    strings = listOf(string("SELECT_TAB", StringComparisonType.EQUALS)),
+)
+
 private fun MutableMethod.label() = "$definingClass->$name"
 
 private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.stringRef() =
@@ -124,6 +146,54 @@ private fun MutableMethod.noteFreshPage() {
         0,
         "invoke-static/range { p0 .. p1 }, $SOFASCORE_PAGE_TABS->onCreate(Landroid/app/Activity;Landroid/os/Bundle;)V",
     )
+}
+
+/**
+ * A page that stores its tab extra ([key]) in a field in onCreate and selects that tab later: right after
+ * the store, when no tab came with the intent, PageTabs.[pick]'s answer goes into the field (the
+ * register keeps the extra). [offered] must all be constants of the field's enum.
+ */
+private fun BytecodePatchContext.seedTabField(
+    onCreate: MutableMethod,
+    activityClass: String,
+    key: String,
+    offered: List<Pair<String, String>>,
+    pick: String,
+) {
+    val insns = onCreate.instructions.toList()
+    val label = onCreate.label()
+    val keyIndex = insns.indexOfFirst { it.opcode == Opcode.CONST_STRING && it.stringRef() == key }
+    val storeIndex = (keyIndex + 1 until insns.size).firstOrNull { i ->
+        val field = (insns[i] as? ReferenceInstruction)?.reference as? FieldReference
+        insns[i].opcode == Opcode.IPUT_OBJECT && field?.definingClass == activityClass && field.type != "Ljava/lang/Object;"
+    } ?: throw PatchException("$label no longer stores the $key extra in a field")
+    val store = insns[storeIndex] as TwoRegisterInstruction
+    val field = (insns[storeIndex] as ReferenceInstruction).reference as FieldReference
+    val tabEnum = field.type
+    val value = store.registerA
+    val activity = store.registerB
+    val thisRegister = onCreate.implementation!!.registerCount - 2 // p0: (this, Bundle)
+    if (activity != thisRegister) throw PatchException("$label stores the $key extra on v$activity, not p0")
+    requireTabs(tabEnum, offered)
+
+    val at = storeIndex + 1
+    onCreate.requireNoBranchTargetAt(at, "PageTabs.$pick")
+    val scratch = onCreate.findFreeRegister(at, value, activity)
+    onCreate.addInstructionsWithLabelsChecked(
+        at,
+        """
+            if-nez v$value, :heval_stock
+            const-class v$scratch, $tabEnum
+            invoke-static { v$activity, v$scratch }, $SOFASCORE_PAGE_TABS->$pick(Landroid/app/Activity;Ljava/lang/Class;)Ljava/lang/Enum;
+            move-result-object v$scratch
+            if-eqz v$scratch, :heval_stock
+            check-cast v$scratch, $tabEnum
+            iput-object v$scratch, v$activity, $field
+        """.trimIndent(),
+        ExternalLabel("heval_stock", onCreate.getInstruction(at)),
+    )
+
+    onCreate.noteFreshPage()
 }
 
 // The competition page reads its "initialTab" extra twice: onCreate (only to compare it with Player
@@ -241,42 +311,28 @@ val defaultTeamTabPatch = bytecodePatch(
     dependsOn(sofascoreControls.patch)
 
     execute {
-        val onCreate = TeamActivityCreateFingerprint.method
-        val insns = onCreate.instructions.toList()
-        val label = onCreate.label()
-        val key = insns.indexOfFirst { it.opcode == Opcode.CONST_STRING && it.stringRef() == "INITIAL_TAB" }
-        val storeIndex = (key + 1 until insns.size).firstOrNull { i ->
-            val field = (insns[i] as? ReferenceInstruction)?.reference as? FieldReference
-            insns[i].opcode == Opcode.IPUT_OBJECT && field?.definingClass == TEAM_ACTIVITY_CLASS && field.type != "Ljava/lang/Object;"
-        } ?: throw PatchException("$label no longer stores the INITIAL_TAB extra in a field")
-        val store = insns[storeIndex] as TwoRegisterInstruction
-        val field = (insns[storeIndex] as ReferenceInstruction).reference as FieldReference
-        val tabEnum = field.type
-        val value = store.registerA
-        val activity = store.registerB
-        val thisRegister = onCreate.implementation!!.registerCount - 2 // p0: (this, Bundle)
-        if (activity != thisRegister) throw PatchException("$label stores the INITIAL_TAB extra on v$activity, not p0")
-        requireTabs(tabEnum, DEFAULT_TEAM_TAB_TITLES)
-
-        val at = storeIndex + 1
-        onCreate.requireNoBranchTargetAt(at, "default team tab")
-        val scratch = onCreate.findFreeRegister(at, value, activity)
-        onCreate.addInstructionsWithLabelsChecked(
-            at,
-            """
-                if-nez v$value, :heval_stock
-                const-class v$scratch, $tabEnum
-                invoke-static { v$activity, v$scratch }, $SOFASCORE_PAGE_TABS->teamTab(Landroid/app/Activity;Ljava/lang/Class;)Ljava/lang/Enum;
-                move-result-object v$scratch
-                if-eqz v$scratch, :heval_stock
-                check-cast v$scratch, $tabEnum
-                iput-object v$scratch, v$activity, $field
-            """.trimIndent(),
-            ExternalLabel("heval_stock", onCreate.getInstruction(at)),
-        )
-
-        onCreate.noteFreshPage()
+        seedTabField(TeamActivityCreateFingerprint.method, TEAM_ACTIVITY_CLASS, "INITIAL_TAB", DEFAULT_TEAM_TAB_TITLES, "teamTab")
 
         DEFAULT_TEAM_TAB_FEATURES.forEach { (_, feature) -> sofascoreControls.register(feature) }
+    }
+}
+
+// The player page works like the team page: onCreate stores its SELECT_TAB extra in a field, and the
+// profile observer selects that tab once if the list has it (else the page stays where it is) and clears
+// the field. A page opened from Fantasy selects the Fantasy tab right after, so that still wins.
+@Suppress("unused")
+val defaultPlayerTabPatch = bytecodePatch(
+    name = "Default player tab",
+    description = "Adds a setting to open player pages on the tab you choose.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_SOFASCORE)
+
+    dependsOn(sofascoreControls.patch)
+
+    execute {
+        seedTabField(PlayerActivityCreateFingerprint.method, PLAYER_ACTIVITY_CLASS, "SELECT_TAB", DEFAULT_PLAYER_TAB_TITLES, "playerTab")
+
+        DEFAULT_PLAYER_TAB_FEATURES.forEach { (_, feature) -> sofascoreControls.register(feature) }
     }
 }

@@ -1093,7 +1093,8 @@ public final class SpoilerFree {
         // The standings rule's match data (teams, competition, kickoff) next to the mark.
         if (match && mark) SpoilerStandings.seen(key, subject);
         if (match && !mark) SpoilerStandings.forget(key);
-        toast(activity, mark ? "Spoiler-free on: scores and alerts are hidden" : "Spoiler-free off");
+        toast(activity, !mark ? "Spoiler-free off" : match ? "Spoiler-free on: scores and alerts are hidden"
+                : "Spoiler-free on: scores are hidden. Mark a match to block its alerts too");
     }
 
     /** "Home - Away", else "Match <id>". */

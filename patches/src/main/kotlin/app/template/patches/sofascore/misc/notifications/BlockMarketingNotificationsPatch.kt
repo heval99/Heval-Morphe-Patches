@@ -39,7 +39,6 @@ internal val BLOCK_PROMO_ALERTS = HevalFeature(
     description = "Blocks promotional push alerts and offer reminders.",
     category = SofascoreControlsCategory.POPUPS,
     icon = "bell",
-    dependencies = listOf(FEATURE),
 )
 
 private const val PROMO_ALERTS_CLASS = "Lapp/template/extension/sofascore/PromoAlerts;"
