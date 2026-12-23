@@ -11,6 +11,7 @@ import app.template.patches.truecaller.layout.CALL_LOG_SUBTITLE_HELPER
 import app.template.patches.truecaller.layout.INBOX_CATEGORIES_EXTENSION
 import app.template.patches.truecaller.layout.INBOX_CATEGORIES_HELPER
 import app.template.patches.truecaller.layout.SHOW_CALLER_NUMBER_CONTACTS
+import app.template.patches.truecaller.misc.gms.DRIVE_BACKUP_LOG
 import app.template.patches.truecaller.shared.toStringFields
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Format
@@ -521,6 +522,7 @@ class TruecallerSmokeTest {
         assertHiddenSettingsRows(classes)
         assertHideSubscriptionOffers(classes, byType)
         assertToggleOverrides(classes)
+        assertDriveBackupErrorLogged(classes)
         assertHideAfterCallConfigGetters(classes)
         assertHideAfterCallSavedContacts(classes, byType)
         assertPromoCooldownReads(classes)
@@ -1364,9 +1366,16 @@ class TruecallerSmokeTest {
                 // The helper answers the private value while the switch is on.
                 val helperMethod = byType.getValue(helper.definingClass).methods.single { it.name == helper.name }
                 val body = helperMethod.instructions()
-                check(body.any { it.stringOrNull() == featureId } &&
-                    body.any { it is NarrowLiteralInstruction && it.opcode == Opcode.CONST_4 && it.narrowLiteral == literal }
-                ) { "${helper.definingClass}->${helper.name} does not answer $literal for $featureId" }
+                val helperLabel = "${helper.definingClass}->${helper.name}"
+                val stock = assertGate(helperMethod, featureId, helperLabel)
+                val answer = body[4] as? NarrowLiteralInstruction
+                check(stock == 6 && body[4].opcode == Opcode.CONST_4 && answer?.narrowLiteral == literal &&
+                    body[5].opcode == Opcode.RETURN &&
+                    (body[5] as OneRegisterInstruction).registerA == (body[4] as OneRegisterInstruction).registerA
+                ) { "$helperLabel does not return $literal while $featureId is on" }
+                check(body[stock].opcode == Opcode.RETURN &&
+                    (body[stock] as OneRegisterInstruction).registerA == helperMethod.implementation!!.registerCount - 1
+                ) { "$helperLabel does not return its argument while $featureId is off" }
                 sites++
             }
         }
@@ -2213,6 +2222,25 @@ class TruecallerSmokeTest {
             "showDVPostInAppCall_53449", "showDVPostPSTNCallFromACS_56352", "backupGoogleLoginCredManager_61687",
         ) + TELEMETRY_TOGGLE_KEYS) {
             assertPassesKeyToResolver(classes, resolvers, key)
+        }
+    }
+
+    /** The Drive backup error mapper hands its exception to DriveBackupLog first (#268); the stock code follows unchanged. */
+    private fun assertDriveBackupErrorLogged(classes: List<ClassDef>) {
+        val (cls, mapper) = classes.methodsWhere { _, m ->
+            m.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Exception;") &&
+                m.strings().containsAll(listOf("storageQuotaExceeded", "usageLimits", "backupSignInRequired", "backup_enabled"))
+        }.single()
+        val label = "Drive backup error mapper ${cls.type}->${mapper.name}"
+        val insns = mapper.instructions()
+        check(insns[0].opcode == Opcode.INVOKE_STATIC && insns[0].arguments() == listOf(mapper.implementation!!.registerCount - 1)) { "$label does not pass on its exception" }
+        check(insns[0].call()?.let { it.definingClass == DRIVE_BACKUP_LOG && it.name == "failed" } == true) { "$label does not log" }
+        check(classes.single { it.type == DRIVE_BACKUP_LOG }.methods.any { it.name == "failed" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Throwable;") }) {
+            "DriveBackupLog.failed is missing"
+        }
+        if (StockMethods.available) {
+            val stock = (StockMethods.find(mapper) ?: error("$label has no stock counterpart")).instructions()
+            check(insns.drop(1).map { it.opcode } == stock.map { it.opcode }) { "$label: the stock body changed" }
         }
     }
 

@@ -43,3 +43,10 @@ internal object ContactAccountTypeReaderFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     strings = listOf("account_type", "account_name", "com.google"),
 )
+
+// Maps every exception of a Drive backup request (listing, upload, restore, last backup time) to an
+// error kind, and switches backup off for a sign-in error (u2h.h in 26.49.9).
+internal object DriveBackupErrorFingerprint : Fingerprint(
+    parameters = listOf("Ljava/lang/Exception;"),
+    strings = listOf("storageQuotaExceeded", "usageLimits", "backupSignInRequired", "backup_enabled"),
+)

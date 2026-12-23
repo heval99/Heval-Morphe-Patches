@@ -36,6 +36,14 @@ import app.template.extension.hevalcontrols.HevalSettings;
 public final class FloatingNavigationBar {
     static final String FEATURE = "truecaller.floating_navigation_bar";
 
+    /**
+     * Oldest Android the bar runs on: RenderEffect needs 12, and GlassBackdrop works around Android 12
+     * reusing a stale blur (#260). NavigationBarPage says so below it.
+     */
+    static final int MIN_SDK = 31;
+
+    static final String MIN_ANDROID = "12";
+
     private static final String TAG = "Morphe-Truecaller";
 
     private static final String ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android";
@@ -76,8 +84,8 @@ public final class FloatingNavigationBar {
      */
     public static void install(View bar) {
         try {
-            // The module is built for API 32; never run the glass code on an older system.
-            if (Build.VERSION.SDK_INT < 32 || bar == null || !HevalSettings.isEnabled(FEATURE)) return;
+            // The glass code needs MIN_SDK; never run it on an older system.
+            if (Build.VERSION.SDK_INT < MIN_SDK || bar == null || !HevalSettings.isEnabled(FEATURE)) return;
             installChecked(bar);
         } catch (Throwable failure) {
             Log.e(TAG, "Floating navigation bar not installed", failure);

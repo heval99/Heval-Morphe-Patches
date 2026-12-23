@@ -119,6 +119,10 @@ class TruecallerFloatingNavigationBarSmokeTest {
         assertEquals("${FNB_GLASS_PACKAGE}FloatingNavigationBar;", FLOATING_NAVIGATION_BAR_CLASS)
         val install = byType.getValue(FLOATING_NAVIGATION_BAR_CLASS).method("install", listOf("Landroid/view/View;"))
         assertEquals("V", install.returnType, "install returns void")
+        // The bar starts on Android 12 (#260): install compares SDK_INT with 31 before anything else (minSdk stays low, #278).
+        val sdkRead = install.instructions().indexOfFirst { it.fieldRef()?.name == "SDK_INT" }
+        val minSdk = install.instructions().drop(sdkRead).firstNotNullOfOrNull { (it as? NarrowLiteralInstruction)?.narrowLiteral }
+        assertTrue(sdkRead >= 0 && minSdk == 31, "install does not stop below API 31 (reads $minSdk)")
         assertTrue(AccessFlags.STATIC.isSet(install.accessFlags) && AccessFlags.PUBLIC.isSet(install.accessFlags), "install is public static")
         // FloatingNavigationBar.FEATURE (a compile-time constant, inlined into install) is the registered id.
         assertTrue(FLOATING_NAVIGATION_BAR.id in install.strings(), "install does not read the ${FLOATING_NAVIGATION_BAR.id} switch")
