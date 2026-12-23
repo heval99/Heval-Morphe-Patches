@@ -62,6 +62,8 @@ internal val HIDE_PAGE_TAB_FEATURES: List<HevalFeature> = TABBED_PAGES.flatMap {
             id = "fotmob.hide_${page.id}_tab_${key.lowercase()}",
             name = "Hide $label on ${page.pages}",
             description = "Hides the $label tab on ${page.pages}.",
+            checklist = "Hide ${page.pages.removeSuffix("s")} tabs",
+            label = label,
             category = FotMobControlsCategory.PAGES,
             default = false,
         )

@@ -48,6 +48,22 @@ public final class Requirements {
         return true;
     }
 
+    /**
+     * What to save when {@code ticked} is picked in a checklist: only the options that change, with the switches
+     * the newly ticked ones need. An option whose needs cannot be met is still saved; its row says what it needs.
+     */
+    public static Map<String, Boolean> toSave(List<Feature> options, boolean[] ticked) {
+        Map<String, Boolean> switches = new LinkedHashMap<>();
+        for (int i = 0; i < ticked.length; i++) {
+            Feature option = options.get(i);
+            if (HevalSettings.isChosen(option.id) == ticked[i]) continue;
+            Map<String, Boolean> plan = ticked[i] ? toTurnOn(option) : null;
+            if (plan == null) switches.put(option.id, ticked[i]);
+            else switches.putAll(plan);
+        }
+        return switches;
+    }
+
     /** Names of what {@code plan} turns on besides {@code feature}, in order; empty when nothing else. */
     public static List<String> others(Map<String, Boolean> plan, Feature feature) {
         List<String> names = new ArrayList<>();

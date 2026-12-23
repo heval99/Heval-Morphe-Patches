@@ -1217,6 +1217,21 @@ dialog shows the screen with the setting off and on. `ui/PreviewScene.java` name
 after the app, so one drawing serves every app with that option; `ui/Preview.java` draws them in code in the screen's
 colours, without words. Add a scene only for a major visual change a sentence explains badly.
 
+**Checklists** (2026-12-23): three or more hide switches of one kind and one section share a `checklist` title and each
+name a short `label`. They are shown as one row ("Hide team page tabs: Media, Squad") that opens a list to tick; the
+switches, ids, hooks and saved choices stay as they were. The title starts with "Hide ". When an option does more than
+hide its item, the label says so ("Assistant, turns off Call Assistant"). An `icon` of `app:<drawable name>` puts the
+app's own icon (drawn in one colour, so not a full-colour picture) in front of an option, in checklists and in choices (`ui/OptionIcons.java`); `HevalControlsTest`
+checks that the drawables exist. The row's "i" button shows the picture or drawing of the first option that has one. A
+choice dialog leaves out descriptions that are one sentence ending in the option's name ("Starts the app on Tennis.").
+
+**Off / On pictures** (2026-12-23, issue #275): for hide options a real picture replaces the drawing, Off above On. The
+option's patch depends on `previewPicturesPatch("<app>", "<name>")`, which copies four files from
+`patches/src/main/resources/previews/<app>/` to `assets/heval_previews/`: `<name>_{light,dark}_{off,on}.webp`, 640 px wide.
+`<name>` is the id's part after the app, or its start up to an underscore when options share a picture (`hide_main_tab`).
+`ui/PreviewPictures.java` finds them; without pictures the drawing or only the text shows. Take them on the emulator with
+one switch changed, use made-up teams and leave out club, league sponsor and betting logos.
+
 **Restart** (2026-12-23): Home has a notice and every other screen except the pickers and app pages a bar
 at the bottom while changes wait for a restart. "Restart now" starts the launcher activity in a fresh
 process and also ends the app's other processes; an app without a launcher icon (Samsung Keyboard)

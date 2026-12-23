@@ -170,6 +170,7 @@ public final class HevalControlsActivity extends Activity {
     private final List<Runnable> resultBindings = new ArrayList<>();
     /** Row views of the shown screen by item key, for jumps and focus. */
     private final Map<String, View> rowViews = new HashMap<>();
+    private PreviewPictures pictures;
     private EditText searchField;
     private LinearLayout results, categories;
 
@@ -191,6 +192,7 @@ public final class HevalControlsActivity extends Activity {
         // Hosted under a stock activity's name (Root Mount): recents would show that activity's label.
         if (Build.VERSION.SDK_INT >= 28 && MountHost.isHosted(getIntent())) nameTask();
         views = new Views(this, palette);
+        pictures = new PreviewPictures(getAssets());
         layout = SettingsLayout.of(Registry.get().features());
         profiles = new Profiles(this);
 
@@ -1143,6 +1145,9 @@ public final class HevalControlsActivity extends Activity {
             case Item.CHOICE:
                 choiceRow(card, item);
                 break;
+            case Item.CHECKLIST:
+                checklistRow(card, item);
+                break;
             case Item.LIST:
                 listRow(card, item);
                 break;
@@ -1319,6 +1324,128 @@ public final class HevalControlsActivity extends Activity {
         return true;
     }
 
+    /** One row for the hide switches of one kind: what is hidden in words, and a checklist on tap. */
+    private void checklistRow(LinearLayout card, final Item item) {
+        final RowParts parts = baseRow(card, item.title, "", null, null);
+        final TextView value = views.text("", 14, palette.accent, false);
+        value.setMaxLines(2);
+        value.setEllipsize(TextUtils.TruncateAt.END);
+        ((LinearLayout) parts.title.getParent()).addView(value, 1);
+        final Feature pictured = pictured(item);
+        if (pictured != null) {
+            ImageView info = iconButton(Icons.INFO, "Example of " + item.title, palette.secondary);
+            info.setImageDrawable(Icons.of(Icons.INFO, palette.secondary, views.dp(20)));
+            info.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    showInfo(pictured, item.title, "For example. Tap the row to pick what to hide.", item.isOn());
+                }
+            });
+            parts.row.addView(info, new LinearLayout.LayoutParams(views.dp(48), views.dp(48)));
+        }
+        trailing(parts.row, glyph(Icons.CHEVRON), 24);
+        rowViews.put(item.key(), parts.row);
+        parts.row.setClickable(true);
+        parts.row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                pickChecklist(item, parts.row);
+            }
+        });
+        asButton(parts.row);
+        bindings.add(new Runnable() {
+            @Override
+            public void run() {
+                boolean unsupported = allUnsupported(item);
+                boolean any = item.isOn();
+                value.setText(unsupported ? LEFT_OUT : item.hidden());
+                value.setTextColor(unsupported ? palette.error : any ? palette.accent : palette.secondary);
+                String text = null;
+                HevalSettings.State shown = HevalSettings.State.ENABLED;
+                if (!unsupported) for (Feature option : item.options) {
+                    HevalSettings.State state = HevalSettings.stateOf(option);
+                    boolean chosen = HevalSettings.isChosen(option.id);
+                    // An option just unticked can wait for a restart too; an error comes before everything.
+                    if (!chosen && state != HevalSettings.State.RESTART_REQUIRED) continue;
+                    boolean failed = state == HevalSettings.State.FAILED;
+                    String line = failed || text == null ? statusText(option, state, chosen) : null;
+                    if (line == null) continue;
+                    shown = state;
+                    text = failed ? option.label + ": " + line : line;
+                    if (failed) break;
+                }
+                parts.status(text, statusColor(shown));
+                parts.row.setAlpha(inactive() || unsupported ? 0.6f : 1f);
+                describe(parts.row, item.title, value.getText() + (text == null ? "" : ". " + text));
+            }
+        });
+    }
+
+    /** The option whose Off / On picture or drawing stands for the whole list, or null when none has one. */
+    private Feature pictured(Item item) {
+        for (Feature option : item.options) if (pictures.nameOf(option.id) != null) return option;
+        for (Feature option : item.options) if (PreviewScene.of(option.id) != null) return option;
+        return null;
+    }
+
+    /** The options by short name with a tick for each hidden one; saved together with "Done". */
+    private void pickChecklist(final Item item, final View row) {
+        if (allUnsupported(item)) {
+            toast(LEFT_OUT);
+            return;
+        }
+        final boolean[] ticked = new boolean[item.options.size()];
+        CharSequence[] labels = new CharSequence[ticked.length];
+        boolean any = false;
+        for (int i = 0; i < ticked.length; i++) {
+            Feature option = item.options.get(i);
+            labels[i] = option.label;
+            ticked[i] = HevalSettings.isChosen(option.id);
+            any |= ticked[i];
+        }
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
+                .setTitle(item.title)
+                .setMultiChoiceItems(labels, ticked, new DialogInterface.OnMultiChoiceClickListener() {
+                    @Override
+                    public void onClick(DialogInterface shown, int which, boolean checked) {
+                        ticked[which] = checked;
+                    }
+                })
+                .setPositiveButton("Done", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface shown, int which) {
+                        applyChecklist(item, ticked, row);
+                    }
+                })
+                .setNegativeButton("Cancel", null);
+        if (any) {
+            dialog.setNeutralButton("Hide nothing", new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface shown, int which) {
+                    applyChecklist(item, new boolean[ticked.length], row);
+                }
+            });
+        }
+        show(dialog);
+        addIcons(item, 0, -1);
+    }
+
+    /** Saves the changed ticks in one write, with the switches the new ones need. */
+    private void applyChecklist(Item item, boolean[] ticked, View row) {
+        Map<String, Boolean> switches = Requirements.toSave(item.options, ticked);
+        if (switches.isEmpty()) return;
+        boolean restart = false;
+        List<String> others = new ArrayList<>();
+        for (String id : switches.keySet()) {
+            Feature changed = Registry.get().feature(id);
+            restart |= changed.restartRequired;
+            if (!item.options.contains(changed)) others.add(changed.name);
+        }
+        boolean saved = HevalSettings.applyChoices(switches, null);
+        afterSave(saved, row, item.title + ": " + item.hidden() + (restart ? ". Applies after a restart." : ""));
+        if (saved && !others.isEmpty()) toast("Also turned on: " + TextUtils.join(", ", others));
+    }
+
     /** A single-choice dialog: "Normal", then each option with its description in smaller text. */
     private void pickChoice(final Item item, final View row) {
         if (allUnsupported(item)) {
@@ -1327,10 +1454,11 @@ public final class HevalControlsActivity extends Activity {
         }
         CharSequence[] labels = new CharSequence[item.options.size() + 1];
         labels[0] = "Normal";
+        boolean described = !item.onlyRepeatsNames();
         for (int i = 0; i < item.options.size(); i++) {
             Feature option = item.options.get(i);
             SpannableStringBuilder label = new SpannableStringBuilder(option.name);
-            if (!option.description.isEmpty()) {
+            if (described && !option.description.isEmpty()) {
                 int start = label.length();
                 label.append('\n').append(option.description);
                 label.setSpan(new RelativeSizeSpan(0.85f), start, label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -1348,6 +1476,14 @@ public final class HevalControlsActivity extends Activity {
                     }
                 })
                 .setNegativeButton("Cancel", null));
+        addIcons(item, 1, currentChoice(item) + 1);
+    }
+
+    /** The app's own icons in the open dialog, when the options name some. */
+    private void addIcons(Item item, int blankRows, int checked) {
+        if (dialog == null || !OptionIcons.wanted(item.options)) return;
+        android.widget.ListView list = ((AlertDialog) dialog).getListView();
+        if (list != null) OptionIcons.addTo(list, views, palette.text, item.options, blankRows, checked);
     }
 
     /** Turns option {@code picked} on and every other off in one write; -1 turns all off. */
@@ -1437,14 +1573,14 @@ public final class HevalControlsActivity extends Activity {
 
     /**
      * Adds a row's info button after its text column (issue #274): a 48 dp circled "i" that is shown
-     * only while the description is cut ({@link RowInfo#isCut}), or always for a setting with a drawing
-     * ({@link PreviewScene}), and opens {@link #showInfo}. It is its
+     * only while the description is cut ({@link RowInfo#isCut}), or always for a setting with pictures
+     * or a drawing ({@link PreviewPictures}, {@link PreviewScene}), and opens {@link #showInfo}. It is its
      * own focus stop and click target, so a tap on the rest of the row does what it always did.
      */
     private void infoButton(LinearLayout row, final TextView description, final Feature feature) {
         final ImageView info = iconButton(Icons.INFO, RowInfo.label(feature.name), palette.secondary);
         info.setImageDrawable(Icons.of(Icons.INFO, palette.secondary, views.dp(20)));
-        boolean drawn = PreviewScene.of(feature.id) != null;
+        boolean drawn = pictures.nameOf(feature.id) != null || PreviewScene.of(feature.id) != null;
         info.setVisibility(drawn ? View.VISIBLE : View.GONE);
         info.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1476,15 +1612,19 @@ public final class HevalControlsActivity extends Activity {
     }
 
     /**
-     * A dialog with the feature's name, an Off / On drawing for a setting that changes the look (issue #275),
+     * A dialog with the feature's name, Off / On pictures or a drawing for a setting that changes the look (issue #275),
      * the full description and its notes (dependencies, restart).
      */
     private void showInfo(Feature feature) {
+        showInfo(feature, feature.name, feature.description, feature.buildTimeOnly || HevalSettings.isChosen(feature.id));
+    }
+
+    private void showInfo(Feature feature, String title, String description, boolean on) {
         LinearLayout content = views.column();
         content.setPadding(views.dp(24), views.dp(12), views.dp(24), views.dp(4));
         PreviewScene scene = PreviewScene.of(feature.id);
-        if (scene != null) {
-            boolean on = feature.buildTimeOnly || HevalSettings.isChosen(feature.id);
+        boolean pictured = addPictures(content, pictures.nameOf(feature.id), on);
+        if (!pictured && scene != null) {
             LinearLayout pair = views.row();
             pair.addView(previewColumn(scene, false, !on), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
@@ -1497,7 +1637,7 @@ public final class HevalControlsActivity extends Activity {
             size.bottomMargin = views.dp(16);
             content.addView(pair, size);
         }
-        views.add(content, views.text(feature.description, 15, palette.secondary, false), 0);
+        views.add(content, views.text(description, 15, palette.secondary, false), pictured ? 16 : 0);
         String needs = feature.dependencies.isEmpty() ? "" : dependencyNames(feature);
         for (String note : RowInfo.notes(needs, feature.restartRequired, feature.buildTimeOnly)) {
             TextView line = views.text(note, 13, palette.secondary, false);
@@ -1507,7 +1647,32 @@ public final class HevalControlsActivity extends Activity {
         }
         ScrollView scroll = new ScrollView(this);
         scroll.addView(content);
-        show(new AlertDialog.Builder(this).setTitle(feature.name).setView(scroll).setPositiveButton("Close", null));
+        show(new AlertDialog.Builder(this).setTitle(title).setView(scroll).setPositiveButton("Close", null));
+    }
+
+    /** The Off picture above the On one, each at full width; the current choice is marked. False without pictures. */
+    private boolean addPictures(LinearLayout content, String name, boolean current) {
+        if (name == null) return false;
+        android.graphics.Bitmap off = pictures.load(name, palette.light, false);
+        android.graphics.Bitmap on = pictures.load(name, palette.light, true);
+        if (off == null || on == null) return false;
+        for (boolean state : new boolean[] {false, true}) {
+            boolean chosen = state == current;
+            TextView label = views.text(state ? "On" : "Off", 13, chosen ? palette.accent : palette.muted, chosen);
+            if (chosen) label.setContentDescription((state ? "On" : "Off") + ", your choice");
+            views.add(content, label, state ? 14 : 0);
+            ImageView picture = new ImageView(this);
+            picture.setImageBitmap(state ? on : off);
+            picture.setAdjustViewBounds(true);
+            picture.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            picture.setBackground(views.shape(palette.background, 0, 12));
+            picture.setClipToOutline(true);
+            android.graphics.drawable.GradientDrawable border = views.shape(0, 0, 12);
+            border.setStroke(views.dp(chosen ? 2 : 1), chosen ? palette.accent : palette.line);
+            picture.setForeground(border);
+            views.add(content, picture, 6);
+        }
+        return true;
     }
 
     /** One drawing with its "Off" or "On" label; the one that matches the current choice is marked. */

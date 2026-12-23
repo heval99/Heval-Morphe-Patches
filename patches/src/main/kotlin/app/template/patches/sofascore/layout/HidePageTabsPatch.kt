@@ -28,6 +28,8 @@ internal class HideablePage(val id: String, val pages: String, val stub: String,
             id = "sofascore.hide_${id}_tab_" + tab.lowercase(),
             name = "Hide $title on $pages",
             description = "Hides the $title tab on $pages.",
+            checklist = "Hide ${pages.removeSuffix("s")} tabs",
+            label = title,
             category = SofascoreControlsCategory.PAGES,
             default = false,
         )

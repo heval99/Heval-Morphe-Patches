@@ -40,7 +40,7 @@ internal val START_SPORT_FEATURES: List<Pair<String, HevalFeature>> = START_SPOR
         category = SofascoreControlsCategory.START,
         default = false,
         restartRequired = true,
-        icon = "play",
+        icon = sportIcon(slug),
         choice = "Start sport",
     )
 }

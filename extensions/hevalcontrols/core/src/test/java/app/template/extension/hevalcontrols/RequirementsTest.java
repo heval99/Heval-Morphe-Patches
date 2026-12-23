@@ -64,6 +64,18 @@ public class RequirementsTest {
     }
 
     @Test
+    public void aChecklistSavesOnlyWhatChangedAndWhatItNeeds() {
+        java.util.List<Feature> options = Arrays.asList(feature("lists"), feature("deep"), feature("gone"));
+        // lists and gone start on, deep off.
+        assertTrue(Requirements.toSave(options, new boolean[] {true, false, true}).isEmpty());
+        assertEquals(Collections.singletonMap("lists", false), Requirements.toSave(options, new boolean[] {false, false, true}));
+        Map<String, Boolean> picked = Requirements.toSave(options, new boolean[] {true, true, true});
+        assertEquals(Arrays.asList("master", "deep"), new ArrayList<>(picked.keySet()));
+        HevalSettings.setEnabled("gone", false);
+        assertEquals(Collections.singletonMap("gone", true), Requirements.toSave(options, new boolean[] {true, false, true}));
+    }
+
+    @Test
     public void whatSwitchesCannotSolveHasNoPlan() {
         assertNull(Requirements.toTurnOn(feature("gone")));
         assertNull(Requirements.toTurnOn(feature("picky")));

@@ -351,7 +351,7 @@ class SamsungKeyboardSmokeTest {
             "Registry.encoded() was not rewritten",
         )
         val encodedRegistry = registryCode[0].str()!!.split('\n')
-        val wantedRegistry = encodeRegistry(expectedFeatures).split('\n')
+        val wantedRegistry = encodeRegistry(expectedFeatures.map { it.inItsList() }).split('\n')
         assertTrue(
             encodedRegistry.first() == wantedRegistry.first() && encodedRegistry.size == wantedRegistry.size &&
                 encodedRegistry.toSet() == wantedRegistry.toSet(),

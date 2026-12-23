@@ -108,7 +108,7 @@ class HevalControlsPatcherTest {
             "HevalSettings;", "Registry;", "RegistryCodec;", "CrashGuard;", "InitProvider;", "PrefsStore;",
             "ui/HevalControlsActivity;", "ui/ListPicker;", "ui/OptionImageLoader;", "ui/Views;", "ui/Palette;",
             "ui/Diagnostics;", "ui/Icons;", "ui/CalmMode;", "ui/ImageRefresh;", "ui/RowInfo;",
-            "ui/Preview;", "ui/PreviewScene;",
+            "ui/Preview;", "ui/PreviewScene;", "ui/PreviewPictures;",
             "Groups;", "SettingsLayout;", "SettingsSearch;", "SettingsTransfer;",
         ).forEach { assertTrue("$EXTENSION$it" in byType, "$EXTENSION$it is not in the patched dex") }
 

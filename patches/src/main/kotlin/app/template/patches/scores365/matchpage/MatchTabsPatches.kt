@@ -56,6 +56,8 @@ internal val HIDE_MATCH_TAB_FEATURES: List<HevalFeature> = MATCH_TABS.map { (nam
         id = "scores365.hide_match_tab_${name.lowercase()}",
         name = "Hide $label tab",
         description = "Hides the $label tab on match pages.",
+        checklist = "Hide match page tabs",
+        label = label,
         category = Scores365ControlsCategory.MATCH_PAGE,
         default = false,
     )

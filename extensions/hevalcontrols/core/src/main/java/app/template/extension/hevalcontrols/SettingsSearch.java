@@ -85,7 +85,7 @@ public final class SettingsSearch {
         StringBuilder keywords = new StringBuilder();
         StringBuilder rest = new StringBuilder(item.section).append(' ').append(item.group.title);
         for (Feature option : item.options) {
-            if (item.type == SettingsLayout.Item.CHOICE) options.append(' ').append(option.name);
+            if (item.type == SettingsLayout.Item.CHOICE || item.type == SettingsLayout.Item.CHECKLIST) options.append(' ').append(option.name);
             keywords.append(' ').append(option.keywords);
             rest.append(' ').append(option.description);
         }

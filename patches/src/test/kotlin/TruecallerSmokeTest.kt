@@ -385,7 +385,7 @@ class TruecallerSmokeTest {
             "Registry.encoded() was not rewritten"
         }
         val encoded = registry[0].stringOrNull()!!.split('\n')
-        val wanted = encodeRegistry(expected).split('\n')
+        val wanted = encodeRegistry(expected.map { it.inItsList() }).split('\n')
         check(encoded.first() == wanted.first() && encoded.size == wanted.size && encoded.toSet() == wanted.toSet()) {
             "Registry.encoded() is\n${encoded.joinToString("\n")}\nexpected (any record order)\n${wanted.joinToString("\n")}"
         }

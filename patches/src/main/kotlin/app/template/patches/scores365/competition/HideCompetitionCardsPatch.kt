@@ -40,6 +40,8 @@ internal val COMPETITION_CARD_FEATURES: List<HevalFeature> = COMPETITION_CARDS.m
         name = "Hide $title",
         description = if (key == "videos") "Hides the videos card on competition pages. Special tournament pages keep it."
         else "Hides the $title card on competition pages.",
+        checklist = "Hide competition page cards",
+        label = if (key == "videos") "Videos, except on special tournaments" else title.replaceFirstChar(Char::uppercase),
         category = Scores365ControlsCategory.COMPETITION_PAGES,
         default = false,
         icon = "eye_off",

@@ -111,6 +111,16 @@ public final class Feature {
     /** Extra search words, space separated (synonyms a user may type), or empty. Added 2026-12-19. */
     public final String keywords;
 
+    /**
+     * Title of a checklist this switch belongs to, or empty. Switches of one category that share a title are
+     * shown as ONE row ("Hide team page tabs: Media, Fantasy") that opens a list of {@link #label}s to tick, any
+     * number of them. The switches, their ids and saved choices are unchanged. Added 2026-12-23.
+     */
+    public final String checklist;
+
+    /** The option's short name in its checklist ("Media"); empty without a checklist. */
+    public final String label;
+
     public Feature(String id, String name, String description, String category, boolean defaultEnabled,
                    boolean restartRequired, boolean buildTimeOnly, List<String> dependencies) {
         this(id, name, description, category, defaultEnabled, restartRequired, buildTimeOnly, dependencies, KIND_SWITCH);
@@ -149,6 +159,13 @@ public final class Feature {
     public Feature(String id, String name, String description, String category, boolean defaultEnabled,
                    boolean restartRequired, boolean buildTimeOnly, List<String> dependencies, String kind, String icon,
                    String choice, boolean calm, String page, String group, String keywords) {
+        this(id, name, description, category, defaultEnabled, restartRequired, buildTimeOnly, dependencies, kind, icon,
+                choice, calm, page, group, keywords, "", "");
+    }
+
+    public Feature(String id, String name, String description, String category, boolean defaultEnabled,
+                   boolean restartRequired, boolean buildTimeOnly, List<String> dependencies, String kind, String icon,
+                   String choice, boolean calm, String page, String group, String keywords, String checklist, String label) {
         if (!isValidId(id)) throw new IllegalArgumentException("Invalid feature id");
         boolean list = KIND_LIST.equals(kind);
         boolean isPage = KIND_PAGE.equals(kind);
@@ -162,6 +179,9 @@ public final class Feature {
         // A choice option is a runtime switch: a list, a page or a patch-time-only row cannot join one.
         this.choice = list || isPage || buildTimeOnly || choice == null ? "" : choice;
         this.calm = calm && !list && !isPage && !buildTimeOnly;
+        // Like a choice option, and never both.
+        this.checklist = list || isPage || buildTimeOnly || !this.choice.isEmpty() || checklist == null ? "" : checklist;
+        this.label = this.checklist.isEmpty() ? "" : label == null || label.isEmpty() ? (name == null || name.isEmpty() ? id : name) : label;
         this.id = id;
         this.name = name == null || name.isEmpty() ? id : name;
         this.description = description == null ? "" : description;

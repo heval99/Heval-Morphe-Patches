@@ -186,6 +186,39 @@ class HevalControlsTest {
     }
 
     @Test
+    fun namedAppIconsExist() {
+        val icons = mapOf(
+            "sofascore" to app.template.patches.sofascore.sports.SPORT_FEATURES.map { it.second } +
+                app.template.patches.sofascore.sports.START_SPORT_FEATURES.map { it.second } + MAIN_TAB_FEATURES,
+            "fotmob" to app.template.patches.fotmob.tabs.MAIN_TAB_FEATURES + app.template.patches.fotmob.tabs.START_TAB_FEATURES,
+            "365scores" to app.template.patches.scores365.tabs.MAIN_TAB_FEATURES,
+            "truecaller" to listOf(
+                "assistant_tab", "blocking_tab", "messages_tab", "premium_tab", "you_tab", "scam_feed", "profile_premium_banner",
+                "profile_fraud_insurance", "profile_watch", "profile_invite", "profile_help",
+            ).map { HevalFeature("truecaller.hide_$it", "x", "", "Tabs").inItsList() },
+            "samsungkeyboard" to listOf("galaxy_ai", "translate", "store_links")
+                .map { HevalFeature("samsungkeyboard.hide_$it", "x", "", "Toolbar").inItsList() },
+        ).mapKeys { (slug, _) -> File(repoRoot(), "apks/$slug/base.apk") }.filterKeys { it.exists() }
+        org.junit.jupiter.api.Assumptions.assumeTrue(icons.isNotEmpty(), "skipping: no base.apk present")
+        icons.forEach { (apk, features) -> assertAppIcons(apk, features) }
+    }
+
+    @Test
+    fun checklistsMatchFixture() {
+        fun tab(id: String, title: String) = HevalFeature(
+            "demo.hide_$id", "Hide $title on team pages", "", "Pages", default = false, checklist = "Hide team page tabs", label = title,
+        )
+        val features = listOf(tab("media", "Media"), tab("squad", "Squad"), tab("news", "News"), HevalFeature("demo.plain", "Plain", "Stock.", "Pages"))
+        val fixture = File(repoRoot(), "extensions/hevalcontrols/core/src/test/resources/registry-v1-checklists.txt")
+        assertTrue(fixture.isFile, "missing ${fixture.path}")
+        assertEquals(fixture.readText(Charsets.UTF_8).replace("\r\n", "\n"), HevalRegistryCodec.encode(features))
+        assertThrows<IllegalArgumentException> { HevalFeature("demo.a", "A", "", "X", checklist = "Hide tabs") }
+        assertThrows<IllegalArgumentException> { HevalFeature("demo.a", "A", "", "X", label = "A") }
+        assertThrows<IllegalArgumentException> { HevalFeature("demo.a", "A", "", "X", checklist = "Tabs", label = "A") }
+        assertThrows<IllegalArgumentException> { HevalFeature("demo.a", "A", "", "X", checklist = "Hide tabs", label = "A", choice = "B") }
+    }
+
+    @Test
     fun everySectionTitleHasAHomeGroup() {
         // Every section constant of the apps with Patch settings is in HevalGroup.BY_CATEGORY, so the patch never meets an
         // unfiled row (it refuses one) and the screen never falls back to its word guess. A literal category or a seventh

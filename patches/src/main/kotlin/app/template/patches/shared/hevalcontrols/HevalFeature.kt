@@ -37,6 +37,7 @@ data class HevalFeature(
     /**
      * Key of the row's icon on the Patch settings screen (`ads`, `shield`, `eye_off`, `bell`, ...,
      * see `ui/Icons.java`). Empty uses the icon of the category. Purely visual.
+     * `app:<drawable name>` is one of the app's own icons ([appIcon]), shown in the lists of a [choice] or [checklist].
      */
     val icon: String = "",
     /**
@@ -58,6 +59,14 @@ data class HevalFeature(
     val page: String = "",
     val group: String = "",
     val keywords: String = "",
+    /**
+     * Title of a checklist (2026-12-23, for example "Hide team page tabs"). Switches of one category that share a
+     * title are shown as one row that opens a list of their [label]s to tick, any number of them; the switches, their
+     * ids and their hooks stay unchanged. Empty is a plain switch. Use it for three or more switches of one kind.
+     */
+    val checklist: String = "",
+    /** The option's short name in its [checklist] ("Media"). [name] and [description] are still used by the search. */
+    val label: String = "",
 ) {
     init {
         require(ID_REGEX.matches(id)) { "Invalid Patch settings feature id: $id" }
@@ -92,6 +101,13 @@ data class HevalFeature(
         require(keywords.length <= 120 && keywords.none { it == '\t' || it == '\n' || it == '\r' }) {
             "Feature $id has invalid search keywords"
         }
+        require(checklist.isEmpty() == label.isEmpty()) { "Feature $id needs both a checklist title and a label, or neither" }
+        if (checklist.isNotEmpty()) {
+            require(kind == HevalFeatureKind.SWITCH && !buildTimeOnly && choice.isEmpty()) { "Feature $id cannot be a checklist option" }
+            // The row says "Nothing hidden" and names what is hidden.
+            require(checklist.startsWith("Hide ") && checklist.length <= 40) { "Feature $id has an invalid checklist title" }
+            require(label.isNotBlank() && label.length <= 60) { "Feature $id has an invalid checklist label" }
+        }
         if (choice.isNotEmpty()) {
             require(kind == HevalFeatureKind.SWITCH) { "List feature $id cannot be a choice option" }
             require(!buildTimeOnly) { "Build-time-only feature $id cannot be a choice option" }
@@ -101,7 +117,7 @@ data class HevalFeature(
 
     companion object {
         val ID_REGEX = Regex("^[a-z][a-z0-9_.]{0,63}$")
-        val ICON_REGEX = Regex("^[a-z][a-z0-9_]{0,31}$")
+        val ICON_REGEX = Regex("^(app:)?[a-z][a-z0-9_]{0,59}$")
 
         /** Matches `Feature.isValidPageClass` in the extension (dotted ASCII Java identifiers, with a package). */
         val PAGE_CLASS_REGEX = Regex("^(?=.{1,200}$)[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)+$")
@@ -213,6 +229,7 @@ fun HevalListFeature(
  * as usual, and the page class as a thirteenth field. Registries without pages encode as before.
  *
  * 2026-12-19: field fourteen is the home group ([HevalFeature.group]) and fifteen the search keywords.
+ * 2026-12-23: fields sixteen and seventeen are the checklist title and label ([HevalFeature.checklist]).
  * Trailing empty fields are never written, so older records encode byte-for-byte as before.
  */
 object HevalRegistryCodec {
@@ -247,7 +264,7 @@ object HevalRegistryCodec {
                         HevalFeatureKind.PAGE -> KIND_PAGE
                         HevalFeatureKind.SWITCH -> ""
                     }
-                    // Fields 9-15: kind, icon, choice title, calm flag, page class, group, keywords. Trailing
+                    // Fields 9-17: kind, icon, choice title, calm flag, page class, group, keywords, checklist, label. Trailing
                     // empty fields are dropped, so a record that sets none of the later ones encodes exactly
                     // as before each was added (pinned by registry-v1*.txt).
                     val optional = listOf(
@@ -258,6 +275,8 @@ object HevalRegistryCodec {
                         escape(feature.page),
                         feature.group,
                         escape(feature.keywords),
+                        escape(feature.checklist),
+                        escape(feature.label),
                     )
                     fields + optional.dropLastWhile { it.isEmpty() }
                 }.joinTo(this, "\t")
