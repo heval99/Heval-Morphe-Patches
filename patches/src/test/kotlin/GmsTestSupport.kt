@@ -221,8 +221,15 @@ internal fun assertSpoofSignature(
         val first = attach.instructions().firstOrNull()
         val call = (first as? ReferenceInstruction)?.reference as? MethodReference
         check(
-            first?.opcode == Opcode.INVOKE_STATIC && call?.definingClass == SIGNATURE_EXTENSION &&
-                call.name == "spoofPackageInfoCreator"
+            first?.opcode == Opcode.INVOKE_STATIC_RANGE && call?.definingClass == SIGNATURE_EXTENSION &&
+                call.name == "spoofPackageInfoCreator" &&
+                call.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;")
         ) { "$applicationClass.attachBaseContext does not start with spoofPackageInfoCreator(); got ${first?.opcode} $call" }
+        // An instance method's only argument sits in its last register.
+        val contextRegister = attach.implementation!!.registerCount - 1
+        val range = first as RegisterRangeInstruction
+        check(range.registerCount == 1 && range.startRegister == contextRegister) {
+            "spoofPackageInfoCreator() gets v${range.startRegister}, expected the Context in v$contextRegister"
+        }
     }
 }
