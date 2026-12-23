@@ -45,6 +45,8 @@ private val FNB_GLASS_CLASSES = listOf(
     "BehaviourSetting", "HideOnScroll", "ScrollHiding",
     // Readable tab colours on Light/Dark glass; the search button class (unused on Truecaller) (2026-12-18).
     "GlassInk", "GlassSearchButton",
+    // The view under the stock bar's id that must not take its saved state (#304).
+    "FloatingNavigationBar\$PlaceholderView",
 )
 
 /**

@@ -76,3 +76,17 @@ internal fun assertExtensionUsesAllowed(classes: List<ClassDef>) {
     val refused = refusedExtensionUses(classes)
     assertTrue(refused.isEmpty(), "the app would crash on ${refused.size} uses across our extension code:\n${refused.take(10).joinToString("\n")}")
 }
+
+/**
+ * A view of ours under an id that another view's saved state can sit under. setSaveEnabled(false) alone only stops
+ * the saving; Android still hands such a view the state, and a plain View throws on it (Truecaller, #304).
+ */
+internal fun assertIgnoresSavedState(view: ClassDef) {
+    fun uses(name: String) = view.methods.filter { it.name == name }.flatMap { it.instructions() }
+        .mapNotNull { (it as? ReferenceInstruction)?.reference }
+    assertTrue(uses("<init>").any { it is MethodReference && it.name == "setSaveEnabled" }, "${view.type} saves a state")
+    assertTrue(
+        uses("onRestoreInstanceState").any { it is FieldReference && it.name == "EMPTY_STATE" },
+        "${view.type} passes a saved state on to View",
+    )
+}

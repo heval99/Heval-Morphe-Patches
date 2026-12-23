@@ -146,6 +146,7 @@ class FotMobFloatingNavigationBarSmokeTest {
         }
         // #279 Hide on scroll: the window scroll listener drives it, and BottomSpace hands over the lists it pads.
         val view = byType.getValue("${FMB_GLASS_PACKAGE}FloatingNavigationView;")
+        assertIgnoresSavedState(view)
         assertTrue("HideOnScroll.onScrolled" in view.methods.single { it.name == "onPageScrolled" }.calls(),
             "FloatingNavigationView.onPageScrolled does not call HideOnScroll.onScrolled")
         // #279 the search button stays while the bar is out: the glass is drawn lower by barSlide, and touches on

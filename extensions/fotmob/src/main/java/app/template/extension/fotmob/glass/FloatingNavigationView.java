@@ -66,7 +66,9 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.os.Parcelable;
 import android.os.SystemClock;
+import android.view.AbsSavedState;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
@@ -278,8 +280,16 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     /** False in the page's preview, where the search button does nothing. */
     private boolean opensSearch = true;
 
+    /** Drops the state: View throws on one that is not its own (#304). The bar inside gets its state itself. */
+    @Override
+    protected void onRestoreInstanceState(Parcelable state) {
+        super.onRestoreInstanceState(AbsSavedState.EMPTY_STATE);
+    }
+
     FloatingNavigationView(Context context, int iconId, int labelId, int sourceId) {
         super(context);
+        // Its id is generated, so after a process restart a saved state under it can be another view's.
+        setSaveEnabled(false);
         this.enabled = true;
         this.iconId = iconId;
         this.labelId = labelId;

@@ -1129,6 +1129,12 @@ class TruecallerSmokeTest {
         check(installChecked.instructions().any { it.call()?.definingClass == "${GLASS_PACKAGE}GlassPreview;" && it.call()?.name == "remember" }) {
             "FloatingNavigationBar does not hand the installed bar to the page preview"
         }
+        // #304: a second view under the bar's id is handed the bar's saved state, on which a plain View throws.
+        check(installChecked.instructions().any { it.call()?.definingClass == "${GLASS_PACKAGE}FloatingNavigationBar\$PlaceholderView;" && it.call()?.name == "<init>" }) {
+            "FloatingNavigationBar does not use PlaceholderView in the bar's old place"
+        }
+        assertIgnoresSavedState(byType.getValue("${GLASS_PACKAGE}FloatingNavigationBar\$PlaceholderView;"))
+        assertIgnoresSavedState(byType.getValue(FLOATING_VIEW))
         val loadSettings = (byType[FLOATING_VIEW] ?: error("$FLOATING_VIEW not merged")).methods.single { it.name == "loadSettings" }
         val reads = loadSettings.instructions().mapNotNull { it.call() }.filter { it.definingClass.startsWith(GLASS_PACKAGE) }
             .map { it.definingClass.removePrefix(GLASS_PACKAGE).removeSuffix(";") + "." + it.name }.toSet()

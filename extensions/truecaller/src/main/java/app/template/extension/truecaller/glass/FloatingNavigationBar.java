@@ -5,8 +5,10 @@ import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
 import android.graphics.Insets;
 import android.os.Build;
+import android.os.Parcelable;
 import android.util.Log;
 import android.util.Xml;
+import android.view.AbsSavedState;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -79,6 +81,24 @@ public final class FloatingNavigationBar {
     }
 
     /**
+     * Stands in for the stock bar in its old place, under the bar's own id, so both are handed the bar's saved
+     * state when the screen is rebuilt. It saves nothing, or its empty state would overwrite the bar's selected
+     * tab, and it takes nothing: a plain View throws on the state of Material's bar, which closed the app once
+     * after Android had cleared it from memory (#304).
+     */
+    static final class PlaceholderView extends View {
+        PlaceholderView(Context context) {
+            super(context);
+            setSaveEnabled(false);
+        }
+
+        @Override
+        protected void onRestoreInstanceState(Parcelable state) {
+            super.onRestoreInstanceState(AbsSavedState.EMPTY_STATE);
+        }
+    }
+
+    /**
      * Patched in right after TruecallerInit.onCreate stores the BottomBarView (after setContentView),
      * with the bar as a plain View.
      */
@@ -116,12 +136,9 @@ public final class FloatingNavigationBar {
                 GlassConfig.firstFound(id(resources, LABEL_ID, pkg)),
                 GlassConfig.firstFound(id(resources, SOURCE_ID, pkg), id(resources, SOURCE_FALLBACK_ID, pkg)));
         glass.setId(View.generateViewId());
-        final View placeholder = new View(context);
+        final View placeholder = new PlaceholderView(context);
         placeholder.setId(barId);
         placeholder.setVisibility(View.GONE);
-        // Same id as the bar: without this its empty saved state would overwrite the bar's
-        // NavigationBarView state (selected tab) when the activity is recreated.
-        placeholder.setSaveEnabled(false);
 
         final int index = parent.indexOfChild(bar);
         try {
