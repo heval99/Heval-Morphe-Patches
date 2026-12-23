@@ -73,7 +73,7 @@ internal fun MethodReference.sameMethod(other: MethodReference) =
  * it. In 26.10.19 to 26.12.07 these are R8-merged invokeSuspend switches, one case per request; each
  * request's case returns its result, directly or after resuming, through one return-object.
  */
-private fun BytecodePatchContext.requestCallers(apis: List<MethodReference>): List<MutableMethod> {
+internal fun BytecodePatchContext.requestCallers(apis: List<MethodReference>): List<MutableMethod> {
     val found = apis.map { mutableListOf<Pair<String, Method>>() }
     classDefForEach { classDef ->
         classDef.methods.forEach { m ->
@@ -86,7 +86,7 @@ private fun BytecodePatchContext.requestCallers(apis: List<MethodReference>): Li
     }
     return apis.mapIndexed { i, api ->
         val (type, caller) = found[i].singleOrNull()
-            ?: throw PatchException("Hide countries/competitions: ${found[i].size} callers of ${api.definingClass}->${api.name}, expected one")
+            ?: throw PatchException("${found[i].size} callers of ${api.definingClass}->${api.name}, expected one")
         mutableClassDefBy(type).methods.single { MethodUtil.methodSignaturesMatch(it, caller) }
     }
 }

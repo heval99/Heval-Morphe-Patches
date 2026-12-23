@@ -3,6 +3,8 @@ package app.template.extension.sofascore;
 import android.app.Activity;
 import android.os.Bundle;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -17,6 +19,8 @@ import app.template.extension.hevalcontrols.HevalSettings;
  * exist all stay stock: the competition page checks the tab list itself, the team and player pages
  * skip a tab they do not have. Favorites is a fragment, not an activity: it asks when its view is
  * built, and a tab the app requests itself (Ticket Tracker) is selected after it, so that one wins.
+ *
+ * <p>"Hide competition, team and player tabs" filters the tab list the pages' shared adapter gets.
  */
 @SuppressWarnings("unused")
 public final class PageTabs {
@@ -37,6 +41,12 @@ public final class PageTabs {
 
     /** The Favorites tabs offered (Events is the stock first tab; Ticket Tracker is a pro page). */
     static final String[] FAVORITES_TABS = {"TEAMS", "COMPETITIONS", "ATHLETES"};
+
+    /** The tabs that can be hidden, per page; Details always stays. The patch lists the same ones. */
+    static final String[] HIDEABLE_COMPETITION_TABS = {"MATCHES", "STANDINGS", "KNOCKOUT", "STATS", "PLAYER_STATS",
+            "POWER_RANKINGS", "TRANSACTIONS", "DRAFT", "AWARDS"};
+    static final String[] HIDEABLE_TEAM_TABS = {"MATCHES", "STANDINGS", "SQUAD", "TOP_PLAYERS", "PLAYER_STATS", "STATISTICS", "MEDIA"};
+    static final String[] HIDEABLE_PLAYER_TABS = {"STATISTICS", "MATCHES", "CAREER_STATISTICS", "MEDIA", "FANTASY"};
 
     /** Pages created without saved state whose tab question is still open (identity keys). */
     private static final Map<Object, Boolean> FRESH = new WeakHashMap<>();
@@ -79,6 +89,51 @@ public final class PageTabs {
     /** The chosen Favorites tab as a constant of [type], or null for the stock tab. */
     public static Enum<?> favoritesTab(Object fragment, Class<?> type) {
         return pick(fragment, type, FAVORITES_PREFIX, FAVORITES_TABS);
+    }
+
+    /** Rewritten by the patch: the class of the competition page's tabs. */
+    private static Class<?> competitionTabs() {
+        return null;
+    }
+
+    /** Rewritten by the patch: the class of the team page's tabs. */
+    private static Class<?> teamTabs() {
+        return null;
+    }
+
+    /** Rewritten by the patch: the class of the player page's tabs. */
+    private static Class<?> playerTabs() {
+        return null;
+    }
+
+    /** Patched into the start of the page adapter's "set the tabs": the list without the hidden tabs. */
+    public static List<?> visibleTabs(List<?> tabs) {
+        try {
+            if (tabs == null || tabs.isEmpty() || !(tabs.get(0) instanceof Enum)) return tabs;
+            Class<?> type = ((Enum<?>) tabs.get(0)).getDeclaringClass();
+            if (type == competitionTabs()) return without(tabs, "sofascore.hide_competition_tab_", HIDEABLE_COMPETITION_TABS);
+            if (type == teamTabs()) return without(tabs, "sofascore.hide_team_tab_", HIDEABLE_TEAM_TABS);
+            if (type == playerTabs()) return without(tabs, "sofascore.hide_player_tab_", HIDEABLE_PLAYER_TABS);
+        } catch (Throwable failure) {
+            HevalSettings.reportFailure("sofascore.hide_page_tabs", failure);
+        }
+        return tabs;
+    }
+
+    private static List<?> without(List<?> tabs, String prefix, String[] hideable) {
+        return without(tabs, hideable, tab -> HevalSettings.isEnabled(prefix + tab.toLowerCase(Locale.ROOT)));
+    }
+
+    /** [tabs] without the hidden ones of [hideable]; the same list when nothing is hidden or nothing would be left. */
+    static List<?> without(List<?> tabs, String[] hideable, MatchTab.Check hidden) {
+        List<Object> kept = new ArrayList<>(tabs);
+        for (String tab : hideable) {
+            if (!hidden.test(tab)) continue;
+            for (int i = kept.size() - 1; i >= 0; i--) {
+                if (tab.equals(((Enum<?>) kept.get(i)).name())) kept.remove(i);
+            }
+        }
+        return kept.isEmpty() || kept.size() == tabs.size() ? tabs : kept;
     }
 
     /** Takes the page's fresh mark: true once for a page created without saved state. */

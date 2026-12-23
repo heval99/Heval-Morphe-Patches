@@ -3,7 +3,11 @@ package app.template.extension.sofascore;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+
+import java.util.Arrays;
+import java.util.List;
 
 import org.junit.Test;
 
@@ -36,6 +40,34 @@ public class PageTabsTest {
         for (String tab : PageTabs.TEAM_TABS) assertEquals(tab, Enum.valueOf(TeamTab.class, tab).name());
         for (String tab : PageTabs.PLAYER_TABS) assertEquals(tab, Enum.valueOf(PlayerTab.class, tab).name());
         for (String tab : PageTabs.FAVORITES_TABS) assertEquals(tab, Enum.valueOf(FavoritesTab.class, tab).name());
+    }
+
+    @Test
+    public void hiddenTabsLeaveTheListInOrder() {
+        List<TeamTab> tabs = Arrays.asList(TeamTab.values());
+        assertEquals(Arrays.asList(TeamTab.DETAILS, TeamTab.MATCHES, TeamTab.STANDINGS, TeamTab.TOP_PLAYERS, TeamTab.PLAYER_STATS, TeamTab.STATISTICS),
+                PageTabs.without(tabs, PageTabs.HIDEABLE_TEAM_TABS, t -> t.equals("SQUAD") || t.equals("MEDIA")));
+        assertSame(tabs, PageTabs.without(tabs, PageTabs.HIDEABLE_TEAM_TABS, t -> false));
+        // Details is not a choice, and a page never ends up without tabs.
+        assertEquals(Arrays.asList(TeamTab.DETAILS), PageTabs.without(tabs, PageTabs.HIDEABLE_TEAM_TABS, t -> true));
+        List<TeamTab> one = Arrays.asList(TeamTab.MATCHES);
+        assertSame(one, PageTabs.without(one, PageTabs.HIDEABLE_TEAM_TABS, t -> true));
+    }
+
+    @Test
+    public void otherPagesKeepTheirTabs() {
+        List<FavoritesTab> favorites = Arrays.asList(FavoritesTab.values());
+        assertSame(favorites, PageTabs.visibleTabs(favorites));
+        assertNull(PageTabs.visibleTabs(null));
+        List<String> none = Arrays.asList();
+        assertSame(none, PageTabs.visibleTabs(none));
+    }
+
+    @Test
+    public void everyHideableTabIsAConstantOfThePageEnum() {
+        for (String tab : PageTabs.HIDEABLE_COMPETITION_TABS) assertEquals(tab, Enum.valueOf(CompetitionTab.class, tab).name());
+        for (String tab : PageTabs.HIDEABLE_TEAM_TABS) assertEquals(tab, Enum.valueOf(TeamTab.class, tab).name());
+        for (String tab : PageTabs.HIDEABLE_PLAYER_TABS) assertEquals(tab, Enum.valueOf(PlayerTab.class, tab).name());
     }
 
     @Test

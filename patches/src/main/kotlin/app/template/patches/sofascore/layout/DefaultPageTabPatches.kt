@@ -51,7 +51,7 @@ internal val DEFAULT_TEAM_TAB_TITLES = listOf(
  * tab already, so it is not offered.
  */
 internal val DEFAULT_PLAYER_TAB_TITLES = listOf(
-    "STATISTICS" to "Statistics", "MATCHES" to "Matches", "CAREER_STATISTICS" to "Career", "MEDIA" to "Media",
+    "STATISTICS" to "Season", "MATCHES" to "Matches", "CAREER_STATISTICS" to "Career", "MEDIA" to "Media",
     "FANTASY" to "Fantasy",
 )
 

@@ -62,6 +62,7 @@ import app.template.patches.sofascore.layout.DEFAULT_PLAYER_TAB_TITLES
 import app.template.patches.sofascore.layout.DEFAULT_FAVORITES_TAB_FEATURES
 import app.template.patches.sofascore.layout.DEFAULT_FAVORITES_TAB_TITLES
 import app.template.patches.sofascore.layout.FAVORITES_ROOT
+import app.template.patches.sofascore.layout.HIDEABLE_PAGES
 import app.template.patches.sofascore.layout.LEAGUE_ACTIVITY_CLASS
 import app.template.patches.sofascore.layout.PLAYER_ACTIVITY_CLASS
 import app.template.patches.sofascore.layout.TEAM_ACTIVITY_CLASS
@@ -92,6 +93,8 @@ import app.template.patches.sofascore.betting.HIDE_GAMBLING_WARNING
 import app.template.patches.sofascore.misc.promo.PROMO_SECTION_FEATURES
 import app.template.patches.sofascore.misc.animations.ANIMATION_FEATURES
 import app.template.patches.sofascore.misc.widget.SLOWER_WIDGET_REFRESH
+import app.template.patches.sofascore.misc.lists.HIDE_TRENDING_MATCHES
+import app.template.patches.sofascore.misc.lists.MATCH_ROW_FEATURES
 import app.template.patches.sofascore.controls.SOFASCORE_ANIMATION_SPEED
 import app.template.patches.sofascore.competitions.HIDDEN_COMPETITIONS
 import app.template.patches.sofascore.countries.COMPETITION_FILTER
@@ -220,6 +223,9 @@ private val SOFASCORE_PATCHES = setOf(
     "Default team tab",
     "Hide match cards",
     "Default player tab",
+    "Hide competition, team and player tabs",
+    "Simpler match rows",
+    "Hide trending matches",
     "Default Favorites tab",
     "Hide competition cards",
     "Hide inbox tips",
@@ -263,6 +269,9 @@ private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     DEFAULT_TEAM_TAB_FEATURES.map { it.second } +
     MATCH_CARD_FEATURES.map { it.second } +
     DEFAULT_PLAYER_TAB_FEATURES.map { it.second } +
+    HIDEABLE_PAGES.flatMap { it.features } +
+    MATCH_ROW_FEATURES +
+    HIDE_TRENDING_MATCHES +
     DEFAULT_FAVORITES_TAB_FEATURES.map { it.second } +
     COMPETITION_CARD_FEATURES.map { it.second } +
     HIDE_INBOX_TIPS +
@@ -1307,6 +1316,9 @@ class SofascoreSmokeTest {
 
         // Default competition tab, Default team tab and Hide match cards (2026-12-18).
         assertPageTabsAndCards(classes, stockClasses)
+        assertHiddenPageTabs(classes, stockClasses)
+        assertSimplerMatchRows(classes, stockClasses)
+        assertHiddenTrendingMatches(classes, stockClasses)
 
         // Default Favorites tab, Hide competition cards, Hide inbox tips, Hide shorts and influencer videos (2026-12-23).
         assertFavoritesCardsTipsAndFeed(classes, stockClasses)
@@ -2932,6 +2944,158 @@ class SofascoreSmokeTest {
         check(firstWrite >= 0 && (firstUse < 0 || firstWrite < firstUse)) { "v$scratch may still be live after the match tab seed" }
         DEFAULT_MATCH_TAB_TITLES.forEach { (tab, _) ->
             check(classes.single { it.type == field.type }.methods.single { it.name == "<clinit>" }.strings().contains(tab)) { "$tab not in ${field.type}" }
+        }
+    }
+
+    /**
+     * Hide competition, team and player tabs (2026-12-23): the adapter method the three pages hand their tabs to starts
+     * with `invoke-static/range {p1} PageTabs.visibleTabs; move-result-object p1` before the stock code, and the
+     * three PageTabs stubs answer the enum each page really builds its tabs from.
+     */
+    private fun assertHiddenPageTabs(classes: List<ClassDef>, stockClasses: List<ClassDef>) {
+        val pageTabs = "Lapp/template/extension/sofascore/PageTabs;"
+        fun Method.setTabsCalls() = instructions().mapNotNull { it.call() }
+            .filter { it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/List;") }
+        val setTabs = stockClasses.single { it.type == TEAM_ACTIVITY_CLASS }.methods.single {
+            it.params() == listOf("Lcom/sofascore/model/mvvm/model/TeamDetailsHeadFlags;")
+        }.setTabsCalls().single()
+        // The competition page uses the same method, and so does the observer that fills the player page.
+        check(stockClasses.single { it.type == LEAGUE_ACTIVITY_CLASS }.methods.any { m -> m.implementation != null && setTabs in m.setTabsCalls() })
+        check(stockClasses.methodsWithCodeWhere { m ->
+            m.name == "onChanged" && setTabs in m.setTabsCalls() && m.instructions().any { it.call()?.definingClass == PLAYER_ACTIVITY_CLASS }
+        }.isNotEmpty()) { "no observer hands the player page's tabs to $setTabs" }
+
+        fun List<ClassDef>.adapter() = single { it.type == setTabs.definingClass }.methods
+            .single { it.name == setTabs.name && it.params() == listOf("Ljava/util/List;") }
+        val method = classes.adapter()
+        val p = method.instructions()
+        val stock = stockClasses.adapter().instructions()
+        val list = method.implementation!!.registerCount - 1
+        check(
+            p.size == stock.size + 2 && p[0].opcode == Opcode.INVOKE_STATIC_RANGE && p[0].call()?.definingClass == pageTabs &&
+                p[0].call()?.name == "visibleTabs" && (p[0] as RegisterRangeInstruction).startRegister == list &&
+                (p[0] as RegisterRangeInstruction).registerCount == 1 && p[1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                (p[1] as OneRegisterInstruction).registerA == list && p.drop(2).map { it.opcode } == stock.map { it.opcode }
+        ) { "$setTabs does not start with PageTabs.visibleTabs(p1) before the stock code: ${p.take(3).map { it.opcode }}" }
+
+        val stubs = classes.single { it.type == pageTabs }.methods
+        val enums = HIDEABLE_PAGES.map { page ->
+            val stub = stubs.single { it.name == page.stub }.instructions()
+            check(stub[0].opcode == Opcode.CONST_CLASS && stub[1].opcode == Opcode.RETURN_OBJECT) { "PageTabs.${page.stub} answers no class" }
+            val type = ((stub[0] as ReferenceInstruction).reference as TypeReference).type
+            val names = stockClasses.single { it.type == type }.methods.single { it.name == "<clinit>" }.strings()
+            check(names.containsAll(page.tabs.map { it.first } + "DETAILS")) { "$type is not the ${page.id} page's tab enum: $names" }
+            type
+        }
+        check(enums.toSet().size == HIDEABLE_PAGES.size) { "two pages share a tab enum: $enums" }
+    }
+
+    /**
+     * Hide trending matches (2026-12-23): the loader of the date page's popular matches starts with the gate and
+     * answers null while the switch is on; the stock code follows unchanged. Its one caller that builds the block
+     * null-checks the list right after the cast, as it must for a failed request.
+     */
+    private fun assertHiddenTrendingMatches(classes: List<ClassDef>, stockClasses: List<ClassDef>) {
+        val events = "Lcom/sofascore/model/newNetwork/EventListResponse;"
+        val api = stockClasses.flatMap { it.methods }.single { DATE_POPULAR_EVENTS_PATH in it.annotationStrings() }
+        fun Instruction.callsMethod(m: Method) = call()?.let { it.definingClass == m.definingClass && it.name == m.name && it.parameterTypes.map(CharSequence::toString) == m.params() } == true
+        val request = stockClasses.methodsWithCodeWhere { m -> m.instructions().any { it.callsMethod(api) } }.single().definingClass
+        val stock = stockClasses.methodsWithCodeWhere { m ->
+            m.returnType == "Ljava/lang/Object;" && m.params().size == 1 &&
+                m.instructions().any { it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == request } &&
+                m.instructions().any { it.call()?.let { c -> c.definingClass == events && c.name == "getEvents" } == true }
+        }.single()
+        val loader = classes.single { it.type == stock.definingClass }.methods.single { it.name == stock.name && it.params() == stock.params() }
+        assertGatedPath(loader, HIDE_TRENDING_MATCHES.id, "trending matches loader", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), 0)
+        check(loader.instructions().drop(6).map { it.opcode }.filter { it != Opcode.NOP } == stock.instructions().map { it.opcode }.filter { it != Opcode.NOP }) {
+            "the trending matches loader changed after the gate"
+        }
+        val builders = stockClasses.single { it.type == stock.definingClass }.methods.filter { m -> m.implementation != null && m.instructions().any { it.callsMethod(stock) } }
+        check(builders.size == 1) { "${builders.size} methods of the date page build the block" }
+        val b = builders.single().instructions()
+        val cast = b.withIndex().first { (i, it) -> i > b.indexOfFirst { c -> c.callsMethod(stock) } && it.opcode == Opcode.CHECK_CAST }
+        check(((cast.value as ReferenceInstruction).reference as TypeReference).type == "Ljava/util/List;" && b[cast.index + 1].opcode == Opcode.IF_EQZ &&
+            (b[cast.index + 1] as OneRegisterInstruction).registerA == (cast.value as OneRegisterInstruction).registerA
+        ) { "the date page does not null-check its trending matches" }
+    }
+
+    /**
+     * Simpler match rows (2026-12-23): both team line constructors start with MatchRows.logo on the parameter they
+     * store as the logo; every read of the two icons in the row's drawing code is followed by its filter on the
+     * same register; the drawer of the row's end starts with the bell check. Each filter is cast back to the stock
+     * type, nothing else changes, and the stock drawing code null-checks what the filters may take away.
+     */
+    private fun assertSimplerMatchRows(classes: List<ClassDef>, stockClasses: List<ClassDef>) {
+        val rows = "Lapp/template/extension/sofascore/MatchRows;"
+        val helpers = setOf("logo", "bell", "liveStream", "crowdsourcing")
+        fun Instruction.rowsCall() = call()?.takeIf { it.definingClass == rows && it.name in helpers }?.name
+        fun Instruction.field() = (this as? ReferenceInstruction)?.reference as? FieldReference
+        fun Instruction.type() = ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type
+        fun Instruction.register() = (this as OneRegisterInstruction).registerA
+        fun stockModel(start: String) = stockClasses.single { c ->
+            c.methods.any { m -> m.name == "toString" && m.params().isEmpty() && m.strings().any { it.startsWith(start) } }
+        }
+        fun ClassDef.fieldAfter(label: String): FieldReference {
+            val code = methods.single { it.name == "toString" && it.params().isEmpty() }.instructions()
+            return code.drop(code.indexOfFirst { it.stringOrNull() == label } + 1).firstNotNullOf { it.field() }
+        }
+        /** The filter [helper] at [at]: range call on [register], result back into it, cast to [type]. */
+        fun List<Instruction>.checkFilter(at: Int, helper: String, register: Int, type: String, label: String) {
+            val call = this[at]
+            val argument = if (call is RegisterRangeInstruction) call.startRegister else (call as FiveRegisterInstruction).registerC
+            check(call.rowsCall() == helper && argument == register && this[at + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                this[at + 1].register() == register && this[at + 2].opcode == Opcode.CHECK_CAST &&
+                this[at + 2].register() == register && this[at + 2].type() == type
+            ) { "$label: expected MatchRows.$helper(v$register) cast to $type, got ${subList(at, at + 3).map { it.opcode }}" }
+        }
+        fun patchedTwin(stock: Method) = classes.single { it.type == stock.definingClass }.methods
+            .single { it.name == stock.name && it.params() == stock.params() && it.returnType == stock.returnType }
+
+        listOf("EventTeamLine(name=", "CricketTeamLine(name=").forEach { start ->
+            val line = stockModel(start)
+            val logo = line.fieldAfter(", logo=")
+            val stock = line.methods.single { it.name == "<init>" }
+            val stored = stock.instructions().single { it.opcode == Opcode.IPUT_OBJECT && it.field() == logo }.register()
+            check(stored == stock.parameterRegister(2)) { "$start) stores v$stored as its logo, not the second parameter" }
+            val patched = patchedTwin(stock).instructions()
+            patched.checkFilter(0, "logo", stored, logo.type, "$start)")
+            check(patched.drop(3).map { it.opcode } == stock.instructions().map { it.opcode }) { "$start) constructor changed after the filter" }
+        }
+
+        val row = stockModel("EventRowModel(eventId=")
+        val icons = mapOf(row.fieldAfter(", liveStream=") to "liveStream", row.fieldAfter(", crowdsourcing=") to "crowdsourcing")
+        val stockReader = stockClasses.methodsWithCodeWhere { m ->
+            m.isStatic() && m.returnType == "V" && m.params().firstOrNull() == row.type &&
+                m.instructions().any { it.opcode == Opcode.IGET_OBJECT && it.field() in icons }
+        }.single()
+        val reader = patchedTwin(stockReader).instructions()
+        val reads = reader.indices.filter { reader[it].opcode == Opcode.IGET_OBJECT && reader[it].field() in icons }
+        check(reads.map { reader[it].field() }.toSet() == icons.keys) { "the row drawing code reads ${reads.map { reader[it].field() }}" }
+        reads.forEach { reader.checkFilter(it + 1, icons.getValue(reader[it].field()!!), reader[it].register(), reader[it].field()!!.type, "row icon") }
+        val added = reads.flatMap { listOf(it + 1, it + 2, it + 3) }.toSet()
+        check(reader.filterIndexed { i, _ -> i !in added }.map { it.opcode } == stockReader.instructions().map { it.opcode }) {
+            "the row drawing code changed outside the icon filters"
+        }
+
+        val end = row.fieldAfter(", endAction=").type
+        val bell = stockModel("Bell(key=").type
+        val stockDrawer = stockClasses.methodsWithCodeWhere { m ->
+            m.isStatic() && m.returnType == "V" && m.params().firstOrNull() == end &&
+                m.instructions().any { it.opcode == Opcode.INSTANCE_OF && it.type() == bell }
+        }.single()
+        val method = patchedTwin(stockDrawer)
+        val drawer = method.instructions()
+        val p0 = method.parameterRegister(1) // static: the first parameter
+        val test = drawer[0]
+        check(test.opcode == Opcode.INSTANCE_OF && test.type() == bell && (test as TwoRegisterInstruction).registerA == 0 && test.registerB == p0 &&
+            drawer[1].opcode == Opcode.IF_EQZ && drawer[1].register() == 0 && drawer.branchTarget(1) == 5
+        ) { "the row end drawer does not start with the bell check: ${drawer.take(6).map { it.opcode }}" }
+        drawer.checkFilter(2, "bell", p0, end, "row end")
+        check(drawer.drop(5).filter { it.opcode != Opcode.NOP }.map { it.opcode } == stockDrawer.instructions().filter { it.opcode != Opcode.NOP }.map { it.opcode }) {
+            "the row end drawer changed after the bell check"
+        }
+        check(classes.flatMap { it.methods }.sumOf { m -> if (m.definingClass == rows) 0 else m.instructions().count { it.rowsCall() != null } } == 3 + reads.size) {
+            "MatchRows is called from an unexpected place"
         }
     }
 

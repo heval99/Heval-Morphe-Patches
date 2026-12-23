@@ -401,6 +401,11 @@ object Constants {
     // MainActivity.onCreateOptionsMenu(Menu)Z and its single MenuInflater.inflate(int, Menu) into p1; right after it
     // PatchSettingsShortcut.addToMenu(p1) finds the menu_profile item's action view by entry name and sets the long press
     // (the core's ProfileShortcut). SofascoreSmokeTest checks the call, p1 and the stock findItem that follows.
+    // 2026-12-23 (26.12.07, no AppTarget change, seen on the emulator): three opt-in patches. "Hide competition, team
+    // and player tabs" filters the list the shared page adapter gets. "Simpler match rows" takes the logo out of the
+    // two team line constructors, the bell and the two small icons where the Compose row draws them; no match with a
+    // live stream or fan update icon came up, so those two are static only. "Hide trending matches" answers null from
+    // the date page's loader of its popular matches, before the request is sent.
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",
