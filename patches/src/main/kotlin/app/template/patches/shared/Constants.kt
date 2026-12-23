@@ -2585,6 +2585,11 @@ object Constants {
     // 2026-12-22: "Force edge-to-edge" missed one path: the method that sets both bar colours picks between two
     // colours, and one of them jumps straight to setNavigationBarColor, past the inserted 0. The insert now takes
     // the jump too; FlashscoreSmokeTest checks that no jump skips it.
+    // 2026-12-23: seen on the emulator (26.12.2, signed out, no Play purchase answer): with Enable Premium applied
+    // HAS_ACTIVE_SUBSCRIPTION is never written and Settings still offers "Upgrade to Flashscore+ / Remove banner
+    // ads", so the precondition noted on 2026-12-03 is real. Banner removal is what that offer advertises, and
+    // Disable ads already does it; Disable ads now also hides the offer (row state SUBSCRIBE -> HIDDEN; enum found
+    // by its three constant names, wvn; MANAGE is left alone).
     val COMPATIBILITY_FLASHSCORE = Compatibility(
         name = "Flashscore",
         packageName = "eu.livesport.FlashScore_com",

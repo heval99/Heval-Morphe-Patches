@@ -735,6 +735,61 @@ class FlashscoreSmokeTest {
             "the Meta provider's stock onCreate no longer starts the SDK; recheck the hook"
         )
 
+        // Disable ads, step 6: the Settings screen's upgrade row. Its state goes through
+        // morpheUpgradeOfferState right after the cast (same register), which turns SUBSCRIBE into
+        // HIDDEN and passes everything else, so a real subscriber's MANAGE row stays.
+        val offerState = classes.single { cls ->
+            cls.methods.any { m -> m.name == "<clinit>" && m.strings().containsAll(listOf("HIDDEN", "SUBSCRIBE", "MANAGE")) }
+        }
+        val offerInit = offerState.methods.single { it.name == "<clinit>" }.instructions()
+        val offerHidden = subscriptionKeyField(offerState.type, offerInit, "HIDDEN") ?: error("no HIDDEN field\n$diagnostics")
+        val offerSubscribe = subscriptionKeyField(offerState.type, offerInit, "SUBSCRIBE") ?: error("no SUBSCRIBE field\n$diagnostics")
+        assertTrue(offerHidden != offerSubscribe, "HIDDEN and SUBSCRIBE resolve to the same field")
+        val offerRow = classes.single { cls -> cls.methods.any { it.name == "morpheUpgradeOfferState" } }
+        val offerHelper = offerRow.methods.single { it.name == "morpheUpgradeOfferState" }
+        val offerHelperInsns = offerHelper.instructions()
+        assertEquals(
+            listOf(Opcode.SGET_OBJECT, Opcode.IF_NE, Opcode.SGET_OBJECT, Opcode.RETURN_OBJECT),
+            offerHelperInsns.map { it.opcode }, "upgrade row helper body",
+        )
+        assertEquals(offerSubscribe, (offerHelperInsns[0] as ReferenceInstruction).reference, "helper compares with SUBSCRIBE")
+        assertEquals(offerHidden, (offerHelperInsns[2] as ReferenceInstruction).reference, "helper answers HIDDEN")
+        assertTrue(offerHelperInsns.branchTarget(1) === offerHelperInsns[3], "other states must pass unchanged")
+        assertEquals(
+            listOf(1, 1, 1),
+            listOf(
+                (offerHelperInsns[1] as TwoRegisterInstruction).registerA,
+                (offerHelperInsns[2] as OneRegisterInstruction).registerA,
+                (offerHelperInsns[3] as OneRegisterInstruction).registerA,
+            ),
+            "the helper must work on its argument",
+        )
+        val offerEmit = offerRow.methods.single { m ->
+            m.instructions().any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "morpheUpgradeOfferState" }
+        }
+        val offerInsns = offerEmit.instructions()
+        val offerCall = offerInsns.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "morpheUpgradeOfferState"
+        }
+        val offerCast = offerInsns[offerCall - 1]
+        val offerRegister = (offerCast as OneRegisterInstruction).registerA
+        assertTrue(
+            offerCast.opcode == Opcode.CHECK_CAST &&
+                ((offerCast as ReferenceInstruction).reference as TypeReference).type == offerState.type &&
+                offerInsns[offerCall].argumentRegisters() == listOf(offerRegister) &&
+                offerInsns[offerCall + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                (offerInsns[offerCall + 1] as OneRegisterInstruction).registerA == offerRegister,
+            "the upgrade row's state does not pass through the helper right after its cast\n$diagnostics",
+        )
+        val offerStock = original.getValue(offerRow.type).methods.single {
+            it.name == offerEmit.name && it.params() == offerEmit.params() && it.returnType == offerEmit.returnType
+        }.instructions()
+        assertEquals(
+            offerStock.map { it.opcode to (it as? OneRegisterInstruction)?.registerA },
+            (offerInsns.take(offerCall) + offerInsns.drop(offerCall + 2)).map { it.opcode to (it as? OneRegisterInstruction)?.registerA },
+            "the upgrade row renderer's stock body changed",
+        )
+
         // Disable update prompts: the Play in-app update manager's getAppUpdateInfo() (the only
         // ()Task method with the "requestUpdateInfo(%s)" log) returns a failed Task at index 0, so the
         // success-only listener never runs; the stock body stays behind it.
