@@ -1,3 +1,27 @@
+## 4.0.0-dev.4 (2026-12-23)
+
+> Pre-release on the dev channel. Changes since v4.0.0-dev.3. Stable users get these changes with the next stable release.
+
+### Flashscore · 26.12.2
+
+- **Flashscore - Fixed:** Disable ads also hides the "Upgrade to Flashscore+" offer in the settings
+
+### Sofascore · 26.12.07
+
+- **Sofascore - Added:** Hide competition, team and player tabs — Adds switches to hide tabs on competition, team and player pages
+- **Sofascore - Added:** Hide trending matches — Hides the Trending matches block on the main screen
+- **Sofascore - Added:** Simpler match rows — Adds switches to hide team logos, the bell and small icons in match lists
+
+### Shared patches
+- **Fixed:** Spoof signature now also covers a copy of the signature that Android may have saved before the app started. This should make the CamScanner filters work on phones where they still did nothing
+- **Improved:** Patch settings has a new look. The info pop-ups of many options show a small Off and On drawing, a reset, profile, import or Calm mode can be undone, and turning on a switch also turns on what it needs
+
+### Download and verify
+
+[patches-4.0.0-dev.4.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.4/patches-4.0.0-dev.4.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.4/SHA256SUMS.txt) · [All changes since v4.0.0-dev.3](https://github.com/heval99/Heval-Morphe-Patches/compare/v4.0.0-dev.3...v4.0.0-dev.4)
+
+Build provenance: `gh attestation verify patches-4.0.0-dev.4.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 4.0.0-dev.3 (2026-12-23)
 
 > Pre-release on the dev channel. Changes since v4.0.0-dev.2. Stable users get these changes with the next stable release.

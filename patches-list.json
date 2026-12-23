@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "4.0.0-dev.3",
+  "version": "4.0.0-dev.4",
   "patches": [
     {
       "name": "24-hour time",
@@ -16343,6 +16343,42 @@
       "options": []
     },
     {
+      "name": "Hide competition, team and player tabs",
+      "description": "Adds switches to hide tabs on competition, team and player pages.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.07",
+              "versionCodes": {
+                "ARM64_V8A": 261207003,
+                "ARMEABI_V7A": 261207003,
+                "X86_64": 261207003,
+                "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide competitions",
       "description": "Hides matches of the competitions you pick.",
       "default": false,
@@ -19904,6 +19940,42 @@
       "options": []
     },
     {
+      "name": "Hide trending matches",
+      "description": "Hides the Trending matches block on the main screen.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.07",
+              "versionCodes": {
+                "ARM64_V8A": 261207003,
+                "ARMEABI_V7A": 261207003,
+                "X86_64": 261207003,
+                "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide typing status",
       "description": "Stops chats showing others that you are typing.",
       "default": true,
@@ -21774,6 +21846,42 @@
                 "ARMEABI_V7A": 2649009,
                 "X86_64": 2649009,
                 "X86": 2649009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Simpler match rows",
+      "description": "Adds switches to hide team logos, the bell and small icons in match lists.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.07",
+              "versionCodes": {
+                "ARM64_V8A": 261207003,
+                "ARMEABI_V7A": 261207003,
+                "X86_64": 261207003,
+                "X86": 261207003
               },
               "isExperimental": false,
               "minSdk": null,
