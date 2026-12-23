@@ -20,6 +20,10 @@ jobs:
       id-token: write
       attestations: write
     runs-on: ubuntu-latest
+    # semantic-release starts Gradle itself, without the sizes the Test step passes. At the default 512 MB
+    # the Kotlin compiler ran out of memory there (4.0.0-dev.2); its daemon takes over the size set here.
+    env:
+      GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
