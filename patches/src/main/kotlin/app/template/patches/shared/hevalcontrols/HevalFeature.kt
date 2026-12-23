@@ -315,7 +315,11 @@ object HevalGroup {
 
         "Match page" to CONTENT,
         "Match facts" to CONTENT,
+        "Competition, team and player pages" to CONTENT,
+        "Never Miss" to CONTENT,
         "Competition and team pages" to CONTENT,
+        "Competition pages" to CONTENT,
+        "League, team and player pages" to CONTENT,
         "Leagues and countries" to CONTENT,
         "Leagues" to CONTENT,
         "Sports" to CONTENT,

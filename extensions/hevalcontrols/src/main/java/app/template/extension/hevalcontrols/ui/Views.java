@@ -62,13 +62,6 @@ final class Views {
         return view;
     }
 
-    /** A section heading: sentence case as written, 16 sp medium, full text colour. */
-    TextView heading(String value) {
-        TextView view = text(value, 16, palette.text, true);
-        markHeading(view);
-        return view;
-    }
-
     /**
      * A row description: 14 sp in the secondary colour. With {@code maxLines} above 0 it is cut
      * with an ellipsis; the row's spoken description must then carry the full text.
@@ -80,27 +73,6 @@ final class Views {
             view.setEllipsize(TextUtils.TruncateAt.END);
         }
         return view;
-    }
-
-    /**
-     * The "on" marker at the start of a row: a rounded accent bar, shown while the row is on. It
-     * takes no width (negative start margin into the row's 16 dp start padding), so showing or hiding
-     * it never moves the row's content. Hidden from accessibility: the row says its state.
-     */
-    View onMarker(LinearLayout row) {
-        View bar = new View(context);
-        bar.setBackground(shape(palette.accent, 0, 2));
-        bar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        bar.setVisibility(View.INVISIBLE);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(4), LinearLayout.LayoutParams.MATCH_PARENT);
-        params.setMarginStart(-dp(10));
-        params.setMarginEnd(dp(6));
-        params.topMargin = dp(2);
-        params.bottomMargin = dp(2);
-        // The bar lives in the row's start padding, which a ViewGroup clips by default.
-        row.setClipToPadding(false);
-        row.addView(bar, params);
-        return bar;
     }
 
     static void markHeading(View view) {
@@ -123,13 +95,6 @@ final class Views {
         states.addState(new int[] {android.R.attr.state_focused}, focused);
         states.addState(new int[] {}, shape(fill, border, radiusDp));
         return new RippleDrawable(ColorStateList.valueOf(palette.ripple), states, shape(0xffffffff, 0, radiusDp));
-    }
-
-    LinearLayout card(int fill, int border) {
-        LinearLayout view = column();
-        view.setPaddingRelative(dp(16), dp(14), dp(16), dp(14));
-        view.setBackground(shape(fill, border, 14));
-        return view;
     }
 
     Button button(String title) {
@@ -163,21 +128,6 @@ final class Views {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(topDp);
         parent.addView(child, params);
-    }
-
-    void divider(LinearLayout parent) {
-        View line = new View(context);
-        line.setBackgroundColor(palette.line);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2));
-        parent.addView(line, params);
-    }
-
-    /** A small pill label such as "Restart". */
-    TextView badge(String value, int color, int fill) {
-        TextView view = text(value, 11, color, true);
-        view.setPaddingRelative(dp(8), dp(3), dp(8), dp(3));
-        view.setBackground(shape(fill, 0, 10));
-        return view;
     }
 
     /** A Switch drawn from palette shapes; not focusable on its own (its row is). */

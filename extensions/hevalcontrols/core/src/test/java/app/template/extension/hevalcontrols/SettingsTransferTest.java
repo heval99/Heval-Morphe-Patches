@@ -75,6 +75,31 @@ public class SettingsTransferTest {
     }
 
     @Test
+    public void anOlderProfileLeavesOneOptionOfAChoiceOn() {
+        Registry.install("hevalcontrols-registry:1\n"
+                + "tab.a\tA\t\tTabs\t0\t0\t0\t\t\t\tStart tab\n"
+                + "tab.b\tB\t\tTabs\t0\t0\t0\t\t\t\tStart tab\n"
+                + "tab.c\tC\t\tTabs\t0\t0\t0\t\t\t\tStart tab\n"
+                + "other\tOther\t\tElsewhere\t0\t0\t0\t\t\t\tStart tab\n");
+        HevalSettings.resetForTests();
+        HevalSettings.initForTests(new FakeStore());
+        HevalSettings.setEnabled("tab.c", true);
+        HevalSettings.setEnabled("other", true);
+        // Saved before tab.c existed, so it doesn't name it.
+        assertTrue(SettingsTransfer.apply(SettingsTransfer.parse(
+                "hevalcontrols-settings:1\nf\ttab.a\t0\nf\ttab.b\t1\n", Registry.get())));
+        assertFalse(HevalSettings.isChosen("tab.a"));
+        assertTrue(HevalSettings.isChosen("tab.b"));
+        assertFalse(HevalSettings.isChosen("tab.c"));
+        assertTrue("the same title in another section is another choice", HevalSettings.isChosen("other"));
+        // A text edited by hand with two options on: the first one counts.
+        assertTrue(SettingsTransfer.apply(SettingsTransfer.parse(
+                "hevalcontrols-settings:1\nf\ttab.b\t1\nf\ttab.a\t1\n", Registry.get())));
+        assertTrue(HevalSettings.isChosen("tab.a"));
+        assertFalse(HevalSettings.isChosen("tab.b"));
+    }
+
+    @Test
     public void applyIsOneWrite() {
         int before = store.commits;
         SettingsTransfer.Parsed parsed = SettingsTransfer.parse(

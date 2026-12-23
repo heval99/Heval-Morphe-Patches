@@ -390,7 +390,9 @@ public final class HevalSettings {
      * switch's id to its choice; {@code lists} maps a list's id to its picked keys, where an empty
      * set removes the choice (stock). Unknown ids, build-time-only features, a switch id in
      * {@code lists} or the other way round, invalid keys and lists over {@value #MAX_HIDDEN} keys are
-     * skipped. False when nothing valid was given or the write failed.
+     * skipped. Of the switches that form one choice ({@link Feature#choice}) only one ends up on: an older
+     * profile turns its option on without knowing the option that was added and picked since. False when
+     * nothing valid was given or the write failed.
      */
     public static boolean applyChoices(Map<String, Boolean> switches, Map<String, Set<String>> lists) {
         Registry registry = Registry.get();
@@ -402,6 +404,7 @@ public final class HevalSettings {
                 if (feature == null || feature.buildTimeOnly || !feature.isSwitch() || entry.getValue() == null) continue;
                 puts.put(FEATURE_PREFIX + feature.id, entry.getValue());
             }
+            keepOnePerChoice(registry, puts);
         }
         if (lists != null) {
             for (Map.Entry<String, Set<String>> entry : lists.entrySet()) {
@@ -418,6 +421,22 @@ public final class HevalSettings {
         }
         if (puts.isEmpty() && removes.isEmpty()) return false;
         return write(puts, removes);
+    }
+
+    /** For every choice that {@code puts} turns an option on of, turns its other options off. */
+    private static void keepOnePerChoice(Registry registry, Map<String, Object> puts) {
+        Set<String> decided = new HashSet<>();
+        for (Feature picked : registry.features()) {
+            if (!picked.isSwitch() || picked.choice.isEmpty()) continue;
+            if (!Boolean.TRUE.equals(puts.get(FEATURE_PREFIX + picked.id))) continue;
+            // The same key as SettingsLayout: one choice row per section and title.
+            if (!decided.add(Groups.of(picked).key + '\n' + picked.category + '\n' + picked.choice)) continue;
+            for (Feature other : registry.features()) {
+                if (other.id.equals(picked.id) || !other.isSwitch() || !other.choice.equals(picked.choice)
+                        || !other.category.equals(picked.category) || !Groups.of(other).key.equals(Groups.of(picked).key)) continue;
+                if (puts.containsKey(FEATURE_PREFIX + other.id) || isChosen(other.id)) puts.put(FEATURE_PREFIX + other.id, false);
+            }
+        }
     }
 
     /** Every feature back to its default and the pause off. Safe mode and theme are kept. */
@@ -863,16 +882,6 @@ public final class HevalSettings {
         return chosen != null && chosen;
     }
 
-    /**
-     * Whether the Patch settings screen marks a feature as on (its row marker and its section's "N on"
-     * count): a chosen switch, a list with at least one pick, or a patch-time change. Like
-     * {@link #isChosen}, it ignores pause, safe mode, dependencies and pending restarts.
-     */
-    public static boolean showsOn(Feature feature) {
-        if (feature == null) return false;
-        return feature.buildTimeOnly || isChosen(feature.id);
-    }
-
     /** The picked keys of a list feature, ignoring pause, safe mode and dependencies. Never null. */
     public static Set<String> pickedHidden(String listId) {
         Snapshot current = snapshot;
@@ -884,6 +893,13 @@ public final class HevalSettings {
     /** The last hook failure of a feature in this process, or null. */
     public static String failureOf(String featureId) {
         return featureId == null ? null : failures.get(featureId);
+    }
+
+    /** Failures of hooks that serve several settings (e.g. "sofascore.hide_main_tab"), by the id they reported. */
+    public static Map<String, String> sharedFailures() {
+        Map<String, String> shared = new java.util.TreeMap<>(failures);
+        for (Feature feature : Registry.get().features()) shared.remove(feature.id);
+        return shared;
     }
 
     /** The first dependency of a feature that this APK does not have, or null. */

@@ -572,7 +572,7 @@ private fun gmsCoreSupportResourcePatch(
                     // the value in the default strings.xml and every locale override of it. Files that
                     // do not define the name are not opened for writing, so no other string is re-encoded.
                     var found = false
-                    for (path in listDecodableFiles("res/values*/strings.xml")) {
+                    for (path in decode("res/values*/strings.xml")) { // in one go: a request per file reopens the APK
                         if (!get(path).readText().contains("name=\"$name\"")) continue
                         document(path).use { strings ->
                             val nodes = strings.getElementsByTagName("string")

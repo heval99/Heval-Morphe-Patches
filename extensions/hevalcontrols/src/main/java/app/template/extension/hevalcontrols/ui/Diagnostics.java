@@ -57,6 +57,9 @@ final class Diagnostics {
             if (missing != null) out.append(", missing=").append(missing);
             out.append('\n');
         }
+        for (java.util.Map.Entry<String, String> failure : HevalSettings.sharedFailures().entrySet()) {
+            out.append("  ").append(failure.getKey()).append(": failure=").append(failure.getValue()).append('\n');
+        }
         return out.toString();
     }
 

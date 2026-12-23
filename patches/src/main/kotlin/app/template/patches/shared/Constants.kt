@@ -758,6 +758,14 @@ object Constants {
     // and map rows with scores and winners) on a hidden match page. Anchor: the Details observer found by the
     // kept EsportsGamesResponse.getGames then ESportsEvent.getBestOf calls (pm7.onChanged); the hook takes the
     // app's own if-gt series length skip. Real probe, SofascoreSmokeTest; CLI apply without -f.
+    // 2026-12-23 (26.12.07 same APK and signer, no AppTarget change, runtime NOT_RUN): five opt-in additions, anchors
+    // read with dexindex and dexdump. Default player tab: PlayerActivity.onCreate's SELECT_TAB extra field (oii), the
+    // same seed as Default team tab. Default Favorites tab: FavoritesRootFragment's (View, Bundle)V setup, after the
+    // page callback, with the adapter lookup and pager jump the app uses to open Ticket Tracker. Hide competition
+    // cards: the one (List, state)ArrayList builder of LeagueDetailsFragment (enum aud). Hide inbox tips: the coroutine
+    // with "app_session" and InboxMessageType.LOCAL_WELCOME (dyc). Hide shorts and influencer videos: the feed group
+    // method (ps9.d) beside the page loader that reads MediaType.YTShortVideo and InfluencerVideo. The competition
+    // page's promotion banners got no switch: Block marketing notifications already keeps those views GONE.
             AppTarget(
                 version = "26.12.07",
                 versionCode = 261207003
@@ -1166,6 +1174,8 @@ object Constants {
     //   HourFormat (framework references only). (3) "Use custom font" (build-time): roboto_flex.ttf and
     //   roboto_medium_numbers.ttf get the user's file; optional medium/bold files are new font resources that the
     //   flex_* family entries of weight 500-599 / 600+ point at.
+    // 2026-12-23 (extension only, no AppTarget change; runtime NOT_RUN): the floating bar's Hide on scroll slides over
+    //   300 ms with an ease in and out, it looked like it vanished before; the search button stays on screen (#279).
     // 2026-12-17 (245.18750.20261204 same fixture; no AppTarget change; runtime NOT_RUN): #260 "Navigation bar"
     //   page row (id fotmob.floating_navigation_bar_page, needs the floating bar), the same hxreborn
     //   NavigationBarPage port as Truecaller: settings in the app's heval_navigation_bar preferences, read when
@@ -1188,6 +1198,12 @@ object Constants {
     // navigation rail) opens Patch settings; a tap stays stock, the tab's tooltip gives way. No new bytecode site: Patch
     // settings now depends on the activity hooks (FotMobApp.onCreate after super), and ActivityHooks.onActivityResumed
     // calls PatchSettingsShortcut.onResumed on every MainActivity resume (the bar can rebuild its tab views).
+    // 2026-12-23 (245.18750.20261204, no AppTarget change; smoke, matcher, CLI apply; runtime NOT_RUN): "Hide league, team and
+    // player tabs" and "Default league, team and player tabs" (both off by default). The three pages build an
+    // ArrayList of the match page's tab descriptors (bo5: title, key, factory, class); the list passes through
+    // PageTabs.hide* before the page uses it. The league page looks up the tab it was opened for by key
+    // (pf7.g, null for a plain open), which PageTabs.leagueStart fills in; the team and player observers call
+    // PageTabs.openTeam / openPlayer right after the adapter got its tabs.
     val COMPATIBILITY_FOTMOB = Compatibility(
         name = "FotMob",
         packageName = "com.mobilefootie.wc2010",
@@ -1405,6 +1421,9 @@ object Constants {
         // 2026-12-17: updated to version 26.50.0 (Play arm64 build, versionCode 51889, same signer).
         // MyFitnessPalSmokeTest PASS; CLI 2.7.0 without -f; full comparison: 21 changed methods + 1 helper, the same
         // set as 26.49.0. Runtime NOT_RUN.
+        // 2026-12-23: opt-in "Hide main tabs" (Plan, Progress, Coach taken out of the finished list) and "Disable streak popups".
+        // Read in the 26.50.0 dex; smoke test, real matcher
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "26.50.0", versionCode = 51889))
     )
 
@@ -1529,6 +1548,12 @@ object Constants {
     // (iv_app_logo, for when the picture is hidden); taps stay stock. Anchor: the kept
     // DashboardTopBarBrandView.onAttachedToWindow()V, right after its single super call (p0, the brand view).
     // Scores365SmokeTest checks the call, p0 and the stock flag read that follows.
+    // 2026-12-23 (15.0.4, no AppTarget change; smoke, matcher, CLI apply; runtime NOT_RUN): "Hide match tabs", "Default match
+    // tab" and "Hide competition cards" (all off by default). The match page's tab groups are filtered in their
+    // builder (m08.I2) before they become pages, and a card's link to a hidden tab does nothing
+    // (GameCenterBaseActivity.g); the start tab is written into the activity and its view model after the first
+    // build (O0). The competition page's card map is filtered before it is sorted (cu3.r0). Disable nags also
+    // answers false for the follow and notification popups through the same gate.
     val COMPATIBILITY_365SCORES = Compatibility(
         name = "365Scores",
         packageName = "com.scores365",
@@ -1669,6 +1694,8 @@ object Constants {
         // isTimeToShowUpdateDialog result is forced false, forced updates stay). Smoke test, real matcher (new fingerprints
         // OK-unique), CLI apply without -f and a stock-vs-patched comparison pass. Emulator: launches without a crash; the
         // gated prompt itself was not reached.
+        // 2026-12-23: Default team and competition tabs added (opt-in, build-time options). Smoke test, real
+        // matcher and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "10.6", versionCode = 2304))
     )
 
@@ -1847,6 +1874,9 @@ object Constants {
             // alone; a download that finishes first closes the chooser. ChromiumDownloadsSmokeTest, probe OK-unique.
             // Runtime PASS on the x86_64 GitHub build with 1DM: chooser after Brave's prompt, "Brave" keeps the file,
             // 1DM opens its add-download dialog with the link and Brave's copy is cancelled.
+            // 2026-12-22 (#289): the Userscripts screens open on a Root Mount install too. Mount keeps the stock
+            // manifest, so they start as a stock activity that is not exported and the AppComponentFactory creates
+            // ours for our private actions only (same as Patch settings). They also keep clear of the system bars.
             AppTarget(version = "1.101.67"),
         )
     )
@@ -2065,6 +2095,9 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x00ACFF,
         signatures = setOf("6591e7c2a62f9db462192e5417921fb74ecfd72f660e5270ef512b9a5fa4267a"), // CN=gulooloo, O=gulooloo
+        // 2026-12-23: "Disable nags" (rating prompt and tip when leaving a note, What's new). checkRateUs stays: its answer also
+        // decides on an ad. Read in the 1.3.69.1218 dex; smoke test, real matcher
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(
             // Verified 2026-10-07 against 1.3.63.0921 (versionCode 10569, APKPure XAPK
             // merged): both patches apply unchanged; EasyNotesSmokeTest passes.
@@ -2206,6 +2239,8 @@ object Constants {
         // only entry to the smart-ratings dialogs, returns at once; the launch counter stays stock). Smoke test, real matcher
         // (new fingerprints OK-unique), CLI apply without -f and a stock-vs-patched comparison pass. Emulator: two cold
         // launches without a crash; first-run screen only, so the pop-ups were not reached.
+        // 2026-12-23: opt-in "Hide news card" (card 8 is not added to the home page list). Read in the 6.20.1 dex; smoke test, real matcher
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "6.20.1", versionCode = 2019070035))
     )
 
@@ -2547,6 +2582,9 @@ object Constants {
     // 2026-12-22: updated to version 26.12.2 (versionCode 532, same signer), no patch code changed.
     // FlashscoreSmokeTest PASS, the real matcher found every fingerprint, CLI 2.7.0 --validate without -f applied all
     // 24 patches, stock-vs-patched comparison reviewed. Runtime NOT_RUN.
+    // 2026-12-22: "Force edge-to-edge" missed one path: the method that sets both bar colours picks between two
+    // colours, and one of them jumps straight to setNavigationBarColor, past the inserted 0. The insert now takes
+    // the jump too; FlashscoreSmokeTest checks that no jump skips it.
     val COMPATIBILITY_FLASHSCORE = Compatibility(
         name = "Flashscore",
         packageName = "eu.livesport.FlashScore_com",
@@ -2672,6 +2710,9 @@ object Constants {
             // (both tests) PASS, FingerprintProbe 14/14 OK-unique, CLI 2.7.0 without -f applied all four patches; full comparison: 99 methods
             // changed, all intended (GMA/Flutter ad loads and parsers, Adjust/comScore/Facebook/Firebase/Flutter tracking handlers, betting flags,
             // Exact times redirects), manifest unchanged, only the baseline profiles differ. Runtime NOT_RUN.
+            // 2026-12-23: Hide team and competition tabs and Default team and competition tabs added (opt-in,
+            // build-time options). Smoke test, real
+        // matcher and CLI apply pass; runtime NOT_RUN.
             AppTarget(version = "15.155.0", versionCode = 1045100638)
         )
     )
@@ -3139,6 +3180,8 @@ object Constants {
         // "fb_mobile_activate_app" enqueue return early); AppLovin MAX untouched. SimpleRadioSmokeTest,
         // FingerprintProbe (7 OK-unique), CLI without -f and the full stock-vs-patched comparison (10
         // methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
+        // 2026-12-23: "Disable rating prompts" (the one method that decides on and shows them). Read in the 6.3.2 dex; smoke test, real matcher
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "6.3.2", versionCode = 908))
     )
 
@@ -3186,6 +3229,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x3F51B5,
         signatures = setOf("f1b56e1d0e7901712e4ed9be385a34b7a11b696c60c9f458cf804ae3cf0f8636"), // CN=100PiDevs, O=Team100Pi
+        // 2026-12-23: "Disable update prompts" (the show_in_app_update switch answers false). Read in the 3.2.3.0 dex; smoke test, real matcher
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "3.2.3.0_release_1", versionCode = 32301))
     )
 
@@ -3313,6 +3358,9 @@ object Constants {
             // 2026-12-11: updated to 17.3.0-261203 (1700300, Play arm64, same signer). ShazamSmokeTest 1/0;
             // CLI 5/5 (output 83AADF8A0DED04C22A6B96567C70597BA9D8F9F2AA779787B15F0BDF5798B381); independent
             // verification PASS (byte-identical output); rc=0 without -f. Runtime NOT_RUN.
+            // 2026-12-23: "Disable nags" (rating prompt, survey card, and the home cards that suggest the floating button and the quick
+            // settings tile). Anchors read in the 17.3.0 dex; smoke test, real matcher
+        // and CLI apply pass; runtime NOT_RUN.
             AppTarget(version = "17.3.0-261203", versionCode = 1700300),
         )
     )
@@ -3405,6 +3453,9 @@ object Constants {
         // Play in-app review is only reached from that dialog). Fingerprints shared with Podcast Republic. Smoke test, real
         // matcher (new fingerprints OK-unique), CLI apply without -f and a stock-vs-patched comparison pass. Runtime NOT_RUN:
         // the 11.27.0 fixture is an armeabi-v7a-only merge the emulator cannot install.
+        // 2026-12-23: opt-in "Hide Community tab" (the bar button only; the page stays, pages are counted by position). Read in the
+        // 11.27.0 dex; whether the other buttons fill the gap is unknown; smoke test, real matcher
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "11.27.0-261014339", versionCode = 261014339))
     )
 
@@ -3440,6 +3491,9 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x000000,
         signatures = setOf("56d8b2577bea4cb34487e6c60225f1e3f0abc39e24fd34e45769876ebb062a3c"), // O=Melodis
+        // 2026-12-23: opt-in "Hide main tabs" (Playlists, History menu items). Anchors read in the 10.5.8 dex;
+        // smoke test, real matcher
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "10.5.8", versionCode = 21134))
     )
 
@@ -3510,6 +3564,8 @@ object Constants {
         // install ping; CleverTap kept for push). FishingPointsSmokeTest, FingerprintProbe (8 OK-unique), CLI without -f
         // and the full stock-vs-patched comparison (16 methods changed, all intended; no resource change from these
         // patches) verified; runtime NOT_RUN.
+        // 2026-12-23: opt-in "Hide menu entries" (rows of the side menu layout). Read in 4.8.3; matcher not needed; smoke test
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "4.8.3", versionCode = 414))
     )
 
@@ -3560,6 +3616,10 @@ object Constants {
         appIconColor = 0x00C853,
         signatures = setOf("175a57de17de7811434710e42b2afbbf8e60811e54a6e570b740fa7bb4c6906f"), // CN=onescore, O=onescore
         // 2026-11-16: updated to version 4.3.3 (versionCode 298, same signer); smoke test + CLI verified.
+        // 2026-12-23: "Disable nags" (rating prompt, optional update check; the required one stays) and the opt-in "Hide main tabs"
+        // (Live, Tips/World Cup, Favorites, Leagues, left out of the tab map by icon). Anchors read in the 4.3.3 dex;
+        // smoke test, real matcher
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "4.3.3", versionCode = 298))
     )
 
@@ -3614,6 +3674,10 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x2E7D32,
         signatures = setOf("97f9d6deb3d9d3ca623528b77dddc530c49516c90e948628e0354bb530cc3b6f"), // CN=Alejandro Sanchez Blanes, O=Resultados-Futbol.com
+        // 2026-12-23: "Disable nags" (features, subscription, rating and survey popups; the gambling notice and the age question stay)
+        // and the opt-in "Hide main tabs" (menu items made invisible in onCreate; Matches stays). Anchors read in the 6.8.0 dex;
+        // smoke test, real matcher
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "6.8.0", versionCode = 23005556))
     )
 
@@ -4503,6 +4567,8 @@ object Constants {
     //   the contact details page no longer opens after calls placed from Truecaller (the stock Play build does
     //   it for accounts in the experiment). TruecallerSmokeTest, CLI without -f and the full comparison (the same
     //   gated check in all 3 toggle resolvers, plus the controls row) verified; runtime NOT_RUN.
+    // 2026-12-23 (extension only, no AppTarget change; runtime NOT_RUN): the floating bar starts on Android 12 instead
+    //   of 12L (#260), and Hide on scroll slides over 300 ms with an ease in and out (#279).
     // 2026-12-17 (26.48.7 same fixture; no AppTarget change; runtime NOT_RUN): #260 "Navigation bar" page row
     //   (Heval Controls page kind, id truecaller.floating_navigation_bar_page, needs the floating bar): opens the
     //   hxreborn NavigationBarPage port (commit 51cd782) with a live preview; glass, labels, selection and size
@@ -4627,6 +4693,9 @@ object Constants {
     // 2026-12-22: updated to version 3.6.1 (versionCode 3531108, Play, same signer), no patch code changed.
     // HevySmokeTest PASS, CLI 2.7.0 --validate without -f applied both patches, full comparison: 7 changed methods
     // and the Hermes bundle. Runtime NOT_RUN.
+    // 2026-12-22 (#303): "Start on the Workout tab" (opt-in): a launcher start hands React Native's
+    // Linking.getInitialURL the app's own link to that tab; a start from a real link keeps its link. The route was
+    // read from the Hermes bundle. Runtime NOT_RUN: the tabs need a signed-in account.
     val COMPATIBILITY_HEVY = Compatibility(
         name = "Hevy",
         packageName = "com.hevy",
@@ -5392,6 +5461,9 @@ object Constants {
         // off; all 41 names mapped, LegacyPostContentOnboarding and MyGTabVisits stay stock, GuardianSmokeTest fails
         // on an unmapped name). Smoke test, real matcher (new fingerprints OK-unique), CLI apply without -f and a
         // stock-vs-patched comparison pass. Emulator: launches without a crash; the gated prompt itself was not reached.
+        // 2026-12-23: opt-in "Hide main tabs" (My Guardian, Podcasts, Puzzles not added to the tab list). Read in the 6.244.23717
+        // dex; smoke test, real matcher
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "6.244.23717", versionCode = 23717))
     )
 
@@ -5459,6 +5531,13 @@ object Constants {
         // read false (the view then takes its own hide path); the config manager keeps two getters (Taboola
         // native pencil, useGamAds), both forced false. Smoke test, the matcher (CLI --validate), CLI without -f and the
         // stock-vs-patched comparison pass. Runtime NOT_RUN.
+        // 2026-12-23: "Disable nags" (rating prompt and survey) and the opt-in "Hide main tabs" (Watch, Games/Daily Draw, Betting:
+        // their remote switches read off in the tab list and in the page check, so a link to one opens Home). Anchors read in the
+        // 12.31.0 dex; smoke test, real matcher
+        // and CLI apply pass; runtime NOT_RUN.
+        // 2026-12-23: "Disable telemetry" (Yahoo's event forwarder, comScore, Embrace, Firebase Analytics). Anchors read in the
+        // 12.31.0 dex; smoke test, real matcher
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "12.31.0", versionCode = 11168802))
     )
 
@@ -5850,6 +5929,8 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x1D56A8, // The icon's blue gradient (mid-tone).
         signatures = setOf("014322fe24ad21500ec22894f597be2f29904fe0762f7a27b887762de80c2853"), // CN=DigiSport, O=RCS&RDS
+        // 2026-12-23: opt-in "Hide main tabs" (items made invisible in the bottom bar menu). Read in 1.1.16; matcher not needed; smoke test
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "1.1.16", versionCode = 76))
     )
 
@@ -6107,6 +6188,9 @@ object Constants {
         // Map<Sdk, Boolean>; the kill-switch blocks now use only the two argument registers and end with a nop.
         // EurosportSmokeTest (all three patches), FingerprintProbe, CLI without -f and a full stock-vs-patched comparison
         // (36 methods changed, all intended; manifest adds only the three telemetry meta-data) verified; runtime NOT_RUN.
+        // 2026-12-23: "Disable update prompts" (the optional store dialog only; the blocking one stays) and the opt-in "Hide main tabs"
+        // (the bar's loop skips Watch, Results or Sports by enum name). Anchors read in the 8.36.0 dex; smoke test, real matcher
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "8.36.0", versionCode = 114235))
     )
 
@@ -6228,6 +6312,9 @@ object Constants {
         // AppRate plugin is never called (nothing left pending). TransfermarktSmokeTest asserts both edits exactly;
         // CLI 2.7.0 without -f applied it, and the stock-vs-patched comparison shows only index.html and main.<hash>.js
         // changed. Runtime NOT_RUN.
+        // 2026-12-23: "Disable update prompts" (optional alert only) and the opt-in "AMOLED black", "Hide main tabs" and "Default start
+        // tab", all edits in assets/www. Every edited text occurs once in 4.4.2; smoke test
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "4.4.2", versionCode = 2082))
     )
 
@@ -6507,6 +6594,9 @@ object Constants {
         // BleacherReportSmokeTest PASS, FingerprintProbe 16 fingerprints OK (Branch tracking-state reader 3 matches by design), CLI 2.7.0 without -f
         // applied all three patches; full comparison: 52 methods changed, all intended (20 ads, 28 telemetry, 4 betting), manifest unchanged,
         // only the baseline profiles differ. Runtime NOT_RUN.
+        // 2026-12-23: opt-in "Hide main tabs" (the bottom list is filtered by route where the bar is built) and "Disable update prompts"
+        // (optional prompt only; the required-update screen stays). Anchors read in the 11.16.0.40 dex; smoke test, real matcher
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "11.16.0.40", versionCode = 55089))
     )
 
@@ -6591,6 +6681,8 @@ object Constants {
         // build) to Google Play (arm64); same signer.
         // 2026-11-20: updated to version 2.4.5 (versionCode 509, same signer). R8 removed the constructor of SubscriptionState$Active, so Enable Premium now seeds it with Object.<init> like SubscriptionManager.b (do not restore Active.<init>). Smoke test + CLI without -f + whole-APK method diff verified; runtime: cold start matched stock on the emulator but both stalled at the splash screen, so the entitlement effect was not observed.
         // 2026-12-15: added Disable ads and Disable telemetry on 2.4.5 (509, same signer). Ads: the app's own interstitial and rewarded helpers call GMA directly (AppLovin/Meta are only GMA mediation adapters), so every GMA load entry point returns at once (shared GMA_LOAD_HOOKS, SDK names); MobileAds.initialize and the UMP consent flow are left alone. Telemetry: Firebase Analytics/Crashlytics/Sessions switches forced in the bytecode (Crashlytics getter by kept class DataCollectionArbiter + synchronized ()Z shape, the log line is stripped; no Performance SDK) and Superwall's EventsQueue.addIfAllowed answers false (no event upload; triggers unaffected). BooklySmokeTest, FingerprintProbe (3 OK-unique), CLI without -f and the full comparison (17 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
+        // 2026-12-23: opt-in "Hide main tabs" (items made invisible in the three bottom bar menus). Read in 2.4.7; matcher not needed; smoke test
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "2.4.7", versionCode = 511))
     )
 
@@ -6789,6 +6881,8 @@ object Constants {
         // switch, and the Forza Legend check, whose expiry helper stays stock). Resources and manifest unchanged; the three
         // z25 fields the comparison lists as changed are not written by any changed code (likely an encoding difference
         // of their default values; not checked further). Runtime NOT_RUN.
+        // 2026-12-23: Hide match and tournament tabs added (opt-in, build-time options). Smoke test, real
+        // matcher and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "7.0.1", versionCode = 733))
     )
 
@@ -6991,6 +7085,8 @@ object Constants {
         // changed, manifest and resources unchanged) verified; runtime NOT_RUN.
         // 2026-12-19: updated to version 26.12.3 (versionCode 261203, Play, same signer), no patch code changed.
         // Smoke test, the matcher (CLI --validate), CLI without -f and the stock-vs-patched comparison pass. Runtime NOT_RUN.
+        // 2026-12-23: "Disable nags" (timeline tips, review card and sheet, What's new). Read in the 26.12.3 dex; smoke test, real matcher
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "26.12.3", versionCode = 261203))
     )
 
@@ -7198,6 +7294,8 @@ object Constants {
         // changes itself (configChanges), so it is not recreated. Smoke test, real matcher (new fingerprints OK-unique)
         // and CLI apply without -f (bundle a9be8723) and a stock-vs-patched comparison pass.
         // Emulator: launches without a crash; the player NOT_RUN (needs a subscription).
+        // 2026-12-23: "Disable rating prompts" (the Play review request). Read in the 26.50.0 dex; smoke test, real matcher
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "26.50.0", versionCode = 2650000))
     )
 
@@ -7588,6 +7686,9 @@ object Constants {
         // meta-data) verified; runtime NOT_RUN.
         // 2026-12-18: updated to 2026.12-1 (90854, Play arm64-v8a, same signer). Tv2PlaySmokeTest, CLI without -f
         // and the full stock-vs-patched comparison verified; runtime NOT_RUN.
+        // 2026-12-23: opt-in "Hide main tabs" (Live and Search passed over while the bar is drawn) and "Disable update prompts"
+        // (optional dialog only). Read in the 2026.12-1 dex; smoke test, real matcher
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "2026.12-1", versionCode = 90854))
     )
 
@@ -7828,6 +7929,11 @@ object Constants {
     //   the stock space bar is already blank and language packs cannot be downloaded on the emulator; the label view's
     //   binding (KeyLabelViewBindingImpl -> getBindableVisible) calls getVisible() virtually, so the gate is reached.
     //   Known limit: choosing a smaller size later does not shrink a longer list (stock drops one entry per new emoji).
+    // 2026-12-22: SemStatusBarManager calls (toolbar panels) go through SystemAccess: a Galaxy phone refuses them to a
+    //   re-signed keyboard and nothing caught that, so it crashed. Key sound and vibration switches: Android refuses
+    //   the system setting to an ordinary app and the keyboard ignored it, so KeptSettings keeps the value. Toolbar item
+    //   count and Key vibration length are anchored on log strings instead of R8 names. The icon conversion decodes all
+    //   drawables in one request.
     val COMPATIBILITY_SAMSUNG_KEYBOARD = Compatibility(
         name = "Samsung Keyboard",
         packageName = "com.samsung.android.honeyboard",
@@ -8252,6 +8358,10 @@ object Constants {
     //                      Pro, import and camera crop work, also after an update over
     //                      v3.5.0-dev.3; page edge detection (libscannercs.so) was not tested.
     //                      Ours: smoke, CLI without -f and a targeted bytecode check; runtime NOT_RUN.
+    //   Dead filters (2026-12-22, #287): the native scan engine checks the signature when it starts, so
+    //                      a build patched without Spoof signature has no working filter. A selection
+    //                      saved before 3.5.0 leaves it out, so the ads, premium, watermark, piracy,
+    //                      telemetry and sync patches now bring both spoofs along. Runtime NOT_RUN.
     // Smoke-tested, CLI without -f and decompiled. Runtime (2026-11-28, local emulator): no relogin
     // dialog after launch, Prestige shown in Me, email login screen opens; with GmsCore support
     // (whole-app mode) Sign in with Google opens MicroG RE's account picker (MicroG RE was installed, so the
@@ -8669,6 +8779,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xFFC107, // amber
         signatures = setOf("e39838040fdf12b12adea86a14feea20691716a178d19caa7382afb6c0e97d64"), // CN=Android, O=Google Inc. (Play app-signing key)
+        // 2026-12-23: "Disable nags" (rating dialog, sync reminder after a save). Read in the 6.95 dex; smoke test, real matcher
+        // and CLI apply pass; runtime NOT_RUN.
         targets = listOf(AppTarget(version = "6.95", versionCode = 695))
     )
 

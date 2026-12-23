@@ -195,15 +195,21 @@ final class ListPicker {
     private void toggle(Option option, View view) {
         if (option == null) return;
         boolean hide = !HevalSettings.pickedHidden(feature.id).contains(option.key);
-        if (!HevalSettings.setHidden(feature.id, option.key, hide)) {
+        boolean saved = HevalSettings.setHidden(feature.id, option.key, hide);
+        if (!saved) {
             activity.toast(hide && HevalSettings.pickedHidden(feature.id).size() >= HevalSettings.MAX_HIDDEN
-                    ? "You can hide up to " + HevalSettings.MAX_HIDDEN + " items" : "Could not save the change");
+                    ? "You can pick up to " + HevalSettings.MAX_HIDDEN + " items" : "Could not save the change");
         }
         undo = null;
         adapter.notifyDataSetChanged();
         update();
-        boolean nowHidden = HevalSettings.pickedHidden(feature.id).contains(option.key);
-        view.announceForAccessibility(option.label + (nowHidden ? " hidden" : " shown"));
+        if (saved) view.announceForAccessibility(option.label + ", " + stateWord(hide));
+    }
+
+    /** What a checked or unchecked item is called: "Hidden", or "Marked" for a list of marked matches. */
+    private String stateWord(boolean picked) {
+        boolean marks = HevalControlsActivity.pickedWord(feature).equals("marked");
+        return picked ? (marks ? "Marked" : "Hidden") : (marks ? "Not marked" : "Shown");
     }
 
     private void clearOrUndo(View view) {
@@ -211,13 +217,13 @@ final class ListPicker {
             Set<String> previous = undo;
             undo = null;
             if (!HevalSettings.setHidden(feature.id, previous)) activity.toast("Could not save the change");
-            view.announceForAccessibility("Restored " + HevalSettings.pickedHidden(feature.id).size() + " hidden items");
+            view.announceForAccessibility("Restored " + HevalControlsActivity.hiddenSummary(feature, HevalSettings.pickedHidden(feature.id).size()));
         } else {
             Set<String> current = new HashSet<>(HevalSettings.pickedHidden(feature.id));
             if (current.isEmpty()) return;
             if (HevalSettings.clearHidden(feature.id)) {
                 undo = current;
-                view.announceForAccessibility("Every item is shown again. Undo clear is available.");
+                view.announceForAccessibility("All cleared. Undo clear is available.");
             } else {
                 activity.toast("Could not save the change");
             }
@@ -229,7 +235,7 @@ final class ListPicker {
     /** Summary, inactive note and the Clear all / Undo clear button. */
     private void update() {
         int count = HevalSettings.pickedHidden(feature.id).size();
-        summary.setText(HevalControlsActivity.hiddenSummary(count));
+        summary.setText(HevalControlsActivity.hiddenSummary(feature, count));
         String note = null;
         if (count > 0 && !HevalSettings.effectiveEnabled(feature.id)) {
             note = HevalSettings.isEngineFailed() ? "Settings are unavailable, so nothing is hidden right now."
@@ -360,9 +366,9 @@ final class ListPicker {
             holder.check.setChecked(hidden);
             if (Build.VERSION.SDK_INT >= 30) {
                 holder.row.setContentDescription(option.label);
-                Api30.stateDescription(holder.row, hidden ? "Hidden" : "Shown");
+                Api30.stateDescription(holder.row, stateWord(hidden));
             } else {
-                holder.row.setContentDescription(option.label + ". " + (hidden ? "Hidden" : "Shown"));
+                holder.row.setContentDescription(option.label + ". " + stateWord(hidden));
             }
             return holder.row;
         }

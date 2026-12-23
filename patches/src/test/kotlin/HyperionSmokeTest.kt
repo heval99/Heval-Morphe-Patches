@@ -1,3 +1,6 @@
+import app.template.patches.shared.isGoto
+import app.template.patches.shared.isIf
+import app.template.patches.shared.isSwitch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -98,8 +101,7 @@ class HyperionSmokeTest {
     private fun Method.literals() = instructions().filter { it.opcode in LITERAL_CONSTS }.map { (it as NarrowLiteralInstruction).narrowLiteral }
 
     private fun Method.hasBranches() = instructions().any { insn ->
-        insn.opcode.name.startsWith("IF_") || insn.opcode.name.startsWith("GOTO") ||
-            insn.opcode == Opcode.PACKED_SWITCH || insn.opcode == Opcode.SPARSE_SWITCH
+        insn.opcode.isIf || insn.opcode.isGoto || insn.opcode.isSwitch
     }
 
     // The full shape of one instruction (opcode, every register, literal, reference).

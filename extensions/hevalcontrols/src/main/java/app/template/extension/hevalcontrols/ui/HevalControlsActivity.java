@@ -113,6 +113,8 @@ public final class HevalControlsActivity extends Activity {
     static final String PAGE_FACTORY = "create";
 
     static final String HOME = "home", MANAGE = "manage", DIAGNOSTICS = "diagnostics", ABOUT = "about";
+    /** Row key prefix of a search result (the setting's own row has the plain key). */
+    private static final String RESULT = "result:";
     static final String GROUP = "group:", LIST = "list:", PAGE = "page:";
 
     private static final String STATE_STACK = "heval_stack";
@@ -142,7 +144,8 @@ public final class HevalControlsActivity extends Activity {
     private Profiles profiles;
 
     private LinearLayout root;
-    private LinearLayout appBar;
+    private LinearLayout appBar, restartBar;
+    private TextView restartText;
     private TextView appBarTitle;
     private FrameLayout body;
     private ScrollView scroll;
@@ -197,6 +200,8 @@ public final class HevalControlsActivity extends Activity {
         root.addView(appBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         body = new FrameLayout(this);
         root.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        restartBar = buildRestartBar();
+        root.addView(restartBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(root);
         configureSystemBars();
         // The search fields: below API 30 the window resizes for the keyboard; on API 30+ the root is
@@ -235,6 +240,16 @@ public final class HevalControlsActivity extends Activity {
         outState.putString(STATE_QUERY, query);
         outState.putBundle(STATE_SCROLL, scrollPositions);
         if (picker != null) outState.putString(STATE_PICKER_QUERY, picker.query());
+    }
+
+    /** Says why nothing reacts while another window covers this one (its touches are filtered, see the root view). */
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+        if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN
+                && (event.getFlags() & android.view.MotionEvent.FLAG_WINDOW_IS_OBSCURED) != 0) {
+            toast("Another app is drawing over this screen, so taps are ignored. Turn its overlay off first.");
+        }
+        return super.dispatchTouchEvent(event);
     }
 
     private boolean isKnownScreen(String screen) {
@@ -334,6 +349,38 @@ public final class HevalControlsActivity extends Activity {
         titleParams.setMarginStart(views.dp(8));
         bar.addView(appBarTitle, titleParams);
         return bar;
+    }
+
+    /** Below every screen but Home (which has a notice) while changes wait for a restart. */
+    private LinearLayout buildRestartBar() {
+        LinearLayout bar = views.row();
+        bar.setBackgroundColor(palette.warningSurface);
+        bar.setPaddingRelative(views.dp(16), views.dp(8), views.dp(16), views.dp(8));
+        restartText = views.text("", 14, palette.text, false);
+        bar.addView(restartText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        Button restart = views.primaryButton("Restart now");
+        restart.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                restartApp();
+            }
+        });
+        bar.addView(restart, wrap(12));
+        bar.setVisibility(View.GONE);
+        return bar;
+    }
+
+    private void updateRestartBar() {
+        int pending = HevalSettings.isEngineFailed() ? 0 : HevalSettings.pendingRestartCount();
+        String screen = top();
+        // Home shows a notice, and the picker and app pages have their own note and layout.
+        boolean shown = pending > 0 && !screen.equals(HOME) && !screen.startsWith(LIST) && !screen.startsWith(PAGE);
+        restartText.setText(restartMessage(pending));
+        restartBar.setVisibility(shown ? View.VISIBLE : View.GONE);
+    }
+
+    private static String restartMessage(int pending) {
+        return pending == 1 ? "One change applies after the app restarts." : pending + " changes apply after the app restarts.";
     }
 
     private ImageView iconButton(String icon, String label, int color) {
@@ -486,6 +533,7 @@ public final class HevalControlsActivity extends Activity {
             });
         }
         updateBackCallback();
+        updateRestartBar();
     }
 
     /** Readable line length: on wide screens (landscape, tablets) the column stays at most this wide. */
@@ -567,6 +615,7 @@ public final class HevalControlsActivity extends Activity {
     /** Re-reads every visible state (rows, notices). Cheap: a few map reads per row. */
     void refresh() {
         for (Runnable binding : bindings) binding.run();
+        updateRestartBar();
     }
 
     // -------------------------------------------------------------------------------------------
@@ -575,7 +624,7 @@ public final class HevalControlsActivity extends Activity {
 
     private void buildHome(LinearLayout content) {
         Registry registry = Registry.get();
-        buildNotices(content);
+        buildNotices(content, true);
         if (!registry.decoded.supported) {
             views.add(content, notice("Feature list unreadable",
                     "This app was patched with a feature list this version cannot read. Every feature uses stock behaviour. Patch the app again.",
@@ -659,26 +708,22 @@ public final class HevalControlsActivity extends Activity {
         return TextUtils.join(", ", parts);
     }
 
-    /** Safe mode, unavailable settings, a pending restart and the pause, as one stack of notices. */
-    private void buildNotices(LinearLayout content) {
+    /** Safe mode, unavailable settings, a pending restart ({@code home} only) and the pause, as one stack of notices. */
+    private void buildNotices(LinearLayout content, final boolean home) {
         final LinearLayout safe = notice("Safe mode is on",
                 "The app crashed three times in a row soon after starting, so every patched feature is off for now. "
                         + "Resume to turn your choices back on, or resume paused and turn features on one at a time.",
                 palette.error, palette.errorSurface, "Resume", new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
-                        if (!CrashGuard.resume(false)) toast("Could not save the change");
-                        refresh();
-                        view.announceForAccessibility("Safe mode off");
+                        afterSave(CrashGuard.resume(false), view, "Safe mode off");
                     }
                 });
         Button resumePaused = views.button("Resume paused");
         resumePaused.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                if (!CrashGuard.resume(true)) toast("Could not save the change");
-                refresh();
-                view.announceForAccessibility("Safe mode off, all features paused");
+                afterSave(CrashGuard.resume(true), view, "Safe mode off, all features paused");
             }
         });
         ((LinearLayout) safe.getChildAt(safe.getChildCount() - 1)).addView(resumePaused, wrap(8));
@@ -700,9 +745,7 @@ public final class HevalControlsActivity extends Activity {
                 palette.text, palette.accentContainer, "Resume", new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
-                        if (!HevalSettings.setPaused(false)) toast("Could not save the change");
-                        refresh();
-                        view.announceForAccessibility("Patches resumed");
+                        afterSave(HevalSettings.setPaused(false), view, "Patches resumed");
                     }
                 });
         views.add(content, paused, 8);
@@ -714,9 +757,8 @@ public final class HevalControlsActivity extends Activity {
                 int pending = HevalSettings.pendingRestartCount();
                 safe.setVisibility(safeMode ? View.VISIBLE : View.GONE);
                 engine.setVisibility(failed ? View.VISIBLE : View.GONE);
-                restart.setVisibility(pending > 0 && !failed ? View.VISIBLE : View.GONE);
-                restartBody.setText(pending == 1 ? "One change applies after the app restarts."
-                        : pending + " changes apply after the app restarts.");
+                restart.setVisibility(home && pending > 0 && !failed ? View.VISIBLE : View.GONE);
+                restartBody.setText(restartMessage(pending));
                 paused.setVisibility(HevalSettings.isPaused() && !safeMode && !failed ? View.VISIBLE : View.GONE);
             }
         });
@@ -830,7 +872,7 @@ public final class HevalControlsActivity extends Activity {
                 public void onClick(View view) {
                     jumpTo(item);
                 }
-            }, null);
+            }, RESULT + item.key());
         }
         views.add(results, card, 8);
     }
@@ -839,7 +881,7 @@ public final class HevalControlsActivity extends Activity {
     private void jumpTo(Item item) {
         hideKeyboard();
         pendingJump = item.key();
-        push(GROUP + item.group.key, null);
+        push(GROUP + item.group.key, RESULT + item.key());
     }
 
     // -------------------------------------------------------------------------------------------
@@ -847,6 +889,8 @@ public final class HevalControlsActivity extends Activity {
     // -------------------------------------------------------------------------------------------
 
     private void buildGroup(LinearLayout content, SettingsLayout.Page page) {
+        // The same reasons as on Home: they are why the rows below are dimmed.
+        buildNotices(content, false);
         boolean first = true;
         for (SettingsLayout.Section section : page.sections) {
             if (section.title.equals(SettingsLayout.FIXED_SECTION)) {
@@ -1034,11 +1078,9 @@ public final class HevalControlsActivity extends Activity {
         parts.row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                if (HevalSettings.missingDependency(feature) != null) return;
+                if (unavailable(feature)) return;
                 boolean enabled = !HevalSettings.isChosen(feature.id);
-                if (!HevalSettings.setEnabled(feature.id, enabled)) toast("Could not save the change");
-                refresh();
-                view.announceForAccessibility(feature.name + (enabled ? " on" : " off")
+                afterSave(HevalSettings.setEnabled(feature.id, enabled), view, feature.name + (enabled ? " on" : " off")
                         + (feature.restartRequired ? ". Applies after a restart." : ""));
             }
         });
@@ -1067,13 +1109,23 @@ public final class HevalControlsActivity extends Activity {
         });
     }
 
+    /** A feature whose dependency is not in this APK: its patch was not selected when the app was patched. */
+    private static final String LEFT_OUT = "Needs a patch that isn't in this app";
+
+    /** Tells why a tap does nothing. */
+    private boolean unavailable(Feature feature) {
+        if (HevalSettings.missingDependency(feature) == null) return false;
+        toast(LEFT_OUT);
+        return true;
+    }
+
     /** A row's status line, only when it says something the control does not: null when normal. */
     private static String statusText(Feature feature, HevalSettings.State state, boolean chosen) {
         switch (state) {
             case RESTART_REQUIRED:
                 return "Applies after a restart";
             case UNSUPPORTED:
-                return "Not available in this app version";
+                return LEFT_OUT;
             case FAILED:
                 return "Stopped after an error; the app uses its stock behaviour";
             default:
@@ -1119,7 +1171,7 @@ public final class HevalControlsActivity extends Activity {
             public void run() {
                 int current = currentChoice(item);
                 boolean unsupported = allUnsupported(item);
-                value.setText(unsupported ? "Not available in this app version" : current < 0 ? "Normal" : item.options.get(current).name);
+                value.setText(unsupported ? LEFT_OUT : current < 0 ? "Normal" : item.options.get(current).name);
                 value.setTextColor(unsupported ? palette.error : current < 0 ? palette.secondary : palette.accent);
                 HevalSettings.State state = current < 0 ? HevalSettings.State.ENABLED : HevalSettings.stateOf(item.options.get(current));
                 String text = current < 0 || unsupported ? null : statusText(item.options.get(current), state, true);
@@ -1143,7 +1195,10 @@ public final class HevalControlsActivity extends Activity {
 
     /** A single-choice dialog: "Normal", then each option with its description in smaller text. */
     private void pickChoice(final Item item, final View row) {
-        if (allUnsupported(item)) return;
+        if (allUnsupported(item)) {
+            toast(LEFT_OUT);
+            return;
+        }
         CharSequence[] labels = new CharSequence[item.options.size() + 1];
         labels[0] = "Normal";
         for (int i = 0; i < item.options.size(); i++) {
@@ -1177,9 +1232,8 @@ public final class HevalControlsActivity extends Activity {
             boolean wanted = i == picked;
             if (HevalSettings.isChosen(option.id) != wanted) switches.put(option.id, wanted);
         }
-        if (!switches.isEmpty() && !HevalSettings.applyChoices(switches, null)) toast("Could not save the change");
-        refresh();
-        row.announceForAccessibility(item.title + ": " + (picked < 0 ? "Normal" : item.options.get(picked).name)
+        boolean saved = switches.isEmpty() || HevalSettings.applyChoices(switches, null);
+        afterSave(saved, row, item.title + ": " + (picked < 0 ? "Normal" : item.options.get(picked).name)
                 + (item.restartRequired() ? ". Applies after a restart." : ""));
     }
 
@@ -1192,7 +1246,7 @@ public final class HevalControlsActivity extends Activity {
         parts.row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                if (HevalSettings.missingDependency(feature) != null) return;
+                if (unavailable(feature)) return;
                 push(LIST + feature.id, item.key());
             }
         });
@@ -1203,7 +1257,7 @@ public final class HevalControlsActivity extends Activity {
                 HevalSettings.State state = HevalSettings.stateOf(feature);
                 int count = HevalSettings.pickedHidden(feature.id).size();
                 String text = statusText(feature, state, count > 0);
-                String summary = hiddenSummary(count);
+                String summary = hiddenSummary(feature, count);
                 parts.status(text == null ? summary : summary + ". " + text,
                         text != null ? statusColor(state) : count > 0 ? palette.accent : palette.secondary);
                 parts.row.setAlpha(inactive() || state == HevalSettings.State.UNSUPPORTED ? 0.6f : 1f);
@@ -1217,19 +1271,29 @@ public final class HevalControlsActivity extends Activity {
         final RowParts parts = baseRow(card, feature.name, feature.description, null, feature);
         trailing(parts.row, glyph(Icons.CHEVRON), 24);
         rowViews.put(item.key(), parts.row);
-        if (HevalSettings.missingDependency(feature) != null) {
-            parts.status("Not available in this app version", palette.error);
-            parts.row.setAlpha(0.6f);
-        }
         parts.row.setClickable(true);
         parts.row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                if (HevalSettings.missingDependency(feature) != null) return;
+                if (unavailable(feature)) return;
                 push(PAGE + feature.id, item.key());
             }
         });
         asButton(parts.row);
+        bindings.add(new Runnable() {
+            @Override
+            public void run() {
+                HevalSettings.State state = HevalSettings.stateOf(feature);
+                boolean missing = state == HevalSettings.State.UNSUPPORTED;
+                // The page's values only show while the feature it belongs to is on.
+                boolean off = false;
+                for (String id : feature.dependencies) off |= !HevalSettings.isChosen(id);
+                String text = missing ? LEFT_OUT : off && !inactive() ? "Needs " + dependencyNames(feature) : null;
+                parts.status(text, missing ? palette.error : palette.secondary);
+                parts.row.setAlpha(inactive() || missing ? 0.6f : 1f);
+                describe(parts.row, what(feature), text);
+            }
+        });
     }
 
     /** A patch-time feature: no switch, a check mark, not clickable; spoken with "Applied at patch time". */
@@ -1296,9 +1360,7 @@ public final class HevalControlsActivity extends Activity {
             @Override
             public void onClick(View view) {
                 boolean paused = !HevalSettings.isPaused();
-                if (!HevalSettings.setPaused(paused)) toast("Could not save the change");
-                refresh();
-                view.announceForAccessibility(paused ? "All patches paused" : "Patches resumed");
+                afterSave(HevalSettings.setPaused(paused), view, paused ? "All patches paused" : "Patches resumed");
             }
         });
         parts.row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
@@ -1421,17 +1483,27 @@ public final class HevalControlsActivity extends Activity {
 
         views.add(content, sectionHeading("Reset"), 24);
         LinearLayout reset = card();
-        actionRow(reset, "Reset to defaults", "Every setting back to its default, and the pause off.", Icons.RESTORE, new View.OnClickListener() {
+        final String pages = pageNames();
+        actionRow(reset, "Reset to defaults", pages.isEmpty() ? "Every setting back to its default, and the pause off."
+                : "Every switch, choice and list back to its default, and the pause off.", Icons.RESTORE, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 confirmReset();
             }
         });
         views.add(content, reset, 8);
-        TextView note = views.text("Exports and profiles hold only your choices on this screen: no account, content or app data.",
+        TextView note = views.text("Exports and profiles hold only your choices on this screen: no account, content or app data."
+                + (pages.isEmpty() ? "" : " " + pages + " keeps its own settings: they are not exported, saved or reset here."),
                 13, palette.secondary, false);
         note.setPaddingRelative(views.dp(16), 0, views.dp(16), 0);
         views.add(content, note, 16);
+    }
+
+    /** Names of the app pages, which keep their own values; empty for most apps. */
+    private static String pageNames() {
+        List<String> names = new ArrayList<>();
+        for (Feature feature : Registry.get().features()) if (feature.isPage()) names.add(feature.name);
+        return TextUtils.join(", ", names);
     }
 
     /** A tappable row with an icon, title and a short description; spoken as a button. */
@@ -1450,8 +1522,7 @@ public final class HevalControlsActivity extends Activity {
             if (feature.calm && !feature.buildTimeOnly && !feature.isList()) calm.put(feature.id, Boolean.TRUE);
         }
         if (!calm.isEmpty()) {
-            actionRow(card, "Calm mode", "Turns on spoiler protection and hides betting and promotions. Your current "
-                    + "choices are saved first as " + CalmMode.BACKUP_NAME + ".", Icons.EYE_OFF, new View.OnClickListener() {
+            actionRow(card, "Calm mode", calmSummary(calm) + " Your current choices are saved first as " + CalmMode.BACKUP_NAME + ".", Icons.EYE_OFF, new View.OnClickListener() {
                         @Override
                         public void onClick(View view) {
                             applyCalm(calm);
@@ -1473,6 +1544,25 @@ public final class HevalControlsActivity extends Activity {
                 }
             }, null);
         }
+    }
+
+    /** What Calm mode does in this app: "Hides scores, hides pop-ups and promotions." */
+    private static String calmSummary(Map<String, Boolean> calm) {
+        boolean spoilers = false, promotions = false, notifications = false, other = false;
+        for (String id : calm.keySet()) {
+            String group = Groups.of(Registry.get().feature(id)).key;
+            if (group.equals(Groups.SPOILERS)) spoilers = true;
+            else if (group.equals(Groups.PROMOTIONS)) promotions = true;
+            else if (group.equals(Groups.NOTIFICATIONS)) notifications = true;
+            else other = true;
+        }
+        List<String> parts = new ArrayList<>();
+        if (spoilers) parts.add("hides scores");
+        if (promotions) parts.add("hides pop-ups and promotions");
+        if (notifications) parts.add("stops promotional notifications");
+        if (other || parts.isEmpty()) parts.add("turns on the quieter settings");
+        String text = TextUtils.join(", ", parts);
+        return Character.toUpperCase(text.charAt(0)) + text.substring(1) + ".";
     }
 
     /** Rebuilds the shown screen in place (after a profile change), keeping its scroll position. */
@@ -1548,6 +1638,7 @@ public final class HevalControlsActivity extends Activity {
         final EditText input = new EditText(this);
         input.setSingleLine(true);
         input.setHint("Profile name");
+        input.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(Profiles.MAX_NAME)});
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         FrameLayout holder = new FrameLayout(this);
         holder.setPaddingRelative(views.dp(20), views.dp(8), views.dp(20), 0);
@@ -1558,15 +1649,45 @@ public final class HevalControlsActivity extends Activity {
                 .setPositiveButton("Save", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        String name = Profiles.cleanName(input.getText().toString());
+                        final String name = Profiles.cleanName(input.getText().toString());
                         if (name == null) {
                             toast("Use a name of 1 to " + Profiles.MAX_NAME + " characters");
-                        } else if (profiles.save(name, SettingsTransfer.export(Registry.get()))) {
-                            rebuildScreen();
-                            toast("Saved " + name);
+                        } else if (profiles.get(name) != null) {
+                            confirm("Replace " + name + "?", "The profile gets your current choices. Its old ones are lost.",
+                                    "Replace", new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            saveProfile(name);
+                                        }
+                                    });
                         } else {
-                            toast("Could not save the profile (at most " + Profiles.MAX_PROFILES + ")");
+                            saveProfile(name);
                         }
+                    }
+                })
+                .setNegativeButton("Cancel", null));
+    }
+
+    private void saveProfile(String name) {
+        if (profiles.save(name, SettingsTransfer.export(Registry.get()))) {
+            rebuildScreen();
+            toast("Saved " + name);
+        } else if (profiles.names().size() >= Profiles.MAX_PROFILES) {
+            toast("There are already " + Profiles.MAX_PROFILES + " profiles. Delete one first.");
+        } else {
+            toast("Could not save the profile");
+        }
+    }
+
+    /** A dialog that does {@code action} on its named button and nothing on Cancel. */
+    private void confirm(String title, String text, String button, final Runnable action) {
+        show(new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(text)
+                .setPositiveButton(button, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        action.run();
                     }
                 })
                 .setNegativeButton("Cancel", null));
@@ -1588,11 +1709,18 @@ public final class HevalControlsActivity extends Activity {
                                 refresh();
                                 toast("Applied " + name + (parsed.skipped > 0 ? " (" + parsed.skipped + " not in this app)" : ""));
                             }
-                        } else if (profiles.delete(name)) {
-                            rebuildScreen();
-                            toast("Deleted " + name);
                         } else {
-                            toast("Could not delete the profile");
+                            confirm("Delete " + name + "?", "Your current settings stay as they are.", "Delete", new Runnable() {
+                                @Override
+                                public void run() {
+                                    if (profiles.delete(name)) {
+                                        rebuildScreen();
+                                        toast("Deleted " + name);
+                                    } else {
+                                        toast("Could not delete the profile");
+                                    }
+                                }
+                            });
                         }
                     }
                 })
@@ -1602,13 +1730,15 @@ public final class HevalControlsActivity extends Activity {
     private void confirmReset() {
         show(new AlertDialog.Builder(this)
                 .setTitle("Reset to defaults?")
-                .setMessage("Every setting goes back to its default and the pause turns off. Saved profiles are kept.")
+                .setMessage((pageNames().isEmpty() ? "Every setting goes back to its default"
+                        : "Every switch, choice and list goes back to its default") + " and the pause turns off. Saved profiles"
+                        + (pageNames().isEmpty() ? "" : " and the " + pageNames() + " page") + " are kept.")
                 .setPositiveButton("Reset", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         boolean saved = HevalSettings.resetAll();
                         refresh();
-                        toast(saved ? "Every setting is back to its default" : "Could not save the change");
+                        toast(saved ? "Settings are back to their defaults" : "Could not save the change");
                     }
                 })
                 .setNegativeButton("Cancel", null));
@@ -1683,8 +1813,8 @@ public final class HevalControlsActivity extends Activity {
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        if (isFinishing() || isDestroyed()) return;
-                        toast(done ? "Settings exported" : "Could not save the file");
+                        // The app's context: the result also shows after the screen was closed or rotated.
+                        Toast.makeText(app, done ? "Settings exported" : "Could not save the file", Toast.LENGTH_SHORT).show();
                     }
                 });
             }
@@ -1763,14 +1893,14 @@ public final class HevalControlsActivity extends Activity {
             return;
         }
         StringBuilder summary = new StringBuilder("Apply ").append(named)
-                .append(named == 1 ? " setting?" : " settings?").append(" Settings in the file replace your current ones; settings it doesn't name stay as they are.");
+                .append(named == 1 ? " setting?" : " settings?").append(" They replace your current ones; settings that aren't named stay as they are.");
         int emptied = 0;
         for (Map.Entry<String, Set<String>> list : parsed.lists.entrySet()) {
-            if (list.getValue().isEmpty() && !HevalSettings.effectiveHidden(list.getKey()).isEmpty()) emptied++;
+            if (list.getValue().isEmpty() && !HevalSettings.pickedHidden(list.getKey()).isEmpty()) emptied++;
         }
         if (emptied > 0) {
-            summary.append(emptied == 1 ? " One list you filled is emptied, as in the file." : " " + emptied
-                    + " lists you filled are emptied, as in the file.");
+            summary.append(emptied == 1 ? " One list you filled is emptied, because it is empty in the " + source + "."
+                    : " " + emptied + " lists you filled are emptied, because they are empty in the " + source + ".");
         }
         if (parsed.fromOtherApp(getPackageName())) {
             summary.append("\n\nThese settings come from another app. Only the ones this app has are used.");
@@ -1953,6 +2083,8 @@ public final class HevalControlsActivity extends Activity {
         line.setContentDescription(label + ": " + value);
         TextView name = views.text(label, 14, palette.secondary, false);
         TextView text = views.text(value, 14, palette.text, false);
+        // "4.1 (2169)" has no letters: in a right-to-left layout it would read "(2169) 4.1".
+        text.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_LTR);
         if (stacked) {
             line.addView(name);
             views.add(line, text, 4);
@@ -1996,19 +2128,47 @@ public final class HevalControlsActivity extends Activity {
     // Helpers
     // -------------------------------------------------------------------------------------------
 
-    /** Relaunches the app's launcher activity in a fresh process. Settings are already committed. */
+    /**
+     * Starts the app again in a fresh process; settings are already committed. An app without a launcher
+     * icon (a keyboard) comes back on this screen, and Android binds its service again by itself.
+     */
     private void restartApp() {
         try {
             Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
-            if (launch == null || launch.getComponent() == null) {
-                toast("Close the app and open it again to restart it");
-                return;
+            Intent again;
+            if (launch != null && launch.getComponent() != null) {
+                again = Intent.makeRestartActivityTask(launch.getComponent());
+            } else {
+                again = MountHost.intent(this);
+                if (again == null) {
+                    toast("Close the app and open it again to restart it");
+                    return;
+                }
+                again.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             }
-            startActivity(Intent.makeRestartActivityTask(launch.getComponent()));
+            startActivity(again);
             finishAffinity();
+            stopOtherProcesses();
             Runtime.getRuntime().exit(0);
         } catch (Throwable failure) {
             toast("Close the app and open it again to restart it");
+        }
+    }
+
+    /** The app's other processes read the settings once, when they start. */
+    private void stopOtherProcesses() {
+        try {
+            android.app.ActivityManager manager = (android.app.ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+            List<android.app.ActivityManager.RunningAppProcessInfo> running = manager.getRunningAppProcesses();
+            if (running == null) return;
+            for (android.app.ActivityManager.RunningAppProcessInfo process : running) {
+                if (process.uid == android.os.Process.myUid() && process.pid != android.os.Process.myPid()
+                        && process.processName.startsWith(getPackageName() + ":")) {
+                    android.os.Process.killProcess(process.pid);
+                }
+            }
+        } catch (Throwable ignored) {
+            // They pick the change up at their next start.
         }
     }
 
@@ -2018,7 +2178,7 @@ public final class HevalControlsActivity extends Activity {
         for (String id : feature.dependencies) {
             Feature dependency = registry.feature(id);
             if (names.length() > 0) names.append(", ");
-            names.append(dependency == null ? id : dependency.name);
+            names.append(dependency == null ? "a patch that isn't in this app" : dependency.name);
         }
         return names.length() == 0 ? "another feature" : names.toString();
     }
@@ -2033,9 +2193,13 @@ public final class HevalControlsActivity extends Activity {
         }
     }
 
-    /** "None hidden", "1 hidden", "12 hidden". */
-    static String hiddenSummary(int count) {
-        return count == 0 ? "None hidden" : count + " hidden";
+    /** "None hidden", "12 hidden"; a list of matches or competitions the user marked counts them as marked. */
+    static String hiddenSummary(Feature list, int count) {
+        return (count == 0 ? "None" : String.valueOf(count)) + " " + pickedWord(list);
+    }
+
+    static String pickedWord(Feature list) {
+        return list.name.startsWith("Marked ") ? "marked" : "hidden";
     }
 
     private LinearLayout.LayoutParams wrap(int startMarginDp) {
@@ -2133,6 +2297,13 @@ public final class HevalControlsActivity extends Activity {
             dialog = null;
         }
         super.onDestroy();
+    }
+
+    /** Shows the result of a change; TalkBack hears the new state only when it was really saved. */
+    private void afterSave(boolean saved, View view, String announcement) {
+        if (!saved) toast("Could not save the change");
+        refresh();
+        if (saved) view.announceForAccessibility(announcement);
     }
 
     void toast(String message) {
