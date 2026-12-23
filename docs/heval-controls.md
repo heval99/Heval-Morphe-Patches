@@ -299,7 +299,7 @@ The usual rules still apply (AGENTS.md):
 
 ## Truecaller features
 
-Truecaller 26.42.5 (2026-11-03). Every converted switch defaults on; its Manager patch keeps its
+Truecaller 26.42.5 (2026-11-03). The switches defaulted on then, newer opt-in ones start off; its Manager patch keeps its
 name, description and default. The switches marked "off" (the profile menu rows, Hide inbox cards, Tap call history to call, and since
 2026-11-23 Swap call answer and decline buttons) start off. A shipped id is never renamed.
 
@@ -330,7 +330,7 @@ with no saved choice for that switch; "Reset all to defaults" applies it, and a 
 | `truecaller.restore_classic_call_log` | Restore classic call log | yes | toggle override, swipe guard (value helper) |
 | `truecaller.hide_call_log_filters` | Hide call log filters | yes | filter row composable and filter setter (index 0) |
 | `truecaller.hide_frequent_contacts` | Hide frequently called contacts | no | LazyColumn item skip |
-| `truecaller.floating_navigation_bar` | Floating navigation bar | yes | one `install` call right after the bottom bar is created; off by default, needs Android 12L+ |
+| `truecaller.floating_navigation_bar` | Floating navigation bar | yes | one `install` call right after the bottom bar is created; off by default, needs Android 12+ |
 | `truecaller.hide_inbox_categories` | Hide inbox categories | no | the Messages tab list builder skips the Categories tiles while Recents is not empty; off by default |
 | `truecaller.hide_important_senders` | Hide important senders | no | LazyColumn item skip |
 | `truecaller.hide_surveys` | Hide surveys | no | survey eligibility check at index 0 (answers false; covers details view, block and after-call surveys, 2026-11-18) |
@@ -454,6 +454,11 @@ switches: each switch is registered only when its anchor exists in the app. Swit
 | `sofascore.competition_tab_{details, matches, standings, knockout, stats}` (5, one "Default competition tab" choice) | Default competition tab | off (Normal) | no | LeagueActivity.onCreate index 0 (`PageTabs.onCreate`: notes a page created without saved state) and the season observer (the onChanged holding "initialTab", "basketball", "football") where the initialTab extra turned out null: `PageTabs.competitionTab` answers the chosen tab once for a fresh page, and it is used only when the page's tab list has it (the adapter's own indexOf); otherwise the stock sport default (Details for football and basketball, Matches otherwise). Deep links with a tab and restored pages stay stock. Static only, runtime NOT_RUN (2026-12-18) |
 | `sofascore.team_tab_{matches, standings, squad, top_players, statistics, media}` (6, one "Default team tab" choice) | Default team tab | off (Normal) | no | TeamActivity.onCreate index 0 (`PageTabs.onCreate`) and right after it stores the INITIAL_TAB extra in its field: with no extra, `PageTabs.teamTab` writes the chosen tab into the field only (the register keeps the extra for the stock Player stats check); the page selects it when the head flags arrive if the team has the tab, else stays on its first tab as stock. Details is the stock first tab, so it is not offered. Static only, runtime NOT_RUN (2026-12-18) |
 | `sofascore.hide_card_{compare_teams, team_form, head_to_head, featured_players, community_corner, tennis_ranking, offer_banners}` (7) | Hide match cards | off | no | the Details module adder's list (`DetailModules.filterModules`, the same hook as Hide TV channels), by module enum name: COMPARE_TEAMS, COMPARE_TROPHIES, TENNIS_COMPARE, MMA_COMPARISON_INFO / TEAM_FORM, MMA_PREMATCH_FORM / PREMATCH_H2H / FEATURED_PLAYERS / EDITOR_COMMUNITY_CORNER / TENNIS_RANKING / NBA_BANNER, PROMOTION_BANNER, TORNEO_BANNER, OFFERS_BANNER; a renamed module is kept, a switch is registered only while the enum has one of its names; read when the page builds its modules. What each module shows is read from its name, not seen on screen. Static only, runtime NOT_RUN (2026-12-18) |
+| `sofascore.player_tab_{statistics, matches, career_statistics, media, fantasy}` (5, one "Default player tab" choice) | Default player tab | off (Normal) | no | PlayerActivity.onCreate index 0 (`PageTabs.onCreate`) and right after it stores the SELECT_TAB extra in its field: with no extra, `PageTabs.playerTab` writes the chosen tab into the field; the profile observer selects it once if the player has the tab. A page opened from Fantasy still ends on Fantasy (stock selects it afterwards). Details is the stock first tab, so it is not offered (2026-12-23) |
+| `sofascore.favorites_tab_{teams, competitions, athletes}` (3, one "Default Favorites tab" choice) | Default Favorites tab | off (Normal) | no | FavoritesRootFragment's view setup: index 0 notes the saved state (`PageTabs.onFavoritesView`); after the page callback is registered, `PageTabs.favoritesTab` answers the chosen tab for a view without saved state, and the adapter's own lookup and `setCurrentItem(int, false)` select it. A tab the app asks for (Ticket Tracker) is applied later and wins (2026-12-23) |
+| `sofascore.hide_competition_card_{player_of_the_season, team_of_the_week, top_performances, player_updates, popular_players, featured_match, previous_winners, goat_vote, contributors}` (9) | Hide competition cards | off | no | LeagueDetailsFragment's one (List, state)ArrayList card builder (`CompetitionCards.filter`), by card enum name; the header, footer and unknown cards always stay, a switch is registered only while the enum has one of its names. Promotion banners have no switch: Block marketing notifications already hides those views (2026-12-23) |
+| `sofascore.hide_inbox_tips` | Hide inbox tips | on (Manager patch, default off) | no | the coroutine that saves the app's own inbox messages (the `invokeSuspend` with "app_session" and `InboxMessageType.LOCAL_WELCOME`) returns Unit at once; tips already in the inbox stay, messages from Sofascore's server are not touched (2026-12-23) |
+| `sofascore.hide_feed_{shorts, influencers}` (2) | Hide shorts and influencer videos | on (Manager patch, default off) | no | the Never Miss feed's group method: `FeedVideos.group` answers null for SHORTS_GROUP / INFLUENCER_VIDEO_GROUP right before the stock null test, so the place gets the next normal post and the group is not requested; the feed already keeps both kinds out of its normal posts (2026-12-23) |
 | `sofascore.compact_match_lists` | Compact match lists | off | build-time only | `res/layout/list_event_row.xml` (read-only "Applied at patch time" row) |
 | `sofascore.glass_navigation_bar` | Glass navigation bar | on (Manager patch, default off) | no | the bottom pill's and round first-tab button's background colour (`tint`): a dark grey surface (dark theme or AMOLED black) gets 90% opacity, light and saturated colours stay stock (2026-11-29) |
 | `sofascore.glass_navigation_bar_blur` | Frosted glass | off (needs Glass navigation bar) | no | opt-in (2026-12-18; CLI apply without -f + whole-APK comparison PASS 2026-12-18 (frozen smoke bundle fa1777c2); emulator 2026-12-18 (bundle 75d844a3): light-theme blur visible (button-area std 19 vs 2.8 tint-only), aligned within 1 px, follows scrolling and day-page swipes, no failure report; dark theme one screenshot (aligned ~1 px), the emulator died on the theme toggle (emulator fault)): the pill's and button's shadow call goes through `FrostedGlass`; on Android 12L+ a 10 dp blur (saturation 1.5) of the ViewPager2 page is drawn under a clearly translucent grey surface (35% dark, 40% light; the first look, 62%/72% over 24 dp, was nearly flat on the emulator); until the blur is recorded the opaque stock colour is painted under the surface; below 12L, off or after a failure the tint-only look stays. Registered only when every anchor resolves exactly once |
@@ -500,7 +505,7 @@ and is refused together with "AMOLED black", because both set the dark surfaces.
 Sofascore row titles changed on 2026-11-11 (ids and Manager patch names unchanged): "Hidden countries" and
 "Hidden competitions" are "Hide countries" and "Hide competitions", "Turn off animations" is "No animations",
 "Hide goal alerts" is "Hide alerts for marked matches"; the sections are Scores and spoilers, Leagues and
-countries, Sports, Match page, Competition and team pages (2026-12-18), Bottom tabs, Pop-ups and banners, Betting and promotions, Look and feel.
+countries, Sports, Match page, Competition, team and player pages (2026-12-18, renamed 2026-12-23), Never Miss (2026-12-23), Bottom tabs, Pop-ups and banners, Betting and promotions, Look and feel.
 
 Hidden countries (2026-11-03) keys are the categories' `alpha2` codes (Sofascore's own, e.g. EN
 England, SX Scotland, WA Wales, NX Northern Ireland, XK Kosovo); categories without one (World,
@@ -674,6 +679,8 @@ did not change for the converted patches.
 | `fotmob.spoiler_widget` | Spoiler-free mode | on | no | what gets hidden: the score in the live score widget and the team widget (`SpoilerFree.maskScoreInTeamWidget` on the OngoingMatchUiModel score strings, 2026-12-01, 243); needs `fotmob.spoiler_free` |
 | `fotmob.spoiler_keep_final` | Spoiler-free mode | off | no | keeps finished marked matches hidden until un-marked; not in Calm mode (2026-11-22); needs `fotmob.spoiler_free` |
 | `fotmob.hide_match_tab_ltc` / `_lineup` / `_table` / `_stats` / `_playoff` / `_h2h` | Hide match tabs | off (patch and switches) | no | `MatchTabs.add` replaces the tab's `ArrayList.add(descriptor)` in the match page tab list builder (one-for-one, registers: list, descriptor, the builder's Match, the key string), so the tab is left out; Facts and Odds have no switch (Odds: "Hide betting content"); a switch that is not registered reads as off (2026-12-01, 243) |
+| `fotmob.hide_league_tab_*` (`knockout`, `fixtures`, `news`, `player_stats`, `team_stats`, `transfers`, `seasons`, `totw4`), `fotmob.hide_team_tab_*` (`news`, `matches`, `table`, `stats`, `squad`, `trophies`, `transfers`), `fotmob.hide_player_tab_*` (`matches`, `stats`, `history`) | Hide league, team and player tabs | off (patch and switches) | no, next page | the finished tab list of the page passes through `PageTabs.hideLeague` / `hideTeam` / `hidePlayer`; Table, Overview and Profile have no switch and a list never ends up empty (2026-12-23, 245; runtime NOT_RUN) |
+| `fotmob.league_tab_*`, `fotmob.team_tab_*`, `fotmob.player_tab_*` (the same keys, plus `league_tab_table`) | Default league, team and player tabs | off (patch and options) | no, next page | one choice per page: `PageTabs.leagueStart` answers the league page's lookup of the asked-for tab when it was opened without one; `openTeam` / `openPlayer` move the pager once when the tabs arrive; links and notifications keep FotMob's tab (2026-12-23, 245; runtime NOT_RUN) |
 | `fotmob.keep_screen_on_match` | Keep screen on in matches | off | no | `KeepScreenOn.onResumed` from `ActivityHooks`: `FLAG_KEEP_SCREEN_ON` on MatchActivity's window while on, cleared again when off; the tablet/foldable two-pane match view inside MainActivity is not covered (2026-12-01) |
 
 The Remote Config switches (2026-11-29) share one hook (`fotmob/remoteconfig`): the static (String, boolean)
@@ -872,6 +879,9 @@ overwritten before the hook.
 
 | `scores365.hidden_competitions` (list) | Hide competitions | off | no | `GamesObj.getGames()` and `getCompetitions()` (`ListFilters.filterGames` / `filterCompetitions`) |
 | `scores365.hidden_countries` (list) | Hide countries | off | no | the same two getters |
+| `scores365.hide_match_tab_*` (`lineups`, `player_statistics`, `statistics`, `standings`, `play_by_play`, `point_by_point`, `head_2_head`, `highlights`, `news`, `buzz`, `sendbird`, `trends`) | Hide match tabs | off (patch and switches) | no, next match | `MatchTabs.hide` on the tab groups before they become pages; `MatchTabs.isHidden` stops a card's link to a hidden tab. Details has no switch; odds and props follow the app's betting setting (2026-12-23, 15.0.4; runtime NOT_RUN) |
+| `scores365.match_tab_*` (the same keys) | Default match tab | off (patch and options) | no, next match | one choice: `MatchTabs.start` after the first build of the match page; links to a tab, notifications, restored pages and matches Spoiler-free hides keep Details or the asked-for tab (2026-12-23, 15.0.4; runtime NOT_RUN) |
+| `scores365.hide_competition_card_*` (`featured_match`, `top_players`, `top_teams`, `transfers`, `team_of_the_week`, `newcomers`, `videos`, `news`, `standings`) | Hide competition cards | off (patch and switches) | no, next page | `CompetitionCards.hide` on the competition page's card map before it is sorted (2026-12-23, 15.0.4; runtime NOT_RUN) |
 
 Hidden competitions and countries (2026-11-09, owner request: 365Scores lacked what Sofascore and
 FotMob have). Both lists are read at run time, so a change needs no restart. Keys are competition
@@ -879,11 +889,15 @@ ids (`GameObj.getCompetitionID()`, the key of the `competitions` map) and countr
 (`CompetitionObj.getCid()`); labels are "country · name" and the country name, learned from the
 responses the app loads (`filterCompetitions` reports every competition and country of a response
 once). The shared hook patch (unnamed, `scores365ListFiltersPatch` in `scores365/lists`) makes the
-two getters of the parsed response return a filtered copy: a game of a hidden competition or of a
-hidden country is left out, and so is the competition; the response itself is unchanged, so paging
-and updates keep working. Because the getters belong to the shared response type, a hidden competition
+two getters of the parsed response return a view (`Listing`): listing it leaves out the games of a hidden
+competition or country, and the competition, while looking a game up by its id and the updates the app
+writes into it go to the response itself: the app's daily check of the followed matches unfollows every match
+it cannot find there. The hooks pass the response and the map in two registers (the stock getters read the map
+into the register of the response; until 2026-12-23 the hooks sat behind that read, so nothing was hidden and
+the pickers stayed empty). Because the getters belong to the shared response type, a hidden competition
 is also gone from the match lists of team and competition pages. Not filtered: standings, news,
-search results, widgets and notifications. Not run on a device.
+search results, widgets and notifications. Emulator, 2026-12-23: the picker fills, a hidden cup leaves All
+scores and the star on its match survives the daily check.
 
 `SpoilerFree.isSurfaceOn(surface)` reads the surface's switch through `HevalSettings.isEnabled`, which
 is off while the master is off. The marked matches and competitions are still kept in the
@@ -1174,38 +1188,29 @@ The limits are stated in the UI, too. Safe mode cannot help when:
 
 `HevalControlsActivity` is a framework `Activity` with views built in code.
 
-**Main screen, from top to bottom:**
+**Home** (since 2026-12-19): search, notices (safe mode, engine failure, a pending restart, the pause),
+one row per category (`Groups`, `SettingsLayout`), then "Pause all patches", "Theme of this screen",
+"Settings management", "Help and diagnostics" and "About". An app with few settings shows them all on Home, without search. Search
+(`SettingsSearch`) looks at names, descriptions, sections and option names; a result opens the setting
+in its category, and Back returns to that result.
 
-1. **Header**, then an information card: the app version, "patched for", the bundle version,
-   the feature counts and the runtime status.
-2. **Banners**: safe mode, engine failure, unreadable registry, and pending restarts with a
-   "Restart now" button.
-3. **Master switch**: "Pause all patches".
-4. **Feature rows**, one collapsible section per category (2026-11-09: an icon and a chevron on the
-   header; 2026-11-11: the header reads "N of M on", in accent when something is on; when the screen
-   has a search field (8+ features) a section starts collapsed unless one of its rows is on; a
-   category whose name contains "spoiler" is listed first; core `Sections.java`). An enabled row has
-   a 4 dp accent bar at its start and a bold accent "On"; descriptions are 14sp, cut at two lines
-   (the spoken description keeps the full text). While a description is cut (2026-12-18, issue
-   #274), a circled "i" button beside the row's switch or action opens a dialog with the feature
-   name, the full description, what it needs and its restart or patch-time note; a tap elsewhere
-   on the row is unchanged, the button hides when the text fits, and rotation dismisses the dialog
-   (`ui/RowInfo.java`, `RowInfoTest`). A search field above the sections (shown from 8
-   features on) filters rows by name, description or category. Each row has an icon (the
-   feature's `icon` key, else its category's: `ui/Icons.java`, drawn in code, no resources), a
-   name, a description, a state line and, for restart-required features, a "Restart" badge. A
-   list feature's row opens its picker (see [List settings](#list-settings-pickers)). Switches
-   that share a `choice` title in one category (2026-11-09) are one row with a picker dialog
-   ("Normal" plus one entry per switch; picking one turns its switch on and the others off): the
-   animation-speed pairs of Sofascore, FotMob and Flashscore. The switches, ids and hooks are
-   unchanged. In the registry the optional tenth field is the icon key and the eleventh the
-   choice title (earlier optional fields are written empty when a later one is present).
-5. **Appearance**: a theme cycle (System, Light, Dark, AMOLED black).
-6. **Diagnostics**: "Copy diagnostics".
-7. **App**: "Restart app", and "Reset all to defaults" with an inline confirmation.
+**Category pages** list the settings in titled sections. A row has an icon (the feature's `icon` key,
+else its category's: `ui/Icons.java`, drawn in code), a name, a description cut at two lines (a circled
+"i" button opens the full text while it is cut: `ui/RowInfo.java`, issue #274) and a status line only
+when there is something to say. Switches that share a `choice` title in one category are one row with a
+picker ("Normal" plus one entry per switch; picking one turns the others off, and so does applying an
+older profile or import: `HevalSettings.applyChoices`). A list row opens its
+[picker](#list-settings-pickers); a list named "Marked …" counts "marked", the others "hidden".
 
-**Row states:** On, Off, Off (paused / safe mode / needs X), Restart required, Unsupported (a
-dependency that is not in this APK), Failed, and Applied at patch time.
+**Restart** (2026-12-23): Home has a notice and every other screen except the pickers and app pages a bar
+at the bottom while changes wait for a restart. "Restart now" starts the launcher activity in a fresh
+process and also ends the app's other processes; an app without a launcher icon (Samsung Keyboard)
+comes back on Patch settings.
+
+**Row states:** nothing when a switch simply works; "Restart to apply"; "Needs X" (its dependency is
+off); "Needs a patch that isn't in this app" (its dependency was not selected when patching; a tap says
+the same); failed; and "Fixed when the app was patched". Paused and safe mode dim the rows and show their
+notice on the category page too.
 
 **Accessibility:**
 
@@ -1216,37 +1221,38 @@ dependency that is not in this APK), Failed, and Applied at patch time.
 - Headings are marked on API 28+.
 - Touch targets are at least 48 dp.
 - Changes are announced.
-- The root ignores touches while it is obscured (tapjacking).
+- The root ignores touches while it is obscured (tapjacking) and says so in a toast.
 
 **Layout and system UI:**
 
 - Edge-to-edge insets include the display cutout.
 - The light or dark system bar icons follow the palette.
-- Back closes the reset confirmation through `OnBackInvokedCallback` on API 33+, with
-  `onBackPressed` below that.
+- Back goes up one screen through `OnBackInvokedCallback` on API 33+, with `onBackPressed` below that.
 - The layout direction follows the locale. The host's `supportsRtl` still decides whether RTL
-  applies.
+  applies. Version and number values are forced left to right.
 
 **Diagnostics** contain versions, the device model, flags and feature states (list settings as
 counts only). Failures appear as an exception class and frame only. The report has no account data,
 app content or identifiers.
 The clipboard copy is marked sensitive.
 
-**Profiles, export and import** (2026-11-09). A "Profiles" section above Appearance: "Save current
-settings as a profile" (a name of 1 to 40 characters, at most 20 profiles, kept in their own
-`heval_profiles` file so "Reset all to defaults" never removes them), one row per saved profile
-(Apply or Delete), "Copy settings", "Share settings" and "Import settings from the clipboard"
-(with a confirmation that says how many settings it applies). The text is
+**Profiles, export and import** (2026-11-09). The Settings management page has "Save current settings" (a name of 1 to
+40 characters, at most 20 profiles, kept in their own `heval_profiles` file so a reset never removes
+them; an existing name asks before it is replaced), one row per saved profile (Apply, or Delete after a
+question), export to a file, share or clipboard, and import from a file or the clipboard (with a
+confirmation that says what changes). App pages (`Feature.page`, e.g. the Navigation bar page) keep their
+own values; the reset and profile texts name them. The text is
 `hevalcontrols-settings:1` followed by one line per choice (`f TAB id TAB 1|0` for a switch,
 `l TAB id TAB key` for each picked key of a list), written by `SettingsTransfer.export` and read by
 `SettingsTransfer.parse`; it holds choices only, not the pause, safe mode, theme or the options a
 picker has seen. Importing is forgiving: records for features this app does not have, of the wrong
 kind or with a bad value are skipped and counted, text without the header is rejected, and a list
-missing from the text is imported as empty (the text is a snapshot). A profile or import is applied
+missing from the text is imported as empty (the text is a snapshot; the confirmation counts the filled lists
+this empties). A profile or import is applied
 in one write (`HevalSettings.applyChoices`). Covered by `SettingsTransferTest`; the screen part has
 not run on a device.
 
-**Calm mode** (2026-11-09) is a one-tap row at the top of the Profiles section, shown when the registry has
+**Calm mode** (2026-11-09) is a one-tap row at the top of the Settings management page, shown when the registry has
 at least one switch with the `calm` flag (`HevalFeature(calm = true)`, the twelfth registry field, `1`). It
 first saves the current choices as the profile "Before Calm mode" (replacing an older one), then turns every
 calm switch on in one write; nothing else changes, so turning it off is applying that profile. Since
@@ -1270,9 +1276,6 @@ on (checked against the code 2026-11-23):
   `block_marketing_notifications` (a promotional push is noise, like Sofascore's).
 
 Truecaller has no Calm switches. Not run on a device.
-
-**Extension points** (not built yet): none open at the moment; a launcher shortcut and translations
-remain on the list below.
 
 ## Registry format
 
@@ -1354,10 +1357,8 @@ patch-side tests; the APK-based ones skip there) and the other extension tests. 
   screen counts differences from the process start.
 - **Hook failures** are kept in memory only, for the current process.
 - **Not built yet:** a launcher shortcut (LinkedIn replaces its own dynamic shortcuts, so one
-  added by us would be removed), a search over the settings screen, import and export, and
-  translations. Saved profiles (`ui.Profiles`) and Calm mode are built; see above.
-- **RTL:** in an RTL layout, LTR values such as "4.1.1261 (216900)" in the information card are
-  reordered by bidi ("(216900) 4.1.1261"); they should be forced LTR.
+  added by us would be removed) and translations.
+- **Dialogs** (a name, a question, a choice) close when the screen rotates; nothing is changed then.
 
 ## Credits
 
