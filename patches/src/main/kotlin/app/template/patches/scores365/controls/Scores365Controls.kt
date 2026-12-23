@@ -37,6 +37,7 @@ internal object Scores365ControlsCategory {
     const val DISPLAY = "Display"
     const val MAIN_TABS = "Bottom tabs"
     const val MATCH_PAGE = "Match page"
+    const val COMPETITION_PAGES = "Competition pages"
 }
 
 /** The "Keep screen on during matches" hooks in extensions/scores365. */

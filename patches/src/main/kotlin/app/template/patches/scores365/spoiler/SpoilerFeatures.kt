@@ -8,7 +8,7 @@ internal val SPOILER_FREE_MODE = HevalFeature(
     id = "scores365.spoiler_free",
     calm = true,
     name = "Spoiler-free mode",
-    description = "Lets you hide scores and goal alerts for matches and competitions you mark.",
+    description = "Hides scores and goal alerts of matches and competitions you mark on their page. Standings and news still show results.",
     category = Scores365ControlsCategory.SPOILER_FREE,
     icon = "eye_off",
 )
@@ -44,7 +44,7 @@ internal val SPOILER_STATUS = spoilerSurface(
 )
 internal val SPOILER_WINNER = spoilerSurface(
     "scores365.spoiler_winner", "Hide the winner",
-    "Hides the result line, qualify marks and winner highlights of marked matches.",
+    "Hides the result line and qualify marks of marked matches. The winner's name can still be bold in lists.",
 )
 
 /** Every feature this patch registers, in registration order (the master first). */

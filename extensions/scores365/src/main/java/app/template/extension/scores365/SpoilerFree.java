@@ -268,14 +268,14 @@ public final class SpoilerFree {
     }
 
     /**
-     * The kickoff time of {@code game} in the phone's time format, or "" when unknown. Only asked
-     * for a game whose score is hidden, so a failure answers a blank (a no-break space), never ""
+     * The kickoff time of {@code game} in the phone's time format. Only asked for a game whose score
+     * is hidden, so an unknown time and a failure answer a blank (a no-break space), never ""
      * (the row formatter would then show the stock score).
      */
     static String kickoff(Object game) {
         try {
             Date start = (Date) gameStartTime.invoke(game);
-            if (start == null) return "";
+            if (start == null) return NBSP;
             Context context = context();
             java.text.DateFormat format = context != null
                     ? android.text.format.DateFormat.getTimeFormat(context)
