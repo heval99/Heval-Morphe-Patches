@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "4.0.0-dev.1",
+  "version": "4.0.0-dev.2",
   "patches": [
     {
       "name": "24-hour time",
@@ -258,6 +258,40 @@
       "options": []
     },
     {
+      "name": "AMOLED black",
+      "description": "Makes the dark theme pure black on OLED screens.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "de.transfermarkt.v2",
+          "name": "Transfermarkt",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#001AA3",
+          "signatures": [
+            "69932f3cc60e277715dd59f601a6ad3455b2850f03cace2131eef8ccb1454f08"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 2082,
+                "ARMEABI_V7A": 2082,
+                "X86_64": 2082,
+                "X86": 2082
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "AMOLED black theme",
       "description": "Turns the dark theme's grey backgrounds pure black.",
       "default": false,
@@ -326,7 +360,7 @@
           "title": "Colour scheme",
           "description": "A club's colours, or the colour entered below. Material You is not available in FotMob.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "Arsenal",
           "values": {
             "Arsenal": "Arsenal",
@@ -353,7 +387,7 @@
           "title": "Custom colour",
           "description": "A colour as #RRGGBB, for example #2E7D32. Used only when the scheme is \"Custom colour\". It is darkened in the light theme and lightened in the dark theme where it would be hard to read.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": null,
           "values": null
         }
@@ -397,7 +431,7 @@
           "title": "Colour scheme",
           "description": "A club's colours, the Material You colours of the phone's wallpaper (Android 12 and newer; older phones keep the stock blue), or the colour entered below.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "Material You (Android 12+)",
           "values": {
             "Arsenal": "Arsenal",
@@ -425,7 +459,7 @@
           "title": "Custom colour",
           "description": "A colour as #RRGGBB, for example #2E7D32. Used only when the scheme is \"Custom colour\". It is darkened in the light theme and lightened in the dark theme where it would be hard to read.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": null,
           "values": null
         }
@@ -845,7 +879,7 @@
           "title": "Clipboard history size",
           "description": "How many items the clipboard history keeps.",
           "required": true,
-          "type": "int (Kotlin reflection is not available)",
+          "type": "kotlin.Int",
           "default": 200,
           "values": {
             "100": 100,
@@ -896,7 +930,7 @@
           "title": "Recent emojis",
           "description": "How many emojis the Recent tab keeps (stock: 40).",
           "required": true,
-          "type": "int (Kotlin reflection is not available)",
+          "type": "kotlin.Int",
           "default": 120,
           "values": {
             "80": 80,
@@ -1209,7 +1243,7 @@
           "title": "App name",
           "description": "Shown in the keyboard list and App info.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "Samsung Keyboard (Heval)",
           "values": null
         }
@@ -1258,7 +1292,7 @@
           "title": "Package name",
           "description": "Must be a valid Android package name.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "app.heval.honeyboard",
           "values": null
         }
@@ -1276,7 +1310,7 @@
           "title": "Version code",
           "description": "The version code to set. The default is the highest one Android accepts.",
           "required": true,
-          "type": "int (Kotlin reflection is not available)",
+          "type": "kotlin.Int",
           "default": 2147483647,
           "values": null
         }
@@ -1496,7 +1530,7 @@
           "title": "Columns",
           "description": "How many columns the clipboard panel has (1 to 6).",
           "required": true,
-          "type": "int (Kotlin reflection is not available)",
+          "type": "kotlin.Int",
           "default": 3,
           "values": {
             "1": 1,
@@ -1687,7 +1721,7 @@
           "title": "Wallpaper image",
           "description": "PNG, JPG or WebP image to show behind the new tab page.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "",
           "values": null
         }
@@ -1760,7 +1794,7 @@
           "title": "DNS-over-HTTPS resolver",
           "description": "The https address of the DNS-over-HTTPS resolver the browser must use.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "https://doh.cleanbrowsing.org/doh/family-filter/",
           "values": {
             "CleanBrowsing Family": "https://doh.cleanbrowsing.org/doh/family-filter/",
@@ -1774,7 +1808,7 @@
           "title": "Custom DNS-over-HTTPS resolver",
           "description": "Optional. Your own https address, for example a NextDNS address (https://dns.nextdns.io/<id>). When filled in it replaces the resolver chosen above; leave it empty to use that one.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": null,
           "values": null
         },
@@ -1783,7 +1817,7 @@
           "title": "Mode",
           "description": "Strict never uses the normal DNS, so nothing loads while the resolver is unreachable. Fallback is easier to get around.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "strict",
           "values": {
             "Strict (no browsing when the resolver is down)": "strict",
@@ -1827,7 +1861,7 @@
           "title": "DNS-over-HTTPS resolver",
           "description": "The https address of the DNS-over-HTTPS resolver the browser must use.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "https://doh.cleanbrowsing.org/doh/family-filter/",
           "values": {
             "CleanBrowsing Family": "https://doh.cleanbrowsing.org/doh/family-filter/",
@@ -1841,7 +1875,7 @@
           "title": "Custom DNS-over-HTTPS resolver",
           "description": "Optional. Your own https address, for example a NextDNS address (https://dns.nextdns.io/<id>). When filled in it replaces the resolver chosen above; leave it empty to use that one.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": null,
           "values": null
         },
@@ -1850,7 +1884,7 @@
           "title": "Mode",
           "description": "Strict never uses the normal DNS, so nothing loads while the resolver is unreachable. Fallback is easier to get around.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "strict",
           "values": {
             "Strict (no browsing when the resolver is down)": "strict",
@@ -1897,7 +1931,7 @@
           "title": "DNS-over-HTTPS resolver",
           "description": "The https address of the DNS-over-HTTPS resolver the browser must use.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "https://doh.cleanbrowsing.org/doh/family-filter/",
           "values": {
             "CleanBrowsing Family": "https://doh.cleanbrowsing.org/doh/family-filter/",
@@ -1911,7 +1945,7 @@
           "title": "Custom DNS-over-HTTPS resolver",
           "description": "Optional. Your own https address, for example a NextDNS address (https://dns.nextdns.io/<id>). When filled in it replaces the resolver chosen above; leave it empty to use that one.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": null,
           "values": null
         },
@@ -1920,7 +1954,7 @@
           "title": "Mode",
           "description": "Strict never uses the normal DNS, so nothing loads while the resolver is unreachable. Fallback is easier to get around.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "strict",
           "values": {
             "Strict (no browsing when the resolver is down)": "strict",
@@ -1932,6 +1966,42 @@
     {
       "name": "Date order",
       "description": "Adds a setting to show dates in the order you choose.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.07",
+              "versionCodes": {
+                "ARM64_V8A": 261207003,
+                "ARMEABI_V7A": 261207003,
+                "X86_64": 261207003,
+                "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Default Favorites tab",
+      "description": "Adds a setting to open Favorites on the tab you choose.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -1991,6 +2061,43 @@
                 "ARMEABI_V7A": 261207003,
                 "X86_64": 261207003,
                 "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Default league, team and player tabs",
+      "description": "Adds settings to open league, team and player pages on the tab you choose.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilefootie.wc2010",
+          "name": "FotMob",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00985F",
+          "signatures": [
+            "99eb36651caf7752dc34770ee1afbf5b5f4e07a906243904104eb5acc9ffbaf4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "245.18750.20261204",
+              "versionCodes": {
+                "ARM64_V8A": 18750,
+                "ARMEABI_V7A": 18750,
+                "X86_64": 18750,
+                "X86": 18750
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2112,7 +2219,7 @@
           "title": "Match tab",
           "description": "The tab match pages open on.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "LINE_UP",
           "values": {
             "Ticker": "TICKER",
@@ -2123,6 +2230,42 @@
           }
         }
       ]
+    },
+    {
+      "name": "Default match tab",
+      "description": "Adds a setting to open match pages on the tab you choose.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.scores365",
+          "name": "365Scores",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFC107",
+          "signatures": [
+            "08ab809258f8d7c0ac7451033d6b12c8ca70053ab4f37942fc988cb6571b963b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.0.4",
+              "versionCodes": {
+                "ARM64_V8A": 1504,
+                "ARMEABI_V7A": 1504,
+                "X86_64": 1504,
+                "X86": 1504
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Default match tab",
@@ -2159,6 +2302,228 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Default player tab",
+      "description": "Adds a setting to open player pages on the tab you choose.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.07",
+              "versionCodes": {
+                "ARM64_V8A": 261207003,
+                "ARMEABI_V7A": 261207003,
+                "X86_64": 261207003,
+                "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Default start tab",
+      "description": "Opens the app on the tab you choose.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "de.transfermarkt.v2",
+          "name": "Transfermarkt",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#001AA3",
+          "signatures": [
+            "69932f3cc60e277715dd59f601a6ad3455b2850f03cace2131eef8ccb1454f08"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 2082,
+                "ARMEABI_V7A": 2082,
+                "X86_64": 2082,
+                "X86": 2082
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "startTab",
+          "title": "Start tab",
+          "description": "The tab the app opens on. If you hide it too, its page still opens but has no button.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "competitions",
+          "values": {
+            "Competitions": "competitions",
+            "Statistics": "statistics",
+            "Rumours and transfers": "rumors-and-transfers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Default team and competition tabs",
+      "description": "Opens team and competition pages on the tab you choose.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.livescore",
+          "name": "Livescore",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#C8102E",
+          "signatures": [
+            "82bf3a1c6498d93a22c4fe6ab8f272d5a8495093a8e04a66b0b1c92cdcd12ebb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.6",
+              "versionCodes": {
+                "ARM64_V8A": 2304,
+                "ARMEABI_V7A": 2304,
+                "X86_64": 2304,
+                "X86": 2304
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "teamTab",
+          "title": "Team tab",
+          "description": "The tab team pages open on.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Matches",
+          "values": {
+            "App default": "Stock",
+            "Matches": "Matches",
+            "Table": "Table",
+            "News": "AggregatedNews",
+            "Squad": "Squad",
+            "Player stats": "PlayerStats",
+            "Team stats": "TeamStats"
+          }
+        },
+        {
+          "key": "competitionTab",
+          "title": "Competition tab",
+          "description": "The tab competition pages open on.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Table",
+          "values": {
+            "App default": "Stock",
+            "Overview": "Overview",
+            "Table": "Table",
+            "Matches": "Matches",
+            "News": "AggregatedNews",
+            "Player stats": "PlayerStats",
+            "Team stats": "TeamStats",
+            "Brackets": "Brackets"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Default team and competition tabs",
+      "description": "Opens team and competition pages on the tab you choose.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "de.motain.iliga",
+          "name": "OneFootball",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00C853",
+          "signatures": [
+            "5099231f83f0f6d011f15287f37fe37b6392f97b9908f6f44ea6cb86d44356ab"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.155.0",
+              "versionCodes": {
+                "ARM64_V8A": 1045100638,
+                "ARMEABI_V7A": 1045100638,
+                "X86_64": 1045100638,
+                "X86": 1045100638
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "teamTab",
+          "title": "Team tab",
+          "description": "The tab team pages open on.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "MATCHES",
+          "values": {
+            "App default": "STOCK",
+            "Matches": "MATCHES",
+            "Season": "SEASON",
+            "Stats": "STATS",
+            "Squad": "SQUAD",
+            "Transfers": "TRANSFERS"
+          }
+        },
+        {
+          "key": "competitionTab",
+          "title": "Competition tab",
+          "description": "The tab competition pages open on.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "TABLE",
+          "values": {
+            "App default": "STOCK",
+            "Matchday": "MATCHDAY",
+            "Table": "TABLE",
+            "Knockout": "KNOCKOUT",
+            "Stats": "STATS",
+            "Teams": "TEAMS",
+            "News": "NEWS"
+          }
+        }
+      ]
     },
     {
       "name": "Default team tab",
@@ -2909,7 +3274,9 @@
       "name": "Disable ads",
       "description": "Stops every CamScanner ad position from requesting an ad.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.intsig.camscanner",
@@ -5745,6 +6112,108 @@
     },
     {
       "name": "Disable nags",
+      "description": "Removes the rating prompt and optional update prompts.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.onesports.score",
+          "name": "AiScore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00C853",
+          "signatures": [
+            "175a57de17de7811434710e42b2afbbf8e60811e54a6e570b740fa7bb4c6906f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.3.3",
+              "versionCodes": {
+                "ARM64_V8A": 298,
+                "ARMEABI_V7A": 298,
+                "X86_64": 298,
+                "X86": 298
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable nags",
+      "description": "Hides the new features, subscription, rating and survey popups.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.resultadosfutbol.mobile",
+          "name": "BeSoccer",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2E7D32",
+          "signatures": [
+            "97f9d6deb3d9d3ca623528b77dddc530c49516c90e948628e0354bb530cc3b6f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.8.0",
+              "versionCodes": {
+                "ARM64_V8A": 23005556,
+                "ARMEABI_V7A": 23005556,
+                "X86_64": 23005556,
+                "X86": 23005556
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable nags",
+      "description": "Removes the rating, promotion, medal, feature tip and What's new popups.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "easynotes.notes.notepad.notebook.privatenotes.note",
+          "name": "EasyNotes",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00ACFF",
+          "signatures": [
+            "6591e7c2a62f9db462192e5417921fb74ecfd72f660e5270ef512b9a5fa4267a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.3.69.1218",
+              "versionCodes": {
+                "ARM64_V8A": 10576,
+                "ARMEABI_V7A": 10576,
+                "X86_64": 10576,
+                "X86": 10576
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable nags",
       "description": "Hides rating prompts and promo cards.",
       "default": true,
       "dependencies": [],
@@ -5815,7 +6284,7 @@
           "title": "Onboarding and welcome",
           "description": "Hides the welcome screen, the homepage onboarding cards and the homepage customisation banners.",
           "required": true,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": true,
           "values": null
         },
@@ -5824,7 +6293,7 @@
           "title": "Notification prompts",
           "description": "Hides the prompts and cards that ask you to turn on notifications.",
           "required": true,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": false,
           "values": null
         },
@@ -5833,7 +6302,7 @@
           "title": "Tooltips and badges",
           "description": "Hides the tooltips and the blue badges on new tabs.",
           "required": true,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": true,
           "values": null
         },
@@ -5842,7 +6311,7 @@
           "title": "Nudge cards",
           "description": "Hides the cards that suggest features, teams to follow and feedback.",
           "required": true,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": true,
           "values": null
         },
@@ -5851,7 +6320,7 @@
           "title": "Promo offers",
           "description": "Hides the subscription promo offers and price-rise messages.",
           "required": true,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": true,
           "values": null
         },
@@ -5860,7 +6329,7 @@
           "title": "Play review request",
           "description": "Skips the Google Play review request.",
           "required": true,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": true,
           "values": null
         }
@@ -5936,7 +6405,7 @@
     },
     {
       "name": "Disable nags",
-      "description": "Stops the rating, tournament promotion and onboarding pop-ups.",
+      "description": "Stops the rating, tournament, follow, notification and onboarding pop-ups.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -5958,6 +6427,74 @@
                 "ARMEABI_V7A": 1504,
                 "X86_64": 1504,
                 "X86": 1504
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable nags",
+      "description": "Hides the rating prompt, the survey card and the cards that suggest Shazam's shortcuts.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.shazam.android",
+          "name": "Shazam",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0088FF",
+          "signatures": [
+            "bffeb14903fbc92fffe6404a3654098a3f85c81a3513afd5dceac121cd678d1c"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "17.3.0-261203",
+              "versionCodes": {
+                "ARM64_V8A": 1700300,
+                "ARMEABI_V7A": 1700300,
+                "X86_64": 1700300,
+                "X86": 1700300
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable nags",
+      "description": "Removes the rating prompts, timeline tips and the What's new sheet.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.fenchtose.reflog",
+          "name": "Taskito",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2E7D32",
+          "signatures": [
+            "5ab419834c1f5279b1ccaf262d75a6db2c2dcd9e8c1dab9bead92a640cf26727"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.3",
+              "versionCodes": {
+                "ARM64_V8A": 261203,
+                "ARMEABI_V7A": 261203,
+                "X86_64": 261203,
+                "X86": 261203
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6040,6 +6577,40 @@
     },
     {
       "name": "Disable nags",
+      "description": "Removes the rating prompt and the cloud sync reminder.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.yocto.wenote",
+          "name": "WeNote",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFC107",
+          "signatures": [
+            "e39838040fdf12b12adea86a14feea20691716a178d19caa7382afb6c0e97d64"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.95",
+              "versionCodes": {
+                "ARM64_V8A": 695,
+                "ARMEABI_V7A": 695,
+                "X86_64": 695,
+                "X86": 695
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable nags",
       "description": "Hides marketing pop-ups, the campaign bar and the welcome tour.",
       "default": true,
       "dependencies": [],
@@ -6062,6 +6633,40 @@
                 "ARMEABI_V7A": 710046456,
                 "X86_64": 710046456,
                 "X86": 710046456
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable nags",
+      "description": "Hides the rating prompt and the survey popup.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.yahoo.mobile.client.android.sportacular",
+          "name": "Yahoo Sports",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#6001D2",
+          "signatures": [
+            "d3f1fb1b2c81e096e3f5809a503afda0cfaf56b9d39dedc656ee2660acef614c"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.31.0",
+              "versionCodes": {
+                "ARM64_V8A": 11168802,
+                "ARMEABI_V7A": 11168802,
+                "X86_64": 11168802,
+                "X86": 11168802
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6518,6 +7123,40 @@
     },
     {
       "name": "Disable rating prompts",
+      "description": "Disables the prompts to rate the app.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.streema.simpleradio",
+          "name": "Simple Radio",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF6D00",
+          "signatures": [
+            "e9dc74df7439ad7a73c7cb916b7dd5697281e0a3f6bfac93208ec7bd9f70725a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.3.2",
+              "versionCodes": {
+                "ARM64_V8A": 908,
+                "ARMEABI_V7A": 908,
+                "X86_64": 908,
+                "X86": 908
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable rating prompts",
       "description": "Disables the rating prompt.",
       "default": true,
       "dependencies": [
@@ -6611,6 +7250,40 @@
                 "ARMEABI_V7A": 90854,
                 "X86_64": 90854,
                 "X86": 90854
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable rating prompts",
+      "description": "Disables the prompt to rate the app.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.viaplay.android",
+          "name": "Viaplay",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E40050",
+          "signatures": [
+            "8b1a306bfad5bc14025c488f6350751657dcb2b6e7eab311778d64c78a82aa2c"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.50.0",
+              "versionCodes": {
+                "ARM64_V8A": 2650000,
+                "ARMEABI_V7A": 2650000,
+                "X86_64": 2650000,
+                "X86": 2650000
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6751,6 +7424,41 @@
                 "ARMEABI_V7A": 810,
                 "X86_64": 810,
                 "X86": 810
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable streak popups",
+      "description": "Removes the streak celebration popups.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.myfitnesspal.android",
+          "name": "MyFitnessPal",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0072BC",
+          "signatures": [
+            "e391b8490556f1066d25f55a93a38b989d581545032c60ebab99b37bee2fdc28",
+            "e2f39185315095611b23f9602cef6332a89db8960ee76a45fb41eeef4975d95d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.50.0",
+              "versionCodes": {
+                "ARM64_V8A": 51889,
+                "ARMEABI_V7A": 51889,
+                "X86_64": 51889,
+                "X86": 51889
               },
               "isExperimental": false,
               "minSdk": null,
@@ -7341,7 +8049,9 @@
       "name": "Disable telemetry",
       "description": "Stops CamScanner's LogAgent telemetry from starting.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.intsig.camscanner",
@@ -9891,6 +10601,40 @@
     },
     {
       "name": "Disable telemetry",
+      "description": "Disables analytics, tracking and crash reporting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.yahoo.mobile.client.android.sportacular",
+          "name": "Yahoo Sports",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#6001D2",
+          "signatures": [
+            "d3f1fb1b2c81e096e3f5809a503afda0cfaf56b9d39dedc656ee2660acef614c"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.31.0",
+              "versionCodes": {
+                "ARM64_V8A": 11168802,
+                "ARMEABI_V7A": 11168802,
+                "X86_64": 11168802,
+                "X86": 11168802
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
       "description": "Turns off analytics and crash reporting.",
       "default": true,
       "dependencies": [],
@@ -10088,6 +10832,40 @@
     },
     {
       "name": "Disable update prompts",
+      "description": "Disables the optional update prompt.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.bleacherreport.android.teamstream",
+          "name": "Bleacher Report",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A1A1A",
+          "signatures": [
+            "60baa40540f4950406f327d85761d6e4c533a169d7129e20dfac56fb3124a4f0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.16.0.40",
+              "versionCodes": {
+                "ARM64_V8A": 55089,
+                "ARMEABI_V7A": 55089,
+                "X86_64": 55089,
+                "X86": 55089
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable update prompts",
       "description": "Disables the in-app update prompt.",
       "default": true,
       "dependencies": [],
@@ -10110,6 +10888,40 @@
                 "ARMEABI_V7A": 76,
                 "X86_64": 76,
                 "X86": 76
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable update prompts",
+      "description": "Disables the optional update prompt.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.eurosport",
+          "name": "Eurosport",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": [
+            "cabdcdfd15a3395a9cbcd9a073784338383f4260adf2f9b1125a512ca3fb09a1"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.36.0",
+              "versionCodes": {
+                "ARM64_V8A": 114235,
+                "ARMEABI_V7A": 114235,
+                "X86_64": 114235,
+                "X86": 114235
               },
               "isExperimental": false,
               "minSdk": null,
@@ -10294,6 +11106,40 @@
     },
     {
       "name": "Disable update prompts",
+      "description": "Disables the optional update prompt.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.Project100Pi.themusicplayer",
+          "name": "Pi Music Player",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#3F51B5",
+          "signatures": [
+            "f1b56e1d0e7901712e4ed9be385a34b7a11b696c60c9f458cf804ae3cf0f8636"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3.0_release_1",
+              "versionCodes": {
+                "ARM64_V8A": 32301,
+                "ARMEABI_V7A": 32301,
+                "X86_64": 32301,
+                "X86": 32301
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable update prompts",
       "description": "Disables the update prompts.",
       "default": true,
       "dependencies": [],
@@ -10362,6 +11208,40 @@
     },
     {
       "name": "Disable update prompts",
+      "description": "Disables the optional update prompt.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "de.transfermarkt.v2",
+          "name": "Transfermarkt",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#001AA3",
+          "signatures": [
+            "69932f3cc60e277715dd59f601a6ad3455b2850f03cace2131eef8ccb1454f08"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 2082,
+                "ARMEABI_V7A": 2082,
+                "X86_64": 2082,
+                "X86": 2082
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable update prompts",
       "description": "Disables the update prompts.",
       "default": true,
       "dependencies": [
@@ -10386,6 +11266,40 @@
                 "ARMEABI_V7A": 2649009,
                 "X86_64": 2649009,
                 "X86": 2649009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable update prompts",
+      "description": "Disables the optional update prompt.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "dk.tv2.tv2play",
+          "name": "TV 2 Play",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "ed472cfc59a2e354adafd9198e72ab1ada44ce088d77c5d0b58fbe8c233ee819"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.12-1",
+              "versionCodes": {
+                "ARM64_V8A": 90854,
+                "ARMEABI_V7A": 90854,
+                "X86_64": 90854,
+                "X86": 90854
               },
               "isExperimental": false,
               "minSdk": null,
@@ -10731,7 +11645,9 @@
       "name": "Enable Premium",
       "description": "Reports a local VIP account and lifetime expiry for the on-device premium gates.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.intsig.camscanner",
@@ -12716,7 +13632,9 @@
       "name": "Fix cloud sync",
       "description": "Lets the file list sync in a re-signed app.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.intsig.camscanner",
@@ -13253,7 +14171,7 @@
           "title": "Push via Google Play services",
           "description": "Only Google sign-in uses MicroG RE; notifications use Google Play services, which must be installed.",
           "required": true,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": false,
           "values": null
         }
@@ -13337,7 +14255,7 @@
           "title": "Push via Google Play services",
           "description": "Only Google sign-in uses MicroG RE; notifications use Google Play services, which must be installed.",
           "required": true,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": false,
           "values": null
         }
@@ -13421,7 +14339,7 @@
           "title": "Package name",
           "description": "Package name of the patched app. Keep the original to install over the existing app. A different name installs next to it, but can break features that are tied to the original package name.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "com.scores365",
           "values": {
             "Original (recommended)": "com.scores365",
@@ -13816,6 +14734,40 @@
                 "ARMEABI_V7A": 240092701,
                 "X86_64": 240092701,
                 "X86": 240092701
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Community tab",
+      "description": "Hides the Community tab from the bottom bar.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "fm.castbox.audiobook.radio.podcast",
+          "name": "Castbox",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F44336",
+          "signatures": [
+            "5efb79c6024b970c74f30a2012aa63cb018140966a397e709bcb11f74fd7de01"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.27.0-261014339",
+              "versionCodes": {
+                "ARM64_V8A": 261014339,
+                "ARMEABI_V7A": 261014339,
+                "X86_64": 261014339,
+                "X86": 261014339
               },
               "isExperimental": false,
               "minSdk": null,
@@ -15319,6 +16271,78 @@
       "options": []
     },
     {
+      "name": "Hide competition cards",
+      "description": "Adds switches to hide cards on competition pages.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.scores365",
+          "name": "365Scores",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFC107",
+          "signatures": [
+            "08ab809258f8d7c0ac7451033d6b12c8ca70053ab4f37942fc988cb6571b963b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.0.4",
+              "versionCodes": {
+                "ARM64_V8A": 1504,
+                "ARMEABI_V7A": 1504,
+                "X86_64": 1504,
+                "X86": 1504
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide competition cards",
+      "description": "Adds switches to hide cards on the competition page.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.07",
+              "versionCodes": {
+                "ARM64_V8A": 261207003,
+                "ARMEABI_V7A": 261207003,
+                "X86_64": 261207003,
+                "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide competitions",
       "description": "Hides matches of the competitions you pick.",
       "default": false,
@@ -15903,6 +16927,496 @@
       "options": []
     },
     {
+      "name": "Hide inbox tips",
+      "description": "Stops the app from adding its own tips to your inbox.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.07",
+              "versionCodes": {
+                "ARM64_V8A": 261207003,
+                "ARMEABI_V7A": 261207003,
+                "X86_64": 261207003,
+                "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide league, team and player tabs",
+      "description": "Adds switches to hide tabs on league, team and player pages.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilefootie.wc2010",
+          "name": "FotMob",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00985F",
+          "signatures": [
+            "99eb36651caf7752dc34770ee1afbf5b5f4e07a906243904104eb5acc9ffbaf4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "245.18750.20261204",
+              "versionCodes": {
+                "ARM64_V8A": 18750,
+                "ARMEABI_V7A": 18750,
+                "X86_64": 18750,
+                "X86": 18750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide main tabs",
+      "description": "Hides the tabs you choose from the bottom bar.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.onesports.score",
+          "name": "AiScore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00C853",
+          "signatures": [
+            "175a57de17de7811434710e42b2afbbf8e60811e54a6e570b740fa7bb4c6906f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.3.3",
+              "versionCodes": {
+                "ARM64_V8A": 298,
+                "ARMEABI_V7A": 298,
+                "X86_64": 298,
+                "X86": 298
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideLive",
+          "title": "Hide Live",
+          "description": "Removes the Live tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTips",
+          "title": "Hide Tips",
+          "description": "Removes the Tips tab, and the World Cup tab that takes its place during the tournament.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideFavorites",
+          "title": "Hide Favorites",
+          "description": "Removes the Favorites tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideLeagues",
+          "title": "Hide Leagues",
+          "description": "Removes the Leagues tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Hide main tabs",
+      "description": "Hides the tabs you choose from the bottom bar.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.resultadosfutbol.mobile",
+          "name": "BeSoccer",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2E7D32",
+          "signatures": [
+            "97f9d6deb3d9d3ca623528b77dddc530c49516c90e948628e0354bb530cc3b6f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.8.0",
+              "versionCodes": {
+                "ARM64_V8A": 23005556,
+                "ARMEABI_V7A": 23005556,
+                "X86_64": 23005556,
+                "X86": 23005556
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideFavorites",
+          "title": "Hide Favorites",
+          "description": "Removes the Favorites tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideExplore",
+          "title": "Hide Explore",
+          "description": "Removes the Explore tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTransfers",
+          "title": "Hide Transfers",
+          "description": "Removes the Transfers tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideNews",
+          "title": "Hide News",
+          "description": "Removes the News tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Hide main tabs",
+      "description": "Hides the tabs you choose from the bottom bar.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.bleacherreport.android.teamstream",
+          "name": "Bleacher Report",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A1A1A",
+          "signatures": [
+            "60baa40540f4950406f327d85761d6e4c533a169d7129e20dfac56fb3124a4f0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.16.0.40",
+              "versionCodes": {
+                "ARM64_V8A": 55089,
+                "ARMEABI_V7A": 55089,
+                "X86_64": 55089,
+                "X86": 55089
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideSearch",
+          "title": "Hide Search",
+          "description": "Removes the Search tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideFollowing",
+          "title": "Hide Following",
+          "description": "Removes the Following tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideAlerts",
+          "title": "Hide Alerts",
+          "description": "Removes the Alerts tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideScores",
+          "title": "Hide Scores",
+          "description": "Removes the Scores tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideMyBr",
+          "title": "Hide My B/R",
+          "description": "Removes the My B/R tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Hide main tabs",
+      "description": "Hides the tabs you choose from the bottom bar.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.twodoor.bookly",
+          "name": "Bookly",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2E7D5B",
+          "signatures": [
+            "abe821f2d1f04d226fe1e994f68e13929c2b75745a8c0ed08fffa7bd1a362255"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.7",
+              "versionCodes": {
+                "ARM64_V8A": 511,
+                "ARMEABI_V7A": 511,
+                "X86_64": 511,
+                "X86": 511
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideGoals",
+          "title": "Hide Goals",
+          "description": "Removes the Goals tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideStats",
+          "title": "Hide Stats",
+          "description": "Removes the Stats tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideAssistant",
+          "title": "Hide Assistant",
+          "description": "Removes the Assistant tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideStore",
+          "title": "Hide Store",
+          "description": "Removes the Store tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Hide main tabs",
+      "description": "Hides the tabs you choose from the bottom bar.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "ro.rcsrds.digisport",
+          "name": "Digi Sport",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1D56A8",
+          "signatures": [
+            "014322fe24ad21500ec22894f597be2f29904fe0762f7a27b887762de80c2853"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.1.16",
+              "versionCodes": {
+                "ARM64_V8A": 76,
+                "ARMEABI_V7A": 76,
+                "X86_64": 76,
+                "X86": 76
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideResults",
+          "title": "Hide Rezultate",
+          "description": "Removes the Rezultate tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTvGuide",
+          "title": "Hide ProgramTV",
+          "description": "Removes the ProgramTV tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideLiveTv",
+          "title": "Hide LiveTv",
+          "description": "Removes the LiveTv tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Hide main tabs",
+      "description": "Hides the tabs you choose from the bottom bar.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.eurosport",
+          "name": "Eurosport",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": [
+            "cabdcdfd15a3395a9cbcd9a073784338383f4260adf2f9b1125a512ca3fb09a1"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.36.0",
+              "versionCodes": {
+                "ARM64_V8A": 114235,
+                "ARMEABI_V7A": 114235,
+                "X86_64": 114235,
+                "X86": 114235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideWatch",
+          "title": "Hide Watch",
+          "description": "Removes the Watch tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideResults",
+          "title": "Hide Results",
+          "description": "Removes the Results tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideSports",
+          "title": "Hide Sports",
+          "description": "Removes the Sports tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Hide main tabs",
       "description": "Adds switches to hide tabs from the bottom bar.",
       "default": false,
@@ -15946,6 +17460,131 @@
       "dependencies": [],
       "compatiblePackages": [
         {
+          "packageName": "com.guardian",
+          "name": "The Guardian",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#052962",
+          "signatures": [
+            "4965429ead99251c84c2d557d4e6f36c7bc3b35c1ea18e1996bcca13e55a9e7d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.244.23717",
+              "versionCodes": {
+                "ARM64_V8A": 23717,
+                "ARMEABI_V7A": 23717,
+                "X86_64": 23717,
+                "X86": 23717
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideMyGuardian",
+          "title": "Hide My Guardian",
+          "description": "Removes the My Guardian tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hidePodcasts",
+          "title": "Hide Podcasts",
+          "description": "Removes the Podcasts tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hidePuzzles",
+          "title": "Hide Puzzles",
+          "description": "Removes the Puzzles tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Hide main tabs",
+      "description": "Hides the tabs you choose from the bottom bar.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.myfitnesspal.android",
+          "name": "MyFitnessPal",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0072BC",
+          "signatures": [
+            "e391b8490556f1066d25f55a93a38b989d581545032c60ebab99b37bee2fdc28",
+            "e2f39185315095611b23f9602cef6332a89db8960ee76a45fb41eeef4975d95d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.50.0",
+              "versionCodes": {
+                "ARM64_V8A": 51889,
+                "ARMEABI_V7A": 51889,
+                "X86_64": 51889,
+                "X86": 51889
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hidePlan",
+          "title": "Hide Plan",
+          "description": "Removes the Plan tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideProgress",
+          "title": "Hide Progress",
+          "description": "Removes the Progress tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideCoach",
+          "title": "Hide Coach",
+          "description": "Removes the Coach tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Hide main tabs",
+      "description": "Hides the tabs you choose from the bottom bar.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
           "packageName": "de.motain.iliga",
           "name": "OneFootball",
           "description": null,
@@ -15977,7 +17616,7 @@
           "title": "Hide Games hub",
           "description": "Removes the Games hub tab from the bottom bar.",
           "required": true,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": true,
           "values": null
         },
@@ -15986,7 +17625,7 @@
           "title": "Hide TV",
           "description": "Removes the TV tab from the bottom bar.",
           "required": true,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": true,
           "values": null
         },
@@ -15995,7 +17634,7 @@
           "title": "Hide Flicks",
           "description": "Removes the Flicks tab from the bottom bar.",
           "required": true,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": true,
           "values": null
         },
@@ -16004,7 +17643,7 @@
           "title": "Hide Marketplace",
           "description": "Removes the Marketplace tab from the bottom bar.",
           "required": true,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": true,
           "values": null
         }
@@ -16081,6 +17720,361 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Hide main tabs",
+      "description": "Hides the tabs you choose from the bottom bar.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.melodis.midomiMusicIdentifier.freemium",
+          "name": "SoundHound",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": [
+            "56d8b2577bea4cb34487e6c60225f1e3f0abc39e24fd34e45769876ebb062a3c"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.5.8",
+              "versionCodes": {
+                "ARM64_V8A": 21134,
+                "ARMEABI_V7A": 21134,
+                "X86_64": 21134,
+                "X86": 21134
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hidePlaylists",
+          "title": "Hide Playlists",
+          "description": "Removes the Playlists tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideHistory",
+          "title": "Hide History",
+          "description": "Removes the History tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Hide main tabs",
+      "description": "Hides the tabs you choose from the bottom bar.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "de.transfermarkt.v2",
+          "name": "Transfermarkt",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#001AA3",
+          "signatures": [
+            "69932f3cc60e277715dd59f601a6ad3455b2850f03cace2131eef8ccb1454f08"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 2082,
+                "ARMEABI_V7A": 2082,
+                "X86_64": 2082,
+                "X86": 2082
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideCompetitions",
+          "title": "Hide Competitions",
+          "description": "Removes the Competitions tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideStatistics",
+          "title": "Hide Statistics",
+          "description": "Removes the Statistics tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideRumors",
+          "title": "Hide Rumours and transfers",
+          "description": "Removes the Rumours and transfers tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideCompare",
+          "title": "Hide Compare",
+          "description": "Removes the Compare tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Hide main tabs",
+      "description": "Hides the tabs you choose from the bottom bar.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "dk.tv2.tv2play",
+          "name": "TV 2 Play",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "ed472cfc59a2e354adafd9198e72ab1ada44ce088d77c5d0b58fbe8c233ee819"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.12-1",
+              "versionCodes": {
+                "ARM64_V8A": 90854,
+                "ARMEABI_V7A": 90854,
+                "X86_64": 90854,
+                "X86": 90854
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideLive",
+          "title": "Hide Live",
+          "description": "Removes the Live tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideSearch",
+          "title": "Hide Search",
+          "description": "Removes the Search tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Hide main tabs",
+      "description": "Hides the tabs you choose from the bottom bar. Links to a hidden tab open Home.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.yahoo.mobile.client.android.sportacular",
+          "name": "Yahoo Sports",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#6001D2",
+          "signatures": [
+            "d3f1fb1b2c81e096e3f5809a503afda0cfaf56b9d39dedc656ee2660acef614c"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.31.0",
+              "versionCodes": {
+                "ARM64_V8A": 11168802,
+                "ARMEABI_V7A": 11168802,
+                "X86_64": 11168802,
+                "X86": 11168802
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideWatch",
+          "title": "Hide Watch",
+          "description": "Removes the Watch tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideGames",
+          "title": "Hide Games",
+          "description": "Removes the Games tab from the bottom bar. Betting can take its place unless you hide it too.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideBetting",
+          "title": "Hide Betting",
+          "description": "Removes the Betting tab from the bottom bar.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Hide match and tournament tabs",
+      "description": "Hides the tabs you choose on match and tournament pages.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "se.footballaddicts.livescore",
+          "name": "Forza Football",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2BC4CC",
+          "signatures": [
+            "57c298f08356061f9028f9b13b641b18a577660a7ff60cf2e7814944effb6c2c"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 733,
+                "ARMEABI_V7A": 733,
+                "X86_64": 733,
+                "X86": 733
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideMatchStats",
+          "title": "Hide Stats (match)",
+          "description": "Removes the Stats tab from match pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideMatchTable",
+          "title": "Hide Table (match)",
+          "description": "Removes the Table tab from match pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideMatchVideos",
+          "title": "Hide Videos (match)",
+          "description": "Removes the Videos tab from match pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideMatchLineup",
+          "title": "Hide Line-up (match)",
+          "description": "Removes the Line-up tab from match pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTournamentTable",
+          "title": "Hide Table (tournament)",
+          "description": "Removes the Table tab from tournament pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTournamentPlayoff",
+          "title": "Hide Playoff (tournament)",
+          "description": "Removes the Playoff tab from tournament pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTournamentMatches",
+          "title": "Hide Matches (tournament)",
+          "description": "Removes the Matches tab from tournament pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTournamentPlayerStats",
+          "title": "Hide Player stats (tournament)",
+          "description": "Removes the Player stats tab from tournament pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTournamentVideos",
+          "title": "Hide Videos (tournament)",
+          "description": "Removes the Videos tab from tournament pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Hide match cards",
@@ -16266,6 +18260,42 @@
     },
     {
       "name": "Hide match tabs",
+      "description": "Adds switches to hide tabs on the match page.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.scores365",
+          "name": "365Scores",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFC107",
+          "signatures": [
+            "08ab809258f8d7c0ac7451033d6b12c8ca70053ab4f37942fc988cb6571b963b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.0.4",
+              "versionCodes": {
+                "ARM64_V8A": 1504,
+                "ARMEABI_V7A": 1504,
+                "X86_64": 1504,
+                "X86": 1504
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide match tabs",
       "description": "Adds switches to hide match page tabs.",
       "default": false,
       "dependencies": [
@@ -16300,6 +18330,113 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Hide menu entries",
+      "description": "Hides the entries you choose from the side menu.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.gregacucnik.fishingpoints",
+          "name": "Fishing Points",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1565C0",
+          "signatures": [
+            "4e8e4f711a222f9c9c75b4fa1560bb3cb09d7a25b1ce26db1808b2b0e042ca15"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.8.3",
+              "versionCodes": {
+                "ARM64_V8A": 414,
+                "ARMEABI_V7A": 414,
+                "X86_64": 414,
+                "X86": 414
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideLocations",
+          "title": "Hide Locations",
+          "description": "Removes Locations from the side menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideCatches",
+          "title": "Hide Catches",
+          "description": "Removes Catches from the side menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideFishActivity",
+          "title": "Hide Fish activity",
+          "description": "Removes Fish activity from the side menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideMarine",
+          "title": "Hide Marine",
+          "description": "Removes Marine from the side menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTides",
+          "title": "Hide Tides",
+          "description": "Removes Tides from the side menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideWeather",
+          "title": "Hide Weather",
+          "description": "Removes Weather from the side menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideSolunar",
+          "title": "Hide Solunar",
+          "description": "Removes Solunar from the side menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideAbout",
+          "title": "Hide About",
+          "description": "Removes About from the side menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Hide new badges",
@@ -16368,6 +18505,40 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "Download the .apks from apkcube.com"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide news card",
+      "description": "Hides the news card on the home page.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.wunderground.android.weather",
+          "name": "Weather Underground",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1565C0",
+          "signatures": [
+            "baea216abcdbf01625d10a858453c1c879e451ba5c4dda3eca77c08c6e20c8cd"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.20.1",
+              "versionCodes": {
+                "ARM64_V8A": 2019070035,
+                "ARMEABI_V7A": 2019070035,
+                "X86_64": 2019070035,
+                "X86": 2019070035
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -16518,7 +18689,9 @@
       "name": "Hide piracy warning",
       "description": "Removes the not-genuine dialog and toast.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.intsig.camscanner",
@@ -17145,6 +19318,42 @@
       "options": []
     },
     {
+      "name": "Hide shorts and influencer videos",
+      "description": "Hides shorts and influencer videos in the Never Miss tab.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.07",
+              "versionCodes": {
+                "ARM64_V8A": 261207003,
+                "ARMEABI_V7A": 261207003,
+                "X86_64": 261207003,
+                "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide social and advertising rows",
       "description": "Hides the social media and advertising rows on FotMob's Settings screen.",
       "default": true,
@@ -17460,6 +19669,167 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Hide team and competition tabs",
+      "description": "Hides the tabs you choose on team and competition pages.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "de.motain.iliga",
+          "name": "OneFootball",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00C853",
+          "signatures": [
+            "5099231f83f0f6d011f15287f37fe37b6392f97b9908f6f44ea6cb86d44356ab"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.155.0",
+              "versionCodes": {
+                "ARM64_V8A": 1045100638,
+                "ARMEABI_V7A": 1045100638,
+                "X86_64": 1045100638,
+                "X86": 1045100638
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideTeamMatches",
+          "title": "Hide Matches (team)",
+          "description": "Removes the Matches tab from team pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTeamSeason",
+          "title": "Hide Season (team)",
+          "description": "Removes the Season tab from team pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTeamStats",
+          "title": "Hide Stats (team)",
+          "description": "Removes the Stats tab from team pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTeamOfficial",
+          "title": "Hide Official (team)",
+          "description": "Removes the Official tab from team pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideTeamSquad",
+          "title": "Hide Squad (team)",
+          "description": "Removes the Squad tab from team pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTeamTransfers",
+          "title": "Hide Transfers (team)",
+          "description": "Removes the Transfers tab from team pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTeamShop",
+          "title": "Hide Shop (team)",
+          "description": "Removes the Shop tab from team pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideCompetitionTable",
+          "title": "Hide Table (competition)",
+          "description": "Removes the Table tab from competition pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideCompetitionOfficial",
+          "title": "Hide Official (competition)",
+          "description": "Removes the Official tab from competition pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideCompetitionKnockout",
+          "title": "Hide Knockout (competition)",
+          "description": "Removes the Knockout tab from competition pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideCompetitionTransfers",
+          "title": "Hide Transfers (competition)",
+          "description": "Removes the Transfers tab from competition pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideCompetitionNews",
+          "title": "Hide News (competition)",
+          "description": "Removes the News tab from competition pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideCompetitionStats",
+          "title": "Hide Stats (competition)",
+          "description": "Removes the Stats tab from competition pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideCompetitionTeams",
+          "title": "Hide Teams (competition)",
+          "description": "Removes the Teams tab from competition pages.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Hide team logos",
@@ -18117,7 +20487,7 @@
           "title": "Dark style",
           "description": "In dark mode, tint the page, cards and top bar with your wallpaper colours, or keep the page pure black.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "Tinted page",
           "values": {
             "Tinted page": "Tinted page",
@@ -18200,7 +20570,7 @@
           "title": "Seconds",
           "description": "How long the countdown lasts (1 to 60 seconds).",
           "required": true,
-          "type": "int (Kotlin reflection is not available)",
+          "type": "kotlin.Int",
           "default": 5,
           "values": {
             "3": 3,
@@ -18430,7 +20800,7 @@
           "title": "YouTube Music package",
           "description": "Package name of the patched YouTube Music app that \"Open in YouTube Music\" should open.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "app.morphe.android.apps.youtube.music",
           "values": {
             "Morphe YouTube Music": "app.morphe.android.apps.youtube.music"
@@ -18441,7 +20811,7 @@
           "title": "YouTube package",
           "description": "Package name of the patched YouTube app that \"Open in YouTube\" should open.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "app.morphe.android.youtube",
           "values": {
             "Morphe YouTube": "app.morphe.android.youtube"
@@ -18452,7 +20822,7 @@
           "title": "Spotify package",
           "description": "Package name of a modified Spotify app that \"Open in Spotify\" should open. Leave empty for the stock Spotify.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": null,
           "values": null
         }
@@ -18929,7 +21299,9 @@
       "name": "Remove PDF watermark",
       "description": "Stops the Scanned with CamScanner watermark from being drawn into PDFs.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.intsig.camscanner",
@@ -19105,7 +21477,7 @@
     },
     {
       "name": "Restore classic call log",
-      "description": "Experimental: restores the classic call log.",
+      "description": "Shows the classic call log. The switches that change the new call log then do nothing.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -19732,7 +22104,7 @@
     },
     {
       "name": "Spoiler-free mode",
-      "description": "Lets you hide scores and goal alerts for matches and competitions you mark.",
+      "description": "Hides scores and goal alerts of matches and competitions you mark on their page. Standings and news still show results.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -19841,7 +22213,7 @@
           "title": "Installer package",
           "description": "The installer package CamScanner should see. Google Play is the default.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "com.android.vending",
           "values": {
             "Google Play Store": "com.android.vending",
@@ -20322,6 +22694,40 @@
                 "ARMEABI_V7A": 2649009,
                 "X86_64": 2649009,
                 "X86": 2649009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Start on the Workout tab",
+      "description": "Opens the Workout tab instead of Home when you start the app.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.hevy",
+          "name": "Hevy",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#101012",
+          "signatures": [
+            "add9aa0d804a1a14a04119d44fa7cb4cc229c86322991eda526f5455d11580ef"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.6.1",
+              "versionCodes": {
+                "ARM64_V8A": 3531108,
+                "ARMEABI_V7A": 3531108,
+                "X86_64": 3531108,
+                "X86": 3531108
               },
               "isExperimental": false,
               "minSdk": null,
@@ -20842,7 +23248,7 @@
           "title": "Items",
           "description": "How many items the toolbar's top row holds (8 to 12).",
           "required": true,
-          "type": "int (Kotlin reflection is not available)",
+          "type": "kotlin.Int",
           "default": 8,
           "values": {
             "8": 8,
@@ -21342,7 +23748,7 @@
           "title": "Font file",
           "description": "TTF or OTF file to use for FotMob's text. A variable font also gives the medium and bold weights.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "",
           "values": null
         },
@@ -21351,7 +23757,7 @@
           "title": "Medium font file",
           "description": "Optional TTF or OTF file for medium text. Without it, medium text uses the font file.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "",
           "values": null
         },
@@ -21360,7 +23766,7 @@
           "title": "Bold font file",
           "description": "Optional TTF or OTF file for semi-bold and bold text. Without it, they use the font file.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "",
           "values": null
         }
@@ -21404,7 +23810,7 @@
           "title": "Font file",
           "description": "TTF or OTF file to use for Sofascore's text. A variable font also gives the medium and bold weights.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "",
           "values": null
         },
@@ -21413,7 +23819,7 @@
           "title": "Medium font file",
           "description": "Optional TTF or OTF file for medium text. Without it, medium text uses the font file.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "",
           "values": null
         },
@@ -21422,7 +23828,7 @@
           "title": "Bold font file",
           "description": "Optional TTF or OTF file for bold text. Without it, bold text uses the font file.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "",
           "values": null
         },
@@ -21431,7 +23837,7 @@
           "title": "Replace score digits",
           "description": "Also uses the font for scores and clocks. Off keeps Sofascore's fixed-width digits so columns line up.",
           "required": true,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": false,
           "values": null
         }

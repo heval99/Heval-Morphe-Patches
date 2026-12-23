@@ -1,3 +1,175 @@
+## 4.0.0-dev.2 (2026-12-23)
+
+> Pre-release on the dev channel. Changes since v4.0.0-dev.1. Stable users get these changes with the next stable release.
+
+In this release: 48 new patches for existing apps, 34 apps with patch changes.
+
+### 365Scores · 15.0.4
+
+- **365Scores - Added:** Default match tab — Adds a setting to open match pages on the tab you choose
+- **365Scores - Added:** Hide competition cards — Adds switches to hide cards on competition pages
+- **365Scores - Added:** Hide match tabs — Adds switches to hide tabs on the match page
+- **365Scores - Fixed:** Hidden competitions and Hidden countries work again and their lists fill up. New popups are covered by Disable nags, and Spoiler-free mode has clearer texts
+
+### AiScore · 4.3.3
+
+- **AiScore - Added:** Disable nags — Removes the rating prompt and optional update prompts
+- **AiScore - Added:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### BeSoccer · 6.8.0
+
+- **BeSoccer - Added:** Disable nags — Hides the new features, subscription, rating and survey popups
+- **BeSoccer - Added:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### Bleacher Report · 11.16.0.40
+
+- **Bleacher Report - Added:** Disable update prompts — Disables the optional update prompt
+- **Bleacher Report - Added:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### Bookly · 2.4.7
+
+- **Bookly - Added:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### Brave Browser · 1.101.67
+
+- **Brave Browser - Fixed:** The Userscripts screens should now open on Root Mount installs and no longer sit under the system bars. The install review shows the libraries a script loads
+
+### CamScanner · 7.31.0.2612020000
+
+- **CamScanner - Fixed:** Scan filters work again when Spoof signature was not ticked
+
+### Castbox · 11.27.0-261014339
+
+- **Castbox - Added:** Hide Community tab — Hides the Community tab from the bottom bar
+
+### Digi Sport · 1.1.16
+
+- **Digi Sport - Added:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### EasyNotes · 1.3.69.1218
+
+- **EasyNotes - Added:** Disable nags — Removes the rating, promotion, medal, feature tip and What's new popups
+
+### Eurosport · 8.36.0
+
+- **Eurosport - Added:** Disable update prompts — Disables the optional update prompt
+- **Eurosport - Added:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### Fishing Points · 4.8.3
+
+- **Fishing Points - Added:** Hide menu entries — Hides the entries you choose from the side menu
+
+### Flashscore · 26.12.2
+
+- **Flashscore - Fixed:** Force edge-to-edge no longer leaves the stock bar colour on some screens
+
+### Forza Football · 7.0.1
+
+- **Forza Football - Added:** Hide match and tournament tabs — Hides the tabs you choose on match and tournament pages
+
+### FotMob · 245.18750.20261204
+
+- **FotMob - Added:** Default league, team and player tabs — Adds settings to open league, team and player pages on the tab you choose
+- **FotMob - Added:** Hide league, team and player tabs — Adds switches to hide tabs on league, team and player pages
+- **FotMob - Improved:** With Hide on scroll the glass bar slides away smoothly and the search button stays
+
+### Hevy · 3.6.1
+
+- **Hevy - Added:** Start on the Workout tab — Opens the Workout tab instead of Home when you start the app
+
+### Livescore · 10.6
+
+- **Livescore - Added:** Default team and competition tabs — Opens team and competition pages on the tab you choose
+
+### MyFitnessPal · 26.50.0
+
+- **MyFitnessPal - Added:** Disable streak popups — Removes the streak celebration popups
+- **MyFitnessPal - Added:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### OneFootball · 15.155.0
+
+- **OneFootball - Added:** Default team and competition tabs — Opens team and competition pages on the tab you choose
+- **OneFootball - Added:** Hide team and competition tabs — Hides the tabs you choose on team and competition pages
+
+### Pi Music Player · 3.2.3.0_release_1
+
+- **Pi Music Player - Added:** Disable update prompts — Disables the optional update prompt
+
+### Samsung Keyboard · 5.9.50.48
+
+- **Samsung Keyboard - Fixed:** Key sound and vibration switches stay as you set them, and closing a toolbar panel should no longer crash the keyboard on some Galaxy phones
+
+### Shazam · 17.3.0-261203
+
+- **Shazam - Added:** Disable nags — Hides the rating prompt, the survey card and the cards that suggest Shazam's shortcuts
+
+### Simple Radio · 6.3.2
+
+- **Simple Radio - Added:** Disable rating prompts — Disables the prompts to rate the app
+
+### Sofascore · 26.12.07
+
+- **Sofascore - Added:** Default Favorites tab — Adds a setting to open Favorites on the tab you choose
+- **Sofascore - Added:** Default player tab — Adds a setting to open player pages on the tab you choose
+- **Sofascore - Added:** Hide competition cards — Adds switches to hide cards on the competition page
+- **Sofascore - Added:** Hide inbox tips — Stops the app from adding its own tips to your inbox
+- **Sofascore - Added:** Hide shorts and influencer videos — Hides shorts and influencer videos in the Never Miss tab
+
+### SoundHound · 10.5.8
+
+- **SoundHound - Added:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### Taskito · 26.12.3
+
+- **Taskito - Added:** Disable nags — Removes the rating prompts, timeline tips and the What's new sheet
+
+### The Guardian · 6.244.23717
+
+- **The Guardian - Added:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### Transfermarkt · 4.4.2
+
+- **Transfermarkt - Added:** AMOLED black — Makes the dark theme pure black on OLED screens
+- **Transfermarkt - Added:** Default start tab — Opens the app on the tab you choose
+- **Transfermarkt - Added:** Disable update prompts — Disables the optional update prompt
+- **Transfermarkt - Added:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### Truecaller · 26.49.9
+
+- **Truecaller - Improved:** The glass navigation bar works on Android 12 too and slides away smoothly with Hide on scroll. Showing the number has its own switch for contacts, and Google Drive backup problems are written to the log
+
+### TV 2 Play · 2026.12-1
+
+- **TV 2 Play - Added:** Disable update prompts — Disables the optional update prompt
+- **TV 2 Play - Added:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### Viaplay · 26.50.0
+
+- **Viaplay - Added:** Disable rating prompts — Disables the prompt to rate the app
+
+### Weather Underground · 6.20.1
+
+- **Weather Underground - Added:** Hide news card — Hides the news card on the home page
+
+### WeNote · 6.95
+
+- **WeNote - Added:** Disable nags — Removes the rating prompt and the cloud sync reminder
+
+### Yahoo Sports · 12.31.0
+
+- **Yahoo Sports - Added:** Disable nags — Hides the rating prompt and the survey popup
+- **Yahoo Sports - Added:** Disable telemetry — Disables analytics, tracking and crash reporting
+- **Yahoo Sports - Added:** Hide main tabs — Hides the tabs you choose from the bottom bar. Links to a hidden tab open Home
+
+### Shared patches
+- **Fixed:** Patch settings shows the restart button on every page, asks before it replaces or deletes a profile, says which settings need another patch, and no longer leaves two options of one choice on
+
+### Download and verify
+
+[patches-4.0.0-dev.2.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.2/patches-4.0.0-dev.2.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.2/SHA256SUMS.txt) · [All changes since v4.0.0-dev.1](https://github.com/heval99/Heval-Morphe-Patches/compare/v4.0.0-dev.1...v4.0.0-dev.2)
+
+Build provenance: `gh attestation verify patches-4.0.0-dev.2.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 4.0.0-dev.1 (2026-12-22)
 
 > Pre-release on the dev channel. Changes since v3.7.0-dev.4. Stable users get these changes with the next stable release.
