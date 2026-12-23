@@ -11,6 +11,7 @@ import app.template.patches.shared.Constants.COMPATIBILITY_SOFASCORE
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.previewPicturesPatch
 import app.template.patches.shared.requireNoBranchTargetAt
 import app.template.patches.sofascore.controls.SofascoreControlsCategory
 import app.template.patches.sofascore.controls.sofascoreControls
@@ -99,7 +100,7 @@ val simplerMatchRowsPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 
-    dependsOn(sofascoreControls.patch)
+    dependsOn(sofascoreControls.patch, previewPicturesPatch("sofascore", "hide_team_logos", "hide_row_bell"))
 
     execute {
         hideLogo(TeamLineFingerprint.method)

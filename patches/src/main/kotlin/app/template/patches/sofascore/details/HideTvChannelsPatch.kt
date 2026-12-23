@@ -2,6 +2,7 @@ package app.template.patches.sofascore.details
 
 import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.featurePatch
+import app.template.patches.shared.hevalcontrols.previewPicturesPatch
 import app.template.patches.sofascore.controls.SofascoreControlsCategory
 import app.template.patches.sofascore.controls.sofascoreControls
 
@@ -23,7 +24,7 @@ val hideTvChannelsPatch = sofascoreControls.featurePatch(
     name = "Hide TV channels",
     description = "Hides where to watch a match and the TV schedule link.",
     default = false,
-    dependencies = setOf(detailModulesHookPatch, quickLinksHookPatch),
+    dependencies = setOf(detailModulesHookPatch, quickLinksHookPatch, previewPicturesPatch("sofascore", "hide_tv_channels")),
 ) {
     // The hooks do the work; nothing to edit here.
 }

@@ -143,6 +143,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -739,6 +740,26 @@ class SofascoreSmokeTest {
         assertCustomFont(apk, patched ?: error("patched APK missing"), customFont, customBoldFont, replaceDigits = true)
     }
 
+    // Issue #275: each picked hide patch brings its four pictures (light and dark, off and on), byte for byte.
+    private fun assertPreviewPictures(patched: File) {
+        val names = listOf(
+            "hide_trending_matches", "hide_team_logos", "hide_row_bell", "hide_main_tab", "hide_tab",
+            "hide_betting_content", "hide_predictions", "hide_match_chat", "hide_tv_channels",
+        )
+        val expected = names.flatMap { name -> listOf("light_off", "light_on", "dark_off", "dark_on").map { "${name}_$it.webp" } }.toSet()
+        ZipFile(patched).use { zip ->
+            val prefix = "assets/heval_previews/"
+            val found = zip.entries().asSequence().filter { !it.isDirectory }.map { it.name }.filter { it.startsWith(prefix) }.map { it.removePrefix(prefix) }.toSet()
+            assertEquals(expected, found, "preview pictures in the patched APK")
+            for (file in expected) {
+                val source = File(repoRoot(), "patches/src/main/resources/previews/sofascore/$file").readBytes()
+                val packed = zip.getInputStream(zip.getEntry(prefix + file)).use { it.readBytes() }
+                assertTrue(source.contentEquals(packed), "$file differs from the source picture")
+                assertTrue(String(source, 0, 4, Charsets.US_ASCII) == "RIFF" && String(source, 8, 4, Charsets.US_ASCII) == "WEBP", "$file is not a WebP picture")
+            }
+        }
+    }
+
     @Test
     fun `all Sofascore patches apply and mutate the expected bytecode`() {
         val root = repoRoot()
@@ -776,6 +797,7 @@ class SofascoreSmokeTest {
             ),
         )
         assertCustomFont(apk, patchedApkFile ?: error("patched APK missing"), customFont, customBoldFont)
+        assertPreviewPictures(patchedApkFile ?: error("patched APK missing"))
         assertMountHost(classes, "com.facebook.CustomTabMainActivity")
         val byType = classes.associateBy { it.type }
         val diagnostics = "emitted classes=${classes.size}"

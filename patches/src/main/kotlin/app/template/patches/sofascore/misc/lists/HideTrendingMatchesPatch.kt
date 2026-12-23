@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_SOFASCORE
 import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.addHevalGate
+import app.template.patches.shared.hevalcontrols.previewPicturesPatch
 import app.template.patches.sofascore.controls.SofascoreControlsCategory
 import app.template.patches.sofascore.controls.sofascoreControls
 import app.template.patches.sofascore.countries.DatePopularEventsEndpointFingerprint
@@ -59,7 +60,7 @@ val hideTrendingMatchesPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 
-    dependsOn(sofascoreControls.patch)
+    dependsOn(sofascoreControls.patch, previewPicturesPatch("sofascore", "hide_trending_matches"))
 
     execute {
         val request = requestCallers(listOf(DatePopularEventsEndpointFingerprint.originalMethod)).single().definingClass
