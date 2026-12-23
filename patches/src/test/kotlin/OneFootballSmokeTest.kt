@@ -697,4 +697,97 @@ class OneFootballSmokeTest {
             "AbstractFeatureFlag.getValue lost its stock body",
         )
     }
+
+    private val startPages = "Lcom/onefootball/core/navigation/startpage/"
+
+    /** The addPage calls of a page adapter constructor: instruction index to page type. */
+    private fun addedPages(method: Method, type: String): List<Pair<Int, String>> {
+        var page = ""
+        return method.instructions().mapIndexedNotNull { index, insn ->
+            insn.enumConstantOf(type)?.let { page = it }
+            if (insn.calledMethod()?.name == "createOfficialTab") page = "OFFICIAL"
+            if (insn.calledMethod()?.name == "addPage") index to page else null
+        }
+    }
+
+    /**
+     * Hide / Default team and competition tabs: the adapter constructors lose exactly the addPage calls
+     * of the hidden tabs, the Shop tab is never added, and only the default tabs of the two pages and
+     * their links change.
+     */
+    @Test
+    fun `Team and competition tab patches change only the chosen tabs`() {
+        val root = repoRoot()
+        val apk = File(root, "apks/onefootball/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        val stock = patchedApkClasses(apk).associateBy { it.type }
+        val hide = "Hide team and competition tabs"
+        val default = "Default team and competition tabs"
+        // Official and Shop are hidden by the default options.
+        val patched = applyPatches(
+            apk = apk, workDir = File(workDir, "pagetabs"), pkg = PKG, version = "15.155.0",
+            patchNames = setOf(hide, default), allPatches = loadAllPatches(newestPatchBundle(root)),
+            options = mapOf(
+                hide to mapOf(
+                    "hideTeamStats" to true, "hideTeamTransfers" to true,
+                    "hideCompetitionNews" to true, "hideCompetitionKnockout" to true,
+                ),
+                default to mapOf("teamTab" to "SQUAD", "competitionTab" to "STATS"),
+            ),
+        ).associateBy { it.type }
+        fun both(type: String, name: String, params: List<String>? = null) =
+            stock.getValue(type).method(name, params) to patched.getValue(type).method(name, params)
+
+        val team = "${startPages}TeamPageType;"
+        val competition = "${startPages}CompetitionPageType;"
+        val teamAdapter = "Lcom/onefootball/team/BaseTeamActivity\$TeamPagerAdapter;"
+        for ((adapter, type, hidden, all) in listOf(
+            PageCase(teamAdapter, team, setOf("STATS", "OFFICIAL", "TRANSFERS"),
+                listOf("HOME", "MATCHES", "SEASON", "STATS", "OFFICIAL", "OFFICIAL", "SQUAD", "TRANSFERS")),
+            PageCase("Lcom/onefootball/competition/CompetitionActivity\$CompetitionPagerAdapter;", competition,
+                setOf("NEWS", "OFFICIAL", "KNOCKOUT"),
+                listOf("OVERVIEW", "MATCHDAY", "TABLE", "OFFICIAL", "OFFICIAL", "KNOCKOUT", "KNOCKOUT", "TRANSFER_NEWS", "NEWS", "STATS", "TEAMS")),
+        )) {
+            val (before, after) = both(adapter, "<init>")
+            val stockPages = addedPages(before, type)
+            assertEquals(all, stockPages.map { it.second }, "$adapter stock tabs")
+            assertEquals(all.filter { it !in hidden }, addedPages(after, type).map { it.second }, "$adapter tabs left")
+            val removed = stockPages.filter { it.second in hidden }.map { it.first }.toSet()
+            assertEquals(before.code().filterIndexed { i, _ -> i !in removed }, after.code(), "$adapter: other code changed")
+        }
+        assertReturnsEarlyVoid(patched.getValue(teamAdapter).method("addStorePage", emptyList()), label = "addStorePage")
+
+        fun assertSwapped(methods: Pair<Method, Method>, from: List<String>, to: String, label: String) {
+            val before = methods.first.code()
+            assertEquals(from.size, before.count { line -> from.any { line.endsWith(it) } }, "$label: stock loads")
+            assertEquals(
+                before.map { line -> from.firstOrNull { line.endsWith(it) }?.let { line.removeSuffix(it) + to } ?: line },
+                methods.second.code(), "$label: more than the default tab changed",
+            )
+        }
+        val activity = "Lcom/onefootball/team/BaseTeamActivity;"
+        assertSwapped(both(activity, "getStartPageType"), listOf("$activity->DEFAULT_PAGE_TYPE:$team"), "$team->SQUAD:$team", "team page")
+        val resolvers = "Lcom/onefootball/core/navigation/deeplink/resolver/"
+        assertSwapped(both("${resolvers}TeamDeepLinkResolver;", "<init>"), listOf("$team->HOME:$team"), "$team->SQUAD:$team", "team links")
+        assertSwapped(
+            both("Lcom/onefootball/competition/CompetitionActivity;", "getDefaultPageType"),
+            listOf("$competition->OVERVIEW:$competition", "$competition->MATCHDAY:$competition"),
+            "$competition->STATS:$competition", "competition page",
+        )
+
+        // Competition links: the chosen tab overwrites the register the matcher's constructor reads, right
+        // before the matcher is created, on both paths that lead there.
+        val (linksBefore, linksAfter) = both("${resolvers}CompetitionsDeepLinkResolver;", "<init>")
+        val create = linksBefore.instructions().indexOfFirst { it.opcode == Opcode.NEW_INSTANCE }
+        val fallback = linksBefore.instructions()[create + 1] as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+        val code = linksAfter.code()
+        assertEquals("sget-object v${fallback.registerD} $competition->STATS:$competition", code[create], "competition link default")
+        assertEquals(linksBefore.code(), code.filterIndexed { i, _ -> i != create }, "competition links: other code changed")
+        assertEquals(
+            branchesTo(linksBefore.instructions(), create), branchesTo(linksAfter.instructions(), create),
+            "a path to the matcher skips the chosen tab",
+        )
+    }
+
+    private data class PageCase(val adapter: String, val type: String, val hidden: Set<String>, val all: List<String>)
 }
