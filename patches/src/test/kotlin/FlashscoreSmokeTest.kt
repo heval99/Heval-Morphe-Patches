@@ -1907,6 +1907,10 @@ class FlashscoreSmokeTest {
                             previous.narrowLiteral == 0 && (previous as OneRegisterInstruction).registerA == colour,
                         "${cls.type}->${method.name}: the navigation bar colour is not forced transparent",
                     )
+                    assertTrue(
+                        insns.indices.none { insns[it] is OffsetInstruction && insns.branchTarget(it) === insn },
+                        "${cls.type}->${method.name}: a jump skips the transparent colour",
+                    )
                     edgeSites++
                 }
             }
