@@ -387,4 +387,56 @@ class LivescoreSmokeTest {
             methods.forEach { assertForcedBoolean(it, expected = false, label = "Clarity.$name") }
         }
     }
+
+    /**
+     * Default team and competition tabs: a page asked for no tab opens the chosen one, the tabs the
+     * navigator fills in (Matches, Table) and the scores shortcut row's Overview become the chosen one, and a
+     * named tab is returned unchanged.
+     */
+    @Test
+    fun `Default team and competition tabs replace only the default tab`() {
+        val root = repoRoot()
+        val apk = File(root, "apks/livescore/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        val stock = patchedApkClasses(apk).associateBy { it.type }
+        val patch = "Default team and competition tabs"
+        val patched = applyPatches(
+            apk = apk, workDir = File(workDir, "pagetabs"), pkg = PKG, version = "10.6",
+            patchNames = setOf(patch), allPatches = loadAllPatches(newestPatchBundle(root)),
+            options = mapOf(patch to mapOf("teamTab" to "Squad", "competitionTab" to "Matches")),
+        ).associateBy { it.type }
+
+        fun check(owner: String, name: String, params: List<String>, load: (Int) -> List<String>) {
+            val before = stock.getValue(owner).method(name, params)
+            val after = patched.getValue(owner).method(name, params)
+            val end = before.instructions().size - 1
+            val register = (before.instructions()[end] as OneRegisterInstruction).registerA
+            val expected = before.code().take(end) + "if-nez v$register" + load(register) + "return-object v$register"
+            assertEquals(expected, after.code(), "$owner->$name")
+            assertEquals(after.instructions().size - 1, branchTargetOf(after.instructions(), end), "$name: a named tab does not go straight to the return")
+        }
+
+        val team = "Lcom/livescore/navigation/teams/TeamScreenNavigator\$TabIds;"
+        val teamPage = "Lcom/livescore/architecture/team/TeamMainFragment;"
+        check(teamPage, "tabIdToOpen_delegate\$lambda\$0", listOf(teamPage), { v ->
+            listOf("sget-object v$v $team->Squad:$team", "invoke-virtual[$v] $team->getTabName()Ljava/lang/String;", "move-result-object v$v")
+        })
+        val competition = "Lcom/livescore/navigation/stages/CompetitionsScreenNavigator\$TabIds;"
+        val chosen = "$competition->Matches:$competition"
+        check(
+            "Lcom/livescore/features/stages/competitions/CompetitionMainFragment;", "getTabIdToOpen", listOf("Z"),
+            { v -> listOf("sget-object v$v $chosen") },
+        )
+        for ((owner, name, tabs) in listOf(
+            Triple("Lcom/livescore/navigation/stages/CommonStagesScreenNavigator;", "promiseOpenStage", listOf("Matches", "Table")),
+            Triple("Lcom/livescore/architecture/scores/ScoresFragment;", "handleClick", listOf("Overview")),
+        )) {
+            val before = stock.getValue(owner).methods.single { m -> m.name == name && m.implementation != null }
+            val loads = before.code().filter { it.startsWith("sget-object") && it.endsWith(":$competition") }
+            assertEquals(tabs.map { "$competition->$it:$competition" }, loads.map { it.substringAfterLast(' ') }, "$owner->$name stock tabs")
+            val expected = before.code().map { line -> tabs.fold(line) { text, tab -> text.replace("$competition->$tab:$competition", chosen) } }
+            val after = patched.getValue(owner).method(name, before.parameterTypes.map(CharSequence::toString)).code()
+            assertEquals(expected, after, "$owner->$name")
+        }
+    }
 }
