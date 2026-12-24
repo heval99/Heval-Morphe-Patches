@@ -132,6 +132,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -228,7 +229,7 @@ class FotMobSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "245.18750.20261204",
+            version = "246.18986.20261214",
             onPatchedApk = { patchedApkFile = File(workDir, "kept-patched.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
             options = mapOf(
                 "Use custom font" to mapOf("fontFile" to customFont.absolutePath, "boldFontFile" to customBoldFont.absolutePath),
@@ -1566,7 +1567,7 @@ class FotMobSmokeTest {
     private fun assertColourBlindPalette(apk: File, stock: List<ClassDef>, allPatches: Set<app.morphe.patcher.patch.Patch>) {
         val dir = File(workDir, "colour-blind").also { it.mkdirs() }
         val classes = applyPatches(
-            apk = apk, workDir = dir, pkg = PKG, version = "245.18750.20261204",
+            apk = apk, workDir = dir, pkg = PKG, version = "246.18986.20261214",
             patchNames = setOf("Colour-blind palette"), allPatches = allPatches,
         )
         fun doc(values: String, name: String) = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(
@@ -1631,7 +1632,7 @@ class FotMobSmokeTest {
         fun run(name: String, options: Map<String, Any?>): Pair<List<ClassDef>, File> {
             val dir = File(workDir, name).also { it.mkdirs() }
             val classes = applyPatches(
-                apk = apk, workDir = dir, pkg = PKG, version = "245.18750.20261204",
+                apk = apk, workDir = dir, pkg = PKG, version = "246.18986.20261214",
                 patchNames = setOf("Accent colours"), allPatches = allPatches,
                 options = mapOf("Accent colours" to options),
             )
@@ -1820,17 +1821,17 @@ class FotMobSmokeTest {
         val log = factsStock.indexOfFirst { it.isFactsLog() }
         val matchRead = (0 until log).last { factsStock[it].opcode == Opcode.IGET_OBJECT && factsStock[it].fieldRef()?.type == matchT }
         val matchReg = (factsStock[matchRead] as OneRegisterInstruction).registerA
-        // Five card/list pass-throughs and the betting list (3 each), the started override (4), and the
+        // Six card/list pass-throughs and the betting list (3 each), the "not played yet" override (3), and the
         // "Hide match facts cards" pass-throughs (3 each, asserted in assertFactsCards).
-        assertEquals(factsStock.size + 6 * 3 + 4 + FACTS_CARDS.size * 3, facts.size, "facts: added instructions")
+        assertEquals(factsStock.size + 7 * 3 + 3 + FACTS_CARDS.size * 3, facts.size, "facts: added instructions")
         val helperCalls = facts.indices.filter {
             facts[it].opcode == Opcode.INVOKE_STATIC && facts[it].methodRef()?.definingClass == SPOILER_FREE &&
                 facts[it].methodRef()?.name in setOf("factsCard", "factsList")
         }
-        assertEquals(listOf("factsCard", "factsCard", "factsCard", "factsCard", "factsList", "factsList").sorted(),
+        assertEquals(listOf("factsCard", "factsCard", "factsCard", "factsCard", "factsCard", "factsList", "factsList").sorted(),
             helperCalls.map { facts[it].methodRef()!!.name }.sorted(), "facts: helper calls")
         var betting = 0
-        // Pin WHICH fields are hooked: the five the toString labels name, resolved as the patch does.
+        // Pin WHICH fields are hooked: the six the toString labels name, resolved as the patch does.
         val labelSource = modelSource(stock)
         fun dataClass(start: String) = stock.single { c -> c.methods.any { m -> m.name == "toString" && m.instructions().any { it.stringOrNull()?.startsWith(start) == true } } }
         val expectedFields = listOf(
@@ -1839,6 +1840,7 @@ class FotMobSmokeTest {
             toStringField(dataClass("MatchCards(match="), ", reviewArticleCard=", labelSource),
             toStringField(dataClass("OddsAdapterItems(matchOdds="), ", oddsItem=", labelSource),
             toStringField(dataClass("OneTimeDownloadCards(matchTvCard="), ", relatedNewsCard=", labelSource),
+            toStringField(dataClass("OneTimeDownloadCards(matchTvCard="), ", fotMobRankCard=", labelSource),
         ).map { "${it.definingClass}->${it.name}" }.sorted()
         val hookedFields = helperCalls.mapNotNull { facts[it - 1].takeIf { p -> p.opcode == Opcode.IGET_OBJECT }?.fieldRef() }
             .map { "${it.definingClass}->${it.name}" }.sorted()
@@ -1877,18 +1879,30 @@ class FotMobSmokeTest {
             }
         }
         assertEquals(1, betting, "facts: one betting list hook")
-        // The started check: the stock flag, its stock consumer (if-nez) now follows the override.
+        // The "not played yet" check (246): true stays true, false becomes SpoilerFree.hidesFacts(match). Its stock
+        // consumer (if-eqz to the played path) now follows the override.
         val stockCall = factsStock.indices.single { s ->
             factsStock[s].opcode == Opcode.INVOKE_VIRTUAL && factsStock[s].methodRef()?.let { it.definingClass == matchT && it.returnType == "Z" && it.parameterTypes.isEmpty() } == true
         }
         val flag = (factsStock[stockCall + 1] as OneRegisterInstruction).registerA
-        assertEquals(matchReg, (factsStock[stockCall] as FiveRegisterInstruction).registerC, "facts: the started check is on the Match register")
+        assertEquals(matchReg, (factsStock[stockCall] as FiveRegisterInstruction).registerC, "facts: the check is on the Match register")
         val hide = facts.indices.single { facts[it].opcode == Opcode.INVOKE_STATIC_RANGE && facts[it].methodRef()?.name == "hidesFacts" }
-        assertFlagOverride(facts, hide, "hidesFacts", "facts started check")
-        assertEquals(matchReg, (facts[hide] as RegisterRangeInstruction).startRegister, "facts: started override Match register")
-        assertEquals(flag, (facts[hide - 2] as OneRegisterInstruction).registerA, "facts: started override flag register")
-        assertEquals(factsStock[stockCall + 2].opcode, facts[hide + 3].opcode, "facts: the stock branch on the flag follows the override")
-        assertEquals(flag, (facts[hide + 3] as OneRegisterInstruction).registerA, "facts: the stock branch reads the overridden flag")
+        assertEquals(
+            listOf(Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_EQZ),
+            facts.subList(hide - 2, hide + 3).map { it.opcode }, "facts: the override and the stock branch to the played path",
+        )
+        assertEquals(matchReg, (facts[hide] as RegisterRangeInstruction).startRegister, "facts: override Match register")
+        for (k in listOf(hide - 2, hide - 1, hide + 1, hide + 2)) assertEquals(flag, (facts[k] as OneRegisterInstruction).registerA, "facts: flag register at $k")
+        assertEquals(hide + 2, facts.branchTarget(hide - 1), "facts: a true flag skips the override")
+        assertEquals(Opcode.IF_EQZ, factsStock[stockCall + 2].opcode, "facts: the stock branch leaves for the played path on false")
+        // What the hooked check means: started -> false, Cancelled -> false, otherwise true.
+        val check = stock.single { it.type == matchT }.methods.single { it.name == factsStock[stockCall].methodRef()!!.name && it.returnType == "Z" && it.parameterTypes.isEmpty() }.instructions()
+        assertEquals(
+            listOf(Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.IGET_OBJECT, Opcode.SGET_OBJECT, Opcode.IF_EQ, Opcode.CONST_4, Opcode.RETURN, Opcode.CONST_4, Opcode.RETURN),
+            check.map { it.opcode }, "facts: the \"not played yet\" check's body",
+        )
+        assertEquals(listOf(1, 0), listOf(6, 8).map { (check[it] as NarrowLiteralInstruction).narrowLiteral }, "facts: its answers")
+        assertEquals(listOf(8, 8), listOf(check.branchTarget(2), check.branchTarget(5)), "facts: started and Cancelled answer false")
 
         // ---- Team widget: the score strings of the OngoingMatchUiModel constructor call.
         val modelType = stock.single { c -> c.methods.any { m -> m.name == "toString" && m.instructions().any { it.stringOrNull()?.startsWith("OngoingMatchUiModel(matchId=") == true } } }.type
@@ -1923,23 +1937,33 @@ class FotMobSmokeTest {
             it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Lcom/fotmob/models/playoff/PlayOffMatchups;", "I", "Z", "Z", "I", "Z")
         }.instructions()
         val bracketStock = bracket(stock)
+        val bracketTie = stock.single { it.type == "Lcom/fotmob/android/feature/league/ui/playoffbracket/PlayOffBracketsMatchView;" }.methods.single {
+            it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Lcom/fotmob/models/playoff/PlayOffMatchups;", "I", "Z", "Z", "I", "Z")
+        }.implementation!!.registerCount - 6
+        assertTrue(bracketStock.none { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == bracketTie }, "bracket: the tie parameter is never overwritten")
         val bracketNow = bracket(classes)
-        assertEquals(bracketStock.size + 4, bracketNow.size, "bracket: two pass-throughs of two instructions")
+        assertEquals(bracketStock.size + 6, bracketNow.size, "bracket: two pass-throughs of three instructions")
         val boxes = bracketNow.indices.filter { bracketNow[it].methodRef()?.name == "maskBracketScore" }
         assertEquals(2, boxes.size, "bracket: score boxes")
         for (i in boxes) {
             val call = bracketNow[i] as FiveRegisterInstruction
             val text = call.registerC
-            assertTrue(bracketNow[i - 2].methodRef()?.name == "format" && bracketNow[i - 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
-                (bracketNow[i - 1] as OneRegisterInstruction).registerA == text, "bracket: the helper gets the String.format result")
+            assertTrue(bracketNow[i - 3].methodRef()?.name == "format" && bracketNow[i - 2].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                (bracketNow[i - 2] as OneRegisterInstruction).registerA == text, "bracket: the helper gets the String.format result")
             assertTrue(bracketNow[i + 1].opcode == Opcode.MOVE_RESULT_OBJECT && (bracketNow[i + 1] as OneRegisterInstruction).registerA == text, "bracket: result back into v$text")
             val setText = bracketNow[i + 2]
             assertTrue(setText.methodRef()?.name == "setText" && (setText as FiveRegisterInstruction).registerD == text, "bracket: setText still takes v$text")
-            // The tie register is the one the stock node reads its PlayOffMatchups flag from after the boxes.
-            val flagRead = (i + 3 until bracketNow.size).first { bracketNow[it].fieldRef()?.definingClass == "Lcom/fotmob/models/playoff/PlayOffMatchups;" }
-            assertEquals((bracketNow[flagRead] as TwoRegisterInstruction).registerB, call.registerD, "bracket: the helper gets the tie register")
-            assertTrue((i + 3 until flagRead).none { bracketNow[it].opcode.setsRegister() && (bracketNow[it] as? OneRegisterInstruction)?.registerA == call.registerD },
-                "bracket: nothing writes the tie register before the flag read")
+            // The tie is copied from the PlayOffMatchups parameter, which the stock node never overwrites, into a
+            // register other than the text; the stock code writes that register before it reads it again.
+            val copy = bracketNow[i - 1]
+            assertEquals(Opcode.MOVE_OBJECT_FROM16, copy.opcode, "bracket: the tie is copied down")
+            assertEquals(bracketTie, (copy as TwoRegisterInstruction).registerB, "bracket: the copy reads the tie parameter")
+            assertEquals(copy.registerA, call.registerD, "bracket: the helper gets the tie")
+            assertTrue(call.registerD != text, "bracket: the copy does not overwrite the score")
+            val end = (i + 3 until bracketNow.size).first { bracketNow[it].opcode == Opcode.RETURN_VOID }
+            val after = (i + 3 until end).firstOrNull { copy.registerA in bracketNow[it].registers() }
+            assertTrue(after == null || bracketNow[after].opcode.setsRegister() && (bracketNow[after] as OneRegisterInstruction).registerA == copy.registerA,
+                "bracket: v${copy.registerA} is still used at $after")
         }
     }
 
@@ -1956,9 +1980,10 @@ class FotMobSmokeTest {
                 "$label: v$register is read before it is written in the stock method")
         }
 
-        // ---- Event share text: hidesScoreOnMatchPage(p0) -> "" before the stock body.
+        // ---- Event share text (Resources, Match, MatchFactEvent): hidesScoreOnMatchPage(p1) -> "" before the stock body.
         fun isEventShare(m: Method) = AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "Ljava/lang/String;" &&
-            m.params() == listOf(match, "Lcom/fotmob/models/MatchFactEvent;") && m.instructions().any { it.stringOrNull() == " scores for " }
+            m.params() == listOf("Landroid/content/res/Resources;", match, "Lcom/fotmob/models/MatchFactEvent;") &&
+            m.instructions().any { it.stringOrNull() == " #FotMob" }
         val shareStock = stock.methodWhere(::isEventShare)
         val shareNow = classes.methodWhere(::isEventShare)
         val s = shareNow.instructions()
@@ -1967,13 +1992,18 @@ class FotMobSmokeTest {
             s.take(5).map { it.opcode }, "$sLabel: entry gate shape")
         assertEquals("hidesScoreOnMatchPage", s[0].methodRef()?.name, "$sLabel: gate helper")
         assertEquals(SPOILER_FREE, s[0].methodRef()?.definingClass, "$sLabel: gate owner")
-        assertEquals(shareNow.implementation!!.registerCount - 2, (s[0] as RegisterRangeInstruction).startRegister, "$sLabel: the helper gets p0 (the Match)")
+        assertEquals(shareNow.implementation!!.registerCount - 2, (s[0] as RegisterRangeInstruction).startRegister, "$sLabel: the helper gets p1 (the Match)")
         val flag = (s[1] as OneRegisterInstruction).registerA
+        assertTrue(flag < shareNow.implementation!!.registerCount - 3, "$sLabel: v$flag is a parameter, not a local")
         assertTrue((s[2] as OneRegisterInstruction).registerA == flag && (s[3] as OneRegisterInstruction).registerA == flag &&
             (s[4] as OneRegisterInstruction).registerA == flag, "$sLabel: the gate does not test and return v$flag")
         assertEquals("", s[3].stringOrNull(), "$sLabel: the hidden result is the method's own empty text")
         assertEquals(5, s.branchTarget(2), "$sLabel: a shown match goes to the stock body")
-        assertEquals(shareStock.instructions().size + 5, s.size, "$sLabel: five instructions added")
+        // The gate is nine code units, so the writer pads the method's switch payload (246) with a nop to keep it
+        // 4-byte aligned: compare the stock body itself, without such padding.
+        fun body(code: List<Instruction>) = code.filter { it.opcode != Opcode.NOP }.map { it.opcode to it.registers() }
+        assertEquals(body(shareStock.instructions()), body(s.drop(5)), "$sLabel: the stock body follows the five added instructions")
+        assertTrue(s.indices.filter { s[it].opcode == Opcode.NOP }.all { s.getOrNull(it + 1) is SwitchPayload }, "$sLabel: a nop that is not payload padding")
         assertDeadAtEntry(shareStock.instructions(), flag, sLabel)
 
         // ---- Team-vs-team row ("won"/"lost"): the winner inputs answer null while hidden.

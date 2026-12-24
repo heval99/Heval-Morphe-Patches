@@ -56,7 +56,7 @@ private val FMB_GLASS_CLASSES = listOf(
 )
 
 /**
- * Focused test of "Floating navigation bar" on FotMob 245.18750.20261204, applied alone (with its Patch
+ * Focused test of "Floating navigation bar" on FotMob 246.18986.20261214, applied alone (with its Patch
  * settings host): one FloatingNavigationBar.install(bar) call right after MainActivity.onCreate stores the
  * BottomNavigationView it found by id, with the stored register, and onCreate otherwise exactly as stock.
  */
@@ -242,7 +242,7 @@ class FotMobFloatingNavigationBarSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = FMB_PKG,
-            version = "245.18750.20261204",
+            version = "246.18986.20261214",
             patchNames = setOf("Floating navigation bar", "Patch settings"),
             allPatches = allPatches,
         )

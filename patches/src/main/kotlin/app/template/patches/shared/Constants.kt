@@ -1347,9 +1347,20 @@ object Constants {
             //   Table fields, Match.matchDate after ",matchDateEx:"; a Table's live matches are found at runtime by
             //   element type (com.fotmob.models.Match). Marks stay plain match ids; league, parent and kickoff go to
             //   a side record (heval_fotmob_spoiler_marks) for "Keep final scores hidden".
+            // 2026-12-24 (245.18750.20261204 -> 246.18986.20261214, signer unchanged; static only, runtime NOT_RUN):
+            //   real matcher on both versions, 55 of 56 patterns still unique. EventShareTextFingerprint broke: the
+            //   event share text moved into translated resources, so the method takes Resources first; re-anchored on
+            //   " #FotMob" and the Match is found by its parameter type. The Facts builder now asks one Match check,
+            //   j()Z = not started and not cancelled, instead of i()Z plus the status: Spoiler-free mode hooks that one
+            //   (answer true, not false, while hidden). The knockout bracket node keeps the tie in its parameter register
+            //   and reuses the low copy, so both score boxes take the tie from the parameter. New in 246: the FotMob rank card on the match
+            //   page (OneTimeDownloadCards, ", fotMobRankCard="), left out by Spoiler-free mode like the other cards
+            //   that may give the result away. Start-up popups: the same nine with the same tags as 245. The three FotMob
+            //   smoke tests PASS; CLI --validate without -f applies all 40 patches and the default 15; the changed
+            //   methods match those of the 245 patches on 245 (301 each, every difference traced).
             AppTarget(
-                version = "245.18750.20261204",
-                versionCode = 18750
+                version = "246.18986.20261214",
+                versionCode = 18986
             )
         )
     )

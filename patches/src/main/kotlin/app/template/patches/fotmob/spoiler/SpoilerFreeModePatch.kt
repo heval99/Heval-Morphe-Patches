@@ -48,7 +48,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 internal const val SPOILER_FREE ="Lapp/template/extension/fotmob/SpoilerFree;"
 internal const val LIVE_SCORE_WIDGET = "Lcom/mobilefootie/appwidget/LiveScoreAppWidget\$Companion;"
 private const val MATCH = "Lcom/fotmob/models/Match;"
-private const val MATCH_STATUS = "Lcom/fotmob/models/Match\$MatchStatus;"
+internal const val MATCH_STATUS = "Lcom/fotmob/models/Match\$MatchStatus;"
 private const val MATCH_AGGREGATE_STATUS = "Lcom/fotmob/models/Match\$AggregateStatus;"
 private const val LEAGUE = "Lcom/fotmob/models/League;"
 private const val MATCH_ACTIVITY = "Lcom/fotmob/android/feature/match/ui/MatchActivity;"
@@ -702,8 +702,9 @@ private fun BytecodePatchContext.shareTextHook(models: SpoilerModels): () -> Uni
 private fun BytecodePatchContext.eventShareTextHook(): () -> Unit {
     val share = EventShareTextFingerprint.method
     val where = "${share.definingClass}->${share.name}"
-    val locals = share.implementation!!.registerCount - 2
-    val match = locals
+    // A static method whose parameters take one register each: the Match is at its place in the list.
+    val locals = share.implementation!!.registerCount - share.parameterTypes.size
+    val match = locals + share.parameterTypes.indexOfFirst { it.toString() == MATCH }
     val scratch = share.findFreeRegister(0, match)
     if (scratch !in 0 until locals || scratch > 255) throw PatchException("$where: no free local at entry (got v$scratch)")
     return {
@@ -911,10 +912,11 @@ private fun tableOverlayHook(): () -> Unit {
 // Batch C-II (2026-12-01, 243), see SpoilerFreeFactsHooks.kt:
 // 11. Facts tab (aa8.invokeSuspend, found by its log line; the cards by the toString labels of p88
 //    "MatchCards(", r98 "OddsAdapterItems(" and s98 "OneTimeDownloadCards("): for a started match whose
-//    score is hidden (match page switch; SpoilerRules.hidesTabs) the builder's one started check answers
-//    "not started", which drops the events and penalties cards (the goal lines with the running score),
+//    score is hidden (match page switch; SpoilerRules.hidesTabs) the builder's one "not played yet" check
+//    (246: Match.j; up to 245 the started check) answers true, which drops the events and penalties cards (the goal lines with the running score),
 //    the top stats, the top rated players and the player of the match; the highlight clips, stories,
-//    review article and odds item are null and the related news and the betting insight list are empty.
+//    review article, odds item and FotMob rank card (246) are null and the related news and the betting
+//    insight list are empty.
 //    Facts itself is never hidden as a tab. One rule for the whole hook (SpoilerFree.hidesFacts, used by the
 //    started flip and every card helper): started and hidden on the match page; an unreadable status keeps
 //    the tab as is (fail-open, like the tabs), so it is never half masked. The match info, stadium, referee,
