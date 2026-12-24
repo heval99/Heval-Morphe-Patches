@@ -1,3 +1,42 @@
+import app.template.patches.flashscore.competitions.ADD_TO_CALENDAR
+import app.template.patches.flashscore.competitions.COPY_MATCH
+import app.template.patches.flashscore.competitions.HIDE_COMPETITION_NAMES
+import app.template.patches.flashscore.competitions.HIDE_COMPETITION_TYPES
+import app.template.patches.flashscore.competitions.HIDE_FINISHED
+import app.template.patches.flashscore.competitions.LEAGUE_INDEX_LOG
+import app.template.patches.flashscore.competitions.LIST_TABS
+import app.template.patches.flashscore.competitions.MATCH_INFO
+import app.template.patches.flashscore.competitions.addToCalendarPatch
+import app.template.patches.flashscore.competitions.copyMatchDetailsPatch
+import app.template.patches.flashscore.competitions.hideCompetitionTypesPatch
+import app.template.patches.flashscore.competitions.hideCompetitionsByNamePatch
+import app.template.patches.flashscore.competitions.hideFinishedMatchesPatch
+import app.template.patches.flashscore.lineup.AVERAGE_RATING_VALUE
+import app.template.patches.flashscore.lineup.HIDE_LINEUP_RATINGS
+import app.template.patches.flashscore.lineup.LINEUP_FIELD_AVERAGE
+import app.template.patches.flashscore.lineup.LINEUP_FIELD_PLAYER
+import app.template.patches.flashscore.lineup.LINEUP_RATINGS
+import app.template.patches.flashscore.lineup.LINEUP_ROW
+import app.template.patches.flashscore.lineup.LINEUP_SUBSTITUTIONS
+import app.template.patches.flashscore.lineup.RATING_INPUT
+import app.template.patches.flashscore.lineup.RATING_VALUE
+import app.template.patches.flashscore.lineup.hideLineupRatingsPatch
+import app.template.patches.flashscore.misc.clock.CLOCK_TEXT
+import app.template.patches.flashscore.misc.clock.FLASHSCORE_DATE_ORDER_FEATURES
+import app.template.patches.flashscore.misc.clock.TIME_12_HOUR
+import app.template.patches.flashscore.misc.clock.dateTimeTexts
+import app.template.patches.flashscore.misc.clock.flashscoreDateOrderPatch
+import app.template.patches.flashscore.misc.clock.isDateTimeText
+import app.template.patches.flashscore.misc.clock.twelveHourTimePatch
+import app.template.patches.flashscore.misc.notifications.ALERT_CHANNELS
+import app.template.patches.flashscore.misc.notifications.ALERT_DATA_TO_STRING
+import app.template.patches.flashscore.misc.notifications.FLASHSCORE_QUIET_HOURS
+import app.template.patches.flashscore.misc.notifications.QUIET_HOURS
+import app.template.patches.flashscore.misc.notifications.SEPARATE_ALERT_TYPES
+import app.template.patches.flashscore.misc.notifications.VOICE_CHANNEL
+import app.template.patches.flashscore.misc.notifications.alertBuilders
+import app.template.patches.flashscore.misc.notifications.quietHoursPatch
+import app.template.patches.flashscore.misc.notifications.separateAlertTypesPatch
 import app.template.patches.flashscore.competitions.COMPETITION_FEATURES
 import app.template.patches.shared.isGoto
 import app.template.patches.shared.isReturn
@@ -148,6 +187,17 @@ private val FLASHSCORE_PATCHES = setOf(
     "Hide team logos",
     "Keep screen on",
     "Clean shared links",
+    // 2026-12-24
+    "Hide finished matches",
+    "Hide competition types",
+    "Hide competitions by name",
+    "Quiet hours",
+    "12-hour time",
+    "Date order",
+    "Copy match details",
+    "Add to calendar",
+    "Hide line-up ratings",
+    "Separate alert types",
 )
 
 // SHA-1 of the original signing certificate (CN=Pavel Cvetler, O=LiveSport s.r.o.).
@@ -206,6 +256,12 @@ private val TV_LISTINGS_KEYS = mapOf("DETAIL_BROADCASTING_ENABLE" to "FALSE")
 private val LOGOS_KEYS = mapOf("PARTICIPANT_LOGO_ENABLED" to "FALSE")
 // Block marketing popups step 4 (2026-12-18): the in-app promo strip switch (build-time, no gate).
 private val IN_APP_STRIP_KEYS = mapOf("INAPP_STRIP_ENABLED" to "FALSE")
+
+/** Every Patch settings row added on 2026-12-24. */
+private val OPT_IN_FEATURES = listOf(
+    HIDE_FINISHED, HIDE_COMPETITION_NAMES, FLASHSCORE_QUIET_HOURS, TIME_12_HOUR, COPY_MATCH, ADD_TO_CALENDAR, HIDE_LINEUP_RATINGS,
+    SEPARATE_ALERT_TYPES,
+) + HIDE_COMPETITION_TYPES + FLASHSCORE_DATE_ORDER_FEATURES
 
 class FlashscoreSmokeTest {
 
@@ -1756,7 +1812,7 @@ class FlashscoreSmokeTest {
         )
         // The dialog entry: the shared action list adds CompetitionFilter's toggle when its switch is on.
         assertTrue(
-            spoiler.method("actions", emptyList()).instructions().any { insn ->
+            spoiler.method("actions", listOf(SPOILER_FREE.removeSuffix(";") + "\$Row;")).instructions().any { insn ->
                 ((insn as? ReferenceInstruction)?.reference as? FieldReference)?.let { it.definingClass == COMPETITION_FILTER && it.name == "TOGGLE" } == true
             },
             "SpoilerFree.actions() does not offer the competition entry",
@@ -1766,6 +1822,187 @@ class FlashscoreSmokeTest {
         for (text in listOf("Hide this competition", "Show this competition", "flashscore.hidden_competitions", "FILTER_MYFS")) {
             assertTrue(text in competitionStrings, "CompetitionFilter no longer has \"$text\"")
         }
+
+        // ---- 2026-12-24 additions ----
+        fun Instruction.ref() = (this as? ReferenceInstruction)?.reference as? MethodReference
+        fun Instruction.calls(owner: String, name: String) = ref()?.let { it.definingClass == owner && it.name == name } == true
+        fun Instruction.text() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
+        /** The stock method of [method], by class, name and descriptor. */
+        fun stockOf(method: Method) = original.getValue(method.definingClass).methods.single {
+            it.name == method.name && it.params() == method.params() && it.returnType == method.returnType
+        }
+        /** [method] is stock but for [added] instructions inserted at [at] (branch offsets aside). */
+        fun assertInserted(method: Method, at: Int, added: Int) {
+            fun List<Instruction>.plain() = map { insn -> insn.shapeWithoutOffset() }
+            val stock = stockOf(method)
+            val insns = method.instructions()
+            assertEquals(stock.implementation!!.registerCount, method.implementation!!.registerCount, "${method.definingClass}->${method.name}: register count")
+            assertEquals(stock.instructions().plain(), (insns.take(at) + insns.drop(at + added)).plain(), "${method.definingClass}->${method.name}: the stock code changed")
+        }
+
+        // Hook B: the main screen's competition list. The fresh copy of the events passes CompetitionFilter.filterIndex
+        // between its constructor and the one interface call that takes it.
+        val indexMethods = appClasses.flatMap { c -> c.methods.filter { m -> m.implementation != null && LEAGUE_INDEX_LOG in m.strings() } }
+        val index = indexMethods.single()
+        val indexInsns = index.instructions()
+        val indexAt = indexInsns.indices.single { indexInsns[it].calls(COMPETITION_FILTER, "filterIndex") }
+        val indexCall = indexInsns[indexAt] as RegisterRangeInstruction
+        val copyCall = indexInsns[indexAt - 1]
+        val groupCall = indexInsns[indexAt + 1]
+        assertTrue(
+            indexCall.registerCount == 1 && copyCall.calls(ARRAY_LIST, "<init>") && copyCall.ref()!!.parameterTypes.size == 1 &&
+                (copyCall as FiveRegisterInstruction).registerC == indexCall.startRegister && groupCall.opcode == Opcode.INVOKE_INTERFACE &&
+                (groupCall as FiveRegisterInstruction).registerD == indexCall.startRegister,
+            "CompetitionFilter.filterIndex does not sit between the copy of the events and the call that groups them",
+        )
+        assertInserted(index, indexAt, 1)
+        assertInserted(eventFilter, hookAt, 1)
+
+        // The filter's tab and "one competition" flag, and the match accessors.
+        val tabStub = competition.method("filterTab", listOf("Ljava/lang/Object;")).instructions()
+        assertTrue(
+            klass(tabStub[1].fieldRef()!!.type).methods.any { m -> m.name == "<clinit>" && m.strings().containsAll(LIST_TABS) } && tabStub[2].opcode == Opcode.RETURN_OBJECT,
+            "CompetitionFilter.filterTab does not read the list tab",
+        )
+        val oneLeagueStub = competition.method("filterOneLeague", listOf("Ljava/lang/Object;")).instructions()
+        assertTrue(
+            oneLeagueStub[1].opcode == Opcode.IGET_BOOLEAN && oneLeagueStub[1].fieldRef()?.definingClass == filterType && oneLeagueStub[2].opcode == Opcode.RETURN,
+            "CompetitionFilter.filterOneLeague does not read the filter's flag",
+        )
+        val info = klass(MATCH_INFO)
+        fun infoField(name: String, opcode: Opcode): String {
+            val body = info.method(name, listOf("Ljava/lang/Object;")).instructions()
+            assertTrue(
+                body[0].opcode == Opcode.CHECK_CAST && body[1].opcode == opcode && body[1].fieldRef()?.definingClass == eventModel.type &&
+                    body[2].opcode == (if (opcode == Opcode.IGET) Opcode.RETURN else Opcode.RETURN_OBJECT),
+                "MatchInfo.$name was not rewritten to read an event model field",
+            )
+            return body[1].fieldRef()!!.name
+        }
+        val intFields = listOf("stageType", "stage", "startSeconds").map { infoField(it, Opcode.IGET) }
+        assertEquals(3, intFields.toSet().size, "MatchInfo's ids read the same field: $intFields")
+        assertNotEquals(infoField("homeName", Opcode.IGET_OBJECT), infoField("awayName", Opcode.IGET_OBJECT), "both teams read one field")
+        assertEquals(
+            spoiler.method("stageType", listOf("Ljava/lang/Object;")).instructions()[1].fieldRef()!!.name, intFields[0],
+            "MatchInfo and SpoilerFree read another stage type",
+        )
+
+        // The switches reach the lists and the dialog: legacy lists while a rule is on, the entries behind their ids.
+        assertTrue(
+            spoiler.method("legacyListsWanted", emptyList()).calls("Lapp/template/extension/flashscore/ListRules;", "first"),
+            "legacyListsWanted ignores the list rules",
+        )
+        assertTrue(
+            spoiler.method("longPressWanted", emptyList()).calls("Lapp/template/extension/flashscore/MatchActions;", "wanted"),
+            "longPressWanted ignores the copy and calendar entries",
+        )
+        val extensionStrings = classes.filter { it.type.startsWith("Lapp/template/extension/flashscore/") }
+            .flatMap { c -> c.methods.filter { it.implementation != null }.flatMap { it.strings() } }.toSet()
+        for (feature in OPT_IN_FEATURES - FLASHSCORE_QUIET_HOURS) assertTrue(feature.id in extensionStrings, "the extension never asks for ${feature.id}")
+
+        // Quiet hours: both methods start with QuietHours.active(id); off falls to the unchanged stock body.
+        fun assertQuiet(method: Method, quiet: List<Opcode>) {
+            val insns = method.instructions()
+            assertTrue(
+                insns[0].text() == FLASHSCORE_QUIET_HOURS.id && insns[1].calls(QUIET_HOURS, "active") && insns[2].opcode == Opcode.MOVE_RESULT &&
+                    insns[3].opcode == Opcode.IF_EQZ && insns.drop(4).take(quiet.size).map { it.opcode } == quiet &&
+                    insns.indexOfInstruction(insns.branchTarget(3)) == 4 + quiet.size,
+                "${method.definingClass}->${method.name} does not start with the quiet hours gate: ${insns.take(8).map { it.opcode }}",
+            )
+            assertInserted(method, 0, 4 + quiet.size)
+        }
+        val alertData = classByToString(ALERT_DATA_TO_STRING).type
+        val post = appClasses.flatMap { it.methods }.single {
+            it.implementation != null && it.returnType == "V" && it.params() == listOf("Landroid/content/Context;", alertData) && "android.permission.POST_NOTIFICATIONS" in it.strings()
+        }
+        assertQuiet(post, listOf(Opcode.RETURN_VOID))
+        val voice = appClasses.flatMap { it.methods }.single {
+            it.implementation != null && it.returnType == "Z" && it.params() == listOf("J", "Ljava/lang/String;") && VOICE_CHANNEL in it.strings()
+        }
+        assertQuiet(voice, listOf(Opcode.CONST_4, Opcode.RETURN))
+        assertEquals(0, (voice.instructions()[4] as NarrowLiteralInstruction).narrowLiteral, "quiet hours let an alert be spoken")
+
+        // 12-hour time and Date order: each formatter answers ClockText's text unless it is null.
+        val stockTexts = dateTimeTexts(original.values.flatMap { c -> c.methods.filter { it.isDateTimeText() } })
+        assertEquals(listOf(2, 2, 2), listOf(stockTexts.times, stockTexts.shortDates, stockTexts.longDates).map { it.size }, "formatters")
+        for ((name, found) in listOf("time" to stockTexts.times, "shortDate" to stockTexts.shortDates, "longDate" to stockTexts.longDates)) {
+            for (stock in found) {
+                val method = klass(stock.definingClass).methods.single { it.name == stock.name && it.isDateTimeText() }
+                val insns = method.instructions()
+                val date = method.implementation!!.registerCount - 1
+                val answer = (insns[2] as OneRegisterInstruction).registerA
+                assertTrue(
+                    insns[0].opcode == Opcode.IGET_OBJECT && (insns[0] as TwoRegisterInstruction).registerB == date &&
+                        insns[0].fieldRef()?.type == "Ljava/time/LocalDateTime;" && insns[1].calls(CLOCK_TEXT, name) &&
+                        insns[2].opcode == Opcode.MOVE_RESULT_OBJECT && insns[3].opcode == Opcode.IF_EQZ && insns[4].opcode == Opcode.RETURN_OBJECT &&
+                        (insns[4] as OneRegisterInstruction).registerA == answer && insns.indexOfInstruction(insns.branchTarget(3)) == 5,
+                    "${stock.definingClass}->${stock.name} does not ask ClockText.$name first",
+                )
+                assertInserted(method, 0, 5)
+            }
+        }
+
+        // Hide line-up ratings: every rating passes LineupRatings.filter and keeps its register and type.
+        fun assertRatings(type: String, labels: List<String?>) {
+            val init = klass(type).methods.single { it.name == "<init>" && it.parameterTypes.isNotEmpty() }
+            val insns = init.instructions()
+            val hooks = insns.indices.filter { insns[it].calls(LINEUP_RATINGS, "filter") }
+            assertEquals(labels.size, hooks.size, "$type: rating hooks")
+            val seen = hooks.map { at ->
+                val register = (insns[at] as RegisterRangeInstruction).startRegister
+                val cast = insns[at + 2]
+                assertTrue(
+                    (insns[at] as RegisterRangeInstruction).registerCount == 1 && insns[at + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                        (insns[at + 1] as OneRegisterInstruction).registerA == register && cast.opcode == Opcode.CHECK_CAST &&
+                        (cast as OneRegisterInstruction).registerA == register,
+                    "$type: the filtered rating does not go back to v$register",
+                )
+                val castType = ((cast as ReferenceInstruction).reference as TypeReference).type
+                if (at == 0) {
+                    assertTrue(register == init.implementation!!.registerCount - 1 && castType == init.params().last(), "$type: not the rating parameter")
+                    null
+                } else {
+                    val read = insns[at - 1]
+                    assertTrue(read.opcode == Opcode.IGET_OBJECT && (read as OneRegisterInstruction).registerA == register && read.fieldRef()!!.type == castType, "$type: no rating read before the hook")
+                    val labelsOfOwner = klass(read.fieldRef()!!.definingClass).methods.single { it.name == "toString" && it.parameterTypes.isEmpty() }.strings()
+                    labels.filterNotNull().single { it in labelsOfOwner }
+                }
+            }
+            assertEquals(labels.toSet(), seen.toSet(), "$type: ratings")
+            assertEquals(stockOf(init).instructions().size + 3 * hooks.size, insns.size, "$type: only the hooks were added")
+        }
+        assertRatings(LINEUP_ROW, listOf(null))
+        assertRatings(LINEUP_FIELD_PLAYER, listOf(RATING_VALUE))
+        assertRatings(LINEUP_FIELD_AVERAGE, listOf(AVERAGE_RATING_VALUE))
+        assertRatings(LINEUP_SUBSTITUTIONS, listOf(RATING_INPUT, AVERAGE_RATING_VALUE))
+
+        // Separate alert types: the alert builder notes the config first and filters the channel id right before it
+        // creates the alert data; App.onCreate prepares the channels before it returns.
+        val configType = classByToString(CONFIG_TO_STRING).type
+        val (builder, createAt) = alertBuilders(appClasses, configType, alertData).single()
+        val builderInsns = builder.instructions()
+        val begin = builderInsns[0]
+        val create = builderInsns[createAt] as RegisterRangeInstruction
+        val channelCall = builderInsns[createAt - 2]
+        assertTrue(
+            begin.calls(ALERT_CHANNELS, "begin") && (begin as RegisterRangeInstruction).startRegister == builder.implementation!!.registerCount - 2 && begin.registerCount == 1,
+            "the alert builder does not start with AlertChannels.begin(config)",
+        )
+        assertTrue(
+            channelCall.calls(ALERT_CHANNELS, "channel") && (channelCall as RegisterRangeInstruction).startRegister == create.startRegister + 1 &&
+                channelCall.registerCount == 1 && builderInsns[createAt - 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                (builderInsns[createAt - 1] as OneRegisterInstruction).registerA == create.startRegister + 1 &&
+                (builderInsns[createAt] as ReferenceInstruction).let { (it.reference as MethodReference).parameterTypes.first().toString() == "Ljava/lang/String;" },
+            "the alert's channel id does not go through AlertChannels.channel",
+        )
+        assertEquals(stockOf(builder).instructions().size + 3, builderInsns.size, "the alert builder gains 3 instructions")
+        val typeStub = klass(ALERT_CHANNELS).method("alertType", listOf("Ljava/lang/Object;")).instructions()
+        assertTrue(typeStub[1].opcode == Opcode.IGET && typeStub[1].fieldRef()?.definingClass == configType && typeStub[2].opcode == Opcode.RETURN, "AlertChannels.alertType was not rewritten")
+        val appStart = klass("Leu/livesport/LiveSport_cz/App;").method("onCreate", emptyList()).instructions()
+        assertTrue(
+            appStart.indices.filter { appStart[it].opcode == Opcode.RETURN_VOID }.let { ends -> ends.isNotEmpty() && ends.all { appStart[it - 1].calls(ALERT_CHANNELS, "prepare") } },
+            "App.onCreate does not prepare the alert channels before it returns",
+        )
 
         val registry = classes.singleOrNull { it.type == "Lapp/template/extension/hevalcontrols/Registry;" }
             ?: error("Registry class not merged")
@@ -1784,7 +2021,7 @@ class FlashscoreSmokeTest {
             ANIMATION_FEATURES + listOf(
                 BLOCK_MARKETING_NOTIFICATIONS, HIDE_BETTING, HIDE_MATCH_POLLS, HIDE_NEWS, HIDE_TV_LISTINGS, AMOLED_BLACK,
                 HIDE_TEAM_LOGOS, KEEP_SCREEN_ON, CLEAN_SHARE_LINKS,
-            ) + SPOILER_FEATURES + COMPETITION_FEATURES + FLASHSCORE_MATCH_TAB_FEATURES.map { it.second },
+            ) + OPT_IN_FEATURES + SPOILER_FEATURES + COMPETITION_FEATURES + FLASHSCORE_MATCH_TAB_FEATURES.map { it.second },
         ).split('\n')
         val gotRegistry = encoded.split('\n')
         assertTrue(
@@ -1827,6 +2064,13 @@ class FlashscoreSmokeTest {
                 SPOILER_FEATURES + COMPETITION_FEATURES).filter { it.calm }.map { it.id }.sorted(),
             "Flashscore Calm switches",
         )
+
+        // The 2026-12-24 additions are off (or empty) in Patch settings, opt-in in Manager and not part of Calm mode.
+        for (feature in OPT_IN_FEATURES) assertTrue(!feature.default && !feature.calm, "${feature.id} must register off")
+        for (patch in listOf(
+            hideFinishedMatchesPatch, hideCompetitionTypesPatch, hideCompetitionsByNamePatch, quietHoursPatch, twelveHourTimePatch,
+            flashscoreDateOrderPatch, copyMatchDetailsPatch, addToCalendarPatch, hideLineupRatingsPatch, separateAlertTypesPatch,
+        )) assertEquals(false, patch.default, "${patch.name} Manager default")
 
         // AMOLED black (2026-11-14): the night entries of the decoded values-night/colors.xml are
         // pure black (build-time only, a read-only row in Patch settings); the elevated fills and

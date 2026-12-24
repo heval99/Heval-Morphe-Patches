@@ -12,8 +12,9 @@ import app.template.extension.hevalcontrols.HevalSettings;
  * "Hide competitions" (Patch settings switch {@value #FEATURE_ID}, list {@value #LIST_ID}): the
  * user long-presses a match row and picks "Hide this competition"; the matches of that competition
  * then leave every match list that reads its events through the app's event filter (Today, Live,
- * sports, custom lists). The Favourites list ({@value #FAVOURITES_FILTER}) is never filtered, so a
- * starred match stays there.
+ * sports, custom lists) and, since 2026-12-24, the list of competitions on the main screen, which the app
+ * builds from the unfiltered events. The Favourites list ({@value #FAVOURITES_FILTER}) is never filtered,
+ * so a starred match stays there. The same two hooks apply {@link ListRules}.
  *
  * <p>The key of a competition is its template id (the id Flashscore keeps pinned leagues under, for
  * example "1_8bP2bXmH": sport id and template): the app's LeagueRowModel calls it tournamentTemplateId,
@@ -94,6 +95,16 @@ public final class CompetitionFilter {
         return null;
     }
 
+    /** Patched: the tab of list filter {@code filter} (an enum constant), or null. */
+    public static Object filterTab(Object filter) {
+        return null;
+    }
+
+    /** Patched: whether list filter {@code filter} is for one competition's own page. */
+    public static boolean filterOneLeague(Object filter) {
+        return false;
+    }
+
     // ---------------------------------------------------------------------------------------
     // Keys
     // ---------------------------------------------------------------------------------------
@@ -169,6 +180,9 @@ public final class CompetitionFilter {
     // The hook
     // ---------------------------------------------------------------------------------------
 
+    /** The tabs the {@link ListRules} apply to; other lists (team pages, a competition's results) have none of them. */
+    private static final String TAB_MATCHES = "MATCHES", TAB_LIVE = "LIVE_MATCHES";
+
     /**
      * Patched into the app's event filter (the method that logs "FILTER_EVENTS: "), after its own
      * filters ran and before the list is sorted: removes the events of hidden competitions from the
@@ -179,30 +193,92 @@ public final class CompetitionFilter {
             if (events == null || events.isEmpty()) return;
             // Empty while the switch is off (the list depends on it), paused or in safe mode.
             Set<String> hidden = HevalSettings.getHidden(LIST_ID);
-            if (hidden.isEmpty() || isFavourites(filter)) return;
-            int kept = 0;
-            int size = events.size();
-            for (int i = 0; i < size; i++) {
-                Object event = events.get(i);
-                boolean drop = false;
-                try {
-                    if (isEvent(event)) {
-                        Object league = leagueOfModel(eventModel(event));
-                        drop = isHidden(league, hidden);
-                        if (drop) rememberLabel(league);
-                    }
-                } catch (Throwable failure) {
-                    HevalSettings.reportFailure(FEATURE_ID, failure);
-                }
-                if (!drop) {
-                    if (kept != i) events.set(kept, event);
-                    kept++;
-                }
-            }
-            for (int i = size - 1; i >= kept; i--) events.remove(i);
+            ListRules rules = new ListRules();
+            if (hidden.isEmpty() && !rules.any() || isFavourites(filter)) return;
+            String tab = rules.any() && !filterOneLeague(filter) ? name(filterTab(filter)) : null;
+            boolean main = TAB_MATCHES.equals(tab) || TAB_LIVE.equals(tab);
+            remove(events, hidden, main ? rules : null, false);
         } catch (Throwable failure) {
-            HevalSettings.reportFailure(FEATURE_ID, failure);
+            HevalSettings.reportFailure(failureId(), failure);
         }
+    }
+
+    /**
+     * Patched where the app turns all events of a sport and day into the main screen's list of competitions:
+     * {@code events} is its fresh copy of the unfiltered events. An empty list would take the whole screen
+     * content away (the "All competitions" row included), so a list that would lose everything stays as it is.
+     */
+    public static void filterIndex(ArrayList<Object> events) {
+        try {
+            if (events == null || events.isEmpty()) return;
+            Set<String> hidden = HevalSettings.getHidden(LIST_ID);
+            ListRules rules = new ListRules();
+            if (hidden.isEmpty() && !rules.any()) return;
+            remove(events, hidden, rules, true);
+        } catch (Throwable failure) {
+            HevalSettings.reportFailure(failureId(), failure);
+        }
+    }
+
+    private static String failureId() {
+        String rule = ListRules.first();
+        return rule == null || HevalSettings.isEnabled(FEATURE_ID) ? FEATURE_ID : rule;
+    }
+
+    private static String name(Object constant) {
+        return constant instanceof Enum ? ((Enum<?>) constant).name() : null;
+    }
+
+    static final byte KEEP = 0, FINISHED = 1, HIDDEN = 2;
+
+    private static void remove(ArrayList<Object> events, Set<String> hidden, ListRules rules, boolean neverEmpty) {
+        int size = events.size();
+        byte[] verdicts = new byte[size];
+        for (int i = 0; i < size; i++) {
+            try {
+                Object event = events.get(i);
+                if (!isEvent(event)) continue;
+                Object model = eventModel(event);
+                Object league = leagueOfModel(model);
+                if (isHidden(league, hidden)) {
+                    rememberLabel(league);
+                    verdicts[i] = HIDDEN;
+                } else if (rules != null && model != null) {
+                    if (rules.hidesCompetition(model, league)) {
+                        verdicts[i] = HIDDEN;
+                    } else if (rules.hidesFinished(model)) {
+                        verdicts[i] = FINISHED;
+                    }
+                }
+            } catch (Throwable failure) {
+                HevalSettings.reportFailure(failureId(), failure);
+            }
+        }
+        apply(events, verdicts, neverEmpty);
+    }
+
+    /**
+     * Drops the events whose verdict is not {@link #KEEP}, in place. When nothing would be left, the finished matches
+     * stay; when that is not enough and {@code neverEmpty} is set, everything stays.
+     */
+    static void apply(ArrayList<Object> events, byte[] verdicts, boolean neverEmpty) {
+        int keep = 0;
+        int finished = 0;
+        for (byte verdict : verdicts) {
+            if (verdict == KEEP) keep++;
+            if (verdict == FINISHED) finished++;
+        }
+        if (keep == verdicts.length) return;
+        boolean keepFinished = keep == 0 && finished > 0;
+        if (keep == 0 && finished == 0 && neverEmpty) return;
+        int next = 0;
+        for (int i = 0; i < verdicts.length; i++) {
+            if (verdicts[i] == KEEP || keepFinished && verdicts[i] == FINISHED) {
+                if (next != i) events.set(next, events.get(i));
+                next++;
+            }
+        }
+        events.subList(next, events.size()).clear();
     }
 
     // ---------------------------------------------------------------------------------------
