@@ -1,7 +1,43 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "4.0.0-dev.5",
+  "version": "4.0.0-dev.6",
   "patches": [
+    {
+      "name": "12-hour time",
+      "description": "Shows match times with AM and PM.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "eu.livesport.FlashScore_com",
+          "name": "Flashscore",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "2c8830db33069e1beb410e5f37ea0949b4c5852fde108c6e3895738e07226550"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.2",
+              "versionCodes": {
+                "ARM64_V8A": 532,
+                "ARMEABI_V7A": 532,
+                "X86_64": 532,
+                "X86": 532
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download the .apks from apkcube.com"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "24-hour time",
       "description": "Shows match times on a 24-hour clock whatever your phone is set to.",
@@ -466,6 +502,80 @@
       ]
     },
     {
+      "name": "Add the stadium to calendar entries",
+      "description": "Fills in the stadium when you add a match to your calendar.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.07",
+              "versionCodes": {
+                "ARM64_V8A": 261207003,
+                "ARMEABI_V7A": 261207003,
+                "X86_64": 261207003,
+                "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Add to calendar",
+      "description": "Lets you add an upcoming match to your calendar.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "eu.livesport.FlashScore_com",
+          "name": "Flashscore",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "2c8830db33069e1beb410e5f37ea0949b4c5852fde108c6e3895738e07226550"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.2",
+              "versionCodes": {
+                "ARM64_V8A": 532,
+                "ARMEABI_V7A": 532,
+                "X86_64": 532,
+                "X86": 532
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download the .apks from apkcube.com"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Add-on support",
       "description": "Adds an Extensions menu to install and manage uBlock Origin, Violentmonkey, Tampermonkey, Dark Reader and Cookie-Editor, and shows their popups. Add-ons run in private mode, like every Focus tab; their data survives Erase. Installed add-ons are checked for updates from addons.mozilla.org at most once a day.",
       "default": true,
@@ -844,6 +954,7 @@
       "description": "Keeps more items in the clipboard history.",
       "default": true,
       "dependencies": [
+        "BytecodePatch",
         "BytecodePatch"
       ],
       "compatiblePackages": [
@@ -966,6 +1077,40 @@
                 "ARMEABI_V7A": 595048400,
                 "X86_64": 595048400,
                 "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bigger skip buttons",
+      "description": "Makes the previous and next buttons of a running timer bigger.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "cc.dreamspark.intervaltimer",
+          "name": "Interval Timer",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#607D8B",
+          "signatures": [
+            "3de6afd771d45215b2fed0573cf27a726a78ec4d151b04efb1c0ce160fa96a48"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.3.31",
+              "versionCodes": {
+                "ARM64_V8A": 239031,
+                "ARMEABI_V7A": 239031,
+                "X86_64": 239031,
+                "X86": 239031
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1103,6 +1248,42 @@
               "version": "1.101.67",
               "versionCodes": null,
               "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block number patterns",
+      "description": "Blocks calls from numbers that match your patterns of 3 or more digits, like +1800555#### or 0140*, but never contacts.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.truecaller",
+          "name": "Truecaller",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0087FF",
+          "signatures": [
+            "7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.49.9",
+              "versionCodes": {
+                "ARM64_V8A": 2649009,
+                "ARMEABI_V7A": 2649009,
+                "X86_64": 2649009,
+                "X86": 2649009
+              },
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }
@@ -1424,7 +1605,7 @@
     },
     {
       "name": "Clean tracking links",
-      "description": "Removes tracking parameters from links you open in emails.",
+      "description": "Removes tracking parameters from links you open, copy or share in emails.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -1650,12 +1831,193 @@
       "options": []
     },
     {
+      "name": "Compact food diary",
+      "description": "Makes the rows of the food diary lower, so more fits on the screen.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.myfitnesspal.android",
+          "name": "MyFitnessPal",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0072BC",
+          "signatures": [
+            "e391b8490556f1066d25f55a93a38b989d581545032c60ebab99b37bee2fdc28",
+            "e2f39185315095611b23f9602cef6332a89db8960ee76a45fb41eeef4975d95d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.50.0",
+              "versionCodes": {
+                "ARM64_V8A": 51889,
+                "ARMEABI_V7A": 51889,
+                "X86_64": 51889,
+                "X86": 51889
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Compact match lists",
       "description": "Shortens the match rows in the player and manager lists.",
       "default": false,
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.07",
+              "versionCodes": {
+                "ARM64_V8A": 261207003,
+                "ARMEABI_V7A": 261207003,
+                "X86_64": 261207003,
+                "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Copy match details",
+      "description": "Lets you copy a match's teams, score, start and link.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "eu.livesport.FlashScore_com",
+          "name": "Flashscore",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "2c8830db33069e1beb410e5f37ea0949b4c5852fde108c6e3895738e07226550"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.2",
+              "versionCodes": {
+                "ARM64_V8A": 532,
+                "ARMEABI_V7A": 532,
+                "X86_64": 532,
+                "X86": 532
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download the .apks from apkcube.com"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Copy match details",
+      "description": "Adds an entry that copies the teams, score, date and link to the match menus.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilefootie.wc2010",
+          "name": "FotMob",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00985F",
+          "signatures": [
+            "99eb36651caf7752dc34770ee1afbf5b5f4e07a906243904104eb5acc9ffbaf4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "245.18750.20261204",
+              "versionCodes": {
+                "ARM64_V8A": 18750,
+                "ARMEABI_V7A": 18750,
+                "X86_64": 18750,
+                "X86": 18750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Copy match details",
+      "description": "Adds a button to match pages that copies the match as text.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.scores365",
+          "name": "365Scores",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFC107",
+          "signatures": [
+            "08ab809258f8d7c0ac7451033d6b12c8ca70053ab4f37942fc988cb6571b963b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.0.4",
+              "versionCodes": {
+                "ARM64_V8A": 1504,
+                "ARMEABI_V7A": 1504,
+                "X86_64": 1504,
+                "X86": 1504
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Copy match details",
+      "description": "Adds a menu item to the match page that copies the match as text.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
       ],
       "compatiblePackages": [
         {
@@ -1962,6 +2324,42 @@
           }
         }
       ]
+    },
+    {
+      "name": "Date order",
+      "description": "Adds a setting to show dates in the order you choose.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "eu.livesport.FlashScore_com",
+          "name": "Flashscore",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "2c8830db33069e1beb410e5f37ea0949b4c5852fde108c6e3895738e07226550"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.2",
+              "versionCodes": {
+                "ARM64_V8A": 532,
+                "ARMEABI_V7A": 532,
+                "X86_64": 532,
+                "X86": 532
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download the .apks from apkcube.com"
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Date order",
@@ -2521,6 +2919,69 @@
             "Stats": "STATS",
             "Teams": "TEAMS",
             "News": "NEWS"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Default team and tournament tabs",
+      "description": "Opens team and tournament pages on the tab you choose.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "se.footballaddicts.livescore",
+          "name": "Forza Football",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2BC4CC",
+          "signatures": [
+            "57c298f08356061f9028f9b13b641b18a577660a7ff60cf2e7814944effb6c2c"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 733,
+                "ARMEABI_V7A": 733,
+                "X86_64": 733,
+                "X86": 733
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "teamTab",
+          "title": "Team tab",
+          "description": "The tab team pages open on.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Matches",
+          "values": {
+            "App default": "Overview",
+            "Table": "Table",
+            "Matches": "Matches",
+            "Squad": "Squad"
+          }
+        },
+        {
+          "key": "tournamentTab",
+          "title": "Tournament tab",
+          "description": "The tab tournament pages open on.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Table",
+          "values": {
+            "App default": "Overview",
+            "Table": "Table",
+            "Matches": "Matches",
+            "Player stats": "PlayerStats"
           }
         }
       ]
@@ -13324,7 +13785,7 @@
     },
     {
       "name": "Extend grid and icon size ranges",
-      "description": "Allows smaller and larger grids, docks and icon sizes.",
+      "description": "Allows smaller and larger grids, docks and icons, and larger labels.",
       "default": true,
       "dependencies": [
         "ResourcePatch"
@@ -13794,6 +14255,40 @@
                 "ARMEABI_V7A": 2649009,
                 "X86_64": 2649009,
                 "X86": 2649009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Follow system text size",
+      "description": "Shows articles in the text size set on your phone.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mecom.Berlingske",
+          "name": "Berlingske",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#002B5C",
+          "signatures": [
+            "80d91716e88298892a4d34076ae3562ac9e2212e08048d09dbfeca2c26a6ed92"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.5.8",
+              "versionCodes": {
+                "ARM64_V8A": 117085,
+                "ARMEABI_V7A": 117085,
+                "X86_64": 117085,
+                "X86": 117085
               },
               "isExperimental": false,
               "minSdk": null,
@@ -15819,6 +16314,40 @@
       "options": []
     },
     {
+      "name": "Hide amounts until tapped",
+      "description": "Hides amounts until you tap the middle of the chart.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.monefy.app.lite",
+          "name": "Monefy",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#8BC34A",
+          "signatures": [
+            "1648cbbe1517389ffbf1d6e0dd911dab52656d53ed01be670f9caf112dbeb85e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.23.7",
+              "versionCodes": {
+                "ARM64_V8A": 2238,
+                "ARMEABI_V7A": 2238,
+                "X86_64": 2238,
+                "X86": 2238
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide betting content",
       "description": "Hides odds and betting content.",
       "default": false,
@@ -16345,6 +16874,154 @@
       "options": []
     },
     {
+      "name": "Hide competition types",
+      "description": "Adds switches to hide women's, youth, reserve and friendly competitions.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "eu.livesport.FlashScore_com",
+          "name": "Flashscore",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "2c8830db33069e1beb410e5f37ea0949b4c5852fde108c6e3895738e07226550"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.2",
+              "versionCodes": {
+                "ARM64_V8A": 532,
+                "ARMEABI_V7A": 532,
+                "X86_64": 532,
+                "X86": 532
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download the .apks from apkcube.com"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide competition types",
+      "description": "Adds switches that hide women's, youth, reserve and friendly competitions.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilefootie.wc2010",
+          "name": "FotMob",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00985F",
+          "signatures": [
+            "99eb36651caf7752dc34770ee1afbf5b5f4e07a906243904104eb5acc9ffbaf4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "245.18750.20261204",
+              "versionCodes": {
+                "ARM64_V8A": 18750,
+                "ARMEABI_V7A": 18750,
+                "X86_64": 18750,
+                "X86": 18750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide competition types",
+      "description": "Adds switches that hide women's, youth, reserve and friendly competitions.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.scores365",
+          "name": "365Scores",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFC107",
+          "signatures": [
+            "08ab809258f8d7c0ac7451033d6b12c8ca70053ab4f37942fc988cb6571b963b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.0.4",
+              "versionCodes": {
+                "ARM64_V8A": 1504,
+                "ARMEABI_V7A": 1504,
+                "X86_64": 1504,
+                "X86": 1504
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide competition types",
+      "description": "Adds a list to hide women's, youth and friendly matches.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.07",
+              "versionCodes": {
+                "ARM64_V8A": 261207003,
+                "ARMEABI_V7A": 261207003,
+                "X86_64": 261207003,
+                "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide competition, team and player tabs",
       "description": "Adds switches to hide tabs on competition, team and player pages.",
       "default": false,
@@ -16385,6 +17062,7 @@
       "description": "Hides matches of the competitions you pick.",
       "default": false,
       "dependencies": [
+        "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch"
       ],
@@ -16518,6 +17196,118 @@
                 "ARMEABI_V7A": 261207003,
                 "X86_64": 261207003,
                 "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide competitions by name",
+      "description": "Hides competitions whose name has one of your words.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "eu.livesport.FlashScore_com",
+          "name": "Flashscore",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "2c8830db33069e1beb410e5f37ea0949b4c5852fde108c6e3895738e07226550"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.2",
+              "versionCodes": {
+                "ARM64_V8A": 532,
+                "ARMEABI_V7A": 532,
+                "X86_64": 532,
+                "X86": 532
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download the .apks from apkcube.com"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide competitions by name",
+      "description": "Hides competitions whose name has one of the words you type in Patch settings.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilefootie.wc2010",
+          "name": "FotMob",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00985F",
+          "signatures": [
+            "99eb36651caf7752dc34770ee1afbf5b5f4e07a906243904104eb5acc9ffbaf4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "245.18750.20261204",
+              "versionCodes": {
+                "ARM64_V8A": 18750,
+                "ARMEABI_V7A": 18750,
+                "X86_64": 18750,
+                "X86": 18750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide competitions by name",
+      "description": "Hides competitions whose name has one of your words.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.scores365",
+          "name": "365Scores",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFC107",
+          "signatures": [
+            "08ab809258f8d7c0ac7451033d6b12c8ca70053ab4f37942fc988cb6571b963b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.0.4",
+              "versionCodes": {
+                "ARM64_V8A": 1504,
+                "ARMEABI_V7A": 1504,
+                "X86_64": 1504,
+                "X86": 1504
               },
               "isExperimental": false,
               "minSdk": null,
@@ -16748,6 +17538,154 @@
       "options": []
     },
     {
+      "name": "Hide finished matches",
+      "description": "Adds a switch to hide today's finished matches.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "eu.livesport.FlashScore_com",
+          "name": "Flashscore",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "2c8830db33069e1beb410e5f37ea0949b4c5852fde108c6e3895738e07226550"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.2",
+              "versionCodes": {
+                "ARM64_V8A": 532,
+                "ARMEABI_V7A": 532,
+                "X86_64": 532,
+                "X86": 532
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download the .apks from apkcube.com"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide finished matches",
+      "description": "Hides today's finished matches from the match list, except favourites.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilefootie.wc2010",
+          "name": "FotMob",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00985F",
+          "signatures": [
+            "99eb36651caf7752dc34770ee1afbf5b5f4e07a906243904104eb5acc9ffbaf4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "245.18750.20261204",
+              "versionCodes": {
+                "ARM64_V8A": 18750,
+                "ARMEABI_V7A": 18750,
+                "X86_64": 18750,
+                "X86": 18750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide finished matches",
+      "description": "Hides today's finished matches on All Scores.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.scores365",
+          "name": "365Scores",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFC107",
+          "signatures": [
+            "08ab809258f8d7c0ac7451033d6b12c8ca70053ab4f37942fc988cb6571b963b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.0.4",
+              "versionCodes": {
+                "ARM64_V8A": 1504,
+                "ARMEABI_V7A": 1504,
+                "X86_64": 1504,
+                "X86": 1504
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide finished matches",
+      "description": "Adds a switch that hides today's finished matches in the Matches tab.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.07",
+              "versionCodes": {
+                "ARM64_V8A": 261207003,
+                "ARMEABI_V7A": 261207003,
+                "X86_64": 261207003,
+                "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide frequently called contacts",
       "description": "Hides the row of frequently called contacts above the call log.",
       "default": true,
@@ -16857,6 +17795,95 @@
       "options": []
     },
     {
+      "name": "Hide home cards",
+      "description": "Hides the cards you choose on the home page.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.wunderground.android.weather",
+          "name": "Weather Underground",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1565C0",
+          "signatures": [
+            "baea216abcdbf01625d10a858453c1c879e451ba5c4dda3eca77c08c6e20c8cd"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.20.1",
+              "versionCodes": {
+                "ARM64_V8A": 2019070035,
+                "ARMEABI_V7A": 2019070035,
+                "X86_64": 2019070035,
+                "X86": 2019070035
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideMap",
+          "title": "Hide Map",
+          "description": "Removes the Map card from the home page.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideDailyForecast",
+          "title": "Hide Daily forecast",
+          "description": "Removes the Daily forecast card from the home page.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideHourly",
+          "title": "Hide Hourly forecast",
+          "description": "Removes the Hourly forecast card from the home page.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideAirQuality",
+          "title": "Hide Air quality",
+          "description": "Removes the Air quality card from the home page.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideSunAndMoon",
+          "title": "Hide Sun and moon",
+          "description": "Removes the Sun and moon card from the home page.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideSmartForecast",
+          "title": "Hide Smart forecast",
+          "description": "Removes the Smart forecast card from the home page.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Hide important senders",
       "description": "Hides the Important senders section in the Messages tab.",
       "default": true,
@@ -16882,6 +17909,78 @@
                 "ARMEABI_V7A": 2649009,
                 "X86_64": 2649009,
                 "X86": 2649009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide in line-ups",
+      "description": "Adds switches that hide ratings and event icons in match line-ups.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilefootie.wc2010",
+          "name": "FotMob",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00985F",
+          "signatures": [
+            "99eb36651caf7752dc34770ee1afbf5b5f4e07a906243904104eb5acc9ffbaf4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "245.18750.20261204",
+              "versionCodes": {
+                "ARM64_V8A": 18750,
+                "ARMEABI_V7A": 18750,
+                "X86_64": 18750,
+                "X86": 18750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide in line-ups",
+      "description": "Adds switches to hide ratings or goals, cards and subs in football line-ups.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.07",
+              "versionCodes": {
+                "ARM64_V8A": 261207003,
+                "ARMEABI_V7A": 261207003,
+                "X86_64": 261207003,
+                "X86": 261207003
               },
               "isExperimental": false,
               "minSdk": null,
@@ -17031,6 +18130,42 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide line-up ratings",
+      "description": "Adds a switch to hide player ratings in line-ups.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "eu.livesport.FlashScore_com",
+          "name": "Flashscore",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "2c8830db33069e1beb410e5f37ea0949b4c5852fde108c6e3895738e07226550"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.2",
+              "versionCodes": {
+                "ARM64_V8A": 532,
+                "ARMEABI_V7A": 532,
+                "X86_64": 532,
+                "X86": 532
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download the .apks from apkcube.com"
             }
           ]
         }
@@ -18763,6 +19898,42 @@
       "options": []
     },
     {
+      "name": "Hide player sheet sections",
+      "description": "Adds switches to hide the heatmap, rating breakdown and shot map of a player.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.07",
+              "versionCodes": {
+                "ARM64_V8A": 261207003,
+                "ARMEABI_V7A": 261207003,
+                "X86_64": 261207003,
+                "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide poor network warning",
       "description": "Hides the \"Your network is poor\" tooltip on the in-call screen.",
       "default": true,
@@ -19431,6 +20602,86 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Hide song page sections",
+      "description": "Hides the sections you choose from the song page.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.shazam.android",
+          "name": "Shazam",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0088FF",
+          "signatures": [
+            "bffeb14903fbc92fffe6404a3654098a3f85c81a3513afd5dceac121cd678d1c"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "17.3.0-261203",
+              "versionCodes": {
+                "ARM64_V8A": 1700300,
+                "ARMEABI_V7A": 1700300,
+                "X86_64": 1700300,
+                "X86": 1700300
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideConcerts",
+          "title": "Hide concerts",
+          "description": "Removes the concerts section from the song page.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTopSongs",
+          "title": "Hide top songs",
+          "description": "Removes the top songs section from the song page.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideVideo",
+          "title": "Hide video",
+          "description": "Removes the video section from the song page.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideRelatedSongs",
+          "title": "Hide related songs",
+          "description": "Removes the related songs section from the song page.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideAnnouncement",
+          "title": "Hide announcement",
+          "description": "Removes the announcement section from the song page.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Hide space bar label",
@@ -20432,6 +21683,144 @@
       "options": []
     },
     {
+      "name": "Larger font sizes",
+      "description": "Adds two larger choices to the font size setting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "easy.launcher",
+          "name": "Easy Homescreen",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#212121",
+          "signatures": [
+            "b85f085f998a77c5feedc1ddc5c75c51b68bb1a0e0c7881cd924130c9f7bb45a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.10.37",
+              "versionCodes": {
+                "ARM64_V8A": 11037,
+                "ARMEABI_V7A": 11037,
+                "X86_64": 11037,
+                "X86": 11037
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Larger font sizes",
+      "description": "Adds 160% and 180% to the font size setting.",
+      "default": false,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "bitpit.launcher",
+          "name": "Niagara Launcher",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#03004C",
+          "signatures": [
+            "ccb918002c40334b416899258de4f730a36c5d38821b3cb6fcb8c15a4b8198ed"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.16.41",
+              "versionCodes": {
+                "ARM64_V8A": 1648,
+                "ARMEABI_V7A": 1648,
+                "X86_64": 1648,
+                "X86": 1648
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Let the screen turn off in the player",
+      "description": "Stops the audio player from keeping the screen on.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "fm.castbox.audiobook.radio.podcast",
+          "name": "Castbox",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F44336",
+          "signatures": [
+            "5efb79c6024b970c74f30a2012aa63cb018140966a397e709bcb11f74fd7de01"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.27.0-261014339",
+              "versionCodes": {
+                "ARM64_V8A": 261014339,
+                "ARMEABI_V7A": 261014339,
+                "X86_64": 261014339,
+                "X86": 261014339
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Let the screen turn off in the player",
+      "description": "Stops the audio player from keeping the screen on.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.podcast.podcasts",
+          "name": "Podcast Republic",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF5722",
+          "signatures": [
+            "5efb79c6024b970c74f30a2012aa63cb018140966a397e709bcb11f74fd7de01"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.17.0-260909124",
+              "versionCodes": {
+                "ARM64_V8A": 260909124,
+                "ARMEABI_V7A": 260909124,
+                "X86_64": 260909124,
+                "X86": 260909124
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Log filter update errors",
       "description": "Writes AdGuard's filter update errors to the system log.",
       "default": false,
@@ -20571,6 +21960,56 @@
           "values": {
             "Tinted page": "Tinted page",
             "Black page": "Black page"
+          }
+        }
+      ]
+    },
+    {
+      "name": "More pinned clips",
+      "description": "Lets you pin more than 20 clipboard items; phones that keep only 40 also need Bigger clipboard history.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "pinnedClips",
+          "title": "Pinned clips",
+          "description": "How many clipboard items can be pinned (stock: 20). 20 places in the clipboard history always stay free.",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 50,
+          "values": {
+            "50": 50,
+            "100": 100
           }
         }
       ]
@@ -20804,6 +22243,40 @@
       "options": []
     },
     {
+      "name": "Open Home on My club",
+      "description": "Opens Home on My club instead of News; choose your club in the app first.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "de.transfermarkt.v2",
+          "name": "Transfermarkt",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#001AA3",
+          "signatures": [
+            "69932f3cc60e277715dd59f601a6ad3455b2850f03cace2131eef8ccb1454f08"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 2082,
+                "ARMEABI_V7A": 2082,
+                "X86_64": 2082,
+                "X86": 2082
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Open articles in browser",
       "description": "Opens news articles from other sites in your browser instead of inside the app.",
       "default": false,
@@ -20933,6 +22406,40 @@
                 "ARMEABI_V7A": 261207003,
                 "X86_64": 261207003,
                 "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Open on Favourites",
+      "description": "Opens the app on Favourites instead of Scores.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.livescore",
+          "name": "Livescore",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#C8102E",
+          "signatures": [
+            "82bf3a1c6498d93a22c4fe6ab8f272d5a8495093a8e04a66b0b1c92cdcd12ebb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.6",
+              "versionCodes": {
+                "ARM64_V8A": 2304,
+                "ARMEABI_V7A": 2304,
+                "X86_64": 2304,
+                "X86": 2304
               },
               "isExperimental": false,
               "minSdk": null,
@@ -21339,6 +22846,114 @@
       "options": []
     },
     {
+      "name": "Quiet hours",
+      "description": "Adds quiet hours for match and news alerts.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "eu.livesport.FlashScore_com",
+          "name": "Flashscore",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "2c8830db33069e1beb410e5f37ea0949b4c5852fde108c6e3895738e07226550"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.2",
+              "versionCodes": {
+                "ARM64_V8A": 532,
+                "ARMEABI_V7A": 532,
+                "X86_64": 532,
+                "X86": 532
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download the .apks from apkcube.com"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Quiet hours",
+      "description": "Drops alerts between two times you pick. They don't arrive later.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilefootie.wc2010",
+          "name": "FotMob",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00985F",
+          "signatures": [
+            "99eb36651caf7752dc34770ee1afbf5b5f4e07a906243904104eb5acc9ffbaf4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "245.18750.20261204",
+              "versionCodes": {
+                "ARM64_V8A": 18750,
+                "ARMEABI_V7A": 18750,
+                "X86_64": 18750,
+                "X86": 18750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Quiet hours",
+      "description": "Adds a setting that keeps alerts silent between two times you pick.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.07",
+              "versionCodes": {
+                "ARM64_V8A": 261207003,
+                "ARMEABI_V7A": 261207003,
+                "X86_64": 261207003,
+                "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Raise widget stack limit",
       "description": "Allows up to 20 widgets in the widget stack.",
       "default": false,
@@ -21722,6 +23337,154 @@
       "options": []
     },
     {
+      "name": "Scroll with volume keys",
+      "description": "Scrolls the page with the volume keys while no sound is playing.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.brave.browser",
+          "name": "Brave Browser",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF4500",
+          "signatures": [
+            "9c2db70513515fdbfbbc585b3edf3d7123d4dc67c94ffd306361c1d79bbf18ac"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.101.67",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.lemurbrowser.exts",
+          "name": "Lemur Browser",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F0C050",
+          "signatures": [
+            "eb1e57d8d918e7a0b80cc57780b08e560d3e26e18e375910c2110fe2502b404a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.7.6.049",
+              "versionCodes": {
+                "ARM64_V8A": 276049,
+                "ARMEABI_V7A": 276049,
+                "X86_64": 276049,
+                "X86": 276049
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF7139",
+          "signatures": [
+            "a78b62a5165b4494b2fead9e76a280d22d937fee6251aece599446b2ea319b04"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "162.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016202823
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Separate alert types",
+      "description": "Lets you set a sound for each kind of match alert.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "eu.livesport.FlashScore_com",
+          "name": "Flashscore",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "2c8830db33069e1beb410e5f37ea0949b4c5852fde108c6e3895738e07226550"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.2",
+              "versionCodes": {
+                "ARM64_V8A": 532,
+                "ARMEABI_V7A": 532,
+                "X86_64": 532,
+                "X86": 532
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download the .apks from apkcube.com"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Separate red card and penalty alerts",
+      "description": "Adds a switch that gives red card and penalty alerts their own Android channels.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.07",
+              "versionCodes": {
+                "ARM64_V8A": 261207003,
+                "ARMEABI_V7A": 261207003,
+                "X86_64": 261207003,
+                "X86": 261207003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Shorter random wallpaper interval",
       "description": "Lets the random wallpaper change as often as every 15 minutes.",
       "default": true,
@@ -21830,6 +23593,42 @@
     {
       "name": "Show caller number in call log",
       "description": "Shows the caller's number in the new call log for callers who aren't in your contacts.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.truecaller",
+          "name": "Truecaller",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0087FF",
+          "signatures": [
+            "7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.49.9",
+              "versionCodes": {
+                "ARM64_V8A": 2649009,
+                "ARMEABI_V7A": 2649009,
+                "X86_64": 2649009,
+                "X86": 2649009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show the time on older calls",
+      "description": "Shows the time next to the day on older calls in the new call log.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -22928,6 +24727,53 @@
       "options": []
     },
     {
+      "name": "Start tab",
+      "description": "Opens the app on the tab you choose.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "de.motain.iliga",
+          "name": "OneFootball",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00C853",
+          "signatures": [
+            "5099231f83f0f6d011f15287f37fe37b6392f97b9908f6f44ea6cb86d44356ab"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.155.0",
+              "versionCodes": {
+                "ARM64_V8A": 1045100638,
+                "ARMEABI_V7A": 1045100638,
+                "X86_64": 1045100638,
+                "X86": 1045100638
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "startTab",
+          "title": "Start tab",
+          "description": "The tab the app opens on. Keep TV visible in Hide main tabs, or the app can open on Home instead.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "MATCHES",
+          "values": {
+            "Matches": "MATCHES",
+            "TV": "TV"
+          }
+        }
+      ]
+    },
+    {
       "name": "Stop background sync wakeups",
       "description": "Stops websites from waking Brave to sync in the background, so offline sync waits until you open them.",
       "default": false,
@@ -23078,6 +24924,130 @@
       "options": []
     },
     {
+      "name": "Strip tracking parameters",
+      "description": "Removes tracking parameters from links you copy or share.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF7139",
+          "signatures": [
+            "a78b62a5165b4494b2fead9e76a280d22d937fee6251aece599446b2ea319b04"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "162.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016202823
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "org.mozilla.focus",
+          "name": "Firefox Focus",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#7542E5",
+          "signatures": [
+            "6203a473be36d64ee37f87fa500edbc79eab930610ab9b9fa4ca7d5c1f1b4ffc"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "162.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 403481955,
+                "ARMEABI_V7A": 403481955,
+                "X86_64": 403481955,
+                "X86": 403481955
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Strip tracking parameters",
+      "description": "Removes tracking parameters from links you copy or share.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.lemurbrowser.exts",
+          "name": "Lemur Browser",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F0C050",
+          "signatures": [
+            "eb1e57d8d918e7a0b80cc57780b08e560d3e26e18e375910c2110fe2502b404a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.7.6.049",
+              "versionCodes": {
+                "ARM64_V8A": 276049,
+                "ARMEABI_V7A": 276049,
+                "X86_64": 276049,
+                "X86": 276049
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Strip tracking parameters",
+      "description": "Removes tracking parameters from links you copy or share.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "mark.via.gp",
+          "name": "Via",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FFB700",
+          "signatures": [
+            "3df7f89d3b8d1315f05710c914fccbcf3a4e24980afddccb8dcebde90836a390"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.1",
+              "versionCodes": {
+                "ARM64_V8A": 20261210,
+                "ARMEABI_V7A": 20261210,
+                "X86_64": 20261210,
+                "X86": 20261210
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Swap call answer and decline buttons",
       "description": "Puts the answer button on the left and the decline button on the right for incoming calls.",
       "default": true,
@@ -23155,6 +25125,7 @@
       "description": "Swipe down on the suggestion strip or toolbar to hide the keyboard.",
       "default": false,
       "dependencies": [
+        "BytecodePatch",
         "BytecodePatch"
       ],
       "compatiblePackages": [
@@ -23223,6 +25194,43 @@
       "options": []
     },
     {
+      "name": "Text editing buttons",
+      "description": "Adds a toolbar item with cursor, select, copy and paste buttons.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Themed icon",
       "description": "Lets the app icon follow Android's themed icons.",
       "default": true,
@@ -23246,6 +25254,40 @@
                 "ARMEABI_V7A": 733,
                 "X86_64": 733,
                 "X86": 733
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Themed icon",
+      "description": "Lets the app icon follow Android's themed icons.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.futbin",
+          "name": "Futbin",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#26A69A",
+          "signatures": [
+            "1cf7ff75f2e364c2e671321af98f86d35979fe8f3575da508b90d530df75e904"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "27.20",
+              "versionCodes": {
+                "ARM64_V8A": 7020,
+                "ARMEABI_V7A": 7020,
+                "X86_64": 7020,
+                "X86": 7020
               },
               "isExperimental": false,
               "minSdk": null,
@@ -23314,6 +25356,40 @@
                 "ARMEABI_V7A": 1504,
                 "X86_64": 1504,
                 "X86": 1504
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Themed icon",
+      "description": "Lets the app icon follow Android's themed icons.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.ztnstudio.notepad",
+          "name": "#Notepad",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFC107",
+          "signatures": [
+            "d7508eb3c26f90cbf457dc823b6008f4927d78bf0e64edcde5472fff9564bde5"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.4.4.19080",
+              "versionCodes": {
+                "ARM64_V8A": 19080,
+                "ARMEABI_V7A": 19080,
+                "X86_64": 19080,
+                "X86": 19080
               },
               "isExperimental": false,
               "minSdk": null,
@@ -24068,6 +26144,42 @@
       "name": "Voice input without navigation bar button",
       "description": "Starts voice input without asking for the keyboard button on the navigation bar.",
       "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Volume keys move the cursor",
+      "description": "Moves the cursor with the volume keys while the keyboard is open.",
+      "default": false,
       "dependencies": [
         "BytecodePatch"
       ],

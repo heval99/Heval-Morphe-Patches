@@ -1,3 +1,167 @@
+## 4.0.0-dev.6 (2026-12-24)
+
+> Pre-release on the dev channel. Changes since v4.0.0-dev.5. Stable users get these changes with the next stable release.
+
+In this release: 56 new patches for existing apps, 29 apps with patch changes.
+
+### #Notepad · 5.4.4.19080
+
+- **#Notepad - Added:** Themed icon — Lets the app icon follow Android's themed icons
+
+### 365Scores · 15.0.4
+
+- **365Scores - Added:** Copy match details — Adds a button to match pages that copies the match as text
+- **365Scores - Added:** Hide competition types — Adds switches that hide women's, youth, reserve and friendly competitions
+- **365Scores - Added:** Hide competitions by name — Hides competitions whose name has one of your words
+- **365Scores - Added:** Hide finished matches — Hides today's finished matches on All Scores
+
+### Aqua Mail · 2.8.3
+
+- **Aqua Mail - Improved:** Clean tracking links also cleans links you copy or share from an email
+
+### Berlingske · 4.5.8
+
+- **Berlingske - Added:** Follow system text size — Shows articles in the text size set on your phone
+
+### Brave Browser · 1.101.67
+
+- **Brave Browser - Added:** Scroll with volume keys — Scrolls the page with the volume keys while no sound is playing
+
+### Castbox · 11.27.0-261014339
+
+- **Castbox - Added:** Let the screen turn off in the player — Stops the audio player from keeping the screen on
+
+### Easy Homescreen · 1.10.37
+
+- **Easy Homescreen - Added:** Larger font sizes — Adds two larger choices to the font size setting
+
+### Firefox · 162.0.2
+
+- **Firefox - Added:** Scroll with volume keys — Scrolls the page with the volume keys while no sound is playing
+- **Firefox - Added:** Strip tracking parameters — Removes tracking parameters from links you copy or share
+
+### Firefox Focus · 162.0.1
+
+- **Firefox Focus - Added:** Strip tracking parameters — Removes tracking parameters from links you copy or share
+
+### Flashscore · 26.12.2
+
+- **Flashscore - Added:** 12-hour time — Shows match times with AM and PM
+- **Flashscore - Added:** Add to calendar — Lets you add an upcoming match to your calendar
+- **Flashscore - Added:** Copy match details — Lets you copy a match's teams, score, start and link
+- **Flashscore - Added:** Date order — Adds a setting to show dates in the order you choose
+- **Flashscore - Added:** Hide competition types — Adds switches to hide women's, youth, reserve and friendly competitions
+- **Flashscore - Added:** Hide competitions by name — Hides competitions whose name has one of your words
+- **Flashscore - Added:** Hide finished matches — Adds a switch to hide today's finished matches
+- **Flashscore - Added:** Hide line-up ratings — Adds a switch to hide player ratings in line-ups
+- **Flashscore - Added:** Quiet hours — Adds quiet hours for match and news alerts
+- **Flashscore - Added:** Separate alert types — Lets you set a sound for each kind of match alert
+- **Flashscore - Fixed:** Hide competitions also hides them in the competition list on the main screen
+
+### Forza Football · 7.0.1
+
+- **Forza Football - Added:** Default team and tournament tabs — Opens team and tournament pages on the tab you choose
+
+### FotMob · 245.18750.20261204
+
+- **FotMob - Added:** Copy match details — Adds an entry that copies the teams, score, date and link to the match menus
+- **FotMob - Added:** Hide competition types — Adds switches that hide women's, youth, reserve and friendly competitions
+- **FotMob - Added:** Hide competitions by name — Hides competitions whose name has one of the words you type in Patch settings
+- **FotMob - Added:** Hide finished matches — Hides today's finished matches from the match list, except favourites
+- **FotMob - Added:** Hide in line-ups — Adds switches that hide ratings and event icons in match line-ups
+- **FotMob - Added:** Quiet hours — Drops alerts between two times you pick. They don't arrive later
+- **FotMob - Fixed:** Hide on scroll of the floating navigation bar also works on the Transfer Center and TV Schedule pages
+
+### Futbin · 27.20
+
+- **Futbin - Added:** Themed icon — Lets the app icon follow Android's themed icons
+
+### Hyperion Launcher · 2.2.22
+
+- **Hyperion Launcher - Improved:** Extend grid and icon size ranges also allows labels up to 160%
+
+### Interval Timer · 2.3.31
+
+- **Interval Timer - Added:** Bigger skip buttons — Makes the previous and next buttons of a running timer bigger
+
+### Lemur Browser · 2.7.6.049
+
+- **Lemur Browser - Added:** Scroll with volume keys — Scrolls the page with the volume keys while no sound is playing
+- **Lemur Browser - Added:** Strip tracking parameters — Removes tracking parameters from links you copy or share
+
+### Livescore · 10.6
+
+- **Livescore - Added:** Open on Favourites — Opens the app on Favourites instead of Scores
+
+### Monefy · 1.23.7
+
+- **Monefy - Added:** Hide amounts until tapped — Hides amounts until you tap the middle of the chart
+
+### MyFitnessPal · 26.50.0
+
+- **MyFitnessPal - Added:** Compact food diary — Makes the rows of the food diary lower, so more fits on the screen
+
+### Niagara Launcher · 1.16.41
+
+- **Niagara Launcher - Added:** Larger font sizes — Adds 160% and 180% to the font size setting
+
+### OneFootball · 15.155.0
+
+- **OneFootball - Added:** Start tab — Opens the app on the tab you choose
+- **OneFootball - Improved:** Hide main tabs also works on the newer bottom bar
+
+### Podcast Republic · 9.17.0-260909124
+
+- **Podcast Republic - Added:** Let the screen turn off in the player — Stops the audio player from keeping the screen on
+
+### Samsung Keyboard · 5.9.50.48
+
+- **Samsung Keyboard - Added:** More pinned clips — Lets you pin more than 20 clipboard items; phones that keep only 40 also need Bigger clipboard history
+- **Samsung Keyboard - Added:** Text editing buttons — Adds a toolbar item with cursor, select, copy and paste buttons
+- **Samsung Keyboard - Added:** Volume keys move the cursor — Moves the cursor with the volume keys while the keyboard is open
+
+### Shazam · 17.3.0-261203
+
+- **Shazam - Added:** Hide song page sections — Hides the sections you choose from the song page
+
+### Sofascore · 26.12.07
+
+- **Sofascore - Added:** Add the stadium to calendar entries — Fills in the stadium when you add a match to your calendar
+- **Sofascore - Added:** Copy match details — Adds a menu item to the match page that copies the match as text
+- **Sofascore - Added:** Hide competition types — Adds a list to hide women's, youth and friendly matches
+- **Sofascore - Added:** Hide finished matches — Adds a switch that hides today's finished matches in the Matches tab
+- **Sofascore - Added:** Hide in line-ups — Adds switches to hide ratings or goals, cards and subs in football line-ups
+- **Sofascore - Added:** Hide player sheet sections — Adds switches to hide the heatmap, rating breakdown and shot map of a player
+- **Sofascore - Added:** Quiet hours — Adds a setting that keeps alerts silent between two times you pick
+- **Sofascore - Added:** Separate red card and penalty alerts — Adds a switch that gives red card and penalty alerts their own Android channels
+
+### Transfermarkt · 4.4.2
+
+- **Transfermarkt - Added:** Open Home on My club — Opens Home on My club instead of News; choose your club in the app first
+
+### Truecaller · 26.49.9
+
+- **Truecaller - Added:** Block number patterns — Blocks calls from numbers that match your patterns of 3 or more digits, like +1800555#### or 0140*, but never contacts
+- **Truecaller - Added:** Show the time on older calls — Shows the time next to the day on older calls in the new call log
+- **Truecaller - Fixed:** Hide on scroll of the floating navigation bar also works in Messages and the newer Calls list
+
+### Via · 7.6.1
+
+- **Via - Added:** Strip tracking parameters — Removes tracking parameters from links you copy or share
+
+### Weather Underground · 6.20.1
+
+- **Weather Underground - Added:** Hide home cards — Hides the cards you choose on the home page
+
+### Shared patches
+- **Improved:** Patch settings keeps your earlier choices, so you can go back after an import, profile or reset. It also has a list of recently changed options and a reset for a single page
+
+### Download and verify
+
+[patches-4.0.0-dev.6.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.6/patches-4.0.0-dev.6.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.6/SHA256SUMS.txt) · [All changes since v4.0.0-dev.5](https://github.com/heval99/Heval-Morphe-Patches/compare/v4.0.0-dev.5...v4.0.0-dev.6)
+
+Build provenance: `gh attestation verify patches-4.0.0-dev.6.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 4.0.0-dev.5 (2026-12-23)
 
 > Pre-release on the dev channel. Changes since v4.0.0-dev.4. Stable users get these changes with the next stable release.
