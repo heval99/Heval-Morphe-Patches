@@ -50,3 +50,27 @@ internal object TournamentTabsFingerprint : Fingerprint(
 
 internal fun Instruction.isEntriesOf(type: String) = opcode == Opcode.INVOKE_STATIC &&
     methodRef()?.let { it.definingClass == type && it.name == "getEntries" && it.parameterTypes.isEmpty() } == true
+
+internal val TEAM_TABS = setOf("Overview", "Table", "Matches", "Squad")
+internal val TOURNAMENT_TABS = setOf("Overview", "Playoff", "Table", "Odds", "Matches", "PlayerStats", "Videos")
+
+internal const val TEAM_PAGE = "team("
+internal const val TOURNAMENT_PAGE = "tournament("
+
+// Opens every page of the app from its route (7.0.1: w63.invoke): reads the arguments, then builds the page's view
+// model under the key "team(<id>)" or "tournament(<id>)". A second lambda (c67) builds pages under the same two keys but
+// without a tab; only this one has the stadium page.
+internal object PageRoutesFingerprint : Fingerprint(
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+    parameters = List(4) { "Ljava/lang/Object;" },
+    strings = listOf(TEAM_PAGE, TOURNAMENT_PAGE, "stadium("),
+)
+
+// Goes to a tournament page (7.0.1: j8.invoke): the route always names a tab, Overview unless the caller wants another.
+internal object OpenTournamentFingerprint : Fingerprint(
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+    parameters = List(3) { "Ljava/lang/Object;" },
+    strings = listOf("tournament/", "?tab="),
+)

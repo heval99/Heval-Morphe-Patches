@@ -39,9 +39,10 @@ class FutbinSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "27.20",
-            patchNames = setOf("Disable ads", "Disable telemetry"),
+            patchNames = setOf("Disable ads", "Disable telemetry", "Themed icon"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
+        assertThemedIcon(workDir, "@drawable/ic_launcher_foreground", "ic_launcher.xml")
 
         fun klass(type: String) = classes.firstOrNull { it.type == type }
             ?: error("$type not found in emitted dexes")

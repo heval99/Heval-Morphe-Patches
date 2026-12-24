@@ -12,6 +12,7 @@ import app.template.patches.transfermarkt.shared.replaceIn
 
 private const val HIDE = "Hide main tabs"
 private const val START = "Default start tab"
+private const val MY_CLUB = "Open Home on My club"
 
 /** A bottom tab "Hide main tabs" can remove: its `tab` attribute and its option. Home always stays. */
 private class HideableTab(val tab: String, key: String, title: String, default: Boolean = false) {
@@ -91,5 +92,35 @@ val defaultStartTabPatch = rawResourcePatch(
         val routes = chunkWith(TABS_COMPONENT, START)
         if ("{path:\"$tab\",children:" !in routes.readText()) throw PatchException("$START: there is no $tab page")
         replaceIn(routes, START, START_REDIRECT to "redirectTo:\"app/$tab\"")
+    }
+}
+
+internal const val HOME_START = """this.segment="home-news",this.newsSegment"""
+internal const val HOME_START_MY_CLUB = """this.segment="home-favorites",this.newsSegment"""
+internal const val HOME_ENTER = """"home-favorites"===this.segment?this.favoritesComponent.tabChange("""
+internal const val HOME_ENTER_LOADED =
+    """"home-favorites"===this.segment&&this.favoritesComponent&&!this.favoritesComponent.initLoad?this.favoritesComponent.tabChange("""
+internal const val MY_CLUB_EMPTY = """else this.setActiveSegment("favorites-manage"),this.loading.favs=!1,this.initLoad=!1"""
+internal const val MY_CLUB_EMPTY_LOADED =
+    """else if(!this.initLoad||!((yield this.favoritesService.getFavorites())||[]).length)this.setActiveSegment("favorites-manage"),this.loading.favs=!1,this.initLoad=!1"""
+
+// 2026-12-24, 4.4.2: Home has two parts, News and My club, and always starts on News (which it loads either way).
+// 1. It starts on My club. 2. Entering Home selects My club's sub-tab again; on the first entry My club does not
+// exist yet or is still restoring the saved sub-tab, so that is left to it. 3. The list of clubs is empty until it is
+// read from storage; My club took that for "no club chosen" and stayed on its search page, so it now looks into the
+// storage first. Without a chosen club it still opens on that page.
+@Suppress("unused")
+val openHomeOnMyClubPatch = rawResourcePatch(
+    name = MY_CLUB,
+    description = "Opens Home on My club instead of News; choose your club in the app first.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_TRANSFERMARKT)
+
+    execute {
+        replaceIn(
+            chunkWith(HOME_START, MY_CLUB), MY_CLUB,
+            HOME_START to HOME_START_MY_CLUB, HOME_ENTER to HOME_ENTER_LOADED, MY_CLUB_EMPTY to MY_CLUB_EMPTY_LOADED,
+        )
     }
 }

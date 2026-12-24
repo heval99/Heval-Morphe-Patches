@@ -294,4 +294,62 @@ class ForzaFootballSmokeTest {
         assertTrue(jumps.isNotEmpty(), "no stock branch to the tournament tabs' return")
         assertEquals(jumps, branchesTo(after.instructions(), end), "a path to the return skips the filter")
     }
+
+    /** Default team and tournament tabs: a missing team tab, the Overview fallback and the app's own tournament links. */
+    @Test
+    fun `Default team and tournament tabs replaces only the missing tab and Overview`() {
+        val root = repoRoot()
+        val apk = File(root, "apks/forzafootball/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        val patch = "Default team and tournament tabs"
+
+        fun check(folder: String, options: Map<String, String>, team: String?, tournament: String?) {
+            val classes = applyPatches(
+                apk = apk, workDir = File(workDir, folder), pkg = PKG, version = "7.0.1",
+                patchNames = setOf(patch), allPatches = loadAllPatches(newestPatchBundle(root)),
+                options = mapOf(patch to options),
+            )
+            fun tabEnum(names: Set<String>) = classes.single { cls ->
+                cls.superclass == "Ljava/lang/Enum;" && cls.staticFields.filter { it.type == cls.type }.map { it.name }.toSet() == names
+            }.type
+            val teamTab = tabEnum(setOf("Overview", "Table", "Matches", "Squad"))
+            val tournamentTab = tabEnum(setOf("Overview", "Playoff", "Table", "Odds", "Matches", "PlayerStats", "Videos"))
+
+            // The routes: one constant replaced, two lines (and a nop) in front of the team page's key.
+            val routes = classes.theMethod("routes") { it.parameterTypes.size == 4 && it.stringsOf().containsAll(listOf("team(", "tournament(", "stadium(")) }
+            val stockInsns = stockOf(routes).instructions()
+            val key = stockInsns.indexOfFirst { it.stringOf() == "team(" }
+            val fallback = stockInsns.indices.single { stockInsns[it].enumConstantOf(tournamentTab) == "Overview" }
+            assertEquals(teamTab, stockInsns[key - 2].calledMethod()?.returnType, "the team page's tab")
+            val tab = stockInsns[key - 1].registerOf()
+            val expected = stockOf(routes).code().toMutableList()
+            if (tournament != null) expected[fallback] = "sget-object v${stockInsns[fallback].registerOf()} $tournamentTab->$tournament:$tournamentTab"
+            val added = if (team == null) emptyList() else listOf("if-nez v$tab", "sget-object v$tab $teamTab->$team:$teamTab", "nop")
+            expected.addAll(key, added)
+            assertEquals(expected, routes.code(), "routes")
+            if (team != null) {
+                val insns = routes.instructions()
+                val jumps = branchesTo(stockInsns, key).size
+                assertTrue(jumps > 0, "no stock jump to the team page's key")
+                assertEquals(jumps, branchesTo(insns, key).size, "jumps that run the check")
+                assertEquals(0, branchesTo(insns, key + 3).size, "jumps past the check")
+                assertEquals(key + 2, branchTargetOf(insns, key), "a tab from the link is kept")
+            }
+
+            // The link to a tournament page.
+            val open = classes.theMethod("link") { it.parameterTypes.size == 3 && it.stringsOf().containsAll(listOf("tournament/", "?tab=")) }
+            val stockOpen = stockOf(open).instructions()
+            val at = stockOpen.indexOfFirst { it.stringOf() == "tournament/" } - 1
+            assertInserted(
+                "link", open,
+                if (tournament == null) emptyMap() else mapOf(
+                    at to listOf("sget-object v0 $tournamentTab->Overview:$tournamentTab", "if-ne v8 v0", "sget-object v8 $tournamentTab->$tournament:$tournamentTab"),
+                ),
+                takesJumps = false,
+            )
+        }
+
+        check("tabs-default", emptyMap(), team = "Matches", tournament = "Table")
+        check("tabs-tournament", mapOf("teamTab" to "Overview", "tournamentTab" to "PlayerStats"), team = null, tournament = "PlayerStats")
+    }
 }

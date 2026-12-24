@@ -406,6 +406,12 @@ object Constants {
     // two team line constructors, the bell and the two small icons where the Compose row draws them; no match with a
     // live stream or fan update icon came up, so those two are static only. "Hide trending matches" answers null from
     // the date page's loader of its popular matches, before the request is sent.
+    // 2026-12-24 (26.12.07, no AppTarget change, seen on the emulator except real alerts): eight opt-in patches. "Hide
+    // finished matches" and "Hide competition types" (women's, youth, friendlies) filter the lists of the Matches and Live
+    // tabs per match; pinned leagues only follow the finished rule. "Quiet hours" and "Separate red card and penalty
+    // alerts" act where a push becomes a notification. "Copy match details", "Hide in line-ups", "Hide player sheet
+    // sections" and "Add the stadium to calendar entries" each change one page. The number beside a country is the
+    // server's and still counts hidden matches.
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",
@@ -1179,6 +1185,8 @@ object Constants {
     //   HourFormat (framework references only). (3) "Use custom font" (build-time): roboto_flex.ttf and
     //   roboto_medium_numbers.ttf get the user's file; optional medium/bold files are new font resources that the
     //   flex_* family entries of weight 500-599 / 600+ point at.
+    // 2026-12-24 (extension only, no AppTarget change; seen on the emulator): on Compose pages (Transfer Center, TV Schedule)
+    //   the floating bar's Hide on scroll follows the finger, as those pages send no scroll events (#260).
     // 2026-12-23 (extension only, no AppTarget change; runtime NOT_RUN): the floating bar's Hide on scroll slides over
     //   300 ms with an ease in and out, it looked like it vanished before; the search button stays on screen (#279).
     // 2026-12-17 (245.18750.20261204 same fixture; no AppTarget change; runtime NOT_RUN): #260 "Navigation bar"
@@ -1209,6 +1217,9 @@ object Constants {
     // PageTabs.hide* before the page uses it. The league page looks up the tab it was opened for by key
     // (pf7.g, null for a plain open), which PageTabs.leagueStart fills in; the team and player observers call
     // PageTabs.openTeam / openPlayer right after the adapter got its tabs.
+    // 2026-12-24 (same APK, no AppTarget change, seen on the emulator except real alerts): six opt-in patches: "Hide
+    // competition types" (women's, youth, reserves, friendlies), "Hide competitions by name", "Hide finished matches",
+    // "Quiet hours", "Copy match details" and "Hide in line-ups" (ratings, event icons).
     val COMPATIBILITY_FOTMOB = Compatibility(
         name = "FotMob",
         packageName = "com.mobilefootie.wc2010",
@@ -1429,6 +1440,7 @@ object Constants {
         // 2026-12-23: opt-in "Hide main tabs" (Plan, Progress, Coach taken out of the finished list) and "Disable streak popups".
         // Read in the 26.50.0 dex; smoke test, real matcher
         // and CLI apply pass; runtime NOT_RUN.
+        // 2026-12-24: opt-in "Compact food diary" (two sizes in dimens.xml, only used by the diary's rows, steps row and notes).
         targets = listOf(AppTarget(version = "26.50.0", versionCode = 51889))
     )
 
@@ -1559,6 +1571,9 @@ object Constants {
     // (GameCenterBaseActivity.g); the start tab is written into the activity and its view model after the first
     // build (O0). The competition page's card map is filtered before it is sorted (cu3.r0). Disable nags also
     // answers false for the follow and notification popups through the same gate.
+    // 2026-12-24 (15.0.4, no AppTarget change, seen on the emulator): four opt-in patches: "Hide competition types", "Hide
+    // competitions by name", "Hide finished matches" (All Scores) and "Copy match details" (an icon beside the back arrow).
+    // The number beside a country is the server's and still counts hidden matches.
     val COMPATIBILITY_365SCORES = Compatibility(
         name = "365Scores",
         packageName = "com.scores365",
@@ -1681,6 +1696,7 @@ object Constants {
     // - Ads: GMA_LOAD_HOOKS backstop (MobileAds.initialize untouched, no MAX in this APK) and every concrete
     //   BlazeIMA.enableAds / BlazeGAM.enableCustomNativeAds overload. Possible further step: BannerManagerImpl
     //   init/warmUp (left alone).
+    // 2026-12-24 (10.6, no AppTarget change, seen on the emulator): opt-in "Open on Favourites".
     val COMPATIBILITY_LIVESCORE = Compatibility(
         name = "Livescore",
         packageName = "com.livescore",
@@ -1762,6 +1778,10 @@ object Constants {
     // Real-device check (Android 15, arm64), patched build: cold start, new tab page,
     // Settings and its search (Brave Origin listed), no crash log - the first run of the real arm64
     // build (the emulator only runs the x86_64 one).
+    // 2026-12-24: "Scroll with volume keys" (opt-in), one patch for Brave, Lemur and Firefox. The browser window's
+    // dispatchKeyEvent override (manifest class, Android method) starts with a call that hands the app Page Down/Up for
+    // a volume key, or the event as it came while sound plays, in a call, while typing and with nothing focused.
+    // BrowserExtrasSmokeTest; seen on the emulator (x86_64 build of the same version).
     val COMPATIBILITY_BRAVE = Compatibility(
         name = "Brave Browser",
         packageName = "com.brave.browser",
@@ -2214,6 +2234,9 @@ object Constants {
         // Safe Links and Google redirects are unwrapped. Copy/share link items stay raw. Smoke test, real matcher (new
         // fingerprints OK-unique) and CLI apply without -f (bundle a9be8723) and a stock-vs-patched comparison pass.
         // Emulator: launches without a crash; link cleaning NOT_RUN (needs a mail account).
+        // 2026-12-24 (2.8.3): Clean tracking links also cleans what the message's long-press menu copies (the menu item calling
+        // ClipboardCompat.putText) and shares (the one reading R$string.webview_context_menu_send). Text that is not one web
+        // link stays as it is. smoke, matcher, CLI apply and stock comparison; runtime NOT_RUN (needs a mail account).
         targets = listOf(AppTarget(version = "2.8.3", versionCode = 200803038))
     )
 
@@ -2246,6 +2269,8 @@ object Constants {
         // launches without a crash; first-run screen only, so the pop-ups were not reached.
         // 2026-12-23: opt-in "Hide news card" (card 8 is not added to the home page list). Read in the 6.20.1 dex; smoke test, real matcher
         // and CLI apply pass; runtime NOT_RUN.
+        // 2026-12-24: opt-in "Hide home cards" (six cards, same list as "Hide news card"). updateCardsList now takes the smart
+        // forecast out by its number instead of by position 6, which is another card once an earlier one is hidden.
         targets = listOf(AppTarget(version = "6.20.1", versionCode = 2019070035))
     )
 
@@ -2284,6 +2309,8 @@ object Constants {
         // 2026-12-11: updated to 1.23.7 (2238, Play arm64-v8a, same signer). MonefySmokeTest 1/0;
         // CLI 2.1.1 without -f applied both (output 53FB4B98F1E393D4ADC43F7EF07ED83D4FA51ABE3C9E5ADFDD33047D4F1223BB);
         // premium checks forced (t()/F() true, j() false), Sentry init return-void; anchors unchanged. Runtime NOT_RUN.
+        // 2026-12-24 (1.23.7, no target change): opt-in "Hide amounts until tapped": MoneyTextView's only setText and the chart's
+        // onTouchEvent go through the monefy extension. Both class names are kept by R8.
         targets = listOf(AppTarget(version = "1.23.7", versionCode = 2238))
     )
 
@@ -2595,6 +2622,12 @@ object Constants {
     // ads", so the precondition noted on 2026-12-03 is real. Banner removal is what that offer advertises, and
     // Disable ads already does it; Disable ads now also hides the offer (row state SUBSCRIBE -> HIDDEN; enum found
     // by its three constant names, wvn; MANAGE is left alone).
+    // 2026-12-24 (same 26.12.2 / 532 APK and signer; seen on the emulator, except real alerts): ten opt-in patches. Anchors: the log text
+    // "LeagueListDataProvider: build on UI thread" (main competition list, also used by Hide competitions now), the
+    // event model's "is over" check (stage type 3, stage 36) and getStartTime() wrappers, the stage and alert type enums
+    // by constant names and ids, (kotlinx LocalDateTime)String methods by the java.time getters they call, the kept
+    // MatchLineupsParticipant* models with their data's toString labels, (Context, NotificationDataCustom)V with the
+    // notification permission's name, and the match push handlers' one NotificationDataCustom constructor call.
     val COMPATIBILITY_FLASHSCORE = Compatibility(
         name = "Flashscore",
         packageName = "eu.livesport.FlashScore_com",
@@ -2723,6 +2756,8 @@ object Constants {
             // 2026-12-23: Hide team and competition tabs and Default team and competition tabs added (opt-in,
             // build-time options). Smoke test, real
         // matcher and CLI apply pass; runtime NOT_RUN.
+        // 2026-12-24 (15.155.0, no target change): opt-in "Start tab" (Matches, TV) in FastLaunchSplashScreenActivity.goHome(),
+        // the page a normal start opens, and "Hide main tabs" now also covers the Flutter bar (MainContainerNavigation.buildRoute).
             AppTarget(version = "15.155.0", versionCode = 1045100638)
         )
     )
@@ -2831,6 +2866,7 @@ object Constants {
     // that builds the "in_feed_300_250_banner" request, so the hook anchors on that placement string
     // and forces false (the caller then reports "Nimbus not initialized"). All other anchors are
     // unchanged. Smoke test and CLI without -f verified on 27.13.
+    // 2026-12-24 (no AppTarget change): "Themed icon" adds the monochrome layer to the app icon. smoke, matcher, CLI apply and stock comparison.
     val COMPATIBILITY_FUTBIN = Compatibility(
         name = "Futbin",
         packageName = "com.futbin",
@@ -3371,6 +3407,8 @@ object Constants {
             // 2026-12-23: "Disable nags" (rating prompt, survey card, and the home cards that suggest the floating button and the quick
             // settings tile). Anchors read in the 17.3.0 dex; smoke test, real matcher
         // and CLI apply pass; runtime NOT_RUN.
+            // 2026-12-24 (17.3.0): opt-in Hide song page sections: five section models, found by their toString() prefix, become null
+            // in the one method that makes them, which drops nulls itself. Seen on the emulator for three of the five (the song had no concerts or announcement).
             AppTarget(version = "17.3.0-261203", versionCode = 1700300),
         )
     )
@@ -3413,6 +3451,8 @@ object Constants {
         // prefSplashLastLaunchTime, answers false, so the ad-only FirstScreenAdsActivity is not started). Smoke test, real
         // matcher (new fingerprints OK-unique), CLI apply without -f and a stock-vs-patched comparison pass. Emulator: launches
         // without a crash; the gated prompt itself was not reached.
+        // 2026-12-24 (9.17.0): opt-in Let the screen turn off in the player: initKeepScreen (kept name, player_keep_screen_on) of the
+        // two audio players sees its switch as off. Seen on the emulator in the online player.
         targets = listOf(AppTarget(version = "9.17.0-260909124", versionCode = 260909124))
     )
 
@@ -3466,6 +3506,8 @@ object Constants {
         // 2026-12-23: opt-in "Hide Community tab" (the bar button only; the page stays, pages are counted by position). Read in the
         // 11.27.0 dex; whether the other buttons fill the gap is unknown; smoke test, real matcher
         // and CLI apply pass; runtime NOT_RUN.
+        // 2026-12-24: opt-in Let the screen turn off in the player: CastboxNewPlayerActivity.onCreate sees the remote
+        // player_keep_screen_on switch as off and onStart adds no flag; video keeps its own. smoke, matcher, CLI apply and stock comparison; runtime NOT_RUN (the app does not run on the emulator).
         targets = listOf(AppTarget(version = "11.27.0-261014339", versionCode = 261014339))
     )
 
@@ -3743,6 +3785,7 @@ object Constants {
     // Meta event: ") return at once, so the Facebook SDK (manifest auto-init off) never initialises; and
     // every Appvestor stats/billing-stats setup and dispatch void (kept public names) returns at once.
     // ZtnNotepadSmokeTest; matcher/CLI/runtime state in docs/patch-candidates.md (round 4).
+    // 2026-12-24 (no AppTarget change): "Themed icon" adds the monochrome layer to the app icon. smoke, matcher, CLI apply and stock comparison.
     val COMPATIBILITY_ZTNNOTEPAD = Compatibility(
         name = "#Notepad",
         packageName = "com.ztnstudio.notepad",
@@ -4577,6 +4620,8 @@ object Constants {
     //   the contact details page no longer opens after calls placed from Truecaller (the stock Play build does
     //   it for accounts in the experiment). TruecallerSmokeTest, CLI without -f and the full comparison (the same
     //   gated check in all 3 toggle resolvers, plus the controls row) verified; runtime NOT_RUN.
+    // 2026-12-24 (extension only, no AppTarget change; runtime NOT_RUN, it needs an account; the same code works in FotMob): on Compose pages (Messages, the newer Calls)
+    //   the floating bar's Hide on scroll follows the finger, as those pages send no scroll events (#260).
     // 2026-12-23 (extension only, no AppTarget change; runtime NOT_RUN): the floating bar starts on Android 12 instead
     //   of 12L (#260), and Hide on scroll slides over 300 ms with an ease in and out (#279).
     // 2026-12-17 (26.48.7 same fixture; no AppTarget change; runtime NOT_RUN): #260 "Navigation bar" page row
@@ -4607,6 +4652,11 @@ object Constants {
     // sentence. TruecallerAnnounceSmokeTest + TruecallerSmokeTest PASS; AnnounceCallerIdSpeak fingerprint OK-unique;
     // CLI without -f + full comparison (1 changed + 1 added method). Runtime NOT_RUN (needs a signed-in Truecaller and
     // an incoming call).
+    // 2026-12-24 (26.49.9 same fixture; no AppTarget change): added "Block number patterns" (#259; words row, empty by
+    // default) at the one return of the blocking engine's number series step (parameters (int, String, String, List),
+    // returns ArrayList, reads ActionSource.BLACKLISTED_WILDCARD), and "Show the time on older calls" (off by default) at
+    // the row builder's one static (Context, long)String call (row class by its "CallLogHistoryEntryData(" toString).
+    // TruecallerCallsSmokeTest. Runtime NOT_RUN (needs a signed-in Truecaller).
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",
@@ -4822,6 +4872,8 @@ object Constants {
         // 2026-12-15: updated to 1.10.37 (versionCode 11037, same Play signer, goopdl arm64-v8a, sha256 533f9018...0982).
         // FingerprintProbe 21/21 OK-unique; EasyLauncherSmokeTest 1/0; CLI 2.7.0 without -f applied 6/6; full comparison
         // 78 changed methods = the 78 targets, manifest edits as intended; runtime NOT_RUN.
+        // 2026-12-24 (1.10.37): new Larger font sizes, resources only (array/font_scale_override_entries and its values get 1.5 and
+        // 1.75; the value is parsed without a limit). Seen on the emulator; long app names wrap inside a word there.
         targets = listOf(AppTarget(version = "1.10.37", versionCode = 11037))
     )
 
@@ -4911,6 +4963,8 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x607D8B,
         signatures = setOf("3de6afd771d45215b2fed0573cf27a726a78ec4d151b04efb1c0ce160fa96a48"), // CN=Su-Au Hwang, O=dreamspark.cc
+        // 2026-12-24 (2.3.31): opt-in Bigger skip buttons, resources only: dimen/button_skip_size 40dp -> 56dp, used by the two
+        // player layouts for nothing else. Seen on the emulator.
         targets = listOf(AppTarget(version = "2.3.31", versionCode = 239031))
     )
 
@@ -5282,6 +5336,8 @@ object Constants {
         // lookup by name in the dex).
         // Emulator: sliders reach 3-16 / dock 2-10 (stock 4-12 / 4-8), a 3x3 grid with a 2-icon dock relays the home
         // screen, icons resize at 40% and 200%.
+        // 2026-12-24 (2.2.22): Extend grid and icon size ranges also widens Label size 60..140 -> 60..160 on the same four pages
+        // (the range after string/iconography_drawer_text_size). Seen on the emulator; near 200 a folder label was cut off.
         targets = listOf(AppTarget(version = "2.2.22", versionCode = 20222))
     )
 
@@ -5794,6 +5850,9 @@ object Constants {
         // OK-unique, CLI 2.7.0 without -f applied all four patches; full comparison: 13 methods changed, all intended (6 telemetry workers, Singular
         // sender, Crashlytics enable, Firebase switch read, Pro flags constructor, numbers-tile handler, widget stack add/full check), manifest
         // unchanged, only the baseline profiles differ; semantic review done. Runtime NOT_RUN.
+        // 2026-12-24 (1.16.41): opt-in Larger font sizes: the font size enum (its <clinit> holds scale_80 .. scale_140) gets 160% and
+        // 180%, with two new strings. The app stores the scale as a float and never reads the ordinals. Opt-in, since it is the
+        // first patch here that rewrites the app's resource table. Seen on the emulator.
         targets = listOf(AppTarget(version = "1.16.41", versionCode = 1648))
     )
 
@@ -5836,6 +5895,9 @@ object Constants {
         // automatic data collection " log line; the tracker sink hook stays. ViaSmokeTest asserts the forced
         // reads, the sink, and that no resource patch runs (manifest and resources.arsc byte-identical);
         // FingerprintProbe (1 OK-unique), CLI without -f and the full stock-vs-patched comparison (4 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
+        // 2026-12-24: "Strip tracking parameters" (opt-in): the copy helper (IS_SENSITIVE string, setPrimaryClip) and
+        // the share sheet helper (ACTION_SEND strings). The hand-over to an external download manager keeps its link.
+        // BrowserExtrasSmokeTest; seen on the emulator.
         targets = listOf(AppTarget(version = "7.6.1", versionCode = 20261210))
     )
 
@@ -6325,6 +6387,7 @@ object Constants {
         // 2026-12-23: "Disable update prompts" (optional alert only) and the opt-in "AMOLED black", "Hide main tabs" and "Default start
         // tab", all edits in assets/www. Every edited text occurs once in 4.4.2; smoke test
         // and CLI apply pass; runtime NOT_RUN.
+        // 2026-12-24: opt-in "Open Home on My club", three edits in the Home script (each text occurs once in 4.4.2).
         targets = listOf(AppTarget(version = "4.4.2", versionCode = 2082))
     )
 
@@ -6438,6 +6501,8 @@ object Constants {
         // result to true in the download processor (Lm82;->c on 162.0.1), so a download offers Focus and the apps
         // that open its link. FirefoxFocusDownloadsSmokeTest, probe OK-unique. Runtime PASS on the emulator: the
         // "Complete action using" chooser lists 1DM and Focus, 1DM opens with the link; stock shows its usual prompt.
+        // 2026-12-24: "Strip tracking parameters" (opt-in), the same patch as Firefox. BrowserExtrasSmokeTest; seen on
+        // the emulator. Text selected and copied inside the address bar keeps the full link.
         targets = listOf(AppTarget(version = "162.0.1", versionCode = 403481955))
     )
 
@@ -6532,6 +6597,11 @@ object Constants {
             // 2026-12-17: updated to version 162.0.1 (Play arm64 build, versionCode 2016202079, same signer). FirefoxSmokeTest PASS;
             // CLI 2.7.0 without -f applied all seven; full comparison: 33 changed methods in 17 classes + 1 helper,
             // the same set as 162.0 (only R8 rename: the default-browser guard is now yc2$a.b). Runtime NOT_RUN.
+            // 2026-12-24: "Scroll with volume keys" (opt-in, see Brave) and "Strip tracking parameters" (opt-in, also
+            // for Focus): every ClipboardManager.setPrimaryClip call and every text extra of an ACTION_SEND intent goes
+            // through the extension, which leaves clips marked sensitive alone. Saved logins, the profiler and AndroidX
+            // preferences keep the stock call. Found by the Android calls and kept packages. BrowserExtrasSmokeTest;
+            // seen on the emulator. Firefox focuses a page only at its first touch, so the scroll keys focus it themselves.
             AppTarget(
                 version = "162.0.2",
                 versionCodes = mapOf(SupportedAbi.ARM64_V8A to 2016202823),
@@ -6893,6 +6963,8 @@ object Constants {
         // of their default values; not checked further). Runtime NOT_RUN.
         // 2026-12-23: Hide match and tournament tabs added (opt-in, build-time options). Smoke test, real
         // matcher and CLI apply pass; runtime NOT_RUN.
+        // 2026-12-24: opt-in "Default team and tournament tabs" (the page routes and the tournament link, found by their route
+        // strings; the two tab enums by their constants).
         targets = listOf(AppTarget(version = "7.0.1", versionCode = 733))
     )
 
@@ -7556,6 +7628,9 @@ object Constants {
     // extension. Not affected: this patch never calls AdBlock.install; it adds the override to the
     // app's own client and uses only isAdUrl/emptyResponse. BerlingskeSmokeTest and CLI without -f
     // pass with the updated extension.
+    // 2026-12-24: "Follow system text size": the kept WrapperActivity.onCreate passes round(100 * fontScale) to its
+    // WebView's setTextZoom instead of a fixed 100, so nothing changes at the normal font size. BerlingskeSmokeTest;
+    // seen on the emulator. B.T. runs the same code and is not covered.
     val COMPATIBILITY_BERLINGSKE = Compatibility(
         name = "Berlingske",
         packageName = "com.mecom.Berlingske",
@@ -8454,6 +8529,10 @@ object Constants {
     // names (createDownloadInfo with the same 23 parameters, onDownloadItemCreated/Updated, SplitChromeApplication).
     // ChromiumDownloadsSmokeTest and probe OK-unique. The manifest declares the DownloadBroadcastManager cancel service
     // and QUERY_ALL_PACKAGES like Brave's; runtime NOT_RUN here (see above), demonstrated on Brave.
+    // 2026-12-24: "Scroll with volume keys" (opt-in, see Brave) and "Strip tracking parameters" (opt-in): the clipboard
+    // call of Chromium's one (ClipData)V, the text extras of the share_origin intent builder and of the selected-text
+    // share helper go through the extension, as in Brave's patch. BrowserExtrasSmokeTest; runtime NOT_RUN
+    // (Lemur does not run on the emulator).
     val COMPATIBILITY_LEMUR_BROWSER = Compatibility(
         name = "Lemur Browser",
         packageName = "com.lemurbrowser.exts",
