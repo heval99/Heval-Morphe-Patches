@@ -19,7 +19,7 @@ class EasyNotesInterfaceSmokeTest {
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
         val classes = applyPatches(
-            apk = apk, workDir = workDir, pkg = "easynotes.notes.notepad.notebook.privatenotes.note", version = "1.3.69.1218",
+            apk = apk, workDir = workDir, pkg = "easynotes.notes.notepad.notebook.privatenotes.note", version = "1.3.69.1223",
             patchNames = setOf("Disable nags"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

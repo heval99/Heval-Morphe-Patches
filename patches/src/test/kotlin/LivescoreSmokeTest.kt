@@ -50,7 +50,7 @@ class LivescoreSmokeTest {
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
         val stock = patchedApkClasses(apk)
         val patched = applyPatches(
-            apk = apk, workDir = workDir, pkg = PKG, version = "10.6",
+            apk = apk, workDir = workDir, pkg = PKG, version = "10.7",
             patchNames = setOf("Exact times"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -102,7 +102,7 @@ class LivescoreSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "10.6",
+            version = "10.7",
             patchNames = setOf("Disable ads", "Hide betting content", "Disable telemetry", "Disable nags", "Disable update prompts"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -401,7 +401,7 @@ class LivescoreSmokeTest {
         val stock = patchedApkClasses(apk).associateBy { it.type }
         val patch = "Default team and competition tabs"
         val patched = applyPatches(
-            apk = apk, workDir = File(workDir, "pagetabs"), pkg = PKG, version = "10.6",
+            apk = apk, workDir = File(workDir, "pagetabs"), pkg = PKG, version = "10.7",
             patchNames = setOf(patch), allPatches = loadAllPatches(newestPatchBundle(root)),
             options = mapOf(patch to mapOf("teamTab" to "Squad", "competitionTab" to "Matches")),
         ).associateBy { it.type }
@@ -451,7 +451,7 @@ class LivescoreSmokeTest {
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
         val stock = patchedApkClasses(apk).associateBy { it.type }
         val patched = applyPatches(
-            apk = apk, workDir = File(workDir, "favourites"), pkg = PKG, version = "10.6",
+            apk = apk, workDir = File(workDir, "favourites"), pkg = PKG, version = "10.7",
             patchNames = setOf("Open on Favourites"), allPatches = loadAllPatches(newestPatchBundle(root)),
         ).associateBy { it.type }
 

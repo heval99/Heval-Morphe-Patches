@@ -138,7 +138,7 @@ class BrowserExtrasSmokeTest {
 
     @Test
     fun `Firefox Focus cleans copied and shared links`() {
-        val classes = patched("firefox-focus", "org.mozilla.focus", "162.0.1", links)
+        val classes = patched("firefox-focus", "org.mozilla.focus", "162.0.2", links)
         val changed = assertLinksCleaned(classes, copies = 7, shares = 6, stockCopies = mapOf("Landroidx/preference/Preference\$e;" to 1))
         assertTrue("Lorg/mozilla/gecko/Clipboard;->c" in changed, "$changed")
         assertEquals(2, changed.count { it.startsWith("Lorg/mozilla/focus/fragment/BrowserFragment\$customizeToolbar\$") }, "the toolbar's copy and share")
@@ -146,7 +146,7 @@ class BrowserExtrasSmokeTest {
 
     @Test
     fun `Via cleans copied and shared links and leaves download links whole`() {
-        val classes = patched("via", "mark.via.gp", "7.6.1", links)
+        val classes = patched("via", "mark.via.gp", "7.7.0", links)
         assertLinksCleaned(classes, copies = 1, shares = 3, stockCopies = mapOf("Lmark/via/browser/PageImageActions;" to 1))
 
         val copy = classes.appMethodsCalling(CLEAN_COPY).single()

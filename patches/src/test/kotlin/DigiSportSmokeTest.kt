@@ -179,8 +179,8 @@ class DigiSportSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.1.16",
-            versionCode = 76,
+            version = "1.1.17",
+            versionCode = 77,
             patchNames = setOf(
                 "Disable ads",
                 "Disable live stream ads",

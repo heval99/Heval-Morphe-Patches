@@ -1725,7 +1725,11 @@ object Constants {
         // gated prompt itself was not reached.
         // 2026-12-23: Default team and competition tabs added (opt-in, build-time options). Smoke test, real
         // matcher and CLI apply pass; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "10.6", versionCode = 2304))
+        // 2026-12-24: updated to version 10.7 (versionCode 2322, same signer). Smoke test and real matcher pass; CLI
+        // without -f applied the default patches and, in a second run, the opt-in ones too. Stock comparison of the
+        // defaults: 58 methods in 28 classes, manifest unchanged. Opened on the emulator without a crash; the patched
+        // features were not tried there.
+        targets = listOf(AppTarget(version = "10.7", versionCode = 2322))
     )
 
     // Verified 2026-08-20 against FishBuddy v11.0.84 (Android 7.0+, split bundle).
@@ -2150,9 +2154,13 @@ object Constants {
             // 2026-12-17: updated to version 1.3.68.1207 (Play arm64 build, versionCode 10575, same signer).
             // EasyNotesSmokeTest PASS; CLI 2.7.0 without -f; full comparison: 12 changed methods (9 telemetry + 3 App
             // gates), manifest and resources unchanged. Runtime NOT_RUN.
+            // 2026-12-24: updated to version 1.3.69.1223 (versionCode 10577, same signer). Smoke test and real matcher
+            // pass; CLI without -f applied the default patches. Stock comparison of the defaults: 15 methods in 9
+            // classes, manifest unchanged. Opened on the emulator without a crash; the patched features were not tried
+            // there.
             AppTarget(
-                version = "1.3.69.1218",
-                versionCode = 10576
+                version = "1.3.69.1223",
+                versionCode = 10577
             )
         )
     )
@@ -2245,7 +2253,11 @@ object Constants {
         // 2026-12-24 (2.8.3): Clean tracking links also cleans what the message's long-press menu copies (the menu item calling
         // ClipboardCompat.putText) and shares (the one reading R$string.webview_context_menu_send). Text that is not one web
         // link stays as it is. smoke, matcher, CLI apply and stock comparison; runtime NOT_RUN (needs a mail account).
-        targets = listOf(AppTarget(version = "2.8.3", versionCode = 200803038))
+        // 2026-12-24: updated to version 2.8.4 (versionCode 200804039, same signer). Smoke test and real matcher pass
+        // (TrackersHelperPrefsFingerprint matches three methods on purpose, the patch changes all of them);
+        // CLI without -f applied the default patches. Stock comparison of the defaults: 40 methods in 15 classes,
+        // manifest unchanged. Opened on the emulator without a crash; the patched features were not tried there.
+        targets = listOf(AppTarget(version = "2.8.4", versionCode = 200804039))
     )
 
     // Verified 2026-09-17 against com.wunderground.android.weather 6.20.1
@@ -2766,7 +2778,13 @@ object Constants {
         // matcher and CLI apply pass; runtime NOT_RUN.
         // 2026-12-24 (15.155.0, no target change): opt-in "Start tab" (Matches, TV) in FastLaunchSplashScreenActivity.goHome(),
         // the page a normal start opens, and "Hide main tabs" now also covers the Flutter bar (MainContainerNavigation.buildRoute).
-            AppTarget(version = "15.155.0", versionCode = 1045100638)
+            // 2026-12-24: updated to version 15.156.1 (versionCode 1045110502, same signer). Smoke test and real
+            // matcher pass; CLI without -f applied the default patches and, in a second run, the opt-in ones too. Stock
+            // comparison of the defaults: 69 methods in 39 classes, manifest unchanged. "Hide main tabs" follows
+            // buildRoute's new titles parameter and "Start tab" openDiscovery's single flag. Seen on the emulator
+            // (native bar): only Home and Games are left, and a fresh start opens Games. The Flutter
+            // bar and the TV start tab were not seen.
+            AppTarget(version = "15.156.1", versionCode = 1045110502)
         )
     )
 
@@ -3285,7 +3303,11 @@ object Constants {
         signatures = setOf("f1b56e1d0e7901712e4ed9be385a34b7a11b696c60c9f458cf804ae3cf0f8636"), // CN=100PiDevs, O=Team100Pi
         // 2026-12-23: "Disable update prompts" (the show_in_app_update switch answers false). Read in the 3.2.3.0 dex; smoke test, real matcher
         // and CLI apply pass; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "3.2.3.0_release_1", versionCode = 32301))
+        // 2026-12-24: updated to version 3.2.4.0_release_1 (versionCode 32401, same signer). Smoke test and real
+        // matcher pass; CLI without -f applied the default patches. Stock comparison of the defaults: 98 methods in 24
+        // classes, manifest unchanged. Opened on the emulator without a crash; the patched features were not tried
+        // there.
+        targets = listOf(AppTarget(version = "3.2.4.0_release_1", versionCode = 32401))
     )
 
     // Verified 2026-10-05 against com.shazam.android 16.62.0 (versionCode 1606200,
@@ -4808,7 +4830,11 @@ object Constants {
         // from the app (no io.branch classes or bnc_ strings), so Block telemetry & trackers drops its Branch
         // tracking-state step; HevySmokeTest fails if Branch comes back. Smoke test and FingerprintProbe pass,
         // CLI without -f applied the default patches. Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "3.6.1", versionCode = 3531108))
+        // 2026-12-24: updated to version 3.6.2 (versionCode 3533118, same signer). Smoke test and real matcher pass;
+        // CLI without -f applied the default patches and, in a second run, the opt-in ones too. Stock comparison of the
+        // defaults: 7 methods in 6 classes and the JS bundle, manifest unchanged. Runtime BLOCKED: the stock app does
+        // not start on the x86_64 emulator either (libreactnative.so).
+        targets = listOf(AppTarget(version = "3.6.2", versionCode = 3533118))
     )
 
     // Verified 2026-10-13 against easy.launcher 1.10.28 (versionCode 11028, the owner's APKMirror
@@ -4943,7 +4969,12 @@ object Constants {
         // independent apply byte-identical, 38 intended methods; merged split set keeps the original
         // signer in provenance. Runtime NOT_RUN.
         // 2026-12-13: updated to 26.12.04 (688). Autopilot: smoke test PASS, matcher (CLI --validate) PASS, CLI without -f PASS, stock-vs-patched comparison PASS, semantic review PASS (main-session); runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "26.12.04", versionCode = 688))
+        // 2026-12-24: updated to version 26.12.06 (versionCode 692, same signer). Smoke test and real matcher pass; CLI
+        // without -f applied the default patches. Stock comparison of the defaults: 38 methods in 16 classes, manifest
+        // unchanged. Emulator: 21 patched and 20 stock starts; the patched app crashed at least twice, the stock app never. The
+        // crash is in the bundled Moloco ad SDK (ktor finds no HTTP engine), whose code and service file are unchanged
+        // by the patches; cause unknown, not reproduced in the last 12 starts.
+        targets = listOf(AppTarget(version = "26.12.06", versionCode = 692))
     )
 
     // Added 2026-10-14 on owner request ("the ads mess with the UI"). Verified
@@ -5861,7 +5892,11 @@ object Constants {
         // 2026-12-24 (1.16.41): opt-in Larger font sizes: the font size enum (its <clinit> holds scale_80 .. scale_140) gets 160% and
         // 180%, with two new strings. The app stores the scale as a float and never reads the ordinals. Opt-in, since it is the
         // first patch here that rewrites the app's resource table. Seen on the emulator.
-        targets = listOf(AppTarget(version = "1.16.41", versionCode = 1648))
+        // 2026-12-24: updated to version 1.16.42 (versionCode 1649, same signer). Smoke test and real matcher pass; CLI
+        // without -f applied the default patches and, in a second run, the opt-in ones too. Stock comparison of the
+        // defaults: 11 methods in 11 classes, manifest unchanged. Opened on the emulator without a crash; the patched
+        // features were not tried there.
+        targets = listOf(AppTarget(version = "1.16.42", versionCode = 1649))
     )
 
     // Verified 2026-10-15 against mark.via.gp 7.3.3 (versionCode 20260823, single universal
@@ -5906,7 +5941,11 @@ object Constants {
         // 2026-12-24: "Strip tracking parameters" (opt-in): the copy helper (IS_SENSITIVE string, setPrimaryClip) and
         // the share sheet helper (ACTION_SEND strings). The hand-over to an external download manager keeps its link.
         // BrowserExtrasSmokeTest; seen on the emulator.
-        targets = listOf(AppTarget(version = "7.6.1", versionCode = 20261210))
+        // 2026-12-24: updated to version 7.7.0 (versionCode 20261222, same signer). Smoke test and real matcher pass;
+        // CLI without -f applied the default patches and, in a second run, the opt-in ones too. Stock comparison of the
+        // defaults: 4 methods in 3 classes, manifest unchanged. Opened on the emulator without a crash; the patched
+        // features were not tried there.
+        targets = listOf(AppTarget(version = "7.7.0", versionCode = 20261222))
     )
 
     // Added 2026-10-16 against ro.rcsrds.digisport 1.1.15 (versionCode 75, single universal APK;
@@ -6011,7 +6050,11 @@ object Constants {
         signatures = setOf("014322fe24ad21500ec22894f597be2f29904fe0762f7a27b887762de80c2853"), // CN=DigiSport, O=RCS&RDS
         // 2026-12-23: opt-in "Hide main tabs" (items made invisible in the bottom bar menu). Read in 1.1.16; matcher not needed; smoke test
         // and CLI apply pass; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "1.1.16", versionCode = 76))
+        // 2026-12-24: updated to version 1.1.17 (versionCode 77, same signer). Smoke test and real matcher pass; CLI
+        // without -f applied the default patches and, in a second run, the opt-in ones too. Stock comparison of the
+        // defaults: 31 methods in 26 classes, plus the Firebase switches in the manifest. Opened on the emulator
+        // without a crash; the patched features were not tried there.
+        targets = listOf(AppTarget(version = "1.1.17", versionCode = 77))
     )
 
     // Smoke-tested 2026-10-17 against com.football433 2.3.548 (versionCode 868, APKPure XAPK
@@ -6511,7 +6554,11 @@ object Constants {
         // "Complete action using" chooser lists 1DM and Focus, 1DM opens with the link; stock shows its usual prompt.
         // 2026-12-24: "Strip tracking parameters" (opt-in), the same patch as Firefox. BrowserExtrasSmokeTest; seen on
         // the emulator. Text selected and copied inside the address bar keeps the full link.
-        targets = listOf(AppTarget(version = "162.0.1", versionCode = 403481955))
+        // 2026-12-24: updated to version 162.0.2 (versionCode 403521649, same signer). Smoke test and real matcher
+        // pass; CLI without -f applied the default patches and, in a second run, the opt-in ones too. Stock comparison
+        // of the defaults: 302 methods in 90 classes (285 of them added extension code), manifest unchanged. Opened on the emulator without a crash; the
+        // patched features were not tried there.
+        targets = listOf(AppTarget(version = "162.0.2", versionCode = 403521649))
     )
 
     // Written 2026-10-18 against org.mozilla.firefox 158.0 (versionCode 2016189054 for x86_64 and
@@ -7101,7 +7148,10 @@ object Constants {
         // 2026-12-13: updated to 1.3.51 (350103258). Autopilot: smoke test PASS, matcher (CLI --validate) PASS, CLI without -f PASS, stock-vs-patched comparison PASS, semantic review PASS (main-session); runtime NOT_RUN.
         // 2026-12-19: updated to version 1.3.52 (versionCode 350103259, Play, same signer), no patch code changed.
         // Smoke test, the matcher (CLI --validate), CLI without -f and the stock-vs-patched comparison pass. Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "1.3.54", versionCode = 350103261))
+        // 2026-12-24: updated to version 1.3.56 (versionCode 350103263, same signer). Smoke test and real matcher pass;
+        // CLI without -f applied the default patches. Stock comparison of the defaults: 9 methods in 7 classes,
+        // manifest unchanged. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "1.3.56", versionCode = 350103263))
     )
 
     // 2026-11-07 (#133): EX File Manager 1.6.2 (versionCode 51), Play arm64 via gplaydl. The Play
@@ -8470,7 +8520,10 @@ object Constants {
         appIconColor = 0x19BCAA, // CamScanner teal
         signatures = setOf("7fb4c4f789b7258fc63d300a8e94f393a6a8ec2f29d86dd0cafd1f36347ea23f"),
         // 2026-12-18: updated to 7.31.0.2612020000 (73101, Play arm64-v8a, same signer). CamScannerSmokeTest, sign-in-only smoke and CLI without -f with full comparison verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "7.31.0.2612020000", versionCode = 73101))
+        // 2026-12-24: updated to version 7.31.5.2612090000 (versionCode 73151, same signer). Smoke test and real
+        // matcher pass; CLI without -f applied the default patches. Stock comparison of the defaults: 222 methods in
+        // 165 classes, manifest unchanged. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "7.31.5.2612090000", versionCode = 73151))
     )
 
     // Verified 2026-11-28 against com.meitu.wink 3.21.5 (versionCode 32105, merged Play split
@@ -8727,7 +8780,11 @@ object Constants {
         // puts a const of another register between the AI check's move-result and its branch; Hide AI chat button
         // skips that const (only when it leaves the check register alone). CLI 2.7.0 without -f applied the five
         // default patches (77 changed methods in 35 classes). EyeconSmokeTest PASS with the fix; with Hide AI chat button selected too, 78 methods (the ad-free gates are now l7/l.o and l7/l.r). Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "4.2026.12.18.1733", versionCode = 818))
+        // 2026-12-24: updated to version 4.2026.12.21.1423 (versionCode 819, same signer). Smoke test and real matcher
+        // pass; CLI without -f applied the default patches and, in a second run, the opt-in ones too. Stock comparison
+        // of the defaults: 77 methods in 35 classes, manifest unchanged. Opened on the emulator without a crash; the
+        // patched features were not tried there.
+        targets = listOf(AppTarget(version = "4.2026.12.21.1423", versionCode = 819))
     )
 
     // Yara Kids 44 (versionCode 44), verified 2026-12-04 on the merged Play split set (arm64-v8a,

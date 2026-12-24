@@ -21,7 +21,7 @@ private class StartTab(val method: String, val flags: String)
 
 private val START_TABS = mapOf(
     "MATCHES" to StartTab("openMatches", "Z"),
-    "TV" to StartTab("openDiscovery", "ZZ"),
+    "TV" to StartTab("openDiscovery", "Z"),
 )
 
 private val startTabOption = stringOption(
@@ -37,8 +37,8 @@ private val startTabOption = stringOption(
 // page elsewhere. With the native bar it starts Home, and the chosen page is started on top of it, so Back goes to
 // Home as after a tap on the tab. The tab is also saved as the active one, as the bar itself does: a page without a
 // tab of its own highlights that one. With the Flutter bar (remote flag) all tabs are one screen, so that is opened
-// on the chosen tab instead of Home. openDiscovery's second flag picks the newer TV screen behind a remote flag this
-// screen cannot read; false is the TV page the app's own links open.
+// on the chosen tab instead of Home. The one flag of both methods opens the page as a top-level one; false starts it on
+// top of Home. (Until 15.155 openDiscovery had a second flag for the new TV screen; 15.156.1 always opens that one.)
 @Suppress("unused")
 val startTabPatch = bytecodePatch(
     name = PATCH,

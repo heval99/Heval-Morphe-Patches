@@ -69,7 +69,7 @@ class OneFootballSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "15.155.0",
+            version = "15.156.1",
             patchNames = setOf("Disable ads", "Disable telemetry", "Hide betting content"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -175,7 +175,7 @@ class OneFootballSmokeTest {
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
         val stock = patchedApkClasses(apk)
         val patched = applyPatches(
-            apk = apk, workDir = workDir, pkg = PKG, version = "15.155.0",
+            apk = apk, workDir = workDir, pkg = PKG, version = "15.156.1",
             patchNames = setOf("Exact times"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -276,7 +276,7 @@ class OneFootballSmokeTest {
         val stock = patchedApkClasses(apk).associateBy { it.type }
         val names = setOf("Disable rating prompts", "Hide main tabs", "Start tab", "Default match tab", "Clean shared links")
         val patched = applyPatches(
-            apk = apk, workDir = File(workDir, "defaults"), pkg = PKG, version = "15.155.0",
+            apk = apk, workDir = File(workDir, "defaults"), pkg = PKG, version = "15.156.1",
             patchNames = names, allPatches = loadAllPatches(newestPatchBundle(root)),
         ).associateBy { it.type }
 
@@ -293,7 +293,7 @@ class OneFootballSmokeTest {
         assertCleanLinks(stock, patched)
 
         val options = applyPatches(
-            apk = apk, workDir = File(workDir, "options"), pkg = PKG, version = "15.155.0",
+            apk = apk, workDir = File(workDir, "options"), pkg = PKG, version = "15.156.1",
             patchNames = setOf("Hide main tabs", "Start tab", "Default match tab"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
             options = mapOf(
@@ -304,7 +304,7 @@ class OneFootballSmokeTest {
         ).associateBy { it.type }
         assertTabs(stock, options, hidden = listOf("TV"))
         assertFlutterTabs(options, hidden = listOf("tv"))
-        assertStartTab(options, tab = "TV", method = "openDiscovery", flags = "ZZ")
+        assertStartTab(options, tab = "TV", method = "openDiscovery", flags = "Z")
         assertMatchTab(stock, options, chosen = "TICKER")
     }
 
@@ -409,16 +409,17 @@ class OneFootballSmokeTest {
 
     /** The Flutter bar's JSON: the hidden tabs are built but not put in the list, and asking for one opens Home. */
     private fun assertFlutterTabs(patched: Map<String, ClassDef>, hidden: List<String>) {
-        val route = patched.getValue("Lcom/onefootball/core/navigation/MainContainerNavigation;").method("buildRoute", listOf("Ljava/lang/String;"))
+        val route = patched.getValue("Lcom/onefootball/core/navigation/MainContainerNavigation;").methods.single { it.name == "buildRoute" }
         val stock = stockOf(route).instructions()
         val puts = hidden.map { id ->
             val at = stock.indexOfFirst { it.stringOf() == id }
             val put = (at until stock.size).first { stock[it].calledMethod()?.let { m -> m.definingClass == "Lorg/json/JSONArray;" && m.name == "put" } == true }
-            assertEquals(1, (at until put).count { stock[it].calledMethod()?.let { m -> m.definingClass == route.definingClass && m.name == "tab" } == true }, "$id: its tab")
+            assertEquals(1, (at until put).count { stock[it].calledMethod()?.let { m -> m.definingClass == route.definingClass && m.name == "buildRoute\$tab" } == true }, "$id: its tab")
             put
         }
         assertEquals(hidden.size, puts.toSet().size, "one put per hidden tab")
-        val request = route.implementation!!.registerCount - 1
+        val request = route.implementation!!.registerCount - 2 // the first of two parameters
+        assertEquals("Ljava/lang/String;", route.parameterTypes.first().toString(), "buildRoute's first parameter")
         val inserted = hidden.flatMap {
             listOf("const-string v0 $it", "invoke-virtual[0, $request] Ljava/lang/Object;->equals(Ljava/lang/Object;)Z", "move-result v0", "if-nez v0")
         } + listOf("goto", "const-string v$request home")
@@ -783,7 +784,7 @@ class OneFootballSmokeTest {
         val default = "Default team and competition tabs"
         // Official and Shop are hidden by the default options.
         val patched = applyPatches(
-            apk = apk, workDir = File(workDir, "pagetabs"), pkg = PKG, version = "15.155.0",
+            apk = apk, workDir = File(workDir, "pagetabs"), pkg = PKG, version = "15.156.1",
             patchNames = setOf(hide, default), allPatches = loadAllPatches(newestPatchBundle(root)),
             options = mapOf(
                 hide to mapOf(

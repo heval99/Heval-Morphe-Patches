@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /**
- * "External download manager" on Firefox Focus 162.0.1: in DownloadsFeature.processDownload the
+ * "External download manager" on Firefox Focus 162.0.2: in DownloadsFeature.processDownload the
  * shouldForwardToThirdParties() result is overwritten with true right after it is unboxed, and nothing else
  * in the method changes.
  */
@@ -47,7 +47,7 @@ class FirefoxFocusDownloadsSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "org.mozilla.focus",
-            version = "162.0.1",
+            version = "162.0.2",
             patchNames = setOf("External download manager"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

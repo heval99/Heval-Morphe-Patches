@@ -16,7 +16,7 @@ class PiMusicPlayerInterfaceSmokeTest {
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
         val classes = applyPatches(
-            apk = apk, workDir = workDir, pkg = "com.Project100Pi.themusicplayer", version = "3.2.3.0_release_1",
+            apk = apk, workDir = workDir, pkg = "com.Project100Pi.themusicplayer", version = "3.2.4.0_release_1",
             patchNames = setOf("Disable update prompts"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

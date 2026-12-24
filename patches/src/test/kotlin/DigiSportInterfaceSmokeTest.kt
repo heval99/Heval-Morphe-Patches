@@ -16,7 +16,7 @@ class DigiSportInterfaceSmokeTest {
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
         applyPatches(
-            apk = apk, workDir = workDir, pkg = "ro.rcsrds.digisport", version = "1.1.16",
+            apk = apk, workDir = workDir, pkg = "ro.rcsrds.digisport", version = "1.1.17",
             patchNames = setOf("Hide main tabs"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
             expectDex = false,

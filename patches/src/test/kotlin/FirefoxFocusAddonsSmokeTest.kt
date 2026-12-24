@@ -34,7 +34,7 @@ private const val SYMBOLS = "Lapp/template/extension/firefoxfocus/FocusSymbols;"
 private const val FOCUS_MENU_ITEM = "Lorg/mozilla/focus/menu/ToolbarMenu\$FocusMenuItem;"
 private const val MENU_ITEM_TAPPED = "Lorg/mozilla/focus/menu/MenuItemTapped;"
 
-// Focus 162.0.1 (versionCode 403481955): R8 names of the Android Components classes, read by hand
+// Focus 162.0.1 and 162.0.2 (versionCode 403521649): R8 names of the Android Components classes, read by hand
 // from the Play split set (2026-12-17, dexindex: toString labels, menuGroupsFor). The patch must resolve exactly these.
 private const val BROWSER_STATE_162 = "Lgg0;"
 private val EXPECTED_SYMBOLS_162 = linkedMapOf(
@@ -108,8 +108,8 @@ class FirefoxFocusAddonsSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "162.0.1",
-            versionCode = 403481955,
+            version = "162.0.2",
+            versionCode = 403521649,
             patchNames = setOf("Add-on support"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

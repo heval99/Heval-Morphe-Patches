@@ -22,7 +22,7 @@ private const val WEATHER_PKG = "bitpit.launcher"
 private const val WEATHER_EXTENSION = "Lapp/template/extension/niagara/OpenMeteoWeather;"
 
 /**
- * Focused test of Niagara's opt-in weather patches on 1.16.41:
+ * Focused test of Niagara's opt-in weather patches on 1.16.42:
  * - "Custom weather provider": the weather fetch case starts with a first-run (label 0) block that asks the
  *   extension for Open-Meteo's forecast at the location's lat/long floats, which runs the stock success path by
  *   name inside a try (store(String, now) on the stock repository, the "weather2" cache write) and returns the
@@ -58,7 +58,7 @@ class NiagaraWeatherSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = WEATHER_PKG,
-            version = "1.16.41",
+            version = "1.16.42",
             patchNames = setOf("Custom weather provider", "Open Breezy Weather"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

@@ -23,7 +23,7 @@ class NiagaraInterfaceSmokeTest {
 
         var patched: File? = null
         val classes = applyPatches(
-            apk = apk, workDir = workDir, pkg = "bitpit.launcher", version = "1.16.41",
+            apk = apk, workDir = workDir, pkg = "bitpit.launcher", version = "1.16.42",
             patchNames = setOf("Larger font sizes"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
             onPatchedApk = { patched = it },

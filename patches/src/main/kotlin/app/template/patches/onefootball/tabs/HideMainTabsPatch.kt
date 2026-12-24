@@ -13,6 +13,7 @@ import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.template.patches.shared.requireNoBranchTargetAt
 import app.morphe.patcher.util.findFreeRegister
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -58,8 +59,8 @@ private fun Instruction.isTabConstant(type: String) = opcode == Opcode.SGET_OBJE
 // have no tab of their own highlight the saved tab; a saved tab that is hidden (a games hub or
 // marketplace deep link saves one) is highlighted as Home instead.
 // 2026-12-24: the Flutter bottom bar (remote flag flutter_bottom_navigation) gets its tabs as JSON from
-// MainContainerNavigation.buildRoute, one tab(id, route) + JSONArray.put(tab) each. The put of a chosen tab is
-// removed (its result is dropped and no branch lands on it), and a request to open a hidden tab opens Home.
+// MainContainerNavigation.buildRoute, one tab object + JSONArray.put(tab) each. The put of a chosen tab is
+// removed (its result is dropped and only that tab's own code jumps to it), and a request to open a hidden tab opens Home.
 @Suppress("unused")
 val hideMainTabsPatch = bytecodePatch(
     name = "Hide main tabs",
@@ -102,9 +103,9 @@ val hideMainTabsPatch = bytecodePatch(
         val flutterBar = FlutterBottomBarFingerprint.method
         val puts = chosen.map { flutterTabPut(flutterBar, it.flutterId) }
         flutterBar.requireNoBranchTargetAt(0, "Hide main tabs")
-        // v0 is a free local at the start (the stock code creates its JSONObject in it) and p1 is below v16.
-        if (flutterBar.implementation!!.registerCount !in 3..16) {
-            throw PatchException("Hide main tabs: buildRoute has ${flutterBar.implementation!!.registerCount} registers")
+        val spare = flutterBar.findFreeRegister(0)
+        if (spare > 15 || flutterBar.implementation!!.registerCount > 16) {
+            throw PatchException("Hide main tabs: buildRoute has ${flutterBar.implementation!!.registerCount} registers, v$spare free")
         }
 
         // 1. Skip each chosen tab's block in the bar builder, top to bottom, finding each block again
@@ -141,10 +142,10 @@ val hideMainTabsPatch = bytecodePatch(
         puts.sortedDescending().forEach { flutterBar.removeInstruction(it) }
         val requests = chosen.joinToString("\n") {
             """
-                const-string v0, "${it.flutterId}"
-                invoke-virtual { v0, p1 }, Ljava/lang/Object;->equals(Ljava/lang/Object;)Z
-                move-result v0
-                if-nez v0, :hidden_tab
+                const-string v$spare, "${it.flutterId}"
+                invoke-virtual { v$spare, p1 }, Ljava/lang/Object;->equals(Ljava/lang/Object;)Z
+                move-result v$spare
+                if-nez v$spare, :hidden_tab
             """.trimIndent()
         }
         flutterBar.addInstructionsWithLabelsChecked(
@@ -160,15 +161,19 @@ val hideMainTabsPatch = bytecodePatch(
     }
 }
 
-/** The JSONArray.put that adds the tab [id] to the Flutter bar: the first one after its id, with only this tab's tab() call in between. */
+/**
+ * The JSONArray.put that adds the tab [id] to the Flutter bar: the first one after its id, with only this tab's tab object
+ * built in between. Only code of the same tab may jump to it (marketplace skips its "tappable" entry that way).
+ */
 private fun flutterTabPut(method: MutableMethod, id: String): Int {
     val insns = method.implementation!!.instructions
     val ids = insns.indices.filter { ((insns[it] as? ReferenceInstruction)?.reference as? StringReference)?.string == id }
     val put = (ids.firstOrNull() ?: insns.size).let { from ->
         (from until insns.size).firstOrNull { insns[it].methodRef()?.run { definingClass == "Lorg/json/JSONArray;" && name == "put" } == true }
     }
-    if (ids.size != 1 || put == null || (ids[0]..put).count { insns[it].methodRef()?.name == "tab" } != 1 ||
-        insns[put].location.labels.isNotEmpty() || insns[put + 1].opcode == Opcode.MOVE_RESULT_OBJECT
+    if (ids.size != 1 || put == null || (ids[0]..put).count { insns[it].methodRef()?.name == "buildRoute\$tab" } != 1 ||
+        insns.indices.any { it !in ids[0]..put && (insns[it] as? BuilderOffsetInstruction)?.target?.location?.index == put } ||
+        insns[put + 1].opcode == Opcode.MOVE_RESULT_OBJECT
     ) {
         throw PatchException("Hide main tabs: the Flutter bar does not simply add its $id tab")
     }

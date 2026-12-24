@@ -20,10 +20,10 @@ class CamScannerOldSelectionSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.intsig.camscanner",
-            version = "7.31.0.2612020000",
+            version = "7.31.5.2612090000",
             patchNames = setOf("Remove PDF watermark"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
-            versionCode = 73101,
+            versionCode = 73151,
         )
 
         assertSpoofSignature(

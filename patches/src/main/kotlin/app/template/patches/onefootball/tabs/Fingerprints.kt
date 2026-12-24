@@ -49,11 +49,12 @@ internal object GoHomeFingerprint : Fingerprint(
     ),
 )
 
-// The Flutter bottom bar as JSON: the tab to open first, and one tab(id, route) + JSONArray.put per tab.
+// The Flutter bottom bar as JSON: the tab to open first (first parameter) and one buildRoute$tab(titles, id, route) +
+// JSONArray.put per tab. The second parameter (since 15.156) turns a tab id into its title.
 internal object FlutterBottomBarFingerprint : Fingerprint(
     definingClass = MAIN_CONTAINER,
     name = "buildRoute",
     returnType = "Ljava/lang/String;",
-    parameters = listOf("Ljava/lang/String;"),
+    parameters = listOf("Ljava/lang/String;", "L"),
     strings = listOf("initialTab", "tabs", "/bottom_navigation/?config="),
 )
