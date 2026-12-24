@@ -439,4 +439,41 @@ class LivescoreSmokeTest {
             assertEquals(expected, after, "$owner->$name")
         }
     }
+
+    /**
+     * Open on Favourites: a start without a link opens Scores as in stock and then Favourites through the
+     * activity's own switchScreen; a start with a link jumps past both.
+     */
+    @Test
+    fun `Open on Favourites changes only its own step`() {
+        val root = repoRoot()
+        val apk = File(root, "apks/livescore/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        val stock = patchedApkClasses(apk).associateBy { it.type }
+        val patched = applyPatches(
+            apk = apk, workDir = File(workDir, "favourites"), pkg = PKG, version = "10.6",
+            patchNames = setOf("Open on Favourites"), allPatches = loadAllPatches(newestPatchBundle(root)),
+        ).associateBy { it.type }
+
+        val activity = "Lcom/livescore/architecture/NavActivity;"
+        val tab = "Lcom/livescore/fragments/screenoptions/BottomMenuItemType;"
+        val sport = "Lcom/livescore/domain/base/Sport;"
+        val before = stock.getValue(activity).method("onStartWorld", listOf("Z")).code()
+        val start = patched.getValue(activity).method("onStartWorld", listOf("Z"))
+        val after = start.code()
+        val scores = after.indices.single { "->openScores\$default(" in after[it] }
+        val first = (start.instructions()[scores] as com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction).startRegister
+        val self = start.implementation!!.registerCount - 2
+        assertEquals(
+            listOf(
+                "sget-object v${first + 2} $tab->FAVORITES:$tab",
+                "const/4 v${first + 3} #0",
+                "invoke-direct[$self, ${first + 1}, ${first + 2}, ${first + 3}] $activity->switchScreen($sport${tab}Z)V",
+            ),
+            after.subList(scores + 1, scores + 4), "Favourites opens after Scores",
+        )
+        assertEquals(before, after.filterIndexed { index, _ -> index !in scores + 1..scores + 3 }, "onStartWorld: stock code around the hook")
+        val linkCheck = after.indices.last { it < scores && after[it].startsWith("if-nez") }
+        assertEquals(scores + 4, branchTargetOf(start.instructions(), linkCheck), "a start with a link does not skip Favourites")
+    }
 }

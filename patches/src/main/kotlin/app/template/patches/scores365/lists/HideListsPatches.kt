@@ -15,6 +15,8 @@ import app.template.patches.scores365.controls.scores365Controls
 import app.template.patches.shared.Constants.COMPATIBILITY_365SCORES
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
+import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.HevalFeatureKind
 import app.template.patches.shared.hevalcontrols.HevalListFeature
 import app.template.patches.shared.hevalcontrols.featurePatch
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -52,6 +54,36 @@ internal val HIDDEN_COUNTRIES = HevalListFeature(
     icon = "globe",
 )
 
+/** Hide competition types (ListFilters.WOMEN, YOUTH, RESERVES and FRIENDLIES). */
+internal val COMPETITION_TYPE_FEATURES: List<HevalFeature> = listOf(
+    Triple("women", "Women's", "women's"),
+    Triple("youth", "Youth", "youth"),
+    Triple("reserves", "Reserves", "reserve"),
+    Triple("friendlies", "Friendlies", "friendly"),
+).map { (key, label, what) ->
+    HevalFeature(
+        id = "scores365.hide_$key",
+        name = "Hide $what competitions",
+        description = "Hides $what competitions from every match list, team and competition pages included.",
+        category = Scores365ControlsCategory.LEAGUES,
+        default = false,
+        icon = "trophy",
+        checklist = "Hide competition types",
+        label = label,
+    )
+}
+
+internal val HIDDEN_NAMES = HevalListFeature(
+    id = "scores365.hide_names",
+    name = "Hide competitions by name",
+    description = "Competitions with one of your words in their name are hidden from every match list, team and " +
+        "competition pages included.",
+    category = Scores365ControlsCategory.LEAGUES,
+    icon = "trophy",
+    keywords = "filter words friendlies women youth",
+    kind = HevalFeatureKind.WORDS,
+)
+
 /** The model names the extension calls by reflection: a rename fails the patch instead of the hook. */
 private fun BytecodePatchContext.requireModel() {
     fun requireMethod(type: String, name: String, returnType: String) {
@@ -60,6 +92,7 @@ private fun BytecodePatchContext.requireModel() {
     }
     requireMethod(GAME_OBJ, "getCompetitionID", "I")
     requireMethod(COMPETITION_OBJ, "getCid", "I")
+    requireMethod(COMPETITION_OBJ, "isFemale", "Z")
     // getName is declared on the base class of the entities.
     var current = classDefByOrNull(COMPETITION_OBJ)
     var hasName = false
@@ -138,8 +171,8 @@ private fun MutableClass.filterCompetitions(getter: MutableMethod) {
 }
 
 /**
- * The hook shared by "Hide competitions" and "Hide countries" (unnamed; the feature patches depend
- * on it): GamesObj.getGames() and GamesObj.getCompetitions() hand their map to ListFilters before
+ * The hook shared by "Hide competitions", "Hide countries", "Hide competition types" and "Hide
+ * competitions by name" (unnamed; the feature patches depend on it): GamesObj.getGames() and GamesObj.getCompetitions() hand their map to ListFilters before
  * returning it. The filter reads the picks at run time, so with no pick it returns the stock map. What
  * it returns only lists fewer entries: 86 methods use getGames(), and some look a match up by its id or
  * write updates into the map (the daily check of the followed matches unfollows every id it can't find
@@ -147,7 +180,7 @@ private fun MutableClass.filterCompetitions(getter: MutableMethod) {
  * the register of the response already held the map: the filter failed on every call and hid nothing.
  */
 internal val scores365ListFiltersPatch = bytecodePatch(
-    description = "Hooks the 365Scores games response for Hide competitions and Hide countries.",
+    description = "Hooks the 365Scores games response for the competition filters.",
 ) {
     compatibleWith(COMPATIBILITY_365SCORES)
 
@@ -189,6 +222,33 @@ val hideCountriesPatch = scores365Controls.featurePatch(
     HIDDEN_COUNTRIES,
     name = "Hide countries",
     description = "Hides every competition of the countries you pick in Patch settings from the match lists.",
+    default = false,
+    dependencies = setOf(scores365ListFiltersPatch),
+) {
+}
+
+// 2026-12-24, 15.0.4: two more rules of the same filter. Women's is the app's own CompetitionObj.isFemale()
+// (so WTA tennis counts); youth, reserves and friendlies have no mark and go by the competition's name, as the user's words do.
+@Suppress("unused")
+val hideCompetitionTypes365Patch = bytecodePatch(
+    name = "Hide competition types",
+    description = "Adds switches that hide women's, youth, reserve and friendly competitions.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_365SCORES)
+
+    dependsOn(scores365Controls.patch, scores365ListFiltersPatch)
+
+    execute {
+        COMPETITION_TYPE_FEATURES.forEach { scores365Controls.register(it) }
+    }
+}
+
+@Suppress("unused")
+val hideCompetitionsByName365Patch = scores365Controls.featurePatch(
+    HIDDEN_NAMES,
+    name = "Hide competitions by name",
+    description = "Hides competitions whose name has one of your words.",
     default = false,
     dependencies = setOf(scores365ListFiltersPatch),
 ) {

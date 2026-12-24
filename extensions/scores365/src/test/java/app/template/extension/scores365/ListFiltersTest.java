@@ -32,9 +32,27 @@ public class ListFiltersTest {
 
     public static final class Competition {
         private final int country;
+        private final String name;
+        private final boolean female;
+        int asked;
 
         Competition(int country) {
+            this(country, "League", false);
+        }
+
+        Competition(int country, String name, boolean female) {
             this.country = country;
+            this.name = name;
+            this.female = female;
+        }
+
+        public String getName() {
+            asked++;
+            return name;
+        }
+
+        public boolean isFemale() {
+            return female;
         }
 
         public int getCid() {
@@ -56,14 +74,18 @@ public class ListFiltersTest {
         games.put(102, new Game(8));
     }
 
+    private static ListFilters.Rules rules(Set<String> competitions, Set<String> countries) {
+        return new ListFilters.Rules(competitions, countries, false, false, false, false, false);
+    }
+
     private static Set<String> set(String... values) {
         return new HashSet<>(Arrays.asList(values));
     }
 
     @Test
     public void listsLeaveHiddenGamesOut() {
-        for (Map<?, ?> view : Arrays.asList(ListFilters.gamesView(games, competitions, set("7"), NONE),
-                ListFilters.gamesView(games, competitions, NONE, set("1")))) {
+        for (Map<?, ?> view : Arrays.asList(ListFilters.gamesView(games, competitions, rules(set("7"), NONE)),
+                ListFilters.gamesView(games, competitions, rules(NONE, set("1"))))) {
             assertEquals(Arrays.<Object>asList(100, 102), new ArrayList<Object>(view.keySet()));
             assertEquals(2, view.size());
             assertEquals(2, view.values().size());
@@ -71,13 +93,13 @@ public class ListFiltersTest {
             // The app copies the map before it builds "My scores".
             assertEquals(2, new LinkedHashMap<Object, Object>(view).size());
         }
-        assertTrue(ListFilters.gamesView(games, competitions, set("7", "8"), NONE).isEmpty());
+        assertTrue(ListFilters.gamesView(games, competitions, rules(set("7", "8"), NONE)).isEmpty());
     }
 
     /** The daily check unfollows every match whose id is not in the map; the match page asks by id. */
     @Test
     public void aHiddenGameIsStillFoundByItsId() {
-        Map view = ListFilters.gamesView(games, competitions, set("7"), NONE);
+        Map view = ListFilters.gamesView(games, competitions, rules(set("7"), NONE));
         assertTrue(view.containsKey(101));
         assertTrue(view.keySet().contains(101));
         assertSame(hidden, view.get(101));
@@ -88,14 +110,14 @@ public class ListFiltersTest {
     /** The app takes the match out of a one-match response without asking whether there is one. */
     @Test
     public void theOnlyMatchOfAResponseIsGivenToACallerThatExpectsIt() {
-        Map view = ListFilters.gamesView(new LinkedHashMap<Object, Object>(Collections.singletonMap(101, hidden)), competitions, set("7"), NONE);
+        Map view = ListFilters.gamesView(new LinkedHashMap<Object, Object>(Collections.singletonMap(101, hidden)), competitions, rules(set("7"), NONE));
         assertSame(hidden, ((Map.Entry<?, ?>) view.entrySet().iterator().next()).getValue());
         assertSame(hidden, view.values().iterator().next());
         // A list or an update that asks first gets nothing.
         for (Object game : view.values()) throw new AssertionError("listed " + game);
         assertTrue(view.isEmpty());
         // With a match to show, that one comes first.
-        assertSame(games.get(100), ListFilters.gamesView(games, competitions, set("7"), NONE).values().iterator().next());
+        assertSame(games.get(100), ListFilters.gamesView(games, competitions, rules(set("7"), NONE)).values().iterator().next());
         Iterator<?> none = view.entrySet().iterator();
         none.next();
         try {
@@ -108,7 +130,7 @@ public class ListFiltersTest {
 
     @Test
     public void updatesReachTheAppsOwnMap() {
-        Map view = ListFilters.gamesView(games, competitions, set("7"), NONE);
+        Map view = ListFilters.gamesView(games, competitions, rules(set("7"), NONE));
         Game added = new Game(8);
         view.put(103, added);
         view.putAll(Collections.singletonMap(104, new Game(7)));
@@ -126,7 +148,7 @@ public class ListFiltersTest {
 
     @Test
     public void hiddenCompetitionsAreFoundButNotListed() {
-        LinkedHashMap view = ListFilters.competitionsView(competitions, NONE, set("1"));
+        LinkedHashMap view = ListFilters.competitionsView(competitions, rules(NONE, set("1")));
         ArrayList<Object> walked = new ArrayList<>();
         ((LinkedHashMap<Object, Object>) view).forEach((id, competition) -> walked.add(id));
         assertEquals(Collections.<Object>singletonList(8), walked);
@@ -165,6 +187,53 @@ public class ListFiltersTest {
     @Test
     public void anUnreadableGameStaysListed() {
         games.put(105, null);
-        assertEquals(3, ListFilters.gamesView(games, competitions, set("7"), NONE).size());
+        assertEquals(3, ListFilters.gamesView(games, competitions, rules(set("7"), NONE)).size());
+    }
+
+    @Test
+    public void typesAreHiddenByTheAppsMarkOrTheName() {
+        competitions.clear();
+        competitions.put(1, new Competition(1, "Premier League", false));
+        competitions.put(2, new Competition(1, "Super League", true));
+        competitions.put(3, new Competition(1, "EURO U19", false));
+        competitions.put(4, new Competition(1, "Reserve League", false));
+        competitions.put(5, new Competition(1, "International Friendly", false));
+        assertEquals(Arrays.<Object>asList(1, 3, 4, 5), listed(true, false, false, false));
+        assertEquals(Arrays.<Object>asList(1, 2, 4, 5), listed(false, true, false, false));
+        assertEquals(Arrays.<Object>asList(1, 2, 3, 5), listed(false, false, true, false));
+        assertEquals(Arrays.<Object>asList(1, 2, 3, 4), listed(false, false, false, true));
+        assertEquals(Collections.<Object>singletonList(1), listed(true, true, true, true));
+    }
+
+    private ArrayList<Object> listed(boolean women, boolean youth, boolean reserves, boolean friendlies) {
+        ListFilters.Rules types = new ListFilters.Rules(NONE, NONE, women, youth, reserves, friendlies, false);
+        ArrayList<Object> ids = new ArrayList<Object>(ListFilters.competitionsView(competitions, types).keySet());
+        games.clear();
+        for (Object id : competitions.keySet()) games.put(id, new Game((Integer) id));
+        assertEquals("the matches follow their competitions", ids, new ArrayList<Object>(ListFilters.gamesView(games, competitions, types).keySet()));
+        return ids;
+    }
+
+    @Test
+    public void everyRuleCountsAsSomethingToHide() {
+        assertTrue(rules(NONE, NONE).none());
+        assertFalse(rules(set("7"), NONE).none());
+        assertFalse(rules(NONE, set("1")).none());
+        for (int rule = 0; rule < 5; rule++) {
+            assertFalse(new ListFilters.Rules(NONE, NONE, rule == 0, rule == 1, rule == 2, rule == 3, rule == 4).none());
+        }
+    }
+
+    @Test
+    public void aCompetitionIsAskedOnceAndAMissingOneAgain() {
+        Competition youth = new Competition(1, "Youth League", false);
+        competitions.put(8, youth);
+        competitions.remove(7);
+        Map view = ListFilters.gamesView(games, competitions, new ListFilters.Rules(NONE, NONE, false, true, false, false, false));
+        assertEquals("a match without its competition stays", Collections.<Object>singletonList(101), new ArrayList<Object>(view.keySet()));
+        assertEquals(1, view.size());
+        assertEquals(1, youth.asked);
+        competitions.put(7, new Competition(1, "Youth Cup", false));
+        assertTrue(view.isEmpty());
     }
 }

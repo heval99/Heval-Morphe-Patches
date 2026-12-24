@@ -62,6 +62,7 @@ class Scores365SmokeTest {
                 "Spoiler-free mode", "Patch settings", "Hide competitions", "Hide countries", "AMOLED black",
                 "Themed icon", "Disable nags", "Hide main tabs", "Disable telemetry", "Keep screen on during matches",
                 "Hide match tabs", "Default match tab", "Hide competition cards",
+                "Hide competition types", "Hide competitions by name", "Hide finished matches", "Copy match details",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -81,6 +82,9 @@ class Scores365SmokeTest {
         assertHideMainTabs(classes, stock)
         assertMatchTabs(classes, stock)
         assertCompetitionCards(classes, stock)
+        assertCompetitionFilters(classes)
+        assertHideFinished(classes, stock)
+        assertCopyMatch(classes, stock)
         assertDisableTelemetry(classes, stock)
         assertKeepScreenOn(byType, stock)
         assertAmoledBlack(workDir)
@@ -898,4 +902,119 @@ class Scores365SmokeTest {
         name == "onCreate" && returnType == "V" && parameterTypes == listOf("Landroid/os/Bundle;") &&
             implementation != null &&
             strings().containsAll(UPDATE_EXTRAS.map { "morphe_disabled_$it" })
+
+    /** Hide competition types / by name: the ids ListFilters asks are registered, off, the words as a words row. */
+    private fun assertCompetitionFilters(classes: List<ClassDef>) {
+        val features = app.template.patches.scores365.lists.COMPETITION_TYPE_FEATURES + app.template.patches.scores365.lists.HIDDEN_NAMES
+        assertEquals(listOf("women", "youth", "reserves", "friendlies", "names").map { "scores365.hide_$it" }, features.map { it.id }, "competition filter ids")
+        val rules = classes.single { it.type == "Lapp/template/extension/scores365/ListFilters\$Rules;" }.methods.single { it.name == "read" }
+        val rows = registryOf(classes).lines().associateBy { it.substringBefore('\t') }
+        for (feature in features) {
+            assertTrue(feature.id in rules.strings(), "ListFilters does not read ${feature.id}")
+            assertTrue(feature.id in rows && !feature.default, "${feature.id} is not registered as off")
+        }
+        assertEquals("words", rows.getValue("scores365.hide_names").split('\t')[8], "the kind of the words row")
+        // The hooks themselves are the ones of "Hide competitions" (assertHideLists).
+    }
+
+    /**
+     * Hide finished matches: both All Scores row builders pass the matches they just asked for, with their
+     * competition and section, through FinishedMatches.filter and walk its answer; nothing else calls it.
+     */
+    private fun assertHideFinished(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val finished = app.template.patches.scores365.matches.SCORES365_FINISHED
+        val competition = "Lcom/scores365/entitys/CompetitionObj;"
+        val hooked = classes.filter { !it.type.startsWith("Lapp/template/") }.flatMap { it.methods }
+            .filter { m -> m.instructions().any { it.call()?.definingClass == finished } }
+        assertEquals(2, hooked.size, "methods that filter finished matches: ${hooked.map { it.definingClass + it.name }}")
+        assertEquals(1, hooked.count { "AllScoresData" in it.strings() }, "the page's own row builder")
+        assertEquals(2, hooked.count { m -> m.instructions().any { it.field()?.name == "showInHalfExpandedMode" } }, "both read the half expanded mark")
+
+        for (method in hooked) {
+            val label = "${method.definingClass}->${method.name}"
+            val insns = method.instructions()
+            val at = insns.indices.single { insns[it].call()?.definingClass == finished }
+            val stockMethod = stock.single { it.type == method.definingClass }.method(method.name, method.parameterTypes.map(CharSequence::toString))
+            assertStockRemainder(stockMethod, method, listOf(at - 1, at, at + 1), label)
+
+            val (matches, scratch, section) = insns[at].args()
+            assertEquals(3, setOf(matches, scratch, section).size, "$label: the hook's registers clash")
+            assertEquals("filter", insns[at].call()!!.name, "$label hook")
+            assertEquals(listOf("I", "Z"), insns[at - 3].call()!!.parameterTypes.map(CharSequence::toString), "$label: the matches are not read before the hook")
+            assertEquals(matches, (insns[at - 2] as OneRegisterInstruction).registerA, "$label: filter does not get the matches")
+            val move = insns[at - 1] as TwoRegisterInstruction
+            val parameter = method.parameterTypes.indexOfFirst { it.toString() == competition } + if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
+            assertEquals(listOf(Opcode.MOVE_OBJECT_FROM16, scratch, method.p(parameter)), listOf(insns[at - 1].opcode, move.registerA, move.registerB), "$label: the competition")
+            assertEquals(listOf(Opcode.MOVE_RESULT_OBJECT, matches), listOf(insns[at + 1].opcode, (insns[at + 1] as OneRegisterInstruction).registerA), "$label: the answer")
+            assertTrue(insns[at + 2].call()?.name == "iterator" && insns[at + 2].args() == listOf(matches), "$label does not walk the answer")
+
+            // The section register holds the enum with POPULAR: it is loaded from a field or parameter of that type.
+            val load = insns.take(at).last { it is TwoRegisterInstruction && it.opcode.setsRegister() && it.registerA == section }
+            val type = load.field()?.type ?: method.parameterTypes[(load as TwoRegisterInstruction).registerB - method.p(1)].toString()
+            val names = classes.single { it.type == type }.methods.single { it.name == "<clinit>" }.strings()
+            assertTrue(names.containsAll(listOf("POPULAR", "REGULAR", "FINAL")), "$label: $type is not the section enum")
+
+            // The stock code writes the scratch register before it reads it, on the straight way after the hook.
+            for (index in at + 2..insns.lastIndex) {
+                val insn = insns[index]
+                assertTrue(insn !is OffsetInstruction, "$label: a branch comes before v$scratch is written")
+                val writes = insn.opcode.setsRegister() && (insn as? OneRegisterInstruction)?.registerA == scratch
+                if (insn is FiveRegisterInstruction) assertTrue(scratch !in insn.args(), "$label reads v$scratch at $index")
+                if (insn is TwoRegisterInstruction) assertTrue(insn.registerB != scratch, "$label reads v$scratch at $index")
+                if (writes) break
+            }
+        }
+
+        val gameOf = classes.single { it.type == finished }.methods.single { it.name == "gameOf" }
+        val body = gameOf.instructions().take(3)
+        assertEquals(listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT), body.map { it.opcode }, "gameOf body")
+        assertEquals(GAME_OBJ, body[1].field()!!.type, "gameOf reads")
+        assertEquals(((body[0] as ReferenceInstruction).reference as TypeReference).type, body[1].field()!!.definingClass, "gameOf cast")
+        assertTrue(body.all { (it as OneRegisterInstruction).registerA == gameOf.p(0) }, "gameOf writes another register than p0")
+        for (method in hooked) {
+            assertTrue(method.instructions().any { it.field()?.toString() == body[1].field().toString() }, "${method.name} walks other items")
+        }
+        val feature = app.template.patches.scores365.matches.HIDE_FINISHED
+        assertTrue(feature.id in registryOf(classes) && !feature.default, "${feature.id} is not registered as off")
+    }
+
+    /**
+     * Copy match details: the page's bell method calls the new helper at its start and again after the bell was
+     * added; the helper hands the toolbar group, the current match and its competition to MatchCopy.update.
+     */
+    private fun assertCopyMatch(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val copy = app.template.patches.scores365.matchpage.SCORES365_MATCH_COPY
+        val helperName = app.template.patches.scores365.matchpage.COPY_HELPER
+        val page = classes.single { it.type == GATE_ACTIVITY }
+        val callers = page.methods.filter { m -> m.instructions().any { it.call()?.name == helperName } }
+        assertEquals(1, callers.size, "methods that call $helperName")
+        val bell = callers.single()
+        val insns = bell.instructions()
+        val calls = insns.indices.filter { insns[it].call()?.name == helperName }
+        val added = insns.indices.single { insns[it].call()?.parameterTypes?.map(CharSequence::toString) == listOf("Landroid/view/ViewGroup;") && insns[it].call()?.definingClass == GATE_ACTIVITY }
+        assertEquals(listOf(0, added + 1), calls, "$helperName runs first and after the bell")
+        assertTrue(calls.all { insns[it].opcode == Opcode.INVOKE_STATIC && insns[it].args() == listOf(bell.p(0)) }, "$helperName does not get the page")
+        assertEquals(Opcode.RETURN_VOID, insns[added + 2].opcode, "the bell branch returns after the hook")
+        assertStockRemainder(stock.single { it.type == GATE_ACTIVITY }.method(bell.name, emptyList()), bell, calls, "bell method")
+
+        val helper = page.methods.single { it.name == helperName }
+        val h = helper.instructions()
+        assertEquals(
+            listOf(
+                Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.IF_EQZ,
+                Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.RETURN_VOID,
+            ),
+            h.map { it.opcode }, "$helperName body",
+        )
+        val stockReads = insns.mapNotNull { it.field()?.toString() }
+        for (index in listOf(0, 2, 4, 6)) assertTrue(h[index].field().toString() in stockReads, "$helperName reads ${h[index].field()}, which the bell method does not")
+        assertEquals(listOf(GAME_OBJ, "Lcom/scores365/entitys/CompetitionObj;"), listOf(h[2].field()!!.type, h[3].field()!!.type), "match and competition")
+        assertEquals(h[0].field()!!.type, h[3].field()!!.definingClass, "the competition comes from the page's view model")
+        assertTrue(listOf(1, 5).all { h.branchTarget(it) == 8 }, "$helperName: a missing view model or toolbar does not return")
+        assertTrue(h[7].call()!!.let { it.definingClass == copy && it.name == "update" }, "$helperName does not call MatchCopy.update")
+        assertEquals(listOf(6, 2, 3).map { (h[it] as OneRegisterInstruction).registerA }, h[7].args(), "MatchCopy.update(group, match, competition) registers")
+
+        val feature = app.template.patches.scores365.matchpage.COPY_MATCH
+        assertTrue(feature.id in registryOf(classes) && !feature.default, "${feature.id} is not registered as off")
+    }
 }

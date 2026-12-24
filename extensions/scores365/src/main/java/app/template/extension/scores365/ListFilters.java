@@ -9,8 +9,10 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 import app.template.extension.hevalcontrols.HevalSettings;
+import app.template.extension.hevalcontrols.NameRules;
 
 /**
  * "Hidden competitions" and "Hidden countries" for 365Scores. The parsed games response
@@ -21,6 +23,10 @@ import app.template.extension.hevalcontrols.HevalSettings;
  * competition. Looking a game up by its id, and the updates the app writes into the map, go to the
  * response itself ({@link Listing}), so a match page opens and a followed match stays followed. An
  * empty pick is the stock behaviour.
+ *
+ * <p>"Hide competition types" and "Hide competitions by name" (2026-12-24) are further {@link Rules} of the
+ * same two lists: women's by the app's own {@code CompetitionObj.isFemale()}, youth, reserves and the user's
+ * words by the competition's name.
  *
  * <p>Keys: a competition by its id (as in {@code GameObj.getCompetitionID()} and the
  * {@code competitions} map), a country by its id ({@code CompetitionObj.getCid()}). The picker
@@ -37,6 +43,11 @@ public final class ListFilters {
 
     public static final String COMPETITIONS = "scores365.hidden_competitions";
     public static final String COUNTRIES = "scores365.hidden_countries";
+    public static final String WOMEN = "scores365.hide_women";
+    public static final String YOUTH = "scores365.hide_youth";
+    public static final String RESERVES = "scores365.hide_reserves";
+    public static final String FRIENDLIES = "scores365.hide_friendlies";
+    public static final String NAMES = "scores365.hide_names";
 
     private static final String SEPARATOR = " · ";
 
@@ -47,18 +58,47 @@ public final class ListFilters {
     private static volatile boolean failed;
     private static volatile Method competitionIdOfGame;
     private static volatile Method countryIdOfCompetition;
+    private static volatile Method womenOfCompetition;
     private static volatile Method nameMethod;
     private static volatile Field competitionsField;
     private static volatile Field countriesField;
+
+    /** What the user hides, read once per list so one list never mixes two answers. */
+    static final class Rules {
+        final Set<String> competitions, countries;
+        final boolean women, youth, reserves, friendlies, names;
+
+        Rules(Set<String> competitions, Set<String> countries, boolean women, boolean youth, boolean reserves,
+              boolean friendlies, boolean names) {
+            this.competitions = competitions;
+            this.countries = countries;
+            this.women = women;
+            this.youth = youth;
+            this.reserves = reserves;
+            this.friendlies = friendlies;
+            this.names = names;
+        }
+
+        static Rules read() {
+            return new Rules(HevalSettings.getHidden(COMPETITIONS), HevalSettings.getHidden(COUNTRIES),
+                    HevalSettings.isEnabled(WOMEN), HevalSettings.isEnabled(YOUTH), HevalSettings.isEnabled(RESERVES),
+                    HevalSettings.isEnabled(FRIENDLIES),
+                    !HevalSettings.getHidden(NAMES).isEmpty());
+        }
+
+        /** Nothing is hidden: the stock map is returned as it is. */
+        boolean none() {
+            return competitions.isEmpty() && countries.isEmpty() && !women && !youth && !reserves && !friendlies && !names;
+        }
+    }
 
     /** Patched into GamesObj.getGames()'s return: {@code games} without the hidden competitions' games. */
     public static Map filterGames(Object response, Map games) {
         try {
             if (response == null || games == null || games.isEmpty()) return games;
-            Set<String> hiddenCompetitions = HevalSettings.getHidden(COMPETITIONS);
-            Set<String> hiddenCountries = HevalSettings.getHidden(COUNTRIES);
-            if (hiddenCompetitions.isEmpty() && hiddenCountries.isEmpty()) return games;
-            return gamesView(games, competitionsOf(response), hiddenCompetitions, hiddenCountries);
+            Rules rules = Rules.read();
+            if (rules.none()) return games;
+            return gamesView(games, competitionsOf(response), rules);
         } catch (Throwable failure) {
             Log.w(TAG, "games filter failed open: " + failure);
             return games;
@@ -73,17 +113,18 @@ public final class ListFilters {
         try {
             if (response == null || competitions == null) return competitions;
             report(response, competitions);
-            Set<String> hiddenCompetitions = HevalSettings.getHidden(COMPETITIONS);
-            Set<String> hiddenCountries = HevalSettings.getHidden(COUNTRIES);
-            if (hiddenCompetitions.isEmpty() && hiddenCountries.isEmpty() || competitions.isEmpty()) return competitions;
-            return competitionsView(competitions, hiddenCompetitions, hiddenCountries);
+            Rules rules = Rules.read();
+            if (rules.none() || competitions.isEmpty()) return competitions;
+            return competitionsView(competitions, rules);
         } catch (Throwable failure) {
             Log.w(TAG, "competitions filter failed open: " + failure);
             return competitions;
         }
     }
 
-    static Map gamesView(Map games, final Map<?, ?> competitions, final Set<String> hiddenCompetitions, final Set<String> hiddenCountries) {
+    static Map gamesView(Map games, final Map<?, ?> competitions, final Rules rules) {
+        // The app lists the games several times and a competition has many, so each competition is asked once.
+        final Map<Integer, Boolean> answers = new ConcurrentHashMap<>();
         return new Listing(games, new Listing.Hidden() {
             @Override
             public boolean test(Object id, Object game) {
@@ -95,8 +136,13 @@ public final class ListFilters {
                         competitionIdOfGame = method;
                     }
                     int competitionId = (Integer) method.invoke(game);
+                    Boolean known = answers.get(competitionId);
+                    if (known != null) return known;
                     Object competition = competitions == null ? null : competitions.get(competitionId);
-                    return hiddenCompetition(competitionId, competition, hiddenCompetitions, hiddenCountries);
+                    boolean hidden = hiddenCompetition(competitionId, competition, rules);
+                    // A competition the response has not got yet is asked again.
+                    if (competition != null) answers.put(competitionId, hidden);
+                    return hidden;
                 } catch (Throwable failure) {
                     return shown(failure);
                 }
@@ -104,12 +150,12 @@ public final class ListFilters {
         });
     }
 
-    static LinkedHashMap competitionsView(Map competitions, final Set<String> hiddenCompetitions, final Set<String> hiddenCountries) {
+    static LinkedHashMap competitionsView(Map competitions, final Rules rules) {
         return new Listing.Linked(competitions, new Listing.Hidden() {
             @Override
             public boolean test(Object id, Object competition) {
                 try {
-                    return hiddenCompetition(id, competition, hiddenCompetitions, hiddenCountries);
+                    return hiddenCompetition(id, competition, rules);
                 } catch (Throwable failure) {
                     return shown(failure);
                 }
@@ -126,11 +172,31 @@ public final class ListFilters {
         return false;
     }
 
-    private static boolean hiddenCompetition(Object id, Object competition, Set<String> hiddenCompetitions, Set<String> hiddenCountries)
-            throws Exception {
-        if (hiddenCompetitions.contains(String.valueOf(id))) return true;
-        if (hiddenCountries.isEmpty() || competition == null) return false;
-        return hiddenCountries.contains(String.valueOf(countryIdOf(competition)));
+    private static boolean hiddenCompetition(Object id, Object competition, Rules rules) throws Exception {
+        if (rules.competitions.contains(String.valueOf(id))) return true;
+        if (competition == null) return false;
+        if (!rules.countries.isEmpty() && rules.countries.contains(String.valueOf(countryIdOf(competition)))) return true;
+        if (rules.women && isWomen(competition)) return true;
+        if (!rules.youth && !rules.reserves && !rules.friendlies && !rules.names) return false;
+        String name = nameOf(competition);
+        return rules.youth && NameRules.isYouth(name) || rules.reserves && NameRules.isReserve(name)
+                || rules.friendlies && NameRules.isFriendly(name)
+                || rules.names && NameRules.matches(NAMES, name);
+    }
+
+    /** The app's own mark; a failure shows the competition, is noted for the user and leaves the other rules working. */
+    private static boolean isWomen(Object competition) {
+        try {
+            Method method = womenOfCompetition;
+            if (method == null) {
+                method = competition.getClass().getMethod("isFemale");
+                womenOfCompetition = method;
+            }
+            return (Boolean) method.invoke(competition);
+        } catch (Throwable failure) {
+            HevalSettings.reportFailure(WOMEN, failure);
+            return false;
+        }
     }
 
     private static int countryIdOf(Object competition) throws Exception {
