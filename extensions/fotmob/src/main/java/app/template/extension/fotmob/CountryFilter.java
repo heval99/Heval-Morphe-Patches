@@ -9,6 +9,7 @@ import java.lang.reflect.Field;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +28,8 @@ import app.template.extension.hevalcontrols.HevalSettings;
  * <p>These are also the hooks of "Hide competitions" ({@code fotmob.hidden_competitions}, keys and
  * checks in CompetitionFilter): both patches share the hook sites, and each hook runs the list of
  * every patch that is in ({@link #patched()}, CompetitionFilter.patched()). A league goes when its
- * country or its competition is picked; favourites win over both.
+ * country or its competition is picked; favourites win over both. Since 2026-12-24 the hooks also ask
+ * CompetitionRules ("Hide competition types", "Hide competitions by name", "Hide finished matches").
  *
  * <p>Every hook returns its argument unchanged while nothing is picked, and on any failure (stock
  * behaviour, the feature shows as failed). FotMob's models keep their field names (Gson and
@@ -100,30 +102,40 @@ public final class CountryFilter {
         if (liveMatches == null) return null;
         Set<String> hidden = countries();
         Set<String> competitions = CompetitionFilter.hidden();
-        if (hidden.isEmpty() && competitions.isEmpty()) return liveMatches;
+        CompetitionRules rules = CompetitionRules.current();
+        if (hidden.isEmpty() && competitions.isEmpty() && !rules.any() && !rules.finished) return liveMatches;
         try {
-            List leagues = (List) field(LIVE_MATCHES, "leagueMatches").get(liveMatches);
-            if (leagues == null || leagues.isEmpty()) return liveMatches;
             Context app = context();
-            CountryData.Favourites favourites = CountryData.favourites(app);
-            List<Object> kept = new ArrayList<>(leagues.size());
-            boolean changed = false;
-            for (Object leagueMatches : leagues.toArray()) {
-                Object result = filterLeagueMatches(app, leagueMatches, hidden, competitions, favourites);
-                if (result != leagueMatches) changed = true;
-                if (result != null) kept.add(result);
-            }
-            if (!changed) return liveMatches;
-            return constructor(LIVE_MATCHES, List.class).newInstance(kept);
+            return filterLiveMatches(app, liveMatches, hidden, competitions, rules, CountryData.favourites(app), System.currentTimeMillis());
         } catch (Throwable failure) {
             fail(failure);
+            rules.failNames(failure);
+            rules.failFinished(failure);
             return liveMatches;
         }
     }
 
-    /** The LeagueMatches itself, null to drop it, or a copy with only the favourite teams' matches. */
-    private static Object filterLeagueMatches(Context app, Object leagueMatches, Set<String> hidden,
-                                              Set<String> competitions, CountryData.Favourites favourites) throws Exception {
+    static Object filterLiveMatches(Context app, Object liveMatches, Set<String> hidden, Set<String> competitions,
+                                    CompetitionRules rules, CountryData.Favourites favourites, long now) throws Exception {
+        List leagues = (List) field(LIVE_MATCHES, "leagueMatches").get(liveMatches);
+        if (leagues == null || leagues.isEmpty()) return liveMatches;
+        List<Object> kept = new ArrayList<>(leagues.size());
+        boolean changed = false;
+        for (Object leagueMatches : leagues.toArray()) {
+            Object result = filterLeagueMatches(app, leagueMatches, hidden, competitions, rules, favourites, now);
+            if (result != leagueMatches) changed = true;
+            if (result != null) kept.add(result);
+        }
+        if (!changed) return liveMatches;
+        return constructor(LIVE_MATCHES, List.class).newInstance(kept);
+    }
+
+    /**
+     * The LeagueMatches itself, null to drop it, or a copy: with only the favourite teams' matches when the
+     * competition is hidden, else without the finished ones of the other teams.
+     */
+    private static Object filterLeagueMatches(Context app, Object leagueMatches, Set<String> hidden, Set<String> competitions,
+                                              CompetitionRules rules, CountryData.Favourites favourites, long now) throws Exception {
         if (leagueMatches == null) return null;
         Object league = field(LEAGUE_MATCHES, "league").get(leagueMatches);
         if (league == null) return leagueMatches;
@@ -132,19 +144,21 @@ public final class CountryFilter {
         int parentId = field(LEAGUE, "parentId").getInt(league);
         CountryData.learn(id, code);
         CompetitionFilter.learnParent(id, parentId);
-        boolean drop = CompetitionFilter.isHidden(competitions, id, parentId) || isHidden(app, hidden, code, id, parentId);
-        if (!drop || favourites.league(id, parentId)) return leagueMatches;
-
+        if (favourites.league(id, parentId)) return leagueMatches;
         Object matches = field(LEAGUE_MATCHES, "Matches").get(leagueMatches);
-        if (!(matches instanceof List)) return null;
-        Object[] all = ((List) matches).toArray();
-        List<Object> kept = new ArrayList<>();
+        Object[] all = matches instanceof List ? ((List) matches).toArray() : new Object[0];
+        boolean drop = CompetitionFilter.isHidden(competitions, id, parentId) || isHidden(app, hidden, code, id, parentId)
+                || isHiddenByRules(rules, league, id, all);
+        if (!drop && !rules.finished) return leagueMatches;
+        List<Object> kept = new ArrayList<>(all.length);
         for (Object match : all) {
             if (match != null && (favourites.team(teamId(field(MATCH, "HomeTeam").get(match)))
-                    || favourites.team(teamId(field(MATCH, "AwayTeam").get(match))))) {
+                    || favourites.team(teamId(field(MATCH, "AwayTeam").get(match)))
+                    || !drop && !isFinishedToday(rules, match, now))) {
                 kept.add(match);
             }
         }
+        if (!drop && all.length == 0) return leagueMatches;
         if (kept.isEmpty()) return null;
         if (kept.size() == all.length) return leagueMatches;
         // 242 made LeagueMatches a Kotlin class with final fields: (Collator, League, List, int sortPriority).
@@ -155,6 +169,62 @@ public final class CountryFilter {
 
     private static int teamId(Object team) throws Exception {
         return team == null ? 0 : field(TEAM, "id").getInt(team);
+    }
+
+    /** "Hide finished matches"; a match that cannot be read stays. */
+    private static boolean isFinishedToday(CompetitionRules rules, Object match, long now) {
+        try {
+            Object status = field(MATCH, "StatusOfMatch").get(match);
+            Date kickoff = (Date) field(MATCH, "matchDate").get(match);
+            return status instanceof Enum && kickoff != null
+                    && CompetitionRules.finishedToday(((Enum) status).name(), kickoff.getTime(), now);
+        } catch (Throwable failure) {
+            rules.failFinished(failure);
+            return false;
+        }
+    }
+
+    /**
+     * Whether the competition rules hide this league. The leagues list marks women's leagues; a match list
+     * marks the teams of its matches instead ({@code matches}, empty in the leagues list). A failure is the
+     * rules' own: the league stays and the picked countries and competitions still work.
+     */
+    private static boolean isHiddenByRules(CompetitionRules rules, Object league, int id, Object[] matches) {
+        if (!rules.any() || id == FAVOURITE_LEAGUE_ID) return false;
+        try {
+            boolean female = rules.women && (field(LEAGUE, "female").getBoolean(league) || areWomensTeams(matches));
+            String[] names = {(String) field(LEAGUE, "nameNoLocalization").get(league), (String) field(LEAGUE, "parentName").get(league)};
+            String[] shown = rules.words == null ? new String[0] : new String[] {
+                    (String) FotMobModels.method(league.getClass(), "League.shownName").invoke(league),
+                    (String) FotMobModels.method(league.getClass(), "League.shownParentName").invoke(league)};
+            return rules.hides(female, names, shown);
+        } catch (Throwable failure) {
+            rules.failNames(failure);
+            return false;
+        }
+    }
+
+    /** The parser gives every team of a match list its league's gender, so the first team answers for all. */
+    private static boolean areWomensTeams(Object[] matches) throws Exception {
+        for (Object match : matches) {
+            Object team = match == null ? null : field(MATCH, "HomeTeam").get(match);
+            if (team != null) return "female".equalsIgnoreCase((String) field(TEAM, "gender").get(team));
+        }
+        return false;
+    }
+
+    /** The same for a search hit: {@code owner.translated} is the LocalizedName of the league {@code name}. */
+    private static boolean isHiddenByRules(CompetitionRules rules, String name, String className, String translated, Object owner) {
+        if (!rules.any()) return false;
+        try {
+            Object localized = rules.words == null ? null : field(className, translated).get(owner);
+            String shown = localized == null ? null
+                    : (String) FotMobModels.method(localized.getClass(), "LocalizedName.shown").invoke(localized);
+            return rules.hides(false, new String[] {name}, new String[] {shown});
+        } catch (Throwable failure) {
+            rules.failNames(failure);
+            return false;
+        }
     }
 
     // ---------------------------------------------------------------------------------------
@@ -170,7 +240,8 @@ public final class CountryFilter {
         if (leagues == null || leagues.isEmpty()) return leagues;
         boolean reportCountries = patched();
         boolean reportCompetitions = CompetitionFilter.patched();
-        if (!reportCountries && !reportCompetitions) return leagues;
+        CompetitionRules rules = CompetitionRules.current();
+        if (!reportCountries && !reportCompetitions && !rules.any()) return leagues;
         try {
             Context app = context();
             Object[] all = leagues.toArray();
@@ -202,23 +273,29 @@ public final class CountryFilter {
 
             Set<String> hidden = countries();
             Set<String> competitions = CompetitionFilter.hidden();
-            if (hidden.isEmpty() && competitions.isEmpty()) return leagues;
-            CountryData.Favourites favourites = CountryData.favourites(app);
-            List<Object> kept = new ArrayList<>(all.length);
-            for (Object league : all) {
-                if (league == null) continue;
-                String code = (String) field(LEAGUE, "rawCountryCode").get(league);
-                int id = field(LEAGUE, "id").getInt(league);
-                int parentId = field(LEAGUE, "parentId").getInt(league);
-                boolean drop = CompetitionFilter.isHidden(competitions, id, parentId) || isHidden(app, hidden, code, id, parentId);
-                if (!drop || favourites.league(id, parentId)) kept.add(league);
-            }
-            if (kept.size() == all.length || kept.isEmpty()) return leagues;
-            return kept;
+            if (hidden.isEmpty() && competitions.isEmpty() && !rules.any()) return leagues;
+            return filterLeagues(app, leagues, hidden, competitions, rules, CountryData.favourites(app));
         } catch (Throwable failure) {
             fail(failure);
+            rules.failNames(failure);
             return leagues;
         }
+    }
+
+    static List filterLeagues(Context app, List leagues, Set<String> hidden, Set<String> competitions,
+                              CompetitionRules rules, CountryData.Favourites favourites) throws Exception {
+        Object[] all = leagues.toArray();
+        List<Object> kept = new ArrayList<>(all.length);
+        for (Object league : all) {
+            if (league == null) continue;
+            String code = (String) field(LEAGUE, "rawCountryCode").get(league);
+            int id = field(LEAGUE, "id").getInt(league);
+            int parentId = field(LEAGUE, "parentId").getInt(league);
+            boolean drop = CompetitionFilter.isHidden(competitions, id, parentId) || isHidden(app, hidden, code, id, parentId)
+                    || isHiddenByRules(rules, league, id, new Object[0]);
+            if (!drop || favourites.league(id, parentId)) kept.add(league);
+        }
+        return kept.size() == all.length || kept.isEmpty() ? leagues : kept;
     }
 
     // ---------------------------------------------------------------------------------------
@@ -237,12 +314,13 @@ public final class CountryFilter {
         final Set<String> hidden = countries();
         final Set<String> competitions = CompetitionFilter.hidden();
         final boolean report = CompetitionFilter.patched();
-        if ((hidden.isEmpty() && competitions.isEmpty() && !report) || groups == null || groups.isEmpty()) return groups;
+        final CompetitionRules rules = CompetitionRules.current();
+        final boolean hides = !hidden.isEmpty() || !competitions.isEmpty() || rules.any();
+        if (!hides && !report || groups == null || groups.isEmpty()) return groups;
         try {
             final Context app = context();
             final Map<String, String> seen = new HashMap<>();
-            final CountryData.Favourites favourites = hidden.isEmpty() && competitions.isEmpty()
-                    ? CountryData.Favourites.NONE : CountryData.favourites(app);
+            final CountryData.Favourites favourites = hides ? CountryData.favourites(app) : CountryData.Favourites.NONE;
             List result = filterGroups(groups, "LeagueSuggestions", "leagues", new Keep() {
                 @Override
                 public boolean keep(Object hit) throws Exception {
@@ -255,7 +333,8 @@ public final class CountryFilter {
                         String label = CompetitionFilter.label(searchCountryLabel(app, code, id), nameOf(nameAndId));
                         if (label != null) seen.put(Integer.toString(id), label);
                     }
-                    boolean drop = CompetitionFilter.isHidden(competitions, id, 0) || isHidden(app, hidden, code, id, 0);
+                    boolean drop = CompetitionFilter.isHidden(competitions, id, 0) || isHidden(app, hidden, code, id, 0)
+                            || isHiddenByRules(rules, nameOf(nameAndId), SEARCH + "LeagueSuggestion", "translatedName", hit);
                     return !drop || favourites.league(id, 0);
                 }
             });
@@ -263,6 +342,7 @@ public final class CountryFilter {
             return result;
         } catch (Throwable failure) {
             fail(failure);
+            rules.failNames(failure);
             return groups;
         }
     }
@@ -271,7 +351,8 @@ public final class CountryFilter {
     public static List filterTeamSuggestions(List groups) {
         final Set<String> hidden = countries();
         final Set<String> competitions = CompetitionFilter.hidden();
-        if ((hidden.isEmpty() && competitions.isEmpty()) || groups == null || groups.isEmpty()) return groups;
+        final CompetitionRules rules = CompetitionRules.current();
+        if (hidden.isEmpty() && competitions.isEmpty() && !rules.any() || groups == null || groups.isEmpty()) return groups;
         try {
             final Context app = context();
             final CountryData.Favourites favourites = CountryData.favourites(app);
@@ -282,12 +363,15 @@ public final class CountryFilter {
                     Object payload = field(SEARCH + "TeamSuggestion", "payload").get(hit);
                     if (payload == null) return true;
                     int league = CountryData.parseInt((String) field(SEARCH + "TeamSuggestionPayload", "leagueId").get(payload));
-                    boolean drop = CompetitionFilter.isHidden(competitions, league, 0) || isLeagueIdHidden(app, hidden, league);
+                    boolean drop = CompetitionFilter.isHidden(competitions, league, 0) || isLeagueIdHidden(app, hidden, league)
+                            || isHiddenByRules(rules, (String) field(SEARCH + "TeamSuggestionPayload", "leagueName").get(payload),
+                            SEARCH + "TeamSuggestion", "translatedLeagueName", hit);
                     return !drop || favourites.league(league, 0);
                 }
             });
         } catch (Throwable failure) {
             fail(failure);
+            rules.failNames(failure);
             return groups;
         }
     }
@@ -296,7 +380,8 @@ public final class CountryFilter {
     public static List filterMatchSuggestions(List groups) {
         final Set<String> hidden = countries();
         final Set<String> competitions = CompetitionFilter.hidden();
-        if ((hidden.isEmpty() && competitions.isEmpty()) || groups == null || groups.isEmpty()) return groups;
+        final CompetitionRules rules = CompetitionRules.current();
+        if (hidden.isEmpty() && competitions.isEmpty() && !rules.any() || groups == null || groups.isEmpty()) return groups;
         try {
             final Context app = context();
             final CountryData.Favourites favourites = CountryData.favourites(app);
@@ -307,7 +392,9 @@ public final class CountryFilter {
                     Object payload = field(SEARCH + "MatchSuggestion", "payload").get(hit);
                     if (payload == null) return true;
                     int league = CountryData.parseInt((String) field(payloadClass, "leagueId").get(payload));
-                    boolean drop = CompetitionFilter.isHidden(competitions, league, 0) || isLeagueIdHidden(app, hidden, league);
+                    boolean drop = CompetitionFilter.isHidden(competitions, league, 0) || isLeagueIdHidden(app, hidden, league)
+                            || isHiddenByRules(rules, (String) field(payloadClass, "leagueName").get(payload),
+                            payloadClass, "translatedLeagueName", payload);
                     if (!drop || favourites.league(league, 0)) return true;
                     return favourites.team(CountryData.parseInt((String) field(payloadClass, "homeTeamId").get(payload)))
                             || favourites.team(CountryData.parseInt((String) field(payloadClass, "awayTeamId").get(payload)));
@@ -315,6 +402,7 @@ public final class CountryFilter {
             });
         } catch (Throwable failure) {
             fail(failure);
+            rules.failNames(failure);
             return groups;
         }
     }

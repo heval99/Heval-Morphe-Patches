@@ -91,7 +91,9 @@ internal val REFLECTED_CONSTRUCTORS = listOf(
 // The hook sites of "Hide countries" and "Hide competitions" (2026-11-03): both feature patches
 // depend on this unnamed patch, so each site is edited once whichever of them is selected, and each
 // CountryFilter hook runs the lists of the patches that are in (CountryFilter.patched(),
-// CompetitionFilter.patched(), rewritten to true by their patch). CountryFilter in extensions/fotmob
+// CompetitionFilter.patched(), rewritten to true by their patch). Since 2026-12-24 "Hide competition types",
+// "Hide competitions by name" and "Hide finished matches" use it too: CompetitionRules asks their registered
+// switches, so those patches only register them. CountryFilter in extensions/fotmob
 // does the filtering; the patch only routes three data paths through it:
 //  1. match lists: the LiveMatches stored by LiveMatchesAndLeagueRank.<init> (a new LiveMatches
 //     without hidden leagues; matches of favourite teams stay),
@@ -102,7 +104,7 @@ internal val REFLECTED_CONSTRUCTORS = listOf(
 // The pickers are seeded from FotMobApp.onCreate through ActivityHooks.register (CountryFilter.init,
 // which also calls CompetitionFilter.init), from fotMobActivityHooksPatch.
 internal val fotMobListFiltersPatch = bytecodePatch(
-    description = "Routes FotMob's match, league and search lists through the hidden countries and competitions.",
+    description = "Routes FotMob's match, league and search lists through the filters picked in Patch settings.",
 ) {
     compatibleWith(COMPATIBILITY_FOTMOB)
 

@@ -49,6 +49,8 @@ private val FMB_GLASS_CLASSES = listOf(
     "GlassChoice", "GlassPreset", "GlassSheen",
     // #279 Hide on scroll (2026-12-18).
     "BehaviourSetting", "HideOnScroll", "ScrollHiding",
+    // #260 Hide on scroll on Compose pages: the window's touches (2026-12-24).
+    "FingerScroll", "TouchWatch",
     // Readable tab colours on Light/Dark glass and the #279 search button (2026-12-18).
     "GlassInk", "GlassSearchButton",
 )
@@ -149,6 +151,22 @@ class FotMobFloatingNavigationBarSmokeTest {
         assertIgnoresSavedState(view)
         assertTrue("HideOnScroll.onScrolled" in view.methods.single { it.name == "onPageScrolled" }.calls(),
             "FloatingNavigationView.onPageScrolled does not call HideOnScroll.onScrolled")
+        // #260 on Compose pages it follows the finger: install hands over the page, the watch goes in and out with
+        // the bar, and the app's own callback gets every touch before the bar looks at it.
+        val hide = byType.getValue("${FMB_GLASS_PACKAGE}HideOnScroll;")
+        assertTrue("FloatingNavigationView.setPage" in byType.getValue(FLOATING_NAVIGATION_BAR_CLASS).methods.flatMap { it.calls() },
+            "FloatingNavigationBar does not hand the page to the bar")
+        assertTrue("HideOnScroll.onAttached" in view.methods.single { it.name == "attachGlass" }.calls() &&
+            "HideOnScroll.onDetached" in view.methods.single { it.name == "onDetachedFromWindow" }.calls() &&
+            "HideOnScroll.onTouch" in view.methods.single { it.name == "onPageTouched" }.calls(),
+            "FloatingNavigationView does not drive the touch watch")
+        assertTrue(hide.methods.single { it.name == "watchTouches" }.calls().containsAll(listOf("TouchWatch.start", "TouchWatch.stop")),
+            "HideOnScroll does not start and stop the touch watch")
+        val touches = byType.getValue("${FMB_GLASS_PACKAGE}TouchWatch;").methods.single { it.name == "dispatchTouchEvent" }
+            .instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference) }
+            .map { it.definingClass + "->" + it.name }
+        assertEquals(listOf("Landroid/view/Window\$Callback;->dispatchTouchEvent", "${FMB_GLASS_PACKAGE}FloatingNavigationView;->onPageTouched"),
+            touches, "TouchWatch.dispatchTouchEvent does more than pass the touch on and show it to the bar")
         // #279 the search button stays while the bar is out: the glass is drawn lower by barSlide, and touches on
         // the empty place go to the page.
         assertTrue("FloatingNavigationView.setSlide" in byType.getValue("${FMB_GLASS_PACKAGE}HideOnScroll;").methods.single { it.name == "place" }.calls(),

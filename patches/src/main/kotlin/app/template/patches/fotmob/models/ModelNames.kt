@@ -9,6 +9,7 @@ internal const val FOTMOB_MODELS = "Lapp/template/extension/fotmob/FotMobModels;
 /** FotMobModels' stubs: each returns "key=name;key=name" once a patch rewrote it, else "". */
 internal const val SPOILER_NAMES_STUB = "spoilerNames"
 internal const val FILTER_NAMES_STUB = "filterNames"
+internal const val COPY_NAMES_STUB = "copyNames"
 
 internal fun BytecodePatchContext.modelSource() = ModelSource(
     classOrNull = { classDefByOrNull(it) },

@@ -141,7 +141,7 @@ private val LIVE_STATUSES = listOf("FirstHalf", "Pause", "SecondHalf", "FirstExt
  * The MenuProvider.onCreateMenu(Menu, MenuInflater) that inflates [menu] (R8 renames the provider
  * and the method, so it is found by the menu resource id and the inflate call). Exactly one.
  */
-private fun BytecodePatchContext.menuBuilder(menu: String): MutableMethod {
+internal fun BytecodePatchContext.menuBuilder(menu: String): MutableMethod {
     val id = resourceId(ResourceType.MENU, menu).toInt()
     val matches = Fingerprint(
         returnType = "V",
@@ -160,7 +160,7 @@ private fun BytecodePatchContext.menuBuilder(menu: String): MutableMethod {
 }
 
 /** The one field of the provider's own class the builder reads with iget-object: its activity. */
-private fun MutableMethod.hostField(): FieldReference {
+internal fun MutableMethod.hostField(): FieldReference {
     val fields = instructions
         .filter { it.opcode == Opcode.IGET_OBJECT }
         .map { (it as ReferenceInstruction).reference as FieldReference }
