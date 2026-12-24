@@ -644,7 +644,7 @@ class CheckTest(unittest.TestCase):
                           sha="bbbbbbb111")]
         left_out = []
         text = render(commits, left_out=left_out)
-        self.assertEqual(sorted((sha, said) for sha, said, _ in left_out), [
+        self.assertEqual(sorted((sha, said) for sha, said, _, _ in left_out), [
             ("7654321b", "add Hide Messages tab"), ("bbbbbbb1", "new smali hook"), ("bbbbbbb1", "update 2 apps"),
             ("bbbbbbb1", "z")])
         self.assertEqual(notes.check_notes(text, OLD, NEW, commits, left_out), [])
@@ -653,6 +653,78 @@ class CheckTest(unittest.TestCase):
             found = notes.check_notes(text.replace(line, "-"), OLD, NEW, commits, left_out)
             self.assertEqual(len(found), 1, found)
             self.assertIn(expected, found[0])
+
+    def test_the_same_change_in_another_app_does_not_hide_a_missing_line(self):
+        dir_index = {"tc": {"com.truecaller"}, "f": {"com.fotmob"}}
+        commits = [commit("fix(tc, f): keep the glass bar", sha="abcdef1234"),
+                   commit("feat(navbar): smaller bar in FotMob and Truecaller", sha="1234567aaa"),
+                   commit("feat: update 2 apps\n\n- FotMob and Truecaller: faster start", sha="7654321bbb"),
+                   commit("fix(tc, f): collect classes first", sha="aaaaaaa111")]
+        left_out = []
+        text = render(commits, left_out=left_out, dir_index=dir_index)
+        self.assertEqual(notes.check_notes(text, OLD, NEW, commits, left_out, dir_index), [])
+        for name in ("FotMob", "Truecaller"):
+            for sha, line in (("abcdef12", "Fixed:** Keep the glass bar"), ("1234567a", "Improved:** Smaller bar"),
+                              ("7654321b", "Improved:** Faster start"), ("aaaaaaa1", "Fixed:** Internal fixes")):
+                gone = f"- **{name} - {line}\n"
+                self.assertIn(gone, text)
+                found = notes.check_notes(text.replace(gone, ""), OLD, NEW, commits, left_out, dir_index)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn(f"Commit {sha}: no line under {name} says", found[0])
+        # The line under a wrong app does not count either.
+        moved = text.replace("- **FotMob - Fixed:** Keep the glass bar\n", "").replace(
+            "### Download", "### Other changes\n- Fixed: Keep the glass bar\n\n### Download")
+        self.assertIn("under FotMob", notes.check_notes(moved, OLD, NEW, commits, left_out, dir_index)[0])
+
+    def test_every_line_from_the_lists_is_checked_per_app(self):
+        def lists(version, default, *names):
+            made = patch_list(version, *[app(f"{n}.x", n, "1", "Base", "Nags", *names) for n in ("Alpha", "Beta")],
+                              universal=["Hide all ads", "Hide all tips"] if not names else ["Old one"])
+            for entry in made["patches"]:
+                entry["default"] = default if entry["name"] == "Nags" else entry["default"]
+            return made
+        old, new = lists("1", True, "Gone"), lists("2", False)
+        text = render([], old=old, new=new)
+        self.assertEqual(notes.check_notes(text, old, new), [])
+        for line in ("- **Alpha - Removed:** Gone", "- **Beta - Removed:** Gone", "- Removed: Old one",
+                     "- **Alpha - Changed:** Nags is now off by default",
+                     "- **Beta - Changed:** Nags is now off by default",
+                     "- New patch: Hide all ads — Hide all ads for any app",
+                     "- New patch: Hide all tips — Hide all tips for any app"):
+            self.assertIn(line + "\n", text)
+            self.assertEqual(len(notes.check_notes(text.replace(line + "\n", ""), old, new)), 1, line)
+
+    def test_defaults_are_compared_per_app(self):
+        old, new = (patch_list(v, app("a.x", "Alpha", "1", "Tab"), app("b.x", "Beta", "1", "Base")) for v in "12")
+        for listing, beta in ((old, True), (new, False)):  # one patch name, a separate entry for each app
+            listing["patches"].append({"name": "Tab", "description": "", "default": beta, "options": [],
+                                       "compatiblePackages": [{"packageName": "b.x", "name": "Beta", "targets": []}]})
+        text = render([], old=old, new=new)
+        line = "- **Beta - Changed:** Tab is now off by default\n"
+        self.assertIn(line, text)
+        self.assertEqual(notes.check_notes(text, old, new), [])
+        self.assertIn("Beta, Tab now off", notes.check_notes(text.replace(line, ""), old, new)[0])
+
+    def test_a_commit_for_an_app_that_came_and_went_is_no_error(self):
+        between = patch_list("1.5", app("g.x", "Gone app", "1", "A"))
+        commits = [commit("feat(goneapp): add A", sha="abcdef1234"), commit("fix(goneapp): b c d", sha="1234567aaa")]
+        left_out = []
+        text = render(commits, left_out=left_out, between=[between])
+        self.assertEqual({entry[3] for entry in left_out}, {"Gone app"})
+        self.assertEqual(notes.check_notes(text, OLD, NEW, commits, left_out), [])
+
+    def test_a_reason_counts_only_for_its_app(self):
+        old = patch_list("1", app("a.x", "Alpha", "1", "A"), app("b.x", "Beta", "1", "A"))
+        new = patch_list("2", app("a.x", "Alpha", "1", "A", "Dark mode"), app("b.x", "Beta", "1", "A"))
+        commits = [commit("feat(alpha, beta): add Dark mode and a clock", sha="abcdef1234"),
+                   commit("fix(alpha, beta): steady Dark mode", sha="1234567aaa")]
+        left_out = []
+        text = render(commits, old=old, new=new, left_out=left_out)
+        self.assertEqual([entry[3] for entry in left_out], ["Alpha"])
+        self.assertEqual(notes.check_notes(text, old, new, commits, left_out), [])
+        gone = "- **Beta - Fixed:** Steady Dark mode\n"
+        self.assertIn(gone, text)
+        self.assertIn("under Beta", notes.check_notes(text.replace(gone, ""), old, new, commits, left_out)[0])
 
     def test_warnings_are_only_about_style(self):
         commits = [commit("fix(fotmob): collect classes first", sha="abcdef1234")]
@@ -903,6 +975,16 @@ class GitIntegrationTest(unittest.TestCase):
         self.commit("chore: Release v1.1.0 [skip ci]\n\n" + first)
         second = self.run_main("--previous-tag", "v1.0.0", "--build")
         self.assertEqual(second, first)
+        # Past midnight, or with anything else that changes the outcome, the validated notes stay.
+        self.assertEqual(self.run_main("--previous-tag", "v1.0.0", "--build", "--date", "2030-01-01"), first)
+        self.assertIn("WARNING: the notes came out different", self.stderr)
+        self.assertNotIn("ERROR:", self.stderr)
+        # They are compared with the list that is released, not the one they were made from.
+        self.write_list(OLD | {"version": "1.1.0"})
+        self.assertEqual(self.run_main("--previous-tag", "v1.0.0", "--build"), first)
+        self.assertIn("ERROR: New patches:", self.stderr)
+        self.write_list(NEW)
+        self.assertEqual(self.run_main("--previous-tag", "v0-missing", "--build"), first)
         self.git("tag", "v1.1.0")
         self.commit("fix(fotmob): later fix")
         later = self.run_main("--previous-tag", "v1.1.0", "--new-list", self.new_list_file(),
@@ -1077,6 +1159,9 @@ class ReleasercTest(unittest.TestCase):
         names = [p if isinstance(p, str) else p[0] for p in config["plugins"]]
         self.assertNotIn("@semantic-release/release-notes-generator", names)
         exec_config = config["plugins"][names.index("@semantic-release/exec")][1]
+        # The second generateNotes run reads the validated notes back from the release commit.
+        message = config["plugins"][names.index("@semantic-release/git")][1]["message"]
+        self.assertRegex(message, r"^chore: Release v\$\{nextRelease.version\} .*\n\n\$\{nextRelease.notes\}$")
         command = exec_config["generateNotesCmd"]
         self.assertIn(".github/scripts/generate_release_notes.py --build", command)
         self.assertIn("${nextRelease.version}", command)

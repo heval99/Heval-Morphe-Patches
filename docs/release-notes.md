@@ -228,12 +228,19 @@ not hide itself.
 
 | | What | Effect |
 |---|---|---|
-| **Error** | a wrong count or version; an app, patch, version change or commit that is missing; anything claimed that is not in the lists; full notes that could not be written or checked | the release stops |
+| **Error** | a wrong count or version; an app, patch, changed default, version change or commit that is missing; anything claimed that is not in the lists; full notes that could not be written or checked | the release stops |
 | **Warning** | a new patch without a description, a very long line, an issue link no commit names, a fix that needs a `Release-note:` in plain words | logged only |
 
 Both show up on the workflow run. An error stops semantic-release before it commits, tags or publishes
-anything: fix the cause and push again. semantic-release makes the notes a second time after it
-pushed the release commit. An error then is only reported, as stopping would leave half a release.
+anything: fix the cause and push again.
+
+A commit is checked per app: its text has to be under every app it is for, so the same line under
+another app does not hide a missing one. A reason to leave it out counts for that app only.
+
+semantic-release makes the notes a second time after it pushed the release commit. That run prints
+the notes from the commit, so the GitHub release gets exactly the text that was checked and is in
+`CHANGELOG.md`. It compares them with the released patch list once more, but only reports an error,
+as stopping would leave half a release.
 
 The tests make the notes of fixed past releases again and fail on any error, so most mistakes show up
 before the Release step.

@@ -32,7 +32,8 @@ that list is used and nothing is built. --preview never builds and never writes 
 The finished notes are read back and compared with both patch lists and the commits. A wrong count
 or version, or a missing patch, app or change is an error: the script exits 1, and semantic-release
 stops before it commits, tags or publishes anything. (Its second run comes after the release commit
-is pushed; stopping there would leave half a release, so that run only reports.) What only reads
+is pushed. It prints the notes from that commit, which passed the check, compares them with the
+lists again and only reports, as stopping there would leave half a release.) What only reads
 badly is a warning. --preview reports both and exits 1 on an error only with --check.
 
 An error while writing the full notes still prints a plain list of the user-facing commits, and an
@@ -1054,7 +1055,8 @@ def build_model(old_list, new_list, commits, repo, dir_index=None, between=None)
     """Everything the notes say, grouped, before any Markdown is written.
 
     `between` holds the patch lists of the releases inside the range (see intermediate_lists).
-    The model's "left_out" names the commits without a line of their own, and why.
+    The model's "left_out" names the commits without a line of their own, why, and for which app
+    (None: anywhere).
     """
     dir_index = dir_index or {}
     split = split_packages(old_list, new_list, *(between or []))
@@ -1098,8 +1100,8 @@ def build_model(old_list, new_list, commits, repo, dir_index=None, between=None)
                     seen[key].add(text.lower())
                     model[key].append(text)
 
-    def leave_out(commit, reason):
-        model["left_out"].append((commit["sha"][:8], commit["note"] or commit["text"], reason))
+    def leave_out(commit, reason, app=None):
+        model["left_out"].append((commit["sha"][:8], commit["note"] or commit["text"], reason, app))
 
     added_names = {patch for p, a in new_apps.items()
                    for patch in set(a["patches"]) - set(old_apps.get(p, empty)["patches"])}
@@ -1119,7 +1121,7 @@ def build_model(old_list, new_list, commits, repo, dir_index=None, between=None)
                 if package in new_apps and package in old_apps:
                     per_app.setdefault(package, []).append(commit)
                 else:
-                    leave_out(commit, f"{names[package]} is new or gone")
+                    leave_out(commit, f"{names[package]} is new or gone", names[package])
         elif kind != "internal" and is_technical(commit):
             model["internal"].append(commit)
         elif not (commit["note"] is None and APP_LIST_VERB_RE.match(commit["text"])
@@ -1161,7 +1163,7 @@ def build_model(old_list, new_list, commits, repo, dir_index=None, between=None)
                     f"{len(names_now)} patches are {now}: {', '.join(names_now)}")
         for commit in per_app.get(package, []):
             if redundant(commit, app_patches, added, flipped, gone, added_text, prereleased):
-                leave_out(commit, f"{new['name']}'s patch lines say it")
+                leave_out(commit, f"{new['name']}'s patch lines say it", new["name"])
                 continue
             text = line_text(commit, repo)
             if is_technical(commit):
@@ -1215,13 +1217,16 @@ def build_model(old_list, new_list, commits, repo, dir_index=None, between=None)
                              key=lambda c: (CATEGORIES + [COMPATIBILITY, INTERNAL]).index(line_category(c)))
         entries = [e for e in model[kind] if isinstance(e, str)]
         entries += [commit_bullet(c, repo, kind) for c in by_category]
-        model[kind] = drop_repeats(entries)
+        # Lines from the patch lists stay as they are: patches with similar names are not repeats.
+        patches = [e for e in entries if e.startswith("- New patch: ")]
+        model[kind] = patches + drop_repeats([e for e in entries if e not in patches])
     # "- Improved: Patch settings ..." lines become one per category; the label stays in front.
     by_label = {}
     for entry in model["shared"]:
         label, _, text = entry.partition(": ")
         by_label.setdefault(label, []).append(text)
-    model["shared"] = [f"{label}: {text}" for label, texts in by_label.items() for text in merge_same_subject(texts)]
+    model["shared"] = [f"{label}: {text}" for label, texts in by_label.items()
+                       for text in (texts if label == "- New patch" else merge_same_subject(texts))]
     # As the README counts them: packages, and patches per package.
     old_patches = {(package_of(p), patch) for p, a in old_apps.items() for patch in a["patches"]}
     new_patches = {(package_of(p), patch) for p, a in new_apps.items() for patch in a["patches"]}
@@ -1296,7 +1301,7 @@ def render_notes(old_list, new_list, commits, repo, version, date, dir_index=Non
     model = build_model(old_list, new_list, commits, repo, dir_index, between)
     if left_out is not None:
         left_out += model["left_out"]
-    for sha, text, reason in model["left_out"]:
+    for sha, text, reason, _ in model["left_out"]:
         log(f"no line for {sha or 'commit'} ({reason}): {text[:100]}")
 
     parts = [heading(version, date)]
@@ -1362,11 +1367,11 @@ def catalogue_rows(patch_list):
 NEW_PATCH_RE = re.compile(r"(?m)^- \*\*(.+?) - New patch:\*\* (.+?)(?: — .*)?$")
 
 
-def check_notes(text, old_list, new_list, commits=(), left_out=()):
+def check_notes(text, old_list, new_list, commits=(), left_out=(), dir_index=None):
     """What is wrong in finished notes, as sentences; empty when they agree with both patch lists
     and the commits. Covers the apps, versions and patches named, the counts, the highlights made
-    from the lists, and that every change has a line or a reason in left_out. Any of these stops
-    the release; what only looks bad is for style_warnings()."""
+    from the lists, and that every change has a line under each of its apps, or a reason in left_out
+    for that app. Any of these stops the release; what only looks bad is for style_warnings()."""
     old, new = catalogue_rows(old_list), catalogue_rows(new_list)
     problems = []
 
@@ -1412,6 +1417,27 @@ def check_notes(text, old_list, new_list, commits=(), left_out=()):
         said_new |= {(name, patch) for _, patch in NEW_PATCH_RE.findall(content)}
     said_new |= set(NEW_PATCH_RE.findall(sections.get("New apps", "")))
     compare("New patches", said_new, true_new)
+
+    # The rest of what the lists say about one app, or about the patches for any app.
+    any_app = (UNIVERSAL, UNIVERSAL)
+    shared = sections.get("Shared changes", "")
+    compare("New patches for any app", re.findall(r"(?m)^- New patch: (.+?)(?: — .*)?$", shared),
+            set(new.get(any_app, ())) - set(old.get(any_app, ())))
+    # By package: two apps can each have a patch of the same name with a default of its own.
+    was, now = ({(package["packageName"], p["name"]): p.get("default", p.get("use", True)) is not False
+                 for p in listing.get("patches") or []
+                 for package in p.get("compatiblePackages") or [{"packageName": UNIVERSAL}]}
+                for listing in (old_list, new_list))
+    for key in {*new, any_app}:
+        had, has = set((old if key == any_app else before).get(key) or ()), set(new.get(key, ()))
+        content = shared if key == any_app else blocks.get(title[key], ("", ""))[1]
+        facts = [("Removed", patch, "") for patch in had - has] if key == any_app or before[key] else []
+        facts += [("Changed", patch, f"now {'on' if now[key[0], patch] else 'off'} by default")
+                  for patch in had & has if was[key[0], patch] != now[key[0], patch]]
+        for label, patch, state in sorted(facts):
+            if not any(re.match(rf"- (?:\*\*.+ - )?{label}:", line) and patch in line and state in line
+                       for line in content.splitlines()):
+                problems.append(f"{label} patches: {title.get(key, 'any app')}, {patch} {state}".strip() + " is missing")
 
     apps = {key for key in new if key[0] != UNIVERSAL}
     listed = [(n, t) for n, t in re.findall(r"(?m)^- \*\*(.+?):\*\* (.+)$", sections.get("New apps", ""))
@@ -1471,27 +1497,39 @@ def check_notes(text, old_list, new_list, commits=(), left_out=()):
         if sum(name in apps_with for apps_with in arrived.values()) != int(count):
             problems.append(f"Highlights: {name} did not get {count} new patches")
 
-    # Every change is there: all its words in one line, less the apps the line is filed under.
-    lines = [words(line) for line in text.splitlines()]
-    known = words(" ".join([name for _, name in {*old, *new}] + [BATCH_FILLER_TEXT]))
-    reasons = {(sha, said) for sha, said, _ in left_out}
-
-    def missing(said, ignore=frozenset()):
+    # Every change is there: each sentence has all its words in one line of the place it belongs to,
+    # which for an app's change is that app's own section, whatever other apps say.
+    def missing(said, *contents):
+        lines = [words(line) for content in contents for line in content.splitlines() if line.startswith("- ")]
         return [sentence for sentence in SENTENCE_RE.split(ISSUE_RE.sub(" ", said))
-                if not any(words(sentence) - ignore <= line for line in lines)]
-    for commit in drop_reverted(list(commits)):
-        if commit["release"]:
-            continue
-        told = commit["breaking"] + ([] if commit["skip"] else commit["highlights"] + commit["actions"])
-        lost = [sentence for said in told for sentence in missing(said)]
-        said = commit["note"] or tidy_subject(commit["text"])
-        if user_facing([commit]) and not any(sha == commit["sha"][:8] for sha, _ in reasons if sha) \
-                and ("", said) not in reasons and not (is_technical(commit) and INTERNAL_FIXES in text):
-            lost += missing(said, frozenset() if commit["note"] else known | words(" ".join(commit["scopes"])))
-        if not (commit["scopes"] or commit["note"] or commit["skip"]) and commit["type"] in TYPE_CATEGORY:
-            lost += [part for _, item in commit["items"] if (commit["sha"][:8], item) not in reasons
-                     for part in missing(tidy_subject(item), known)]
-        problems += [f"Commit {commit['sha'][:8]}: no line says \"{sentence}\"" for sentence in lost]
+                if not any(words(sentence) - words("add updated") <= line for line in lines)]
+    commits = [c for c in drop_reverted(list(commits)) if not c["release"]]
+    for commit in commits:
+        told = [(said, "Important") for said in commit["breaking"]]
+        if not commit["skip"]:
+            told += [(said, "Important") for said in commit["actions"]]
+            told += [(said, "Highlights") for said in commit["highlights"]]
+            told += [(said, "Credits") for said in commit["credits"]]
+        problems += [f"Commit {commit['sha'][:8]}: {place} does not say \"{sentence}\""
+                     for said, place in told for sentence in missing(said, sections.get(place, ""))]
+    # An app that was renamed goes by its new name.
+    names = {f"{key[0]}|{key[1]}": title[key] for key in title
+             if key[0] != UNIVERSAL and (key in new or len(names_of.get(key[0], ())) != 1)}
+    reasons = {(sha, said, app) for sha, said, _, app in left_out}
+    general = [sections.get(name, "") for name in ("Shared changes", "Other changes", "Internal improvements")]
+    for commit in user_facing(split_by_app(commits, names, dir_index or {}, lambda *_: None)):
+        kind, packages = classify(commit, names, dir_index or {})
+        said = commit["note"] or commit["text"]
+        for app in sorted(names[p] for p in packages) if kind == "app" else [None]:
+            # An app that came and went in between is in neither list and cannot have a line.
+            if any(sha == commit["sha"][:8] and text == said and (
+                    why_app in (app, None) or not app and why_app not in names.values())
+                   for sha, text, why_app in reasons):
+                continue
+            contents = [blocks.get(app, ("", ""))[1]] if app else general
+            expected = INTERNAL_FIXES if app and is_technical(commit) else commit["note"] or tidy_subject(said)
+            problems += [f"Commit {commit['sha'][:8]}: no line{f' under {app}' if app else ''} says \"{sentence}\""
+                         for sentence in missing(expected, *contents)]
     return problems
 
 
@@ -1515,13 +1553,13 @@ def style_warnings(text, commits=()):
     return found
 
 
-def check_text(text, old_list, new_list, commits, left_out):
+def check_text(text, old_list, new_list, commits, left_out, dir_index):
     """The errors check_notes() finds, after logging the style warnings. When the check itself
     breaks, the notes are unverified, which is an error as well."""
     try:
         for warning in style_warnings(text, commits):
             report("warning", warning)
-        return check_notes(text, old_list, new_list, commits, left_out)
+        return check_notes(text, old_list, new_list, commits, left_out, dir_index)
     except Exception as error:  # noqa: BLE001
         return [f"the check itself failed: {type(error).__name__}: {error}"]
 
@@ -1541,6 +1579,15 @@ def already_committed(repo_root, version):
     except (subprocess.CalledProcessError, OSError):
         return False
     return bool(RELEASE_COMMIT_RE.match(subject)) and f"v{version} " in subject.strip() + " "
+
+
+def committed_notes(repo_root, version):
+    """The notes in the release commit for this version, or None before it exists. They passed the
+    check in the first run and are in CHANGELOG.md already, so the GitHub release gets the same."""
+    if not already_committed(repo_root, version):
+        return None
+    body = git(repo_root, "log", "-1", "--format=%B", "HEAD").partition("\n\n")[2].strip()
+    return body + "\n" if body.startswith(f"## {version} (") else None
 
 
 def render_fallback(commits, repo, version, date, previous_tag=None):
@@ -1773,7 +1820,7 @@ def generate(args):
                 channel, open_known_issues(config, version),
                 between, manager_requirement(repo_root, args.to), left_out,
             )
-            args.errors = check_text(text, old_list, new_list, commits, left_out)
+            args.errors = check_text(args.committed or text, old_list, new_list, commits, left_out, dir_index)
             return text
         log("a patches list is missing; writing the plain commit list")
     except Exception as error:  # noqa: BLE001 - main() reports it; the notes are still written
@@ -1842,6 +1889,7 @@ def origin_repo(repo_root):
 
 def main(argv=None):
     args = parse_args(argv)
+    args.committed = None if args.preview else committed_notes(args.repo_root, args.version)
     try:
         notes = generate(args)
     except Exception as error:  # noqa: BLE001 - as above
@@ -1852,6 +1900,10 @@ def main(argv=None):
         log("a line looked like a BREAKING CHANGE footer; indenting it out of commit-analyzer's reach")
         notes = "\n".join(("- " + line.lstrip(" *|")) if UNSAFE_NOTE_LINE_RE.match(line) else line
                           for line in notes.splitlines()) + "\n"
+    if args.committed:
+        if notes != args.committed:
+            report("warning", "the notes came out different after the release commit; keeping the ones in it")
+        notes = args.committed
     if args.output:
         try:
             Path(args.output).write_text(notes, encoding="utf-8")
