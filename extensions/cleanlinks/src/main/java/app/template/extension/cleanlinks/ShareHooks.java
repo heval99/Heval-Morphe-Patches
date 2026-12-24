@@ -1,4 +1,4 @@
-package app.template.extension.brave;
+package app.template.extension.cleanlinks;
 
 import android.content.ClipData;
 import android.content.ClipDescription;
@@ -9,7 +9,7 @@ public final class ShareHooks {
     private ShareHooks() { }
 
     /**
-     * Called with the clip Brave is about to put on the clipboard; returns the clip to put there. The clip
+     * Called with the clip the browser is about to put on the clipboard; returns the clip to put there. The clip
      * is only rebuilt when a text or an HTML link changed (same description, plain text and HTML kept).
      */
     public static ClipData sanitizeClip(ClipData clip) {
@@ -31,7 +31,7 @@ public final class ShareHooks {
         }
     }
 
-    /** Called with the String Brave is about to send as EXTRA_TEXT; returns the text to send. */
+    /** Called with the String the browser is about to send as EXTRA_TEXT; returns the text to send. */
     public static String sanitizeText(String text) {
         try {
             return UrlStripper.sanitize(text);

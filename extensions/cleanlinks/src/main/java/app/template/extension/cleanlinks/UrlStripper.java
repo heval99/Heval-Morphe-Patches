@@ -1,4 +1,4 @@
-package app.template.extension.brave;
+package app.template.extension.cleanlinks;
 
 import java.io.ByteArrayOutputStream;
 import java.net.URI;

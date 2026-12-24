@@ -63,9 +63,11 @@ jobs:
             :extensions:bravemonkey:testDebugUnitTest :extensions:flashscore:testDebugUnitTest \
             :extensions:scores365:testDebugUnitTest :extensions:truecaller:testDebugUnitTest \
             :extensions:hevalcontrols:core:testDebugUnitTest :extensions:hevalcontrols:testDebugUnitTest \
-            :extensions:aquamail:testDebugUnitTest :extensions:brave:testDebugUnitTest \
+            :extensions:aquamail:testDebugUnitTest :extensions:brave:testDebugUnitTest :extensions:cleanlinks:testDebugUnitTest \
             :extensions:firefoxfocus:testDebugUnitTest :extensions:niagara:testDebugUnitTest \
-            :extensions:shazam:testDebugUnitTest :extensions:smartlauncher:testDebugUnitTest
+            :extensions:shazam:testDebugUnitTest :extensions:smartlauncher:testDebugUnitTest \
+            :extensions:monefy:testDebugUnitTest :extensions:samsungkeyboard:testDebugUnitTest \
+            :extensions:volumekeys:testDebugUnitTest
           python3 -m unittest discover -s .github/scripts/tests
           rm -f patches/build/libs/*.mpp
 

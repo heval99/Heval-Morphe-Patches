@@ -17,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 private const val EXT_PREFIX = "Lapp/template/extension/brave/"
-private const val HOOKS = "Lapp/template/extension/brave/ShareHooks;"
+private const val HOOKS = "Lapp/template/extension/cleanlinks/ShareHooks;"
 private const val SCRIPTS = "Lapp/template/extension/brave/PageScripts;"
 private const val DISPLAY = "Lapp/template/extension/brave/DisplayHelper;"
 private const val AMOLED = "Lapp/template/extension/brave/AmoledColors;"

@@ -8,13 +8,14 @@ import app.morphe.patcher.string
 import app.template.patches.shared.Constants.COMPATIBILITY_BRAVE_EXPERIMENTAL
 import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
 import app.template.patches.shared.addInstructionsChecked
+import app.template.patches.shared.misc.links.CLEAN_LINKS_EXTENSION
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val HOOKS = "Lapp/template/extension/brave/ShareHooks;"
+private const val HOOKS = "Lapp/template/extension/cleanlinks/ShareHooks;"
 private const val CLIP_DATA = "Landroid/content/ClipData;"
 private const val INTENT = "Landroid/content/Intent;"
 // R8 may narrow the Context parameter to an obfuscated type, so it is matched as any object ("L").
@@ -62,7 +63,7 @@ val stripTrackingParamsPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_BRAVE_EXPERIMENTAL)
 
-    extendWith("extensions/brave.mpe")
+    extendWith(CLEAN_LINKS_EXTENSION)
 
     execute {
         // ── 1. Clipboard: every copy goes through the (ClipData)V sink ─────────────────────

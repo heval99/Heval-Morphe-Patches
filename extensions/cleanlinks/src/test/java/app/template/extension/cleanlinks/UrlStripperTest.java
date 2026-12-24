@@ -1,4 +1,4 @@
-package app.template.extension.brave;
+package app.template.extension.cleanlinks;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
