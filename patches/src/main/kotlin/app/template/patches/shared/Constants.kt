@@ -4970,10 +4970,10 @@ object Constants {
         // signer in provenance. Runtime NOT_RUN.
         // 2026-12-13: updated to 26.12.04 (688). Autopilot: smoke test PASS, matcher (CLI --validate) PASS, CLI without -f PASS, stock-vs-patched comparison PASS, semantic review PASS (main-session); runtime NOT_RUN.
         // 2026-12-24: updated to version 26.12.06 (versionCode 692, same signer). Smoke test and real matcher pass; CLI
-        // without -f applied the default patches. Stock comparison of the defaults: 38 methods in 16 classes, manifest
-        // unchanged. Emulator: 21 patched and 20 stock starts; the patched app crashed at least twice, the stock app never. The
-        // crash is in the bundled Moloco ad SDK (ktor finds no HTTP engine), whose code and service file are unchanged
-        // by the patches; cause unknown, not reproduced in the last 12 starts.
+        // without -f applied the default patches. Stock comparison of the defaults: 39 methods in 17 classes, manifest
+        // unchanged. In about 35 fresh patched starts on the emulator the app crashed at least 5 times (20 stock starts: never),
+        // in the bundled Moloco ad SDK (ktor finds no HTTP engine), which the patches do not touch. With Disable ads
+        // the SDK no longer starts the mediation adapters (docs/patch-candidates.md has the result).
         targets = listOf(AppTarget(version = "26.12.06", versionCode = 692))
     )
 

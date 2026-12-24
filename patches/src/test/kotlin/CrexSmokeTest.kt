@@ -127,6 +127,23 @@ class CrexSmokeTest {
             loads.forEach { (relative, m) -> assertReturnsEarlyVoid(m, label = "$relative.${m.name} (GMA load)") }
         }
 
+        // Ads 1b: the networks behind GMA mediation are not started: the SDK's own switch reads true,
+        // and its adapter start-up still asks for it.
+        val config = "${GMA}initialization/InitializationConfig;"
+        val switch = klass(config).methods.single { it.name == "getMediationAdapterInitializationDisabled" }
+        assertForcedBoolean(switch, expected = true, label = "InitializationConfig.${switch.name}()")
+        assertTrue(
+            classes.any { c ->
+                c.methods.any { m ->
+                    m.instructions().any {
+                        ((it as? ReferenceInstruction)?.reference as? MethodReference)
+                            ?.let { ref -> ref.definingClass == config && ref.name == switch.name } == true
+                    }
+                }
+            },
+            "nothing reads ${switch.name}() any more",
+        )
+
         // Ads 2: every public Parth Ads load (banner, inline/native, interstitial, app-open,
         // prediction and poll ads) returns immediately.
         val parthLoads = klass("Lcom/parth/ads/AdRequest;").methods.filter {
