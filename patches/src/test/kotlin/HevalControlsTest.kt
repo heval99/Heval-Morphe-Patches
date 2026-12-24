@@ -297,6 +297,12 @@ class HevalControlsTest {
     fun listFeatureValidation() {
         val list = HevalListFeature("demo.countries", "Hidden countries", "", "Leagues")
         assertEquals(HevalFeatureKind.LIST, list.kind)
+        // Hours and words are lists that only name another kind (HoursAndWordsTest reads the same records).
+        for ((kind, field) in listOf(HevalFeatureKind.HOURS to "hours", HevalFeatureKind.WORDS to "words")) {
+            val feature = HevalListFeature("demo.kind", "Kind", "", "X", kind = kind)
+            assertEquals("demo.kind\tKind\t\tX\t0\t0\t0\t\t$field", HevalRegistryCodec.encode(listOf(feature)).lines()[1])
+        }
+        assertThrows<IllegalArgumentException> { HevalListFeature("demo.kind", "Kind", "", "X", kind = HevalFeatureKind.PAGE) }
         assertEquals(false, list.default)
         assertEquals(false, list.buildTimeOnly)
         assertEquals(HevalFeatureKind.SWITCH, HevalFeature("demo.a", "A", "", "X").kind)

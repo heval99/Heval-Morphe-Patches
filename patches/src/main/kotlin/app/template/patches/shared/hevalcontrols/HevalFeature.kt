@@ -72,7 +72,7 @@ data class HevalFeature(
         require(ID_REGEX.matches(id)) { "Invalid Patch settings feature id: $id" }
         require(name.isNotBlank()) { "Feature $id has no name" }
         require(category.isNotBlank()) { "Feature $id has no category" }
-        if (kind == HevalFeatureKind.LIST) {
+        if (kind.isList) {
             // An empty list is stock, so a list cannot start "on" or be fixed at patch time.
             require(!default) { "List feature $id cannot be on by default (an empty list is the default)" }
             require(!buildTimeOnly) { "List feature $id cannot be build-time-only" }
@@ -125,7 +125,7 @@ data class HevalFeature(
 }
 
 /** What a Patch settings row is: an on/off switch or a "pick items to hide" list. */
-enum class HevalFeatureKind {
+enum class HevalFeatureKind(val isList: Boolean = false) {
     /** On/off; hooks call `HevalSettings.isEnabled(id)`. */
     SWITCH,
 
@@ -134,7 +134,13 @@ enum class HevalFeatureKind {
      * `isHidden(id, key)` and feed the picker with `registerOptions` / `reportOptionsSeen`. An empty
      * list (the default) is stock.
      */
-    LIST,
+    LIST(isList = true),
+
+    /** A list that holds two times (2026-12-24); hooks call `QuietHours.active(id)`. */
+    HOURS(isList = true),
+
+    /** A list of words the user types (2026-12-24); extensions call `NameRules.matches(id, name)`. */
+    WORDS(isList = true),
 
     /**
      * A row that opens a settings page built by the app's own extension ([HevalFeature.page]). Not a
@@ -183,6 +189,8 @@ fun HevalPageFeature(
  * @param restartRequired The app reads the list once per process, so a change applies after a
  *        restart.
  * @param dependencies Ids of switches that must be on for this list to take effect.
+ * @param kind [HevalFeatureKind.LIST], or [HevalFeatureKind.HOURS] / [HevalFeatureKind.WORDS] for a row that asks for two
+ *        times or for words instead of opening a picker.
  */
 @Suppress("FunctionName")
 fun HevalListFeature(
@@ -195,6 +203,7 @@ fun HevalListFeature(
     icon: String = "",
     group: String = "",
     keywords: String = "",
+    kind: HevalFeatureKind = HevalFeatureKind.LIST,
 ) = HevalFeature(
     id = id,
     name = name,
@@ -203,7 +212,7 @@ fun HevalListFeature(
     default = false,
     restartRequired = restartRequired,
     dependencies = dependencies,
-    kind = HevalFeatureKind.LIST,
+    kind = kind.also { require(it.isList) { "Feature $id is not a list" } },
     icon = icon,
     group = group,
     keywords = keywords,
@@ -239,6 +248,10 @@ object HevalRegistryCodec {
     /** The ninth field of a list record. */
     const val KIND_LIST = "list"
 
+    /** The ninth field of an hours and of a words record (2026-12-24). */
+    const val KIND_HOURS = "hours"
+    const val KIND_WORDS = "words"
+
     /** The ninth field of a page record. */
     const val KIND_PAGE = "page"
 
@@ -261,6 +274,8 @@ object HevalRegistryCodec {
                 ).let { fields ->
                     val kind = when (feature.kind) {
                         HevalFeatureKind.LIST -> KIND_LIST
+                        HevalFeatureKind.HOURS -> KIND_HOURS
+                        HevalFeatureKind.WORDS -> KIND_WORDS
                         HevalFeatureKind.PAGE -> KIND_PAGE
                         HevalFeatureKind.SWITCH -> ""
                     }

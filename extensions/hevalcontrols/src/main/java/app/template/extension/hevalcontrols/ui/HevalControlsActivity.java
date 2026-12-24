@@ -37,6 +37,7 @@ import android.text.InputType;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.format.DateUtils;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.view.Gravity;
@@ -77,6 +78,8 @@ import app.template.extension.hevalcontrols.CrashGuard;
 import app.template.extension.hevalcontrols.Feature;
 import app.template.extension.hevalcontrols.Groups;
 import app.template.extension.hevalcontrols.HevalSettings;
+import app.template.extension.hevalcontrols.NameRules;
+import app.template.extension.hevalcontrols.QuietHours;
 import app.template.extension.hevalcontrols.Registry;
 import app.template.extension.hevalcontrols.Requirements;
 import app.template.extension.hevalcontrols.SettingsLayout;
@@ -97,8 +100,8 @@ import app.template.extension.hevalcontrols.SettingsTransfer;
  *   <li>A category: its sections ({@link Feature#category}) with switches, choices, lists and pages, and
  *       its patch-time features last, read-only.</li>
  *   <li>A list picker ({@link ListPicker}) or an app page ({@link Feature#page}).</li>
- *   <li>Profiles and backup (Calm mode, profiles, file and clipboard transfer, reset), Help and
- *       diagnostics, About.</li>
+ *   <li>Recently changed ({@link History}), Profiles and backup (Calm mode, profiles, file and clipboard
+ *       transfer, earlier settings, reset), Help and diagnostics, About.</li>
  * </ul>
  * The stack, the search text and each screen's scroll position survive a configuration change.
  */
@@ -113,7 +116,7 @@ public final class HevalControlsActivity extends Activity {
      */
     static final String PAGE_FACTORY = "create";
 
-    static final String HOME = "home", MANAGE = "manage", DIAGNOSTICS = "diagnostics", ABOUT = "about";
+    static final String HOME = "home", RECENT = "recent", MANAGE = "manage", DIAGNOSTICS = "diagnostics", ABOUT = "about";
     /** Row key prefix of the heading above search results, which opens their category. */
     private static final String RESULT = "result:";
     static final String GROUP = "group:", LIST = "list:", PAGE = "page:";
@@ -143,6 +146,10 @@ public final class HevalControlsActivity extends Activity {
     private Views views;
     private SettingsLayout layout;
     private Profiles profiles;
+    private History history;
+    /** The choices when the screen last looked, and as settings text, to notice and keep what changes. */
+    private Map<String, Object> known;
+    private String knownText;
 
     private LinearLayout root;
     private LinearLayout appBar, restartBar, undoBar;
@@ -195,6 +202,8 @@ public final class HevalControlsActivity extends Activity {
         pictures = new PreviewPictures(getAssets());
         layout = SettingsLayout.of(Registry.get().features());
         profiles = new Profiles(this);
+        history = new History(this);
+        noteChanges();
 
         root = views.column();
         root.setBackgroundColor(palette.background);
@@ -263,7 +272,7 @@ public final class HevalControlsActivity extends Activity {
 
     private boolean isKnownScreen(String screen) {
         if (screen == null) return false;
-        if (screen.equals(HOME) || screen.equals(MANAGE) || screen.equals(DIAGNOSTICS) || screen.equals(ABOUT)) return true;
+        if (screen.equals(HOME) || screen.equals(RECENT) || screen.equals(MANAGE) || screen.equals(DIAGNOSTICS) || screen.equals(ABOUT)) return true;
         if (screen.startsWith(GROUP)) return layout.page(screen.substring(GROUP.length())) != null;
         Feature feature = Registry.get().feature(screen.substring(screen.indexOf(':') + 1));
         if (screen.startsWith(LIST)) return feature != null && feature.isList();
@@ -423,6 +432,7 @@ public final class HevalControlsActivity extends Activity {
     /** The list picker saved a change. */
     void pickerChanged() {
         dropUndo();
+        noteChanges();
         updateRestartBar();
     }
 
@@ -560,6 +570,9 @@ public final class HevalControlsActivity extends Activity {
             if (screen.equals(HOME)) {
                 title = TITLE;
                 buildHome(content);
+            } else if (screen.equals(RECENT)) {
+                title = "Recently changed";
+                buildRecent(content);
             } else if (screen.equals(MANAGE)) {
                 title = "Profiles and backup";
                 buildManage(content);
@@ -704,9 +717,29 @@ public final class HevalControlsActivity extends Activity {
 
     /** Re-reads every visible state (rows, notices). Cheap: a few map reads per row. */
     void refresh() {
+        noteChanges();
         for (Runnable binding : bindings) binding.run();
         for (Runnable binding : resultBindings) binding.run();
         updateRestartBar();
+    }
+
+    /** Tells the {@link History} which choices changed since the last look, whatever changed them. */
+    private void noteChanges() {
+        Map<String, Object> now = HevalSettings.savedChoices();
+        if (now == null) return;
+        if (known != null) {
+            if (known.equals(now)) return;
+            history.record(History.changed(known, now), knownText, System.currentTimeMillis());
+        }
+        known = now;
+        knownText = SettingsTransfer.export(Registry.get());
+    }
+
+    /** The choices before a reset, profile, import or the like, for "Undo"; {@link History} keeps them as well. */
+    private Map<String, Object> choicesToKeep() {
+        noteChanges();
+        history.keep(knownText, System.currentTimeMillis());
+        return HevalSettings.savedChoices();
     }
 
     // -------------------------------------------------------------------------------------------
@@ -766,6 +799,10 @@ public final class HevalControlsActivity extends Activity {
         LinearLayout general = card();
         pauseRow(general);
         themeRow(general);
+        // An app with few settings already shows them all right here.
+        if (!flat && !recentItems().isEmpty()) {
+            navRow(general, "Recently changed", "The settings you changed last", Icons.CLOCK, pushing(RECENT), RECENT);
+        }
         navRow(general, "Profiles and backup", "Save, restore or reset your choices", Icons.SLIDERS, pushing(MANAGE), MANAGE);
         navRow(general, "Help and diagnostics", "If something stops working", Icons.HELP, pushing(DIAGNOSTICS), DIAGNOSTICS);
         navRow(general, "About", null, Icons.INFO, pushing(ABOUT), ABOUT);
@@ -930,30 +967,51 @@ public final class HevalControlsActivity extends Activity {
         views.add(results, count, 16);
         if (hits.isEmpty()) return;
         // The settings themselves, so they can be changed right here; best match first, kept by section.
+        List<Item> found = new ArrayList<>();
+        for (SettingsSearch.Hit hit : hits.subList(0, Math.min(hits.size(), MAX_RESULTS))) found.add(hit.item);
+        List<Runnable> screenBindings = bindings;
+        bindings = resultBindings;
+        try {
+            addByPlace(results, found);
+        } finally {
+            bindings = screenBindings;
+        }
+        for (Runnable binding : resultBindings) binding.run();
+    }
+
+    /** Rows of {@code items} under a heading per section, in the order each section first comes up. */
+    private void addByPlace(LinearLayout parent, List<Item> found) {
         Map<String, List<Item>> places = new LinkedHashMap<>();
-        for (SettingsSearch.Hit hit : hits.subList(0, Math.min(hits.size(), MAX_RESULTS))) {
-            Item item = hit.item;
+        for (Item item : found) {
             String place = item.group.title.equalsIgnoreCase(item.section) ? item.section
                     : item.group.title + " \u203a " + item.section;
             List<Item> items = places.get(place);
             if (items == null) places.put(place, items = new ArrayList<>());
             items.add(item);
         }
-        List<Runnable> screenBindings = bindings;
-        bindings = resultBindings;
-        try {
-            boolean first = true;
-            for (Map.Entry<String, List<Item>> place : places.entrySet()) {
-                views.add(results, placeHeading(place.getKey(), place.getValue().get(0)), first ? 0 : 8);
-                LinearLayout card = card();
-                for (Item item : place.getValue()) addRow(card, item);
-                views.add(results, card, 0);
-                first = false;
-            }
-        } finally {
-            bindings = screenBindings;
+        boolean first = true;
+        for (Map.Entry<String, List<Item>> place : places.entrySet()) {
+            views.add(parent, placeHeading(place.getKey(), place.getValue().get(0)), first ? 0 : 8);
+            LinearLayout card = card();
+            for (Item item : place.getValue()) addRow(card, item);
+            views.add(parent, card, 0);
+            first = false;
         }
-        for (Runnable binding : resultBindings) binding.run();
+    }
+
+    /** The rows of the settings changed last, newest first; ones this build no longer has are left out. */
+    private List<Item> recentItems() {
+        List<Item> items = new ArrayList<>();
+        for (String id : history.recent()) {
+            Item item = layout.item(id);
+            if (item != null && item.type != Item.FIXED && !items.contains(item)) items.add(item);
+        }
+        return items;
+    }
+
+    private void buildRecent(LinearLayout content) {
+        buildNotices(content, false);
+        addByPlace(content, recentItems());
     }
 
     /** Where the results below it are; opens that category at {@code item}. The search text stays for Back. */
@@ -1000,6 +1058,49 @@ public final class HevalControlsActivity extends Activity {
             }
             first = false;
         }
+        resetPageRow(content, page);
+    }
+
+    /** "Reset this page" below the settings, only while one of them is not on its default. */
+    private void resetPageRow(LinearLayout content, final SettingsLayout.Page page) {
+        final List<String> ids = new ArrayList<>();
+        final List<Feature> features = new ArrayList<>();
+        for (SettingsLayout.Section section : page.sections) {
+            for (Item item : section.items) {
+                if (item.type == Item.FIXED || item.type == Item.PAGE) continue;
+                for (Feature option : item.options) {
+                    ids.add(option.id);
+                    features.add(option);
+                }
+            }
+        }
+        if (ids.isEmpty()) return;
+        final LinearLayout card = card();
+        actionRow(card, "Reset this page", "Puts the settings above back to their defaults.", Icons.RESTORE, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                confirm("Reset this page?", "The settings in " + page.group.title + " go back to their defaults. The others stay as they are.",
+                        "Reset", new Runnable() {
+                            @Override
+                            public void run() {
+                                Map<String, Object> before = choicesToKeep();
+                                boolean saved = HevalSettings.reset(ids);
+                                refresh();
+                                if (saved) offerUndo(page.group.title + " is back to its defaults", before);
+                                else toast("Could not save the change");
+                            }
+                        });
+            }
+        });
+        views.add(content, card, 24);
+        bindings.add(new Runnable() {
+            @Override
+            public void run() {
+                boolean changed = false;
+                for (Feature feature : features) if (!HevalSettings.isOnDefault(feature)) changed = true;
+                card.setVisibility(changed ? View.VISIBLE : View.GONE);
+            }
+        });
     }
 
     private void buildSectionBody(LinearLayout parent, String title, List<Item> items, int topDp) {
@@ -1513,7 +1614,9 @@ public final class HevalControlsActivity extends Activity {
             @Override
             public void onClick(View view) {
                 if (unavailable(feature)) return;
-                push(LIST + feature.id, item.key());
+                if (feature.isHours()) askHours(feature, view);
+                else if (feature.isWords()) askWords(feature, view);
+                else push(LIST + feature.id, item.key());
             }
         });
         asButton(parts.row);
@@ -1523,13 +1626,123 @@ public final class HevalControlsActivity extends Activity {
                 HevalSettings.State state = HevalSettings.stateOf(feature);
                 int count = HevalSettings.pickedHidden(feature.id).size();
                 String text = statusText(feature, state, count > 0);
-                String summary = hiddenSummary(feature, count);
+                String summary = feature.isHours() ? hours(feature) : feature.isWords() ? words(feature) : hiddenSummary(feature, count);
                 parts.status(text == null ? summary : summary + ". " + text,
                         text != null ? statusColor(state) : count > 0 ? palette.accent : palette.secondary);
                 parts.row.setAlpha(inactive() || state == HevalSettings.State.UNSUPPORTED ? 0.6f : 1f);
                 describe(parts.row, what(feature), summary + (text == null ? "" : ". " + text));
             }
         });
+    }
+
+    /** "22:00 to 07:00" the way the phone writes times, or "Off". */
+    private String hours(Feature feature) {
+        int[] range = QuietHours.of(HevalSettings.pickedHidden(feature.id));
+        return range == null ? "Off" : clock(range[0]) + " to " + clock(range[1]);
+    }
+
+    private String clock(int minutes) {
+        java.util.Calendar time = java.util.Calendar.getInstance();
+        time.set(java.util.Calendar.HOUR_OF_DAY, minutes / 60);
+        time.set(java.util.Calendar.MINUTE, minutes % 60);
+        return android.text.format.DateFormat.getTimeFormat(this).format(time.getTime());
+    }
+
+    private static String words(Feature feature) {
+        Set<String> words = HevalSettings.pickedHidden(feature.id);
+        return words.isEmpty() ? "None yet" : TextUtils.join(", ", new java.util.TreeSet<>(words));
+    }
+
+    private void askHours(final Feature feature, final View row) {
+        final int[] range = QuietHours.of(HevalSettings.pickedHidden(feature.id));
+        if (range == null) {
+            askStart(feature, row, 22 * 60, 7 * 60);
+            return;
+        }
+        choose(feature.name, new String[] {"Change the times", "Turn off"}, new Runnable[] {
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        askStart(feature, row, range[0], range[1]);
+                    }
+                }, new Runnable() {
+                    @Override
+                    public void run() {
+                        afterSave(HevalSettings.clearHidden(feature.id), row, feature.name + " off");
+                    }
+                }});
+    }
+
+    private void askStart(final Feature feature, final View row, int from, final int to) {
+        askTime("From", from, "Next", new TimePicked() {
+            @Override
+            public void onTime(final int start) {
+                askTime("Until", to, "Save", new TimePicked() {
+                    @Override
+                    public void onTime(int end) {
+                        String key = QuietHours.key(start, end);
+                        if (key == null) {
+                            toast("Pick two different times");
+                            return;
+                        }
+                        afterSave(HevalSettings.setHidden(feature.id, java.util.Collections.singleton(key)), row,
+                                feature.name + " from " + clock(start) + " to " + clock(end));
+                    }
+                });
+            }
+        });
+    }
+
+    private interface TimePicked {
+        void onTime(int minutes);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void askTime(String title, int minutes, String button, final TimePicked picked) {
+        // The phone's own dialog theme: its clock has the phone's colours, Material's is always teal.
+        final android.widget.TimePicker clock = new android.widget.TimePicker(new android.view.ContextThemeWrapper(this,
+                palette.light ? android.R.style.Theme_DeviceDefault_Light_Dialog_Alert : android.R.style.Theme_DeviceDefault_Dialog_Alert));
+        clock.setIs24HourView(android.text.format.DateFormat.is24HourFormat(this));
+        clock.setCurrentHour(minutes / 60);
+        clock.setCurrentMinute(minutes % 60);
+        FrameLayout holder = new FrameLayout(this);
+        holder.setPaddingRelative(0, views.dp(16), 0, 0);
+        holder.addView(clock);
+        show(new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setView(holder)
+                .setPositiveButton(button, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        // A time being typed counts too.
+                        clock.clearFocus();
+                        picked.onTime(clock.getCurrentHour() * 60 + clock.getCurrentMinute());
+                    }
+                })
+                .setNegativeButton("Cancel", null));
+    }
+
+    private void askWords(final Feature feature, final View row) {
+        final EditText input = new EditText(this);
+        input.setText(TextUtils.join(", ", new java.util.TreeSet<>(HevalSettings.pickedHidden(feature.id))));
+        input.setSelection(input.length());
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setMaxLines(5);
+        FrameLayout holder = new FrameLayout(this);
+        holder.setPaddingRelative(views.dp(20), views.dp(8), views.dp(20), 0);
+        holder.addView(input);
+        show(new AlertDialog.Builder(this)
+                .setTitle(feature.name)
+                .setMessage(feature.description + "\n\nSeparate them with commas.")
+                .setView(holder)
+                .setPositiveButton("Save", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        java.util.LinkedHashSet<String> words = new java.util.LinkedHashSet<>(NameRules.words(input.getText().toString()));
+                        afterSave(HevalSettings.setHidden(feature.id, words), row, words.isEmpty() ? "None" : TextUtils.join(", ", words));
+                    }
+                })
+                .setNegativeButton("Cancel", null));
     }
 
     private void pageRow(LinearLayout card, final Item item) {
@@ -1844,6 +2057,15 @@ public final class HevalControlsActivity extends Activity {
                         }});
             }
         });
+        if (!history.backups().isEmpty()) {
+            actionRow(transfer, "Earlier settings", "Your choices from before you changed them, saved on this phone automatically.",
+                    Icons.CLOCK, new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                            pickEarlier();
+                        }
+                    });
+        }
         views.add(content, transfer, 8);
 
         views.add(content, sectionHeading("Reset"), 24);
@@ -1858,6 +2080,7 @@ public final class HevalControlsActivity extends Activity {
         });
         views.add(content, reset, 8);
         TextView note = views.text("Backups and profiles hold only your choices on this screen: no account, content or app data."
+                + " Profiles and earlier settings are kept inside the app, so uninstalling it removes them. A file you save with Back up stays."
                 + (pages.isEmpty() ? "" : " " + pages + " keeps its own settings: they are not saved or reset here."),
                 13, palette.secondary, false);
         note.setPaddingRelative(views.dp(16), 0, views.dp(16), 0);
@@ -1988,7 +2211,7 @@ public final class HevalControlsActivity extends Activity {
                 return HevalSettings.applyChoices(switches, null);
             }
         };
-        Map<String, Object> before = HevalSettings.savedChoices();
+        Map<String, Object> before = choicesToKeep();
         switch (CalmMode.activate(calm, store, settings, Profiles.MAX_PROFILES)) {
             case APPLIED:
                 rebuildScreen();
@@ -2088,6 +2311,42 @@ public final class HevalControlsActivity extends Activity {
                 .setNegativeButton("Cancel", null));
     }
 
+    /** The automatic backups by date; the one that is tapped is put back after a question. */
+    private void pickEarlier() {
+        List<String> entries = new ArrayList<>();
+        List<Runnable> actions = new ArrayList<>();
+        for (final Long time : history.backups()) {
+            final SettingsTransfer.Parsed parsed = SettingsTransfer.parse(history.backup(time), Registry.get());
+            final int changes = SettingsTransfer.changes(parsed);
+            if (!parsed.valid || changes < 0) continue;
+            final String when = DateUtils.formatDateTime(this, time, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME
+                    | DateUtils.FORMAT_ABBREV_MONTH);
+            entries.add(when + "\n" + (changes == 0 ? "Same as now" : changes == 1 ? "1 setting differs" : changes + " settings differ"));
+            actions.add(new Runnable() {
+                @Override
+                public void run() {
+                    if (changes == 0) {
+                        toast("These are your current settings");
+                        return;
+                    }
+                    confirm("Go back to " + when + "?", changes == 1 ? "1 setting changes back." : changes + " settings change back.",
+                            "Go back", new Runnable() {
+                                @Override
+                                public void run() {
+                                    Map<String, Object> before = choicesToKeep();
+                                    boolean saved = SettingsTransfer.apply(parsed);
+                                    refresh();
+                                    if (saved) offerUndo("Back to your settings from " + when, before);
+                                    else toast("Could not save the change");
+                                }
+                            });
+                }
+            });
+        }
+        if (entries.isEmpty()) toast("No earlier settings can be read");
+        else choose("Earlier settings", entries.toArray(new String[0]), actions.toArray(new Runnable[0]));
+    }
+
     private void profileActions(final String name) {
         show(new AlertDialog.Builder(this)
                 .setTitle(name)
@@ -2097,7 +2356,7 @@ public final class HevalControlsActivity extends Activity {
                         if (which == 1) {
                             confirmReplace(name);
                         } else if (which == 0) {
-                            Map<String, Object> before = HevalSettings.savedChoices();
+                            Map<String, Object> before = choicesToKeep();
                             SettingsTransfer.Parsed parsed = SettingsTransfer.parse(profiles.get(name), Registry.get());
                             if (!parsed.valid) {
                                 toast("That profile can't be read");
@@ -2134,7 +2393,7 @@ public final class HevalControlsActivity extends Activity {
                 .setPositiveButton("Reset", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        Map<String, Object> before = HevalSettings.savedChoices();
+                        Map<String, Object> before = choicesToKeep();
                         boolean saved = HevalSettings.resetAll();
                         refresh();
                         if (saved) offerUndo("Settings are back to their defaults", before);
@@ -2322,7 +2581,7 @@ public final class HevalControlsActivity extends Activity {
                 .setPositiveButton("Apply", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        Map<String, Object> before = HevalSettings.savedChoices();
+                        Map<String, Object> before = choicesToKeep();
                         if (SettingsTransfer.apply(parsed)) {
                             refresh();
                             offerUndo("Settings imported", before);

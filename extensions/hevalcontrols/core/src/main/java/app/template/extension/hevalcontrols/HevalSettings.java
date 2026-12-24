@@ -12,6 +12,7 @@ import android.os.UserManager;
 import android.util.Log;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -455,6 +456,22 @@ public final class HevalSettings {
             }
             return write(null, removes);
         }
+    }
+
+    /** The settings {@code featureIds} back to their defaults, in one write; the pause and every other choice stay. */
+    public static boolean reset(Collection<String> featureIds) {
+        List<String> removes = new ArrayList<>();
+        for (String id : featureIds) {
+            removes.add(FEATURE_PREFIX + id);
+            removes.add(LIST_PREFIX + id);
+        }
+        return !removes.isEmpty() && write(null, removes);
+    }
+
+    /** Whether {@code feature} is on its default: an untouched switch or an empty list. Always true for pages and patch-time rows. */
+    public static boolean isOnDefault(Feature feature) {
+        if (feature.isList()) return pickedHidden(feature.id).isEmpty();
+        return !feature.isSwitch() || feature.buildTimeOnly || isChosen(feature.id) == feature.defaultEnabled;
     }
 
     /**

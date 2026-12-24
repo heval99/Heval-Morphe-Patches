@@ -56,6 +56,27 @@ public class SettingsTransferTest {
     }
 
     @Test
+    public void resetPutsOnlyTheNamedSettingsBack() {
+        HevalSettings.setEnabled("quiet", true);
+        HevalSettings.setEnabled("ads", false);
+        HevalSettings.setHidden("countries", set("FR"));
+        HevalSettings.setPaused(true);
+        for (String id : new String[] {"quiet", "ads", "countries"}) {
+            assertFalse(id, HevalSettings.isOnDefault(Registry.get().feature(id)));
+        }
+
+        assertTrue(HevalSettings.reset(Arrays.asList("ads", "countries")));
+        assertTrue(HevalSettings.isChosen("ads"));
+        assertTrue(HevalSettings.pickedHidden("countries").isEmpty());
+        assertTrue("not named, so kept", HevalSettings.isChosen("quiet"));
+        assertTrue("the pause is not a setting of a page", HevalSettings.isPaused());
+        assertTrue(HevalSettings.isOnDefault(Registry.get().feature("ads")));
+        assertTrue(HevalSettings.isOnDefault(Registry.get().feature("countries")));
+        assertTrue(HevalSettings.isOnDefault(Registry.get().feature("patchtime")));
+        assertFalse(HevalSettings.reset(Collections.<String>emptyList()));
+    }
+
+    @Test
     public void exportThenImportRestoresTheChoices() {
         HevalSettings.setEnabled("quiet", true);
         HevalSettings.setHidden("countries", set("FR", "ES"));

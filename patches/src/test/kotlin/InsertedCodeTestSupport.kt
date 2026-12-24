@@ -1,14 +1,19 @@
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.reandroid.arsc.chunk.TableBlock
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.w3c.dom.Element
 import java.io.File
+import java.util.zip.ZipFile
 import javax.xml.parsers.DocumentBuilderFactory
 
 internal fun Instruction.stringOf() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
@@ -39,7 +44,8 @@ internal fun assertInserted(label: String, patched: Method, inserted: Map<Int, L
     for ((index, lines) in inserted.toSortedMap()) {
         val before = branchesTo(stock.instructions(), index).size
         val insns = patched.instructions()
-        assertEquals(0, branchesTo(insns, index + shift + lines.size).size, "$label: a jump skips the lines in front of stock instruction $index")
+        val own = index + shift until index + shift + lines.size // the new lines may skip the rest of themselves
+        assertEquals(0, branchesTo(insns, index + shift + lines.size).count { it !in own }, "$label: a jump skips the lines in front of stock instruction $index")
         assertEquals(if (takesJumps) before else 0, branchesTo(insns, index + shift).size, "$label: jumps to stock instruction $index")
         shift += lines.size
     }
@@ -70,4 +76,37 @@ internal fun assertHiddenMenuItems(workDir: File, menu: String, tabs: List<Strin
     val items = decodedViews(workDir, "menu", menu).filter { it.tagName == "item" }
     assertEquals(tabs, items.map { it.idName() }, "$menu: the tabs")
     assertEquals(hidden, items.filter { it.getAttribute("android:visible") == "false" }.map { it.idName() }.toSet(), "$menu: the hidden tabs")
+}
+
+/** [apk]'s resource table. */
+internal fun resourceTable(apk: File): TableBlock =
+    ZipFile(apk).use { zip -> zip.getInputStream(zip.getEntry("resources.arsc")).use { TableBlock.load(it) } }
+
+/** The raw data of [type]/[name], one per configuration. */
+internal fun TableBlock.rawValues(type: String, name: String): List<Int> =
+    (getLocalResource(type, name) ?: error("$type/$name is not in resources.arsc")).mapNotNull { it?.resValue?.data }
+
+/** The strings of array/[name] (literal items), of the one configuration it exists in. */
+internal fun TableBlock.arrayItems(name: String): List<String> {
+    val entry = (getLocalResource("array", name) ?: error("array/$name is not in resources.arsc")).mapNotNull { it }.single()
+    return entry.resValueMapArray.iterator().asSequence().map { it.dataAsPoolString.get() }.toList()
+}
+
+/**
+ * The player's check of the remote player_keep_screen_on value (Castbox and Podcast Republic, one code base): the field
+ * that keeps "enable" is false by the time it is tested, and nothing else changed.
+ */
+internal fun assertKeepScreenOnOff(label: String, method: Method) {
+    val stock = stockOf(method).instructions()
+    val key = stock.indices.single { stock[it].stringOf() == "player_keep_screen_on" }
+    val enable = (key until stock.size).first { stock[it].stringOf() == "enable" }
+    val field = stock[(enable until stock.size).first { stock[it].opcode == Opcode.IPUT_BOOLEAN }].fieldOf()!!
+    val read = stock.indices.single { stock[it].opcode == Opcode.IGET_BOOLEAN && stock[it].fieldOf() == field }
+    assertEquals(Opcode.IF_EQZ, stock[read + 1].opcode, "$label: the test of ${field.name}")
+    // Off jumps past the flag and the receiver.
+    val flag = (read until stock.size).first { stock[it].code().endsWith("Landroid/view/Window;->addFlags(I)V") }
+    val receiver = (read until stock.size).first { "->registerReceiver(" in stock[it].code() }
+    assertTrue(branchTargetOf(stock, read + 1) > maxOf(flag, receiver), "$label: off does not skip the flag and the receiver")
+    val (value, self) = (stock[read] as TwoRegisterInstruction).let { it.registerA to it.registerB }
+    assertInserted(label, method, mapOf(read to listOf("const/4 v$value #0", "iput-boolean v$value v$self $field")))
 }

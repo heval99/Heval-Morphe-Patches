@@ -144,7 +144,7 @@ public final class RegistryCodec {
         int defaultOn = flag(fields[4]), restart = flag(fields[5]), buildTime = flag(fields[6]);
         if (id == null || name == null || description == null || category == null) return null;
         if (defaultOn < 0 || restart < 0 || buildTime < 0 || !Feature.isValidId(id)) return null;
-        boolean list = fields.length > KIND_FIELD && Feature.KIND_LIST.equals(fields[KIND_FIELD]);
+        boolean list = fields.length > KIND_FIELD && Feature.isListKind(fields[KIND_FIELD]);
         if (list && buildTime == 1) return null;
         boolean page = fields.length > KIND_FIELD && Feature.KIND_PAGE.equals(fields[KIND_FIELD]);
         String pageClass = page && fields.length > PAGE_FIELD ? unescape(fields[PAGE_FIELD]) : "";
@@ -170,7 +170,7 @@ public final class RegistryCodec {
         String checklist = fields.length > CHECKLIST_FIELD ? unescape(fields[CHECKLIST_FIELD]) : "";
         String label = fields.length > LABEL_FIELD ? unescape(fields[LABEL_FIELD]) : "";
         return new Feature(id, name, description, category, defaultOn == 1, restart == 1, buildTime == 1, dependencies,
-                list ? Feature.KIND_LIST : page ? Feature.KIND_PAGE : Feature.KIND_SWITCH, icon, choice, calm,
+                list ? fields[KIND_FIELD] : page ? Feature.KIND_PAGE : Feature.KIND_SWITCH, icon, choice, calm,
                 pageClass, group, keywords, checklist, label);
     }
 
