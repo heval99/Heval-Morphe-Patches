@@ -256,7 +256,7 @@ public final class CountryFilter {
 
     /** filterEventList and filterCategoryEvents; {@code report}: offer every competition seen. */
     private static Object filterEvents(Object response, boolean report) {
-        if (response == null || !EVENT_LIST_RESPONSE.equals(response.getClass().getName())) return response;
+        if (!isEventList(response)) return response;
         try {
             boolean countries = patched();
             boolean competitions = CompetitionFilter.patched();
@@ -276,17 +276,26 @@ public final class CountryFilter {
                 if (competitions && CompetitionFilter.hiddenEvent(event, hiddenCompetitions, report)) continue;
                 kept.add(event);
             }
-            if (kept.size() == all.length) return response;
-            Constructor<?> constructor = eventListConstructor;
-            if (constructor == null || constructor.getDeclaringClass() != response.getClass()) {
-                constructor = response.getClass().getConstructor(List.class);
-                eventListConstructor = constructor;
-            }
-            return constructor.newInstance(kept);
+            return kept.size() == all.length ? response : withEvents(response, kept);
         } catch (Throwable failure) {
             fail(failure);
             return response;
         }
+    }
+
+    /** Whether {@code response} is an EventListResponse (not the coroutine's suspend marker or null). */
+    static boolean isEventList(Object response) {
+        return response != null && EVENT_LIST_RESPONSE.equals(response.getClass().getName());
+    }
+
+    /** A new response of {@code response}'s class that holds {@code events}. */
+    static Object withEvents(Object response, List<Object> events) throws Exception {
+        Constructor<?> constructor = eventListConstructor;
+        if (constructor == null || constructor.getDeclaringClass() != response.getClass()) {
+            constructor = response.getClass().getConstructor(List.class);
+            eventListConstructor = constructor;
+        }
+        return constructor.newInstance(events);
     }
 
     // ---------------------------------------------------------------------------------------

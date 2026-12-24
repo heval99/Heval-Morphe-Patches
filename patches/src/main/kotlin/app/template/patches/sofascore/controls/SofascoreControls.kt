@@ -54,6 +54,21 @@ internal const val SOFASCORE_COMPETITION_CARDS = "Lapp/template/extension/sofasc
 /** The "Hide shorts and influencer videos" hook (the group a feed place gets) in extensions/sofascore. */
 internal const val SOFASCORE_FEED_VIDEOS = "Lapp/template/extension/sofascore/FeedVideos;"
 
+/** The "Hide finished matches" and "Hide competition types" rules (day check, Live tab) in extensions/sofascore. */
+internal const val SOFASCORE_MATCH_FILTER = "Lapp/template/extension/sofascore/MatchFilter;"
+
+/** The "Quiet hours" and "Separate red card and penalty alerts" hooks in extensions/sofascore. */
+internal const val SOFASCORE_ALERTS = "Lapp/template/extension/sofascore/Alerts;"
+
+/** The "Copy match details" hooks (match page menu item) in extensions/sofascore. */
+internal const val SOFASCORE_COPY_MATCH = "Lapp/template/extension/sofascore/CopyMatch;"
+
+/** The "Hide player sheet sections" hook (the sections of a player's match sheet) in extensions/sofascore. */
+internal const val SOFASCORE_PLAYER_SHEET = "Lapp/template/extension/sofascore/PlayerSheet;"
+
+/** The "Hide in line-ups" hooks (what a player is drawn with) in extensions/sofascore. */
+internal const val SOFASCORE_LINEUPS = "Lapp/template/extension/sofascore/Lineups;"
+
 /** The "Date order" hook (the locale of the date skeleton lookup) in extensions/sofascore. */
 internal const val SOFASCORE_DATE_ORDER = "Lapp/template/extension/sofascore/DateOrder;"
 
@@ -84,6 +99,9 @@ internal object SofascoreControlsCategory {
     const val BEHAVIOUR = "Behaviour"
     const val START = "Start screen"
     const val PRIVACY = "Privacy"
+
+    /** Added 2026-12-24 with "Quiet hours". */
+    const val NOTIFICATIONS = "Notifications"
 }
 
 /**

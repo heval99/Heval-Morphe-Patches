@@ -120,7 +120,7 @@ private val MOVE_OBJECTS = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, 
  * suspended path returns the suspend marker in v0 and the resumed path copies p1 into v0, all
  * through the same return).
  */
-private fun MutableMethod.requestReturn(api: MethodReference): Pair<Int, Int> {
+internal fun MutableMethod.requestReturn(api: MethodReference): Pair<Int, Int> {
     val calls = instructions.indices.filter { getInstruction(it).methodReference()?.sameMethod(api) == true }
     val call = calls.singleOrNull()
         ?: throw PatchException("$definingClass->$name calls $api ${calls.size} times")

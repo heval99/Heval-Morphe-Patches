@@ -88,6 +88,23 @@ import app.template.patches.sofascore.details.DETAIL_MODULE_SPOILER_NAMES
 import app.template.patches.sofascore.details.HIDE_PREDICTIONS
 import app.template.patches.sofascore.details.HIDE_TV_CHANNELS
 import app.template.patches.sofascore.details.QUICK_LINK_NAMES
+import app.template.patches.sofascore.details.COPY_MATCH
+import app.template.patches.sofascore.details.HIDE_IN_LINEUPS
+import app.template.patches.sofascore.details.SHEET_SECTIONS
+import app.template.patches.sofascore.matches.DAY_LIST_SITES
+import app.template.patches.sofascore.matches.HIDE_COMPETITION_TYPES
+import app.template.patches.sofascore.matches.HIDE_FINISHED_MATCHES
+import app.template.patches.sofascore.matches.SHOWS_MATCH
+import app.template.patches.sofascore.matches.SHOWS_PINNED_MATCH
+import app.template.patches.sofascore.misc.notifications.ALERT_CHANNELS
+import app.template.patches.sofascore.misc.notifications.NOTIFICATION_SETTING
+import app.template.patches.sofascore.misc.notifications.QUIET_HOURS
+import app.template.patches.sofascore.misc.notifications.TTS_SETTING
+import app.template.patches.sofascore.controls.SOFASCORE_ALERTS
+import app.template.patches.sofascore.controls.SOFASCORE_COPY_MATCH
+import app.template.patches.sofascore.controls.SOFASCORE_LINEUPS
+import app.template.patches.sofascore.controls.SOFASCORE_MATCH_FILTER
+import app.template.patches.sofascore.controls.SOFASCORE_PLAYER_SHEET
 import app.template.patches.sofascore.betting.HIDE_BETTING_CONTENT
 import app.template.patches.sofascore.betting.HIDE_GAMBLING_WARNING
 import app.template.patches.sofascore.misc.promo.PROMO_SECTION_FEATURES
@@ -238,6 +255,14 @@ private val SOFASCORE_PATCHES = setOf(
     "Turn off video autoplay",
     "Unlock developer options",
     "Use custom font",
+    "Hide finished matches",
+    "Hide competition types",
+    "Quiet hours",
+    "Separate red card and penalty alerts",
+    "Copy match details",
+    "Hide in line-ups",
+    "Hide player sheet sections",
+    "Add the stadium to calendar entries",
 )
 
 private val AD_SDK_PROVIDERS = listOf(
@@ -305,7 +330,14 @@ private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     CLEAN_SHARE_LINKS +
     OPEN_LINKS_IN_BROWSER +
     TIME_24_HOUR +
-    DISABLE_SCREENSHOT_PROMPT
+    DISABLE_SCREENSHOT_PROMPT +
+    HIDE_FINISHED_MATCHES +
+    HIDE_COMPETITION_TYPES +
+    QUIET_HOURS +
+    ALERT_CHANNELS +
+    COPY_MATCH +
+    HIDE_IN_LINEUPS +
+    SHEET_SECTIONS.map { it.feature }
 
 class SofascoreSmokeTest {
 
@@ -1326,6 +1358,10 @@ class SofascoreSmokeTest {
         // Spoiler-free mode (2026-11-08): push gate, menu items, list rows and widget.
         val stockClasses = originalClasses(apk)
         assertSpoilerFree(byType, stockClasses)
+        assertMatchFilter(classes, stockClasses)
+        assertAlerts(classes, stockClasses)
+        assertLineups(classes, stockClasses)
+        assertPlayerSheetAndCalendar(classes, stockClasses)
 
         // Idea batch (2026-11-29): promo alerts, TV and prediction hiding, tips, more Remote Config keys.
         assertIdeaBatch(classes, byType)
@@ -2297,17 +2333,28 @@ class SofascoreSmokeTest {
         }
         // Each gate's inner if-eqz (at + 8) lands on the next gate (the one at 10) or on the original first instruction (20).
         check(pushInsns.branchTarget(8) == 10 && pushInsns.branchTarget(18) == 20) { "a push that is not blocked does not reach the next gate or the stock code" }
-        check(pushInsns.drop(20).opcodesWithoutNops() == stockPush.instructions().opcodesWithoutNops()) { "the stock code after the push gates changed" }
+        // The rest is stock but for the two calls of Alerts (each with its move-result), checked in assertAlerts.
+        val pushRest = pushInsns.withIndex().drop(20).filterNot { (i, insn) ->
+            insn.callsAny(SOFASCORE_ALERTS) || pushInsns[i - 1].callsAny(SOFASCORE_ALERTS)
+        }.map { it.value }
+        check(pushRest.opcodesWithoutNops() == stockPush.instructions().opcodesWithoutNops()) { "the stock code after the push gates changed" }
 
         // 2. and 3. The menu items and the page subjects (master switch). LeagueActivity's two methods
         // also carry the "Hide from pages" gates (2026-11-23), chained with Spoiler-free's in either order.
         val menu = listOf("Landroid/view/Menu;")
         val (matchMenu, stockMatchMenu) = pair(EVENT_ACTIVITY) { it.name == "onCreateOptionsMenu" && it.params() == menu }
-        assertHook(matchMenu, stockMatchMenu, SPOILER_FREE_MODE.id, listOf(Opcode.INVOKE_STATIC_RANGE), "addMatchItem")
+        // "Copy match details" (2026-12-24) hooks the same two methods of the match page.
+        assertChainedPageGates(matchMenu, stockMatchMenu, mapOf(
+            SPOILER_FREE_MODE.id to (SPOILER_FREE to "addMatchItem"),
+            COPY_MATCH.id to (SOFASCORE_COPY_MATCH to "addItem"),
+        ))
         val (matchSetter, stockMatchSetter) = pair(EVENT_ACTIVITY) {
             it.returnType == "V" && it.params() == listOf("Lcom/sofascore/model/mvvm/model/Event;") && !it.isStatic()
         }
-        assertHook(matchSetter, stockMatchSetter, SPOILER_FREE_MODE.id, listOf(Opcode.INVOKE_STATIC_RANGE), "onMatch")
+        assertChainedPageGates(matchSetter, stockMatchSetter, mapOf(
+            SPOILER_FREE_MODE.id to (SPOILER_FREE to "onMatch"),
+            COPY_MATCH.id to (SOFASCORE_COPY_MATCH to "onMatch"),
+        ))
         val (leagueMenu, stockLeagueMenu) = pair(LEAGUE_ACTIVITY) { it.name == "onCreateOptionsMenu" && it.params() == menu }
         assertChainedPageGates(leagueMenu, stockLeagueMenu, mapOf(
             SPOILER_FREE_MODE.id to (SPOILER_FREE to "addCompetitionItem"),
@@ -3775,12 +3822,23 @@ class SofascoreSmokeTest {
             val hook = (call + 2 until insns.size).first {
                 insns[it].opcode == Opcode.RETURN_OBJECT || insns[it].call()?.definingClass == COUNTRY_FILTER
             }
-            val returned = (insns.getOrNull(hook + 2) as? OneRegisterInstruction)?.registerA
+            val returned = (insns.getOrNull(hook + 1) as? OneRegisterInstruction)?.registerA
+            // The Live tab's answer also passes through "Hide competition types", before or after this filter.
+            val others = if (path == SPORT_LIVE_EVENTS_PATH) listOf(hook - 2, hook + 2).filter { insns[it].callsAny(SOFASCORE_MATCH_FILTER) } else emptyList()
+            check(path != SPORT_LIVE_EVENTS_PATH || others.size == 1) { "the Live tab's answer passes ${others.size} type filters, expected one" }
+            val first = minOf(hook, others.firstOrNull() ?: hook)
+            val last = maxOf(hook, others.firstOrNull() ?: hook) + 2
+            others.singleOrNull()?.let { other ->
+                check(insns[other].call()?.name == "filterLive" && insns[other].opcode == Opcode.INVOKE_STATIC_RANGE &&
+                    (insns[other] as RegisterRangeInstruction).startRegister == returned && (insns[other] as RegisterRangeInstruction).registerCount == 1 &&
+                    insns[other + 1].opcode == Opcode.MOVE_RESULT_OBJECT && (insns[other + 1] as OneRegisterInstruction).registerA == returned
+                ) { "the Live tab's answer is not passed through MatchFilter.filterLive" }
+            }
             check(insns[hook].opcode == Opcode.INVOKE_STATIC_RANGE && insns[hook].call()?.name == helper &&
                 (insns[hook] as RegisterRangeInstruction).startRegister == returned &&
                 (insns[hook] as RegisterRangeInstruction).registerCount == 1 &&
                 insns[hook + 1].opcode == Opcode.MOVE_RESULT_OBJECT && (insns[hook + 1] as OneRegisterInstruction).registerA == returned &&
-                insns[hook + 2].opcode == Opcode.RETURN_OBJECT
+                insns[last].opcode == Opcode.RETURN_OBJECT && (insns[last] as OneRegisterInstruction).registerA == returned
             ) { "$api's result is not passed through $helper before its return" }
             check(returned == result || (call + 2 until hook).any { i ->
                 insns[i].opcode == Opcode.MOVE_OBJECT && (insns[i] as TwoRegisterInstruction).let { it.registerA == returned && it.registerB == result }
@@ -3789,7 +3847,7 @@ class SofascoreSmokeTest {
                 insns[i] is OffsetInstruction &&
                     insns[i].opcode !in setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH, Opcode.FILL_ARRAY_DATA)
             }.map { insns.branchTarget(it) }
-            check(hook in targets && (hook + 2) !in targets) { "$api: a branch skips $helper" }
+            check(first in targets && (first + 1..last).none { it in targets }) { "$api: a branch skips $helper" }
             check(insns.count { it.call()?.definingClass == COUNTRY_FILTER } == 1) { "$api's lambda calls CountryFilter more than once" }
         }
         // Pinned leagues stay (the rows say so): the per-league request behind the Matches tab's
@@ -3801,6 +3859,228 @@ class SofascoreSmokeTest {
         check(pinnedCallers.isNotEmpty() && pinnedCallers.none { m -> m.instructions().any { it.call()?.definingClass == COUNTRY_FILTER } }) {
             "uniqueTournamentScheduledEvents callers ${pinnedCallers.map { it.definingClass }} are missing or filtered"
         }
+    }
+
+    private fun Instruction.callsAny(owner: String) = call()?.definingClass == owner
+
+    /** The registers an invoke passes, in order. */
+    private fun Instruction.arguments(): List<Int> = when (this) {
+        is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+        is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+        else -> error("$opcode is no call")
+    }
+
+    private fun Instruction.result() = (this as OneRegisterInstruction).registerA
+
+    private fun Method.sameAs(other: Method) = definingClass == other.definingClass && name == other.name &&
+        returnType == other.returnType && params() == other.params()
+
+    /** [patched] without the instructions at [added] has the opcodes of its stock method. */
+    private fun assertOnlyAdded(patched: Method, stock: List<ClassDef>, added: Set<Int>) {
+        val original = stock.single { it.type == patched.definingClass }.methods.single { it.sameAs(patched) }
+        val left = patched.instructions().filterIndexed { i, _ -> i !in added }.map { it.opcode }.filter { it != Opcode.NOP }
+        check(left == original.instructions().map { it.opcode }.filter { it != Opcode.NOP }) {
+            "${patched.definingClass}->${patched.name}: more than the hook changed"
+        }
+        check(patched.implementation!!.registerCount == original.implementation!!.registerCount) { "${patched.name}: the register count changed" }
+    }
+
+    /**
+     * Hide finished matches and Hide competition types (2026-12-24): four of the eight calls of the stock day check
+     * (the lists whose day is a field of a page's view model) go to a new method beside it with the same registers; it
+     * asks the stock check first and MatchFilter only about a match of the day. The other calls stay stock.
+     */
+    private fun assertMatchFilter(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val event = "Lcom/sofascore/model/mvvm/model/Event;"
+        val checks = stock.flatMap { it.methods }.filter { m ->
+            m.isStatic() && m.returnType == "Z" && m.params() == listOf(event, "J") && m.instructions().any { it.call()?.name == "getONGOING_STATUS_TYPES" }
+        }
+        val dayCheck = checks.singleOrNull() ?: error("${checks.size} stock day checks, expected one")
+        fun Instruction.asks(name: String) = call()?.let {
+            it.definingClass == dayCheck.definingClass && it.name == name && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == dayCheck.params()
+        } == true
+
+        for ((name, filter) in listOf(SHOWS_MATCH to "keeps", SHOWS_PINNED_MATCH to "keepsPinned")) {
+            val shows = classes.single { it.type == dayCheck.definingClass }.methods.single { it.name == name }
+            val body = shows.instructions()
+            val p0 = shows.implementation!!.registerCount - 3
+            check(shows.isStatic() && AccessFlags.PUBLIC.isSet(shows.accessFlags) && p0 == 1 && shows.params() == dayCheck.params()) { "$name has the wrong shape" }
+            check(body.map { it.opcode } == listOf(
+                Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.RETURN,
+            ) && body[0].asks(dayCheck.name) && body[3].callsAny(SOFASCORE_MATCH_FILTER) && body[3].call()?.name == filter &&
+                body[0].arguments() == listOf(p0, p0 + 1, p0 + 2) && body[3].arguments() == body[0].arguments() &&
+                listOf(1, 2, 4, 5).all { body[it].result() == 0 } && body.branchTarget(2) == 5
+            ) { "$name does not ask the stock check and then MatchFilter: ${body.map { it.opcode }}" }
+        }
+        // The stock check itself is unchanged.
+        assertOnlyAdded(classes.single { it.type == dayCheck.definingClass }.methods.single { it.sameAs(dayCheck) }, stock, emptySet())
+
+        var replaced = 0
+        var kept = 0
+        var pinned = 0
+        for (method in stock.flatMap { it.methods }) {
+            val before = method.instructions()
+            val calls = before.indices.filter { before[it].asks(dayCheck.name) }
+            if (calls.isEmpty()) continue
+            val label = "${method.definingClass}->${method.name}"
+            val patched = classes.single { it.type == method.definingClass }.methods.single { it.sameAs(method) }.instructions()
+            val now = patched.indices.filter { patched[it].asks(dayCheck.name) || patched[it].asks(SHOWS_MATCH) || patched[it].asks(SHOWS_PINNED_MATCH) }
+            check(now.size == calls.size) { "$label: ${now.size} day checks, stock has ${calls.size}" }
+            for ((was, at) in calls.zip(now)) {
+                val day = before[was - 1].takeIf { it.opcode == Opcode.IGET_WIDE }?.field()?.definingClass
+                val list = day != null && stock.single { it.type == day }.methods.any { it.name == "<init>" && "ARG_TIMESTAMP" in it.strings() }
+                // Pinned leagues: the list that also leaves out tennis qualifications.
+                val pinnedList = list && before.drop(was).take(20).any { it.call()?.name == "getQualificationOrPreliminary" }
+                check(patched[at].asks(if (pinnedList) SHOWS_PINNED_MATCH else if (list) SHOWS_MATCH else dayCheck.name)) { "$label: the day check at $at is ${patched[at].call()}, list=$list" }
+                check(patched[at].opcode == before[was].opcode && patched[at].arguments() == before[was].arguments() &&
+                    patched[at + 1].opcode == Opcode.MOVE_RESULT && patched[at + 1].result() == before[was + 1].result()
+                ) { "$label: the day check at $at has other registers" }
+                if (list) replaced++ else kept++
+                if (pinnedList) pinned++
+            }
+        }
+        check(pinned == 1) { "$pinned lists of pinned leagues, expected one" }
+        check(replaced == DAY_LIST_SITES && kept == 4) { "$replaced day checks replaced and $kept kept, expected $DAY_LIST_SITES and 4" }
+        check((HIDE_COMPETITION_TYPES + HIDE_FINISHED_MATCHES).none { it.default }) { "a match filter is on by default" }
+        val ids = classes.single { it.type == SOFASCORE_MATCH_FILTER }.methods.flatMap { it.strings() }
+        check((HIDE_COMPETITION_TYPES + HIDE_FINISHED_MATCHES).all { it.id in ids }) { "MatchFilter does not read every switch" }
+    }
+
+    /** Quiet hours and Separate red card and penalty alerts (2026-12-24): the push receiver's two values and the builder's silent flag. */
+    private fun assertAlerts(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val push = classes.single { it.type == "Lcom/sofascore/results/firebase/push/FCMListenerService;" }.methods.single { it.name == "onMessageReceived" }
+        val insns = push.instructions()
+        check(insns.filter { it.callsAny(SOFASCORE_ALERTS) }.map { it.call()!!.name }.sorted() == listOf("channelFor", "speaks")) { "the push receiver's calls of Alerts changed" }
+
+        // vX = getBoolean(PREF_NOTIFICATION_TTS); vX = speaks(vX).
+        val speaks = insns.indexOfFirst { it.callsAny(SOFASCORE_ALERTS) && it.call()?.name == "speaks" }
+        val spoken = insns[speaks - 1].result()
+        check(insns[speaks - 2].call()?.name == "getBoolean" && insns[speaks - 1].opcode == Opcode.MOVE_RESULT &&
+            insns.subList(speaks - 5, speaks - 2).any { it.stringOrNull() == TTS_SETTING } &&
+            insns[speaks].arguments() == listOf(spoken) && insns[speaks + 1].opcode == Opcode.MOVE_RESULT && insns[speaks + 1].result() == spoken
+        ) { "the read-aloud setting is not passed through speaks" }
+
+        // vC = setting.getChannelId(); vC = channelFor(setting, vC, manager); manager.getNotificationChannel(vC).
+        val own = insns.indexOfFirst { it.callsAny(SOFASCORE_ALERTS) && it.call()?.name == "channelFor" }
+        val channel = insns[own - 1].result()
+        val lookup = insns.drop(own + 2).first { it.call()?.name == "getNotificationChannel" }
+        check(insns[own - 2].call()?.let { it.definingClass == NOTIFICATION_SETTING && it.name == "getChannelId" } == true &&
+            insns[own].arguments() == listOf(insns[own - 2].arguments().single(), channel, lookup.arguments()[0]) &&
+            insns[own + 1].opcode == Opcode.MOVE_RESULT_OBJECT && insns[own + 1].result() == channel && lookup.arguments()[1] == channel
+        ) { "the alert's channel is not passed through channelFor" }
+        val targets = insns.indices.filter { insns[it] is OffsetInstruction && !insns[it].opcode.name.contains("switch") && insns[it].opcode != Opcode.FILL_ARRAY_DATA }
+            .map { insns.branchTarget(it) }.toSet()
+        check(listOf(speaks, speaks + 1, speaks + 2, own, own + 1, own + 2).none { it in targets }) { "a jump skips an alert hook" }
+
+        // NotificationCompat.Builder.build: if (quiet()) this.silent = true, then the stock code.
+        val builders = classes.flatMap { it.methods }.filter { m -> m.instructions().any { it.callsAny(SOFASCORE_ALERTS) && it.call()?.name == "quiet" } }
+        val build = builders.singleOrNull() ?: error("${builders.size} methods ask quiet(), expected the notification builder")
+        check(build.returnType == "Landroid/app/Notification;" && build.params().isEmpty() && "androidx.core.app.extra.COMPAT_TEMPLATE" in build.strings()) { "quiet() is asked in ${build.definingClass}->${build.name}" }
+        val start = build.instructions()
+        val self = build.implementation!!.registerCount - 1
+        check(start.take(4).map { it.opcode } == listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.IPUT_BOOLEAN) &&
+            start[1].result() == 0 && start[2].result() == 0 && start.branchTarget(2) == 4 && self > 0 &&
+            (start[3] as TwoRegisterInstruction).let { it.registerA == 0 && it.registerB == self }
+        ) { "the builder does not set its flag from quiet(): ${start.take(4).map { it.opcode }}" }
+        assertOnlyAdded(build, stock, setOf(0, 1, 2, 3))
+        // That flag is the one the stock app sets itself for an alert without sound, and androidx reads it right before "silent".
+        val silent = start[3].field()!!
+        val flags = insns.filter { it.opcode == Opcode.IPUT_BOOLEAN }.mapNotNull { it.field() }.filter { it.definingClass == build.definingClass }
+        check(flags.map { it.name }.toSet() == setOf(silent.name) && silent.type == "Z") { "the stock app sets ${flags.map { it.name }}, the hook ${silent.name}" }
+        val readers = stock.flatMap { it.methods }.filter { m -> m.name == "<init>" && m.params() == listOf(build.definingClass) && "silent" in m.strings() }
+        val reader = readers.single().instructions()
+        val group = reader.indexOfFirst { it.stringOrNull() == "silent" }
+        check(reader.take(group).last { it.opcode == Opcode.IGET_BOOLEAN }.field()?.name == silent.name) { "androidx does not read ${silent.name} for a silent notification" }
+        check(!QUIET_HOURS.default && !ALERT_CHANNELS.default) { "an alert feature is on by default" }
+    }
+
+    /** The class whose generated toString holds [prefix]. */
+    private fun List<ClassDef>.dataClass(prefix: String) = single { c -> c.methods.any { it.name == "toString" && prefix in it.strings() } }.type
+
+    /** Hide in line-ups (2026-12-24): the arguments of the three constructor calls that pass through Lineups, and nothing else. */
+    private fun assertLineups(classes: List<ClassDef>, stock: List<ClassDef>) {
+        check(HIDE_IN_LINEUPS.map { it.id } == listOf("sofascore.lineup_hide_ratings", "sofascore.lineup_hide_events") && HIDE_IN_LINEUPS.none { it.default })
+        val hooked = classes.flatMap { it.methods }.filter { m -> m.instructions().any { it.callsAny(SOFASCORE_LINEUPS) } }
+        check(hooked.size == 2 && hooked.all { it.params().first() == "Lcom/sofascore/model/mvvm/model/PlayerData;" }) { "Lineups is called from ${hooked.map { it.definingClass }}" }
+        // Per constructor: argument position -> the Lineups method, in call order.
+        val expected = mapOf(
+            stock.dataClass("LineupFieldPlayerUIModel(id=") to
+                listOf(5 to "rating", 17 to "rating", 22 to "rating", 15 to "event", 16 to "event", 18 to "event", 19 to "event", 20 to "event"),
+            stock.dataClass("LineupsListPlayerChipData(showRating=") to listOf(1 to "rating", 5 to "rating"),
+            stock.dataClass("LineupsListPlayerUiModel(playerId=") to listOf(4 to "rating", 5 to "icons", 6 to "icons"),
+        )
+        val seen = mutableSetOf<String>()
+        for (method in hooked) {
+            val insns = method.instructions()
+            val added = mutableSetOf<Int>()
+            for ((type, values) in expected) {
+                val call = insns.indices.singleOrNull { insns[it].opcode == Opcode.INVOKE_DIRECT_RANGE && insns[it].call()?.definingClass == type } ?: continue
+                seen += type
+                val constructor = insns[call].call()!!
+                val target = insns[call].arguments()
+                val found = mutableListOf<Pair<Int, String>>()
+                // Walk back over the inserted calls.
+                var at = call
+                while (true) {
+                    val casts = insns[at - 1].opcode == Opcode.CHECK_CAST && insns[at - 3].callsAny(SOFASCORE_LINEUPS)
+                    val copies = insns[at - 1].opcode == Opcode.MOVE_RESULT_OBJECT && insns.getOrNull(at - 4)?.callsAny(SOFASCORE_LINEUPS) == true
+                    val from = if (casts) at - 3 else if (copies) at - 4 else if (insns[at - 2].callsAny(SOFASCORE_LINEUPS)) at - 2 else break
+                    val register = insns[from].arguments().single()
+                    val position = target.indexOf(register)
+                    check(position > 0 && (from + 1 until at).all { i -> if (i == from + 2 && copies) insns[i].arguments() == listOf(register) else insns[i].result() == register }) {
+                        "${method.name}: v$register does not get its own value back at $from"
+                    }
+                    val wanted = constructor.parameterTypes[position - 1].toString()
+                    val answered = when {
+                        casts -> ((insns[at - 1] as ReferenceInstruction).reference as TypeReference).type
+                        copies -> insns[from + 2].call()!!.returnType
+                        else -> insns[from].call()!!.returnType
+                    }
+                    check(answered == wanted) { "${method.name}: argument $position of $type gets a $answered, expected $wanted" }
+                    found.add(0, position to insns[from].call()!!.name)
+                    added += from until at
+                    at = from
+                }
+                check(found == values) { "$type: the filtered arguments are $found, expected $values" }
+                val jumps = insns.indices.filter { insns[it] is OffsetInstruction && it !in added }.map { insns.branchTarget(it) }
+                check(jumps.none { it in at + 1..call }) { "$type: a jump skips a line-up filter" }
+            }
+            assertOnlyAdded(method, stock, added)
+        }
+        check(seen == expected.keys) { "line-up models hooked: $seen, expected ${expected.keys}" }
+    }
+
+    /** Hide player sheet sections and the calendar entry's place (2026-12-24). */
+    private fun assertPlayerSheetAndCalendar(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val state = stock.dataClass("PESMState(selectedPlayer=")
+        val constructor = classes.single { it.type == state }.methods.single { it.name == "<init>" }
+        val insns = constructor.instructions()
+        val p2 = constructor.implementation!!.registerCount - 2
+        val list = constructor.params()[1]
+        check(insns.take(4).map { it.opcode } == listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT_OBJECT) &&
+            insns[0].callsAny(SOFASCORE_PLAYER_SHEET) && insns[0].call()?.name == "keep" && insns[2].call()?.returnType == list &&
+            insns[2].call()?.parameterTypes?.map(CharSequence::toString) == listOf("Ljava/lang/Iterable;") &&
+            listOf(0, 2).all { insns[it].arguments() == listOf(p2) } && listOf(1, 3).all { insns[it].result() == p2 }
+        ) { "$state.<init> does not filter its sections first: ${insns.take(4).map { it.opcode }}" }
+        assertOnlyAdded(constructor, stock, setOf(0, 1, 2, 3))
+        val names = classes.single { it.type == SOFASCORE_PLAYER_SHEET }.methods.single { it.name == "classes" }.instructions()
+        val expected = SHEET_SECTIONS.flatMap { section ->
+            section.classes.map { "${section.key}\t${stock.dataClass(it).removePrefix("L").removeSuffix(";").replace('/', '.')}" }
+        }
+        check(names[0].stringOrNull() == expected.joinToString("\n") && names[1].opcode == Opcode.RETURN_OBJECT) { "PlayerSheet.classes() is ${names[0].stringOrNull()}, expected $expected" }
+        check(expected.size == 6 && expected.toSet().size == 6 && SHEET_SECTIONS.none { it.feature.default }) { "the section classes are not six different ones" }
+
+        val clicks = classes.flatMap { it.methods }.filter { m -> m.instructions().any { it.callsAny(SOFASCORE_COPY_MATCH) && it.call()?.name == "addPlace" } }
+        val click = clicks.singleOrNull() ?: error("${clicks.size} methods call addPlace, expected the calendar button")
+        check(click.name == "onClick" && "add_to_calendar_button" in click.strings()) { "addPlace is called from ${click.definingClass}->${click.name}" }
+        val steps = click.instructions()
+        val place = steps.indexOfFirst { it.call()?.name == "addPlace" }
+        val match = (0 until place).last { steps[it].call()?.definingClass == "Lcom/sofascore/model/mvvm/model/Event;" }
+        check(steps[place - 1].call()?.let { it.definingClass == "Landroid/content/Intent;" && it.name == "putExtra" } == true &&
+            steps[place].arguments() == listOf(steps[match].arguments().first(), steps[place - 1].arguments().first()) &&
+            steps.drop(place).any { it.call()?.name == "startActivity" }
+        ) { "addPlace does not get the match and the calendar intent" }
+        assertOnlyAdded(click, stock, setOf(place))
     }
 
     /** `sget-object Boolean.FALSE` into some register, then `return-object` of that register. */
