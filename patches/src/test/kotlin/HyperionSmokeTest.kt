@@ -39,6 +39,8 @@ private val GRID_STOCK = listOf(Range(4, 12, 1), Range(4, 12, 1), Range(4, 12, 1
 private val GRID_WIDENED = mapOf(0 to Range(3, 16, 1), 1 to Range(3, 16, 1), 2 to Range(3, 16, 1), 4 to Range(2, 10, 1))
 private val ICON_STOCK = Range(60, 140, 1)
 private val ICON_WIDENED = Range(40, 200, 1)
+private val LABEL_STOCK = Range(60, 140, 1)
+private val LABEL_WIDENED = Range(60, 160, 1)
 private val LITERAL_CONSTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
 
 class HyperionSmokeTest {
@@ -303,12 +305,14 @@ class HyperionSmokeTest {
         assertWidened(grid, progression, GRID_STOCK, GRID_WIDENED)
 
         // 5b. Icon size pages (desktop, dock, drawer, folder): every page factory of the same shape
-        // that loads the "Icon size" title id. The range built after that title is 40..200; the
-        // "Label size" range after it (same 60..140 registers) and everything else stay stock.
+        // that loads the "Icon size" title id. The range built after that title is 40..200, the one after
+        // the "Label size" title 60..160 (stock builds both from the same registers); everything else stays stock.
         fun table(file: File) = ZipFile(file).use { zip -> zip.getInputStream(zip.getEntry("resources.arsc")).use { TableBlock.load(it) } }
         val stockTable = table(apk)
         val iconTitle = (stockTable.getLocalResource("string", "iconography_drawer_icon_size_title")
             ?: error("string/iconography_drawer_icon_size_title is not in resources.arsc")).resourceId
+        val labelTitle = (stockTable.getLocalResource("string", "iconography_drawer_text_size")
+            ?: error("string/iconography_drawer_text_size is not in resources.arsc")).resourceId
         val iconPages = classes.flatMap { it.methods }.filter { m ->
             AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == grid.returnType && m.params() == grid.params() &&
                 m.instructions().any { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == iconTitle } &&
@@ -319,14 +323,19 @@ class HyperionSmokeTest {
             val stock = StockMethods.find(page) ?: error("${page.definingClass}->${page.name} is not in the stock APK")
             val stockRanges = stock.ranges(progression).map { it ?: error("${page.definingClass}: a stock range is not built from literals") }
             val stockSites = stock.progressionSites(progression)
-            val titleAt = stock.instructions().indexOfFirst { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == iconTitle }
-            val iconSite = stockSites.indexOfFirst { it > titleAt }
+            fun siteAfter(title: Int): Int {
+                val titles = stock.instructions().withIndex().filter { (_, insn) -> insn.opcode == Opcode.CONST && (insn as NarrowLiteralInstruction).narrowLiteral == title }
+                assertTrue(titles.size == 1, "${page.definingClass}: title $title is loaded ${titles.size} times")
+                return stockSites.indexOfFirst { it > titles.single().index }
+            }
+            val iconSite = siteAfter(iconTitle)
+            val labelSite = siteAfter(labelTitle)
             assertTrue(iconSite >= 0 && stockRanges[iconSite] == ICON_STOCK, "${page.definingClass}: stock icon size range is ${stockRanges.getOrNull(iconSite)}")
             assertTrue(
-                stockRanges.withIndex().any { it.index != iconSite && it.value == ICON_STOCK },
-                "${page.definingClass}: the 60..140 Label size range is gone from the stock page",
+                labelSite >= 0 && labelSite != iconSite && stockRanges[labelSite] == LABEL_STOCK,
+                "${page.definingClass}: stock label size range is ${stockRanges.getOrNull(labelSite)}",
             )
-            assertWidened(page, progression, stockRanges, mapOf(iconSite to ICON_WIDENED))
+            assertWidened(page, progression, stockRanges, mapOf(iconSite to ICON_WIDENED, labelSite to LABEL_WIDENED))
         }
 
         // 5c. The runtime clamp bounds: integer/iconography_size_min/max 60/140 -> 40/200 in every config.
