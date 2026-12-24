@@ -699,7 +699,7 @@ did not change for the converted patches.
 | `fotmob.start_on_following` / `start_on_leagues` / `start_on_news` | Start tab (choice: Following / Leagues / News, Normal = Matches) | off | no | `MainTabs.prepareOnCreate`: a fresh ACTION_MAIN start without a `tab_number` extra opens tab 3 / 2 / 1, unless that tab is hidden (then Matches). Following keeps the id of the 2026-12-01 "Start on Following" switch (2026-12-14) |
 | `fotmob.hide_facts_*` (`highlights`, `stories`, `insights`, `player_of_the_match`, `preview_articles`, `review_article`, `poll`, `stadium`, `referee`, `tv`, `related_news`) | Hide match facts cards | off | no | Facts tab builder (`MatchFactsBuilderFingerprint`): `MatchFactsCards.<card>(value)` after each card read (null or an empty list while on); insights and referee at the point where their two sources meet; after Spoiler-free's own pass-through (2026-12-14) |
 | `fotmob.hide_predictor_promos` | Hide Predictor promos | on (Calm mode) | no | the match page reader of Remote Config `predictor_onboarding` (`hevalNullConfigObject`): null, so the poll card has no Predictor link (2026-12-14) |
-| `fotmob.hide_onboarding_sheets` | Hide onboarding sheets | on | no | prompt queue observer: `PromptQueue.skips(tag)` before the prompt call, a skipped prompt answers the `HAS_NOT_TAKEN_TURN` enum constant; tags `WearOnboardingBottomSheet`, `video-onboarding`, `onboarding-dialog`, `card-offer` (2026-12-01) |
+| `fotmob.hide_onboarding_sheets` | Hide onboarding sheets | on | no | prompt queue observer: `PromptQueue.skips(tag)` before the prompt call, a skipped prompt answers the `HAS_NOT_TAKEN_TURN` enum constant; tags `WearOnboardingBottomSheet`, `video-onboarding`, `onboarding-dialog`, `card-offer` (2026-12-01), `pass-map-intro` (2026-12-24) |
 | `fotmob.hide_notification_permission_prompt` | Hide notification permission prompt | off | no | the queue prompt that requests POST_NOTIFICATIONS answers `HAS_NOT_TAKEN_TURN` at once (gate at index 0 on p0); notifications then need the permission granted by hand (2026-12-01) |
 | `fotmob.use_system_font` | Use system font | off | yes | font flag store (value helper), Typeface loader (index 0), `SystemFontPatch` (create, composeFamily, theme overlay) |
 | `fotmob.disable_animations` | Turn off animations | off | yes | `AnimationSpeed` (getFloat redirect, ValueAnimator scale, transitions) |
@@ -743,11 +743,16 @@ competition. Covered: match push notifications (the FCM message's `m`, `lid`, `p
 dropped before FotMob handles it) and the home-screen live score widget (kickoff time instead of the
 score, empty status label) and the six methods that format the live score and ask `Match` whether it
 has started (the live row, the fixture row, the match page header, two view-holder methods and the
-live-update worker): a marked match counts as not started there, so they show the kickoff time. Not
-covered yet: score-drawing methods that never ask whether the match started (the team form line,
-the holder-based builders, the shared string helper), the match page tabs (events, stats, momentum),
-the league and team widgets, search, head-to-head, brackets, the bold winner in the live
-row and the widget's bold winner after a penalty shootout. Since 2026-12-01 (243, batch C-I) the match
+live-update worker): a marked match counts as not started there, so they show the kickoff time. The
+fixture row (competition and team pages, head-to-head list, two-legged tie sheet) draws its score from the finished and in-progress checks, so
+until 2026-12-24 it still showed the score; those two checks, its red cards and the
+won/drawn/lost colour are covered since then. So are, with "Keep final scores hidden", the score and
+the bold winner of the team-vs-team row, and the aggregate in the match page header. Also since
+2026-12-24 (246): red cards in the match rows, the form lines ("Last 5" on the team page, the Facts form
+card) with their colour, who won a knockout tie in both brackets and the tie sheet (bold, struck through,
+aggregate), the scores of match suggestions in search, and the previous match in the large team widget.
+Not covered: the next round's box in a bracket, which names the team that went through; the
+win/draw/loss totals of the head-to-head list; the match list of a player page; the shot map. Since 2026-12-01 (243, batch C-I) the match
 page tab list leaves the Commentary, Lineup, Stats, Table and Playoff tabs out while the match page
 switch hides a marked live match's score (they come back when the match is over; Facts and H2H stay;
 the Facts tab is still open), and the league table's live overlay (the live score and result colour on
@@ -761,8 +766,7 @@ the running score, no top stats, top rated or player of the match) and drops the
 review article, odds item, related news and betting insight cards (match page switch; `SpoilerFree.factsCard`,
 `factsList`, the builder's one started check); the team widget shows "?" for both scores (widget switch); the
 league bracket node shows "?" in both score boxes when any leg of the tie is hidden (lists switch). Still
-UNCOVERED: the Compose bracket, the bracket winner colouring (PlayOffMatchups q/r), the large team widget layout
-(z9e.s: the previous finished match, a leak only with "Keep final scores hidden" on), a widget model cached before
+UNCOVERED: a widget model cached before
 the match was marked (unverified), the pvp and preview cards that newly appear on the pre-match path and
 ga8.a0(Match) (not checked for in-play text), lineup markers (goals, cards, assists)
 outside the hidden Lineup tab, the event share text, team-vs-team rows; the share-lineup menu item needs no
