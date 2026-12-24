@@ -117,6 +117,8 @@ import app.template.patches.sofascore.competitions.HIDDEN_COMPETITIONS
 import app.template.patches.sofascore.countries.COMPETITION_FILTER
 import app.template.patches.sofascore.countries.COUNTRY_FILTER
 import app.template.patches.sofascore.countries.HIDDEN_COUNTRIES
+import app.template.patches.sofascore.countries.HIDDEN_COUNTRIES_IN_SPORT
+import app.template.patches.sofascore.countries.ONLY_SHOW_COUNTRIES
 import app.template.patches.sofascore.countries.CATEGORY_SCHEDULED_EVENTS_PATH
 import app.template.patches.sofascore.countries.DATE_POPULAR_EVENTS_PATH
 import app.template.patches.sofascore.countries.INDEXED_EVENTS_PAGE_PATH
@@ -318,6 +320,8 @@ private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     SLOWER_WIDGET_REFRESH +
     QUICK_HIDE +
     HIDDEN_COUNTRIES +
+    ONLY_SHOW_COUNTRIES +
+    HIDDEN_COUNTRIES_IN_SPORT +
     HIDDEN_COMPETITIONS +
     HIDE_MATCH_CHAT +
     HIDE_TICKET_TRACKER +
@@ -3804,6 +3808,9 @@ class SofascoreSmokeTest {
         }) { "CountryFilter.init() does not call CompetitionFilter.init()" }
         assertOptionIconsWired(byType, require(COMPETITION_FILTER).methods.single { it.name == "init" },
             "Lapp/template/extension/sofascore/CompetitionIcons;", images = true)
+        // The picker's tree of sports and kinds (2026-12-24).
+        assertCompetitionGroups(byType, COMPETITION_FILTER, "Lapp/template/extension/sofascore/SofascoreKinds;")
+        assertCountryLists(byType, COUNTRY_FILTER, listOf(HIDDEN_COUNTRIES.id, HIDDEN_COUNTRIES_IN_SPORT.id), ONLY_SHOW_COUNTRIES.id)
 
         // Getters: iget-object vX; vX = CountryFilter.<helper>(vX); return-object vX.
         for ((type, getter, helper) in listOf(

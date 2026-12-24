@@ -34,14 +34,15 @@ internal const val EVENT_LIST_RESPONSE = "Lcom/sofascore/model/newNetwork/EventL
  * them so a rename fails here, not silently at runtime.
  */
 internal val REFLECTED_METHODS = mapOf(
-    "${MODEL}Category;" to listOf("getAlpha2", "getSlug", "getName"),
+    "${MODEL}Category;" to listOf("getAlpha2", "getSlug", "getName", "getSport"),
+    "${MODEL}Sport;" to listOf("getSlug"),
     "Lcom/sofascore/model/newNetwork/CategoryWrapper;" to listOf("getCategory", "getUniqueTournamentIds"),
     "Lcom/sofascore/model/network/response/SearchEntity;" to listOf("getType", "getEntity"),
     "${MODEL}Event;" to listOf("getTournament", "getHomeTeam", "getAwayTeam"),
-    "${MODEL}Tournament;" to listOf("getCategory", "getUniqueTournament"),
-    "${MODEL}UniqueTournament;" to listOf("getCategory", "getId", "getName"),
+    "${MODEL}Tournament;" to listOf("getCategory", "getUniqueTournament", "getCompetitionType"),
+    "${MODEL}UniqueTournament;" to listOf("getCategory", "getId", "getName", "getSlug", "getGender", "getCompetitionType"),
     "${MODEL}UniqueStage;" to listOf("getCategory"),
-    "${MODEL}Team;" to listOf("getCategory", "getCountry", "getId"),
+    "${MODEL}Team;" to listOf("getCategory", "getCountry", "getId", "getNational"),
     "${MODEL}Country;" to listOf("getAlpha2", "getSlug", "getName"),
     "${MODEL}Player;" to listOf("getTeam"),
     EVENT_LIST_RESPONSE to listOf("getEvents"),

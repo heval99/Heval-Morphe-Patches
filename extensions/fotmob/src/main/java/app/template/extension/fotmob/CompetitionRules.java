@@ -18,6 +18,7 @@ final class CompetitionRules {
     static final String YOUTH = "fotmob.hide_youth";
     static final String RESERVES = "fotmob.hide_reserves";
     static final String FRIENDLIES = "fotmob.hide_friendlies";
+    static final String LOWER = "fotmob.hide_lower";
     static final String NAMES = "fotmob.hide_names";
     static final String FINISHED = "fotmob.hide_finished";
 
@@ -29,21 +30,23 @@ final class CompetitionRules {
         boolean match(String name);
     }
 
-    static final CompetitionRules NONE = new CompetitionRules(false, false, false, false, null, false);
+    static final CompetitionRules NONE = new CompetitionRules(false, false, false, false, false, null, false);
 
     final boolean women;
     final boolean youth;
     final boolean reserves;
     final boolean friendlies;
+    final boolean lower;
     /** Null while no word is saved. */
     final Words words;
     final boolean finished;
 
-    CompetitionRules(boolean women, boolean youth, boolean reserves, boolean friendlies, Words words, boolean finished) {
+    CompetitionRules(boolean women, boolean youth, boolean reserves, boolean friendlies, boolean lower, Words words, boolean finished) {
         this.women = women;
         this.youth = youth;
         this.reserves = reserves;
         this.friendlies = friendlies;
+        this.lower = lower;
         this.words = words;
         this.finished = finished;
     }
@@ -54,6 +57,7 @@ final class CompetitionRules {
         boolean youth = HevalSettings.isEnabled(YOUTH);
         boolean reserves = HevalSettings.isEnabled(RESERVES);
         boolean friendlies = HevalSettings.isEnabled(FRIENDLIES);
+        boolean lower = HevalSettings.isEnabled(LOWER);
         boolean finished = HevalSettings.isEnabled(FINISHED);
         Words words = HevalSettings.getHidden(NAMES).isEmpty() ? null : new Words() {
             @Override
@@ -61,22 +65,23 @@ final class CompetitionRules {
                 return NameRules.matches(NAMES, name);
             }
         };
-        if (!women && !youth && !reserves && !friendlies && !finished && words == null) return NONE;
-        return new CompetitionRules(women, youth, reserves, friendlies, words, finished);
+        if (!women && !youth && !reserves && !friendlies && !lower && !finished && words == null) return NONE;
+        return new CompetitionRules(women, youth, reserves, friendlies, lower, words, finished);
     }
 
     /** Whether any rule on competitions is on (not {@link #finished}, which is about matches). */
     boolean any() {
-        return women || youth || reserves || friendlies || words != null;
+        return women || youth || reserves || friendlies || lower || words != null;
     }
 
     /**
      * Whether a competition goes. {@code female} is FotMob's own mark. {@code names} are its names in FotMob's
-     * data (its own and its parent's); {@code shown} are the ones on screen, which only the user's words are for.
+     * data (its own and its parent's), {@code code} its country in them or null; {@code shown} are the ones on screen, which only the user's words are for.
      * Null and empty names say nothing.
      */
-    boolean hides(boolean female, String[] names, String[] shown) {
+    boolean hides(boolean female, String code, String[] names, String[] shown) {
         if (women && female) return true;
+        if (lower && !female && FotMobKinds.isLower(code, names)) return true;
         for (String name : names) {
             if (name == null || name.isEmpty()) continue;
             if (women && NameRules.isWomen(name) || youth && NameRules.isYouth(name) || reserves && NameRules.isReserve(name)
@@ -103,6 +108,7 @@ final class CompetitionRules {
         if (youth) HevalSettings.reportFailure(YOUTH, failure);
         if (reserves) HevalSettings.reportFailure(RESERVES, failure);
         if (friendlies) HevalSettings.reportFailure(FRIENDLIES, failure);
+        if (lower) HevalSettings.reportFailure(LOWER, failure);
         if (words != null) HevalSettings.reportFailure(NAMES, failure);
     }
 

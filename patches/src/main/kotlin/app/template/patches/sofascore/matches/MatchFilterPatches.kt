@@ -62,14 +62,16 @@ internal val HIDE_COMPETITION_TYPES = listOf(
     competitionType("hide_women", "Women's", "Hides women's matches in the Matches and Live tabs, but not in your pinned leagues at the top."),
     competitionType("hide_youth", "Youth", "Hides youth matches in the Matches and Live tabs, but not in your pinned leagues at the top."),
     competitionType("hide_friendlies", "Friendlies", "Hides friendlies in the Matches and Live tabs, but not in your pinned leagues at the top."),
+    competitionType("hide_lower", "Lower leagues", "Hides second and lower leagues in the Matches and Live tabs, but not your pinned leagues at the top."),
 )
 
 /** The getters MatchFilter calls by name through reflection; a rename fails here. */
 private val REFLECTED = mapOf(
     "${MODEL}Event;" to listOf("getStatusType", "getEventFilters", "getTournament", "getHomeTeam", "getAwayTeam"),
-    "${MODEL}Tournament;" to listOf("getCompetitionType", "getUniqueTournament", "getName", "getSlug"),
-    "${MODEL}UniqueTournament;" to listOf("getGender", "getName", "getSlug"),
-    "${MODEL}Team;" to listOf("getGender", "getName"),
+    "${MODEL}Tournament;" to listOf("getCompetitionType", "getUniqueTournament", "getName", "getSlug", "getCategory"),
+    "${MODEL}UniqueTournament;" to listOf("getGender", "getName", "getSlug", "getCompetitionType"),
+    "${MODEL}Team;" to listOf("getGender", "getName", "getNational"),
+    "${MODEL}Category;" to listOf("getAlpha2", "getSlug"),
     EVENT_LIST_RESPONSE to listOf("getEvents"),
 )
 

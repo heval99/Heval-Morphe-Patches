@@ -6,6 +6,9 @@ import android.view.View;
 import java.util.ArrayList;
 import java.util.Set;
 
+import app.template.extension.hevalcontrols.CompetitionGroups;
+import app.template.extension.hevalcontrols.CompetitionKinds;
+import app.template.extension.hevalcontrols.CountryPicks;
 import app.template.extension.hevalcontrols.HevalSettings;
 
 /**
@@ -16,8 +19,11 @@ import app.template.extension.hevalcontrols.HevalSettings;
  * builds from the unfiltered events. The Favourites list ({@value #FAVOURITES_FILTER}) is never filtered,
  * so a starred match stays there. The same two hooks apply {@link ListRules}.
  *
+ * <p>While the switch is on, the lists also report the competitions they show, so Patch settings offers them sorted by
+ * sport and kind ({@link FlashscoreKinds}, 2026-12-24); there a whole kind can be picked too.
+ *
  * <p>The key of a competition is its template id (the id Flashscore keeps pinned leagues under, for
- * example "1_8bP2bXmH": sport id and template): the app's LeagueRowModel calls it tournamentTemplateId,
+ * example "1_8bP2bXmH", where the number is the country or region, not the sport): the app's LeagueRowModel calls it tournamentTemplateId,
  * next to the season's tournamentId and the stage's tournamentStageId, so it stays the same across
  * seasons and stages. When an event carries no template id the full league id is used instead. The
  * label is the league header's prefix and name, "AFRICA · Africa Cup of Nations - Qualification"
@@ -38,7 +44,15 @@ public final class CompetitionFilter {
     /** The filter type (an enum constant name) of the Favourites list. */
     static final String FAVOURITES_FILTER = "FILTER_MYFS";
 
+    /** Each competition's sport and kind. */
+    static final CompetitionGroups GROUPS = new CompetitionGroups(LIST_ID);
+
     private CompetitionFilter() {
+    }
+
+    // The first list the app loads names the picker's groups.
+    static {
+        HevalSettings.setOptionGroupProvider(LIST_ID, FlashscoreKinds.INSTANCE);
     }
 
     // ---------------------------------------------------------------------------------------
@@ -52,6 +66,11 @@ public final class CompetitionFilter {
 
     /** Patched: the event model of event entity {@code event}. */
     public static Object eventModel(Object event) {
+        return null;
+    }
+
+    /** Patched: the sport of event model {@code model} (an enum constant). */
+    public static Object eventSport(Object model) {
         return null;
     }
 
@@ -116,6 +135,11 @@ public final class CompetitionFilter {
         return holder == null ? null : league(holder);
     }
 
+    /** The sport of event model {@code model} ("football"), or null. */
+    static String sportOf(Object model) {
+        return model == null ? null : FlashscoreKinds.sport(name(eventSport(model)));
+    }
+
     /** The key of {@code league}: its template id, else its league id, else null. */
     static String key(Object league) {
         if (league == null) return null;
@@ -156,18 +180,25 @@ public final class CompetitionFilter {
 
     static final String SEPARATOR = " · ";
 
-    /** Keys whose label was reported in this process (a hidden league seen in a list keeps its label fresh). */
+    /** Keys whose label and group were reported in this process (this also keeps a saved label fresh). */
     private static final Set<String> labelled = new java.util.HashSet<>();
 
-    /** Reports the label of hidden {@code league} once per process (fixes labels saved before a name was known). */
-    private static void rememberLabel(Object league) {
+    /** Offers {@code league} in the picker, once per process. */
+    private static void remember(Object league, String sport) {
         String key = key(league);
         if (key == null) return;
         synchronized (labelled) {
             if (!labelled.add(key)) return;
         }
-        String label = label(league, key);
+        report(league, key, sport);
+    }
+
+    private static void report(Object league, String key, String sport) {
+        String label = label(league, key), title = title(league);
         if (!label.equals(key)) HevalSettings.reportOptionsSeen(LIST_ID, key, label);
+        if (sport == null || title == null) return;
+        GROUPS.learn(key, sport, FlashscoreKinds.kind(sport, trimmed(leaguePrefix(league)), title));
+        GROUPS.report(key);
     }
 
     static boolean isFavourites(Object filter) {
@@ -194,10 +225,11 @@ public final class CompetitionFilter {
             // Empty while the switch is off (the list depends on it), paused or in safe mode.
             Set<String> hidden = HevalSettings.getHidden(LIST_ID);
             ListRules rules = new ListRules();
-            if (hidden.isEmpty() && !rules.any() || isFavourites(filter)) return;
-            String tab = rules.any() && !filterOneLeague(filter) ? name(filterTab(filter)) : null;
+            CountryPicks countries = CountryFilter.picks();
+            if (hidden.isEmpty() && !rules.any() && countries.none() && !offers() || isFavourites(filter)) return;
+            String tab = (rules.any() || !countries.none()) && !filterOneLeague(filter) ? name(filterTab(filter)) : null;
             boolean main = TAB_MATCHES.equals(tab) || TAB_LIVE.equals(tab);
-            remove(events, hidden, main ? rules : null, false);
+            remove(events, hidden, main && rules.any() ? rules : null, main ? countries : CountryPicks.NONE, false);
         } catch (Throwable failure) {
             HevalSettings.reportFailure(failureId(), failure);
         }
@@ -213,15 +245,28 @@ public final class CompetitionFilter {
             if (events == null || events.isEmpty()) return;
             Set<String> hidden = HevalSettings.getHidden(LIST_ID);
             ListRules rules = new ListRules();
-            if (hidden.isEmpty() && !rules.any()) return;
-            remove(events, hidden, rules, true);
+            CountryPicks countries = CountryFilter.picks();
+            if (hidden.isEmpty() && !rules.any() && countries.none() && !offers()) return;
+            remove(events, hidden, rules, countries, true);
         } catch (Throwable failure) {
             HevalSettings.reportFailure(failureId(), failure);
         }
     }
 
+    /** A second or lower league, by the country and name of its header. */
+    static boolean isLower(Object league, String sport) {
+        String title = leagueTitle(league);
+        return title != null && !FlashscoreKinds.isTours(sport) && CompetitionKinds.isLowerLeague(leaguePrefix(league), title);
+    }
+
+    /** Whether the lists tell a picker what they show. */
+    private static boolean offers() {
+        return HevalSettings.isEnabled(FEATURE_ID) || HevalSettings.isPatchedIn(CountryFilter.LIST_ID);
+    }
+
     private static String failureId() {
         String rule = ListRules.first();
+        if (rule == null && !HevalSettings.isEnabled(FEATURE_ID) && !CountryFilter.picks().none()) return CountryFilter.LIST_ID;
         return rule == null || HevalSettings.isEnabled(FEATURE_ID) ? FEATURE_ID : rule;
     }
 
@@ -231,17 +276,21 @@ public final class CompetitionFilter {
 
     static final byte KEEP = 0, FINISHED = 1, HIDDEN = 2;
 
-    private static void remove(ArrayList<Object> events, Set<String> hidden, ListRules rules, boolean neverEmpty) {
+    private static void remove(ArrayList<Object> events, Set<String> hidden, ListRules rules, CountryPicks countries, boolean neverEmpty) {
         int size = events.size();
         byte[] verdicts = new byte[size];
+        boolean offer = HevalSettings.isEnabled(FEATURE_ID), offerCountries = HevalSettings.isPatchedIn(CountryFilter.LIST_ID);
         for (int i = 0; i < size; i++) {
             try {
                 Object event = events.get(i);
                 if (!isEvent(event)) continue;
                 Object model = eventModel(event);
                 Object league = leagueOfModel(model);
-                if (isHidden(league, hidden)) {
-                    rememberLabel(league);
+                String sport = sportOf(model);
+                if (offer) remember(league, sport);
+                if (offerCountries && league != null) CountryFilter.report(sport, leaguePrefix(league));
+                if (isHidden(league, hidden) || GROUPS.isPicked(hidden, key(league))
+                        || league != null && !countries.none() && CountryFilter.hides(countries, sport, leaguePrefix(league))) {
                     verdicts[i] = HIDDEN;
                 } else if (rules != null && model != null) {
                     if (rules.hidesCompetition(model, league)) {
@@ -285,10 +334,10 @@ public final class CompetitionFilter {
     // The long-press entry
     // ---------------------------------------------------------------------------------------
 
-    /** The league of a bound row, or null. */
-    private static Object rowLeague(SpoilerFree.Row row) {
+    /** The event model of a bound row, or null. */
+    private static Object rowEvent(SpoilerFree.Row row) {
         Object rowModel = row.model;
-        return rowModel == null ? null : leagueOfModel(SpoilerFree.eventModel(rowModel));
+        return rowModel == null ? null : SpoilerFree.eventModel(rowModel);
     }
 
     /** "Hide this competition" / "Show this competition" in the row's long-press dialog. */
@@ -296,7 +345,7 @@ public final class CompetitionFilter {
         @Override
         public String title(SpoilerFree.Row row, String eventId) {
             try {
-                if (isHidden(rowLeague(row), HevalSettings.getHidden(LIST_ID))) return "Show this competition";
+                if (isHidden(leagueOfModel(rowEvent(row)), HevalSettings.getHidden(LIST_ID))) return "Show this competition";
             } catch (Throwable ignored) {
                 // Offer hiding.
             }
@@ -305,7 +354,7 @@ public final class CompetitionFilter {
 
         @Override
         public void run(Context context, View root, SpoilerFree.Row row, String eventId) {
-            Object league = rowLeague(row);
+            Object model = rowEvent(row), league = leagueOfModel(model);
             String key = key(league);
             if (key == null) {
                 SpoilerFree.toast(context, "Could not find this match's competition");
@@ -330,7 +379,7 @@ public final class CompetitionFilter {
                 SpoilerFree.toast(context, "Could not save the change");
                 return;
             }
-            if (hide) HevalSettings.reportOptionsSeen(LIST_ID, key, label(league, key));
+            if (hide) report(league, key, sportOf(model));
             String title = CompetitionFilter.title(league);
             // The match lists cache their filtered events until they reload.
             SpoilerFree.toast(context, (hide ? "Hidden: " : "Shown again: ") + (title == null ? key : title)

@@ -499,6 +499,7 @@ Flashscore EU 26.12.2 (532). Everything is off or empty by default (Heval Contro
 | Idea | Outcome |
 |---|---|
 | Hide finished matches, Hide competition types (women's, youth, reserves, friendlies), Hide competitions by name | Built, through the event filter and a new hook in the main screen's competition list. The same new hook fixes "Hide competitions", which left hidden competitions on that list. |
+| Hide countries, Only show picked countries, Hide countries in one sport, Lower leagues | Built, from the league header's first part (a country in the app's language). A header that is no known country stays in "only show". |
 | Quiet hours | Built: own alerts and their voice are dropped between two times; pushes that Android shows by itself cannot be. |
 | Sound per event type | Built as "Separate alert types": the push's type decides the notification channel, sounds are picked in Android's settings. |
 | 12-hour time, Date order | Built: the app ignores the phone's settings and writes `20:45` and `31.12.2026` by hand in six formatters. |

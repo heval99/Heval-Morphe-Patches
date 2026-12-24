@@ -21,16 +21,46 @@ internal val HIDE_COMPETITIONS = HevalFeature(
     icon = "eye_off",
 )
 
-/** The hidden competitions (template ids, labelled by league name); the user can edit or clear it. */
+/** The hidden competitions (template ids, labelled by league name), picked here by sport and type or from a match. */
 internal val HIDDEN_COMPETITIONS = HevalListFeature(
     id = "flashscore.hidden_competitions",
     name = "Hidden competitions",
     // Inactive until "Hide competitions" is on (it starts off), so the text says so.
-    description = "Remove a competition to show its matches again (needs \"Hide competitions\" on).",
+    description = "Pick what to hide by sport and type (needs \"Hide competitions\" on).",
     category = FlashscoreControlsCategory.LEAGUES,
     icon = "eye_off",
     dependencies = listOf(HIDE_COMPETITIONS.id),
 )
+
+internal val HIDDEN_COUNTRIES = HevalListFeature(
+    id = "flashscore.hidden_countries",
+    name = "Hide countries",
+    description = "Hides the countries you pick from the match lists; Favourites still show them.",
+    category = FlashscoreControlsCategory.LEAGUES,
+    restartRequired = true,
+    icon = "globe",
+)
+
+internal val ONLY_SHOW_COUNTRIES = HevalFeature(
+    id = "flashscore.hidden_countries_only",
+    name = "Only show picked countries",
+    description = "Turns \"Hide countries\" around: the countries you pick stay and the others go.",
+    category = FlashscoreControlsCategory.LEAGUES,
+    default = false,
+    restartRequired = true,
+    icon = "globe",
+)
+
+internal val HIDDEN_COUNTRIES_IN_SPORT = HevalListFeature(
+    id = "flashscore.hidden_countries_sport",
+    name = "Hide countries in one sport",
+    description = "Hides a country in the sport you pick it under, and keeps it in the others.",
+    category = FlashscoreControlsCategory.LEAGUES,
+    restartRequired = true,
+    icon = "globe",
+)
+
+internal val COUNTRY_FEATURES = listOf(HIDDEN_COUNTRIES, ONLY_SHOW_COUNTRIES, HIDDEN_COUNTRIES_IN_SPORT)
 
 internal val COMPETITION_FEATURES = listOf(HIDE_COMPETITIONS, HIDDEN_COMPETITIONS)
 
@@ -78,4 +108,19 @@ val hideCompetitionsPatch = flashscoreControls.featurePatch(
     dependencies = setOf(flashscoreMatchRowPatch, flashscoreEventFilterPatch),
 ) {
     flashscoreControls.register(HIDDEN_COMPETITIONS)
+}
+
+// Hide countries (2026-12-24, owner request), on the two list hooks of "Hide competitions" (CountryFilter in
+// extensions/flashscore). The feed has no country id: a competition's header names it in the app's language, so the
+// key is the ISO code of that name. Favourites, competition pages and team pages stay complete, and the main
+// screen's list of competitions never ends up empty.
+@Suppress("unused")
+val hideCountriesPatch = flashscoreControls.featurePatch(
+    HIDDEN_COUNTRIES,
+    description = "Hides the countries you pick in Patch settings from the match lists.",
+    default = false,
+    dependencies = setOf(flashscoreMatchRowPatch, flashscoreEventFilterPatch),
+) {
+    flashscoreControls.register(ONLY_SHOW_COUNTRIES)
+    flashscoreControls.register(HIDDEN_COUNTRIES_IN_SPORT)
 }

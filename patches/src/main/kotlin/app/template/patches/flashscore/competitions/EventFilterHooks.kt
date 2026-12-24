@@ -57,6 +57,9 @@ internal const val LEAGUE_INDEX_LOG = "LeagueListDataProvider: build on UI threa
 internal const val FILTER_TO_STRING = "EventListDataProviderSettingsImpl{addShowMore="
 internal const val FILTER_ONE_LEAGUE = ", addLinks="
 
+/** Constants of the sport enum FlashscoreKinds knows, enough to tell it from the app's other sport lists. */
+internal val SPORT_NAMES = listOf("SOCCER", "TENNIS", "BASKETBALL", "HOCKEY", "HANDBALL", "VOLLEYBALL", "AUTORACING", "KABADDI")
+
 /** Constants of the list tab enum; ListRules only applies to the first two. */
 internal val LIST_TABS = listOf("MATCHES", "LIVE_MATCHES", "MYFS", "TABLES")
 
@@ -351,11 +354,18 @@ internal val flashscoreMatchDataPatch = bytecodePatch(
         val awayField = model.toStringMethod().stringFieldAfter(EVENT_AWAY_LABEL, model.type)
         if (homeField.name == awayField.name) throw PatchException("${model.type}: both team names are ${homeField.name}")
 
+        // Its sport: the enum constant toString starts with. A league's id does not tell it (its number is the region).
+        val sportField = model.toStringMethod().fieldAfter(EVENT_MODEL_TO_STRING, model.type, Opcode.IGET_OBJECT)
+        val sportEnum = classDefByOrNull(sportField.type)
+        if (sportEnum?.superclass != "Ljava/lang/Enum;" || !sportEnum.clinitStrings().containsAll(SPORT_NAMES)) {
+            throw PatchException("${model.type}: the sport field ${sportField.name} is a ${sportField.type}, expected the sport enum")
+        }
+
         // 4. The stubs.
         val filterMethods = mutableClassDefBy(COMPETITION_FILTER).methods
         val infoMethods = mutableClassDefBy(MATCH_INFO).methods
         val stubs = listOf(
-            "isEvent", "eventModel", "leagueHolder", "league", "leagueId", "leagueTemplateId", "leagueName", "leaguePrefix", "leagueTitle",
+            "isEvent", "eventModel", "eventSport", "leagueHolder", "league", "leagueId", "leagueTemplateId", "leagueName", "leaguePrefix", "leagueTitle",
         ).associateWith { filterMethods.stub(COMPETITION_FILTER, it) }
         val infoStubs = listOf("stageType", "stage", "startSeconds", "homeName", "awayName").associateWith { infoMethods.stub(MATCH_INFO, it) }
 
@@ -368,6 +378,7 @@ internal val flashscoreMatchDataPatch = bytecodePatch(
         )
         fun read(stubName: String, owner: String, field: FieldReference) = stubs.getValue(stubName).rewriteStub(objectRead(owner, field))
         read("eventModel", entity.type, modelField)
+        read("eventSport", model.type, sportField)
         read("leagueHolder", model.type, holderField)
         read("league", holderField.type, leagueField)
         read("leagueId", league.type, idField)

@@ -250,6 +250,13 @@ class HevalControlsTest {
     }
 
     @Test
+    fun rowsOfAListFollowIt() {
+        fun row(id: String) = HevalFeature(id = id, name = "Row", description = "Does it.", category = "Unheard of")
+        val filed = HevalGroup.filed(listOf("app.list_only", "app.first", "app.list_sport", "app.list", "app.last", "app.lone_only", "app.list_only_sport").map(::row))
+        assertEquals(listOf("app.first", "app.list", "app.list_only", "app.list_only_sport", "app.list_sport", "app.last", "app.lone_only"), filed.map { it.id })
+    }
+
+    @Test
     fun pageFeatureValidation() {
         assertEquals(HevalFeatureKind.PAGE, HevalPageFeature("demo.p", "P", "", "X", page = "a.B").kind)
         assertThrows<IllegalArgumentException> { HevalPageFeature("demo.p", "P", "", "X", page = "NoPackage") }

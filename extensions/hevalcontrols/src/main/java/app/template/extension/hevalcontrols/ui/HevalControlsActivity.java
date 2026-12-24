@@ -2853,10 +2853,13 @@ public final class HevalControlsActivity extends Activity {
 
     /** "None hidden", "12 hidden"; a list of matches or competitions the user marked counts them as marked. */
     static String hiddenSummary(Feature list, int count) {
-        return (count == 0 ? "None" : String.valueOf(count)) + " " + pickedWord(list);
+        String word = pickedWord(list);
+        // Turned around, nothing picked shows everything.
+        return (count == 0 ? word.equals("shown") ? "All" : "None" : String.valueOf(count)) + " " + word;
     }
 
     static String pickedWord(Feature list) {
+        if (HevalSettings.effectiveEnabled(list.id + HevalSettings.ONLY_SUFFIX)) return "shown";
         return list.name.startsWith("Marked ") ? "marked" : "hidden";
     }
 

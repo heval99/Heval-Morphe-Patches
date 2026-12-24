@@ -24,17 +24,19 @@ import java.util.Set;
 
 import org.junit.Test;
 
+import app.template.extension.hevalcontrols.CountryPicks;
+
 /** Competition types, own words and finished matches, on stand-ins for FotMob's models (src/test/java/com/fotmob). */
 public class CompetitionRulesTest {
     private static final Set<String> NOTHING = Collections.emptySet();
     private static final CountryData.Favourites NO_FAVOURITES = CountryData.Favourites.NONE;
 
     private static CompetitionRules types(boolean women, boolean youth, boolean reserves) {
-        return new CompetitionRules(women, youth, reserves, false, null, false);
+        return new CompetitionRules(women, youth, reserves, false, false, null, false);
     }
 
     private static CompetitionRules word(final String word) {
-        return new CompetitionRules(false, false, false, false, new CompetitionRules.Words() {
+        return new CompetitionRules(false, false, false, false, false, new CompetitionRules.Words() {
             @Override
             public boolean match(String name) {
                 return name.contains(word);
@@ -42,7 +44,7 @@ public class CompetitionRulesTest {
         }, false);
     }
 
-    private static final CompetitionRules FINISHED = new CompetitionRules(false, false, false, false, null, true);
+    private static final CompetitionRules FINISHED = new CompetitionRules(false, false, false, false, false, null, true);
 
     private static long at(int dayOffset, int hour) {
         Calendar day = Calendar.getInstance();
@@ -67,7 +69,7 @@ public class CompetitionRulesTest {
     }
 
     private static Object filter(LiveMatches matches, CompetitionRules rules, CountryData.Favourites favourites) throws Exception {
-        return CountryFilter.filterLiveMatches(null, matches, NOTHING, NOTHING, rules, favourites, NOW);
+        return CountryFilter.filterLiveMatches(null, matches, CountryPicks.NONE, NOTHING, rules, favourites, NOW);
     }
 
     private static CountryData.Favourites favourites(Integer league, Integer team) {
@@ -96,22 +98,22 @@ public class CompetitionRulesTest {
         marked.female = true;
         League other = new League(5, "Division 1");
         List<?> leagues = Arrays.asList(marked, other);
-        assertEquals(Collections.singletonList(other), CountryFilter.filterLeagues(null, leagues, NOTHING, NOTHING,
+        assertEquals(Collections.singletonList(other), CountryFilter.filterLeagues(null, leagues, CountryPicks.NONE, NOTHING,
                 types(true, false, false), NO_FAVOURITES));
-        assertSame("other rules do not ask the mark", leagues, CountryFilter.filterLeagues(null, leagues, NOTHING, NOTHING,
+        assertSame("other rules do not ask the mark", leagues, CountryFilter.filterLeagues(null, leagues, CountryPicks.NONE, NOTHING,
                 types(false, true, true), NO_FAVOURITES));
     }
 
     @Test
     public void youthAndReservesByNameAlsoOfTheParent() {
         String[] none = new String[0];
-        assertTrue(types(false, true, false).hides(false, new String[] {"EURO U21 Qualification", null}, none));
-        assertTrue(types(false, true, false).hides(false, new String[] {"Group A", "UEFA Youth League"}, none));
-        assertTrue(types(false, false, true).hides(false, new String[] {"Reserve League", ""}, none));
-        assertTrue(new CompetitionRules(false, false, false, true, null, false).hides(false, new String[] {"Club Friendlies"}, none));
-        assertFalse(types(true, true, true).hides(false, new String[] {"Club Friendlies"}, none));
-        assertFalse(types(false, false, true).hides(false, new String[] {"EURO U21 Qualification", null}, none));
-        assertFalse(types(false, true, true).hides(true, new String[] {"Women's Super League", null}, none));
+        assertTrue(types(false, true, false).hides(false, null, new String[] {"EURO U21 Qualification", null}, none));
+        assertTrue(types(false, true, false).hides(false, null, new String[] {"Group A", "UEFA Youth League"}, none));
+        assertTrue(types(false, false, true).hides(false, null, new String[] {"Reserve League", ""}, none));
+        assertTrue(new CompetitionRules(false, false, false, true, false, null, false).hides(false, null, new String[] {"Club Friendlies"}, none));
+        assertFalse(types(true, true, true).hides(false, null, new String[] {"Club Friendlies"}, none));
+        assertFalse(types(false, false, true).hides(false, null, new String[] {"EURO U21 Qualification", null}, none));
+        assertFalse(types(false, true, true).hides(true, null, new String[] {"Women's Super League", null}, none));
     }
 
     @Test
@@ -138,7 +140,7 @@ public class CompetitionRulesTest {
     @Test
     public void theLeaguesTabIsNeverEmptied() throws Exception {
         List<?> leagues = Collections.singletonList(new League(1, "Women's Cup"));
-        assertSame(leagues, CountryFilter.filterLeagues(null, leagues, NOTHING, NOTHING, types(true, false, false), NO_FAVOURITES));
+        assertSame(leagues, CountryFilter.filterLeagues(null, leagues, CountryPicks.NONE, NOTHING, types(true, false, false), NO_FAVOURITES));
     }
 
     @Test
@@ -155,6 +157,22 @@ public class CompetitionRulesTest {
         assertEquals(Arrays.<Object>asList(yesterday, running, cancelled, aborted, postponed, favourite), ((LeagueMatches) result.leagueMatches.get(0)).Matches);
         assertSame("a followed league stays whole", followed, result.leagueMatches.get(1));
         assertSame(later, result.leagueMatches.get(2));
+    }
+
+    @Test
+    public void lowerLeaguesNeedTheirCountry() {
+        CompetitionRules lower = new CompetitionRules(false, false, false, false, true, null, false);
+        String[] none = {};
+        assertTrue(lower.any());
+        assertTrue(lower.hides(false, "ENG", new String[] {"Championship", null}, none));
+        assertTrue(lower.hides(false, "DEN", new String[] {"1st Division", null}, none));
+        assertTrue(lower.hides(false, "GER", new String[] {"2. Bundesliga", null}, none));
+        assertTrue(lower.hides(false, null, new String[] {"Serie B", null}, none));
+        assertFalse(lower.hides(false, "CYP", new String[] {"1st Division", null}, none));
+        assertFalse(lower.hides(false, "ENG", new String[] {"Premier League", null}, none));
+        assertFalse(lower.hides(false, "ENG", new String[] {"FA Cup", null}, none));
+        assertFalse(lower.hides(false, "INT", new String[] {"League Two", null}, none));
+        assertFalse("women's leagues have a switch", lower.hides(true, "ENG", new String[] {"Championship", null}, none));
     }
 
     @Test

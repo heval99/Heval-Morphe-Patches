@@ -1,4 +1,5 @@
 import app.template.patches.scores365.lists.COMPETITIONS_HELPER
+import app.template.patches.scores365.lists.COUNTRIES_HELPER
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -114,8 +115,8 @@ class Scores365SmokeTest {
     }
 
     /**
-     * Hide competitions / Hide countries: GamesObj.getGames() and getCompetitions() hand the response and
-     * its map to ListFilters (filterGames / filterCompetitions). The stock getters read the map into the
+     * Hide competitions / Hide countries: GamesObj.getGames(), getCompetitions() and getCountries() hand the response
+     * and its map to ListFilters (filterGames / filterCompetitions / filterCountries). The stock getters read the map into the
      * register of the response, so the calls must come first and pass two different registers.
      */
     private fun assertHideLists(byType: Map<String, ClassDef>) {
@@ -136,19 +137,33 @@ class Scores365SmokeTest {
             games.method("getGames", emptyList()).code().take(6), "GamesObj.getGames",
         )
         assertEquals(5, branchTargetOf(games.method("getGames", emptyList()).instructions(), 1), "GamesObj.getGames without games runs the stock code")
-        assertEquals(
-            listOf("invoke-static[0] $type->$COMPETITIONS_HELPER($type)$map", "move-result-object v0", "return-object v0"),
-            games.method("getCompetitions", emptyList()).code().take(3), "GamesObj.getCompetitions",
-        )
-        assertEquals(
-            listOf(
-                "iget-object v0 v1 $type->competitions:$map",
-                "invoke-static[1, 0] $filters->filterCompetitions(Ljava/lang/Object;$map)$map",
-                "move-result-object v0",
-                "return-object v0",
-            ),
-            games.methods.single { it.name == COMPETITIONS_HELPER }.code(), "GamesObj.$COMPETITIONS_HELPER",
-        )
+        for ((what, helper) in listOf("Competitions" to COMPETITIONS_HELPER, "Countries" to COUNTRIES_HELPER)) {
+            assertEquals(
+                listOf("invoke-static[0] $type->$helper($type)$map", "move-result-object v0", "return-object v0"),
+                games.method("get$what", emptyList()).code().take(3), "GamesObj.get$what",
+            )
+            assertEquals(
+                listOf(
+                    "iget-object v0 v1 $type->${what.lowercase()}:$map",
+                    "invoke-static[1, 0] $filters->filter$what(Ljava/lang/Object;$map)$map",
+                    "move-result-object v0",
+                    "return-object v0",
+                ),
+                games.methods.single { it.name == helper }.code(), "GamesObj.$helper",
+            )
+        }
+        // "All scores" keeps its rows when the loaded games are all hidden.
+        val collection = byType.values.single { cls -> cls.methods.any { it.name == "toString" && "GameCollection(games=" in it.strings() } }
+        val add = collection.methods.single { it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/List;", type) }
+        val code = add.code()
+        val at = code.indexOfFirst { "$filters->noGames" in it }
+        val list = add.implementation!!.registerCount - 2
+        assertTrue(at > 1 && code[at - 2].endsWith("Ljava/util/List;->isEmpty()Z"), "noGames does not follow games.isEmpty(): ${code.take(6)}")
+        assertTrue(code[at].startsWith("invoke-static/range") && code[at].endsWith("$filters->noGames(Ljava/util/List;Ljava/lang/Object;)Z"), code[at])
+        val call = add.instructions()[at] as com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+        assertEquals(list to 2, call.startRegister to call.registerCount, "noGames gets the games and the response")
+        assertEquals(code[at - 1], code[at + 1], "noGames answers into the register of isEmpty()")
+        assertTrue(code[at + 2].startsWith("if-eqz ${code[at + 1].substringAfter("move-result ")}"), "the answer is not asked: ${code[at + 2]}")
     }
 
     /**
@@ -906,7 +921,7 @@ class Scores365SmokeTest {
     /** Hide competition types / by name: the ids ListFilters asks are registered, off, the words as a words row. */
     private fun assertCompetitionFilters(classes: List<ClassDef>) {
         val features = app.template.patches.scores365.lists.COMPETITION_TYPE_FEATURES + app.template.patches.scores365.lists.HIDDEN_NAMES
-        assertEquals(listOf("women", "youth", "reserves", "friendlies", "names").map { "scores365.hide_$it" }, features.map { it.id }, "competition filter ids")
+        assertEquals(listOf("women", "youth", "reserves", "friendlies", "lower", "names").map { "scores365.hide_$it" }, features.map { it.id }, "competition filter ids")
         val rules = classes.single { it.type == "Lapp/template/extension/scores365/ListFilters\$Rules;" }.methods.single { it.name == "read" }
         val rows = registryOf(classes).lines().associateBy { it.substringBefore('\t') }
         for (feature in features) {
@@ -915,6 +930,17 @@ class Scores365SmokeTest {
         }
         assertEquals("words", rows.getValue("scores365.hide_names").split('\t')[8], "the kind of the words row")
         // The hooks themselves are the ones of "Hide competitions" (assertHideLists).
+        val filters = "Lapp/template/extension/scores365/ListFilters;"
+        assertCompetitionGroups(classes.associateBy { it.type }, filters, "Lapp/template/extension/hevalcontrols/CompetitionKinds;")
+        assertCountryLists(
+            classes.associateBy { it.type }, filters,
+            listOf(app.template.patches.scores365.lists.HIDDEN_COUNTRIES.id, app.template.patches.scores365.lists.HIDDEN_COUNTRIES_IN_SPORT.id),
+            app.template.patches.scores365.lists.ONLY_SHOW_COUNTRIES.id,
+        )
+        val asked = classes.single { it.type == filters }.methods.flatMap { it.strings() }
+        for (getter in listOf("getSid", "isFemale", "isCompetitorTypeNational", "isInternational", "isCountryNotReal")) {
+            assertTrue(getter in asked, "ListFilters does not read $getter")
+        }
     }
 
     /**

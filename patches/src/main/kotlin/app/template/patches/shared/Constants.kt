@@ -412,6 +412,10 @@ object Constants {
     // alerts" act where a push becomes a notification. "Copy match details", "Hide in line-ups", "Hide player sheet
     // sections" and "Add the stadium to calendar entries" each change one page. The number beside a country is the
     // server's and still counts hidden matches.
+    // 2026-12-24 (26.12.14, no AppTarget change, seen on the emulator): the competitions picker is sorted by sport and
+    // type, the countries picker by continent. New with "Hide countries": "Only show picked countries" and "Hide countries
+    // in one sport"; new with "Hide competition types": lower leagues (told by name and country). No new hook. The app
+    // names a competition only once its country is opened, so the picker fills up from there.
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",
@@ -1237,6 +1241,10 @@ object Constants {
     // Added after that: marked results also stay hidden in the last five matches, in who won a knockout tie, in red
     // cards of the match rows, in search and in the large team widget (item 19 to 22 in SpoilerFreeModePatch.kt).
     // Still showing one: the next round's box in a bracket, which names the team that went through.
+    // 2026-12-24 (246.18986.20261214, no AppTarget change): the competitions picker is sorted by type, the countries picker
+    // by continent; "Only show picked countries" and lower leagues are new. FotMob no longer ships its leagues file
+    // (res/raw/available_leagues), which left the competitions picker empty until the Leagues tab was opened: it now
+    // starts with res/raw/leagues_with_transfers and takes the rest from every match list. No new hook.
     val COMPATIBILITY_FOTMOB = Compatibility(
         name = "FotMob",
         packageName = "com.mobilefootie.wc2010",
@@ -1602,6 +1610,10 @@ object Constants {
     // 2026-12-24 (15.0.4, no AppTarget change, seen on the emulator): four opt-in patches: "Hide competition types", "Hide
     // competitions by name", "Hide finished matches" (All Scores) and "Copy match details" (an icon beside the back arrow).
     // The number beside a country is the server's and still counts hidden matches.
+    // 2026-12-24 (15.0.4, no AppTarget change): the pickers are sorted by sport and type, and by continent; "Only show
+    // picked countries", "Hide countries in one sport" and lower leagues are new. One new hook, GamesObj.getCountries():
+    // the country rows of "All scores" stayed for a hidden country. The merge of game responses no longer takes a response
+    // whose games are all hidden for an empty one: hiding the first country emptied "All scores". Seen on the emulator.
     val COMPATIBILITY_365SCORES = Compatibility(
         name = "365Scores",
         packageName = "com.scores365",
@@ -2668,6 +2680,10 @@ object Constants {
     // by constant names and ids, (kotlinx LocalDateTime)String methods by the java.time getters they call, the kept
     // MatchLineupsParticipant* models with their data's toString labels, (Context, NotificationDataCustom)V with the
     // notification permission's name, and the match push handlers' one NotificationDataCustom constructor call.
+    // 2026-12-24 (26.12.2 / 532, no AppTarget change, seen on the emulator): new opt-in "Hide countries" (by continent,
+    // "Only show picked countries", "Hide countries in one sport") on the hooks of "Hide competitions"; that one's picker
+    // is sorted by sport and type now, and "Hide competition types" has lower leagues. The sport comes from the match
+    // (EventModel's sport enum): the number a league's id starts with is the region.
     val COMPATIBILITY_FLASHSCORE = Compatibility(
         name = "Flashscore",
         packageName = "eu.livesport.FlashScore_com",

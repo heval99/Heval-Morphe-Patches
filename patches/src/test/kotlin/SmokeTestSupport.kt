@@ -617,6 +617,44 @@ fun assertOptionIconsWired(byType: Map<String, ClassDef>, init: Method, provider
 }
 
 /**
+ * Asserts the picker's tree of sports and kinds (2026-12-24): [owner] (the app's competition filter) names the groups with
+ * [kinds], notes and saves each competition's group and asks whether its whole group is picked, and the picker builds the tree.
+ */
+fun assertCompetitionGroups(byType: Map<String, ClassDef>, owner: String, kinds: String) {
+    val core = "Lapp/template/extension/hevalcontrols/"
+    fun calls(type: String) = byType.filterKeys { it == type || it.startsWith(type.removeSuffix(";") + "\$") }.values
+        .flatMap { it.methods }.flatMap { it.instructions() }.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+    val filter = calls(owner)
+    assertTrue(byType.containsKey(kinds), "$kinds was not merged")
+    assertTrue(filter.any { it.definingClass == "${core}HevalSettings;" && it.name == "setOptionGroupProvider" }, "$owner does not name its groups")
+    for (name in listOf("learn", "report", "isPicked")) {
+        assertTrue(filter.any { it.definingClass == "${core}CompetitionGroups;" && it.name == name }, "$owner does not call CompetitionGroups.$name")
+    }
+    assertTrue(filter.any { it.definingClass == kinds && it.name == "kind" }, "$owner does not ask $kinds for the kind")
+    assertTrue(calls("${core}ui/ListPicker;").any { it.definingClass == "${core}ui/OptionTree;" && it.name == "browse" }, "ListPicker does not build the tree")
+}
+
+/**
+ * Asserts the country lists of a sports app (2026-12-24): [owner] reads the picks of [ids] (the list and, in an app with
+ * several sports, the one per sport) through CountryPicks and names the continents; the registry has them and the switch
+ * that turns the list around, all off.
+ */
+fun assertCountryLists(byType: Map<String, ClassDef>, owner: String, ids: List<String>, only: String) {
+    val core = "Lapp/template/extension/hevalcontrols/"
+    val methods = byType.filterKeys { it == owner || it.startsWith(owner.removeSuffix(";") + "\$") }.values.flatMap { it.methods }
+    val calls = methods.flatMap { it.instructions() }.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+    val strings = methods.flatMap { it.instructions() }.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
+    assertTrue(calls.any { it.definingClass == "${core}CountryPicks;" && it.name == "read" }, "$owner does not read the picked countries")
+    assertTrue(calls.any { it.definingClass == "${core}CountryPicks;" && it.name == "hides" }, "$owner does not ask whether a country goes")
+    assertTrue(calls.any { it.definingClass == "${core}HevalSettings;" && it.name == "setOptionGroupProvider" }, "$owner does not name the continents")
+    assertTrue(strings.containsAll(ids), "$owner does not read $ids")
+    assertEquals(ids.first() + "_only", only, "the switch is found by the list's id")
+    val encoded = byType.getValue("${core}Registry;").methods.single { it.name == "encoded" }.instructions().first()
+    val rows = ((encoded as ReferenceInstruction).reference as StringReference).string.lines().map { it.substringBefore('\t') }
+    assertTrue(rows.containsAll(ids + only), "not registered: ${(ids + only) - rows.toSet()}")
+}
+
+/**
  * Asserts the Root Mount host hook: the manifest-declared AppComponentFactory received the
  * `instantiateActivity` override, and `MountHost.hostActivity` returns the chosen host.
  */

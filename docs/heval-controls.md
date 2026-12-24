@@ -127,7 +127,8 @@ Storage is the private SharedPreferences file `heval_controls`, with these keys:
 |---|---|
 | `f.<id>` | A feature choice (boolean). |
 | `l.<id>` | A list feature's picked keys (string set; missing or empty = stock). See [List settings](#list-settings-pickers). |
-| `o.<id>` | A list feature's seen options (string set of `key TAB label`, at most 500). |
+| `o.<id>` | A list feature's seen options (string set of `key TAB label`, at most 2000). |
+| `g.<id>` | The groups of those options (string set of `key TAB group`), for lists shown as a tree. |
 | `_paused` | The global pause. |
 | `_safe_mode` | Safe mode. |
 | `_theme` | The theme: `system`, `light`, `dark` or `amoled`. |
@@ -460,6 +461,7 @@ switches: each switch is registered only when its anchor exists in the app. Swit
 | `sofascore.animations_fast` | Animation speed | off | yes | the same sites |
 | `sofascore.slower_widget_refresh` | Slower widget refresh | off | yes | widget refresh interval, in minutes (`widgetRefreshMinutes`) |
 | `sofascore.hidden_countries` (list) | Hide countries | off | yes | SportCategoriesResponse.getCategories (`filterCategories`), CategoriesForDateResponse.getCategories (`filterCategoryWrappers`), SearchResponse.getResults (`filterSearchResults`), the sportLiveEvents and getIndexedEventsPage request returns (`filterEventList`), the categoryScheduledEvents request return (`filterCategoryEvents`), seeds by `CountryFilter.init` at the end of ReleaseApp.onCreate |
+| `sofascore.hidden_countries_only`, `sofascore.hidden_countries_sport` (list) | Only show picked countries, Hide countries in one sport (rows of the Hide countries patch) | off, empty | yes | the same sites; `CountryPicks`, see "Countries" |
 | `sofascore.hidden_competitions` (list) | Hide competitions | off | yes | the same shared sites minus the leagues list, plus UniqueTournamentGroupResponse.getUniqueTournaments (`filterUniqueTournaments`); icons by `CompetitionFilter.init` (called from `CountryFilter.init`) |
 | `sofascore.quick_hide` | Hide countries or Hide competitions (no patch of its own) | off | no | LeagueActivity onCreateOptionsMenu and its (UniqueTournament)V method (index 0 gates, chained with Spoiler-free's: `addLeagueItems`, `onLeague`); the Leagues tab's country row binder start, not gated (`onCountryRow`, reads the switch on every bind) (2026-11-23) |
 | `sofascore.spoiler_free` | Spoiler-free mode | on | no | EventActivity and LeagueActivity onCreateOptionsMenu (`addMatchItem`, `addCompetitionItem`) and their (Event)V / (UniqueTournament)V methods (`onMatch`, `onCompetition`), and the tab builder's Event (`onHeadData`, read in Java, 2026-11-23); master of the seven rows below |
@@ -490,7 +492,7 @@ switches: each switch is registered only when its anchor exists in the app. Swit
 | `sofascore.hide_inbox_tips` | Hide inbox tips | on (Manager patch, default off) | no | the coroutine that saves the app's own inbox messages (the `invokeSuspend` with "app_session" and `InboxMessageType.LOCAL_WELCOME`) returns Unit at once; tips already in the inbox stay, messages from Sofascore's server are not touched (2026-12-23) |
 | `sofascore.hide_feed_{shorts, influencers}` (2) | Hide shorts and influencer videos | on (Manager patch, default off) | no | the Never Miss feed's group method: `FeedVideos.group` answers null for SHORTS_GROUP / INFLUENCER_VIDEO_GROUP right before the stock null test, so the place gets the next normal post and the group is not requested; the feed already keeps both kinds out of its normal posts (2026-12-23) |
 | `sofascore.hide_finished` | Hide finished matches | off | yes | four of the eight calls of the app's day check (static (Event, day)Z), the ones whose day is a field of a page view model built from "ARG_TIMESTAMP": pinned leagues, an opened country, the popular matches, the list by time. They call `hevalShowsMatch` beside it: stock answer first, then `MatchFilter.keeps`; the pinned leagues' one calls `hevalShowsPinnedMatch` (`MatchFilter.keepsPinned`: finished matches only, the types do not apply to leagues the user pinned). Only on today's date and only status `finished`; cancelled and postponed matches stay (2026-12-24) |
-| `sofascore.hide_{women, youth, friendlies}` (3, "Hide competition types") | Hide competition types | off | yes | the same calls but the pinned leagues' on every date, plus the sportLiveEvents request return (`MatchFilter.filterLive`). Women: gender tag (F without M or X), else competition gender, else team genders, else name. Youth: level tag or an age in the competition name, else that name, else two teams with an age (U19); college is not youth. Friendlies: tournament type FRIENDLY or a whole word in the name or slug. Mixed stays. Decided per match, no list of competitions. Favourites, search, team and league pages are stock (2026-12-24) |
+| `sofascore.hide_{women, youth, friendlies, lower}` (4, "Hide competition types") | Hide competition types | off | yes | the same calls but the pinned leagues' on every date, plus the sportLiveEvents request return (`MatchFilter.filterLive`). Women: gender tag (F without M or X), else competition gender, else team genders, else name. Youth: level tag or an age in the competition name, else that name, else two teams with an age (U19); college is not youth. Friendlies: tournament type FRIENDLY or a whole word in the name or slug. Lower leagues: by name, see "Sports and kinds". Mixed stays. Decided per match, no list of competitions. Favourites, search, team and league pages are stock (2026-12-24) |
 | `sofascore.quiet_hours` (hours) | Quiet hours | empty | no | NotificationCompat.Builder.build start (`Alerts.quiet` sets the builder's own silent flag, so every notification of the app still arrives, without sound, vibration or pop-up) and the push receiver's `PREF_NOTIFICATION_TTS` read (`Alerts.speaks`) (2026-12-24) |
 | `sofascore.alert_channels` | Separate red card and penalty alerts | off | no | the push receiver's one `NotificationSetting.getChannelId()` (`Alerts.channelFor`): "redcard" and "penalty" get a channel of their own, created on the first alert with the importance and sound of the stock one. The channels stay in Android's settings after the switch is turned off (2026-12-24) |
 | `sofascore.copy_match` | Copy match details | off | no | EventActivity onCreateOptionsMenu and its (Event)V method (index 0 gates, chained with Spoiler-free's: `CopyMatch.addItem`, `onMatch`); no score before kick-off or while Spoiler-free hides it (2026-12-24) |
@@ -557,8 +559,12 @@ tournament requests, team/player/tournament pages, the widget and notifications.
 exempt: a hidden country wins.
 
 Hidden competitions (2026-11-03) keys are UniqueTournament ids ("17" is the Premier League) and the
-labels are "category · name" ("England · Premier League"), so the alphabetical picker groups them by
-country. Both list patches depend on one unnamed hook patch (`sofascoreListFiltersPatch` in
+labels are "category · name" ("England · Premier League"). The picker is a tree since 2026-12-24 (owner
+request): sport, then kind, then the competitions; see "Sports and kinds" under List settings. `SofascoreKinds`
+reads Sofascore's own fields (gender, competition type, tournament type, the teams' national flag).
+A whole kind can be picked ("All women's competitions", key `@football/women`), which also hides
+competitions nobody has seen yet. A date-feed row only has ids, so it goes only when every id's kind is
+already known. Entries seen before this version stay under "Not sorted yet" until a list shows them again. Both list patches depend on one unnamed hook patch (`sofascoreListFiltersPatch` in
 `sofascore/countries/ListFilterHooks.kt`) that edits every site once; `CountryFilter` in
 `extensions/sofascore` holds the hooks, and each feature patch only rewrites its `patched()` getter
 (`CountryFilter.patched`, `CompetitionFilter.patched`) to true, so a hook skips the list whose patch is
@@ -569,7 +575,7 @@ not in. Filtered: the Live tab, the chronological view and an expanded country o
 events) and a country's competitions in Leagues (`UniqueTournamentGroupResponse.getUniqueTournaments`,
 which may become empty: the app skips an empty group). Options are reported from Leagues, expanded
 countries and search only, not from the Live tab or the chronological view: those carry hundreds of
-competitions a day and a list keeps at most 500 seen options, which would leave no room for the ones
+competitions a day and a list keeps at most 2000 seen options (500 until 2026-12-24), which would leave no room for the ones
 the user looks for. A picked competition is reported wherever it is filtered, so its label stays
 saved. Not filtered: pinned/favourite leagues fetched by their own requests, team/player/tournament
 pages, the widget and notifications. No static seed: Sofascore has no bundled competition list (one
@@ -706,8 +712,9 @@ did not change for the converted patches.
 | `fotmob.faster_animations` | Faster animations | off | yes | `AnimationSpeed` (half the system animator scale) |
 | `fotmob.slower_live_refresh` | Slower live refresh | off | no | match page ticker limit 15 -> 30 (value helper) |
 | `fotmob.hidden_countries` (list) | Hide countries | off | yes | LiveMatchesAndLeagueRank.<init> (`filterLiveMatches`), LeagueConverter.convert returns (`filterLeagues`), Suggestion constructors' league/team/match stores (`filterLeagueSuggestions`, `filterTeamSuggestions`, `filterMatchSuggestions`) |
+| `fotmob.hidden_countries_only` | Only show picked countries (row of the Hide countries patch) | off | yes | the same sites; `CountryPicks`, see "Countries" |
 | `fotmob.hidden_competitions` (list) | Hide competitions | off | yes | the same shared sites (`fotMobListFiltersPatch`); logos and seeds by `CompetitionFilter.init` (called from `CountryFilter.init`) |
-| `fotmob.hide_women` / `hide_youth` / `hide_reserves` / `hide_friendlies` (checklist) | Hide competition types | off (patch and switches) | yes | the same shared sites; `CompetitionRules` (2026-12-24, 245) |
+| `fotmob.hide_women` / `hide_youth` / `hide_reserves` / `hide_friendlies` / `hide_lower` (checklist) | Hide competition types | off (patch and switches) | yes | the same shared sites; `CompetitionRules` (2026-12-24, 245) |
 | `fotmob.hide_names` (words) | Hide competitions by name | off | yes | the same shared sites; the user's own words (`NameRules.matches`), also against the name on screen (2026-12-24, 245) |
 | `fotmob.hide_finished` | Hide finished matches | off | yes | the match list site only (`filterLiveMatches`, 2026-12-24, 245) |
 | `fotmob.spoiler_free` | Spoiler-free mode | on | no | PushMessagingService.onMessageReceived (index 0, `SpoilerFree.blocksPush`), the menu/activity_match_facts_v2 and menu/league_info builders (index 0, `addMatchItem` / `addCompetitionItem`); widget row via `SpoilerFree.hidesScoreInWidget` / `status`; the score rows via `SpoilerFree.hidesScoreInLists` (match page header: `hidesScoreOnMatchPage`, live-update notification: `hidesScoreInNotifications`) |
@@ -778,7 +785,7 @@ back until the data changes or the page is reopened. The
 live-update worker still shows an ongoing notification for a marked match, with kickoff time instead
 of the score. Marks of finished matches stay until the user removes them (at most 500 per list).
 
-Hidden countries (2026-11-03) keys are FotMob's league country codes (FIFA three-letter codes; `INT` national-team and `INT-2` club competitions, which match lists and search both call `INT`: `CountryData` in `extensions/fotmob` tells them apart by league id from the bundled `res/raw/available_leagues`, the last leagues list (saved in `heval_fotmob_countries`) and every leagues list loaded; while a league is unknown, a raw `INT` is hidden only when both are picked). Favourite leagues and favourite teams' matches always stay (FotMob's `FAVORITE_LEAGUES_JSON` / `FAVORITE_TEAMS_JSON`, re-read when they change). The picker is seeded with 217 FIFA codes plus the two International groups by `CountryFilter.init` from `ActivityHooks.register`, and the leagues list reports what it sees. The Leagues tab never goes empty (if every league would be hidden, the full list stays). The onboarding league picker uses the same leagues list, so it is filtered too; search filters leagues, teams (by league id) and matches, not players or referees; the widget and notifications are not filtered.
+Hidden countries (2026-11-03) keys are FotMob's league country codes (FIFA three-letter codes; `INT` national-team and `INT-2` club competitions, which match lists and search both call `INT`: `CountryData` in `extensions/fotmob` tells them apart by league id from the bundled big leagues (`res/raw/leagues_with_transfers`; 246 has no `available_leagues` any more), the last leagues list (saved in `heval_fotmob_countries`) and every leagues list loaded; while a league is unknown, a raw `INT` is hidden only when both are picked). Favourite leagues and favourite teams' matches always stay (FotMob's `FAVORITE_LEAGUES_JSON` / `FAVORITE_TEAMS_JSON`, re-read when they change). The picker is seeded with 217 FIFA codes plus the two International groups by `CountryFilter.init` from `ActivityHooks.register`, and the leagues list reports what it sees. The Leagues tab never goes empty (if every league would be hidden, the full list stays). The onboarding league picker uses the same leagues list, so it is filtered too; search filters leagues, teams (by league id) and matches, not players or referees; the widget and notifications are not filtered.
 
 AMOLED black (2026-11-09, `fotmob.amoled_black`, default on once the patch is in, restart required) is a
 runtime switch. The resource step (`amoledOverlayResourcePatch`) checks that the ten attributes of the night
@@ -790,7 +797,7 @@ headers and unselected chips, `#121212` bottom sheets). `ActivityHooks.onActivit
 screen is in dark mode. The night theme itself and the shared colors are not edited, so the light theme is
 untouched and the switch can turn the look off again. Not run on a device.
 
-Hidden competitions (2026-11-03) keys are league ids ("47" is the Premier League); a stage or group league of the match lists (`ParentId` > 0, e.g. a qualification round) is keyed by its parent, as FotMob's own `League` picks a league's primary id, so all stages of a competition hide together (a league picked by its own id goes too, and search names a stage's league by the parent the match lists linked it to). Labels are "country · name" ("England · Premier League", "International (clubs) · Champions League"; the country part is the Hidden countries picker's name), so the alphabetical picker groups competitions by country. Both list patches depend on one unnamed hook patch (`fotMobListFiltersPatch` in `fotmob/countries/ListFilterHooks.kt`) that edits every site once; `CountryFilter` holds the hooks, and each feature patch only rewrites its `patched()` getter (`CountryFilter.patched`, `CompetitionFilter.patched`) to true, so a hook skips the list whose patch is not in. A league goes when its country or its competition is picked; favourite leagues and favourite teams' matches still win. Filtered: match lists, the Leagues tab and onboarding's league picker (never emptied) and search (league hits by id, teams and matches by their `leagueId`). Options: the app's bundled `res/raw/available_leagues` (388 leagues) is the in-memory seed, registered on a background thread by `CompetitionFilter.init`; the leagues list and search report only competitions the seed does not already name the same way, so the 500 saved options are spent on new ones, and match lists never report (hundreds of competitions a day). Not filtered: league/team/match pages, the widget and notifications.
+Hidden competitions (2026-11-03) keys are league ids ("47" is the Premier League); a stage or group league of the match lists (`ParentId` > 0, e.g. a qualification round) is keyed by its parent, as FotMob's own `League` picks a league's primary id, so all stages of a competition hide together (a league picked by its own id goes too, and search names a stage's league by the parent the match lists linked it to). Labels are "country · name" ("England · Premier League", "International (clubs) · Champions League"; the country part is the Hidden countries picker's name), so a kind lists its competitions country by country, the best football country first. Both list patches depend on one unnamed hook patch (`fotMobListFiltersPatch` in `fotmob/countries/ListFilterHooks.kt`) that edits every site once; `CountryFilter` holds the hooks, and each feature patch only rewrites its `patched()` getter (`CountryFilter.patched`, `CompetitionFilter.patched`) to true, so a hook skips the list whose patch is not in. A league goes when its country or its competition is picked; favourite leagues and favourite teams' matches still win. Filtered: match lists, the Leagues tab and onboarding's league picker (never emptied) and search (league hits by id, teams and matches by their `leagueId`). Options: the app's bundled big leagues (`res/raw/leagues_with_transfers`, 29 leagues; the full `available_leagues` file is gone in 246) are the in-memory seed, registered on a background thread by `CompetitionFilter.init`; the match lists (each league once per process, `CountryFilter.offerCompetitions`), the leagues list and search report the competitions the seed does not already name the same way (at most 2,000 are saved). Not filtered: league/team/match pages, the widget and notifications.
 
 Competition types, own words and finished matches (2026-12-24) run in the same hooks, after the picked countries
 and competitions; favourite leagues and favourite teams' matches win over them too, and the Leagues tab is never
@@ -859,9 +866,10 @@ switch; "Reset all to defaults" applies it, and a choice saved earlier stays.
 | `flashscore.spoiler_keep_final` | Keep final scores hidden | Scores and spoilers | on | no | read by SpoilerFree only: finished marked matches stay hidden (rows, match page, standings) |
 | `flashscore.spoiler_events` | Marked matches (list) | Scores and spoilers | empty | no | the marked event ids; remove one or clear the list to show scores again |
 | `flashscore.hide_competitions` | Hide competitions | Leagues and countries | off (Manager patch, default off) | no | the "Hide this competition" row-dialog entry and `CompetitionFilter.filterEvents` in the event filter (`"FILTER_EVENTS: "` method) |
-| `flashscore.hidden_competitions` | Hidden competitions (list) | Leagues and countries | empty | no | competition template ids labelled "prefix · league name"; remove one or clear the list to show its matches again |
+| `flashscore.hidden_competitions` | Hidden competitions (list) | Leagues and countries | empty | no | competition template ids labelled "prefix · league name", picked here by sport and type or from a match |
 | `flashscore.hide_finished` | Hide finished matches | Lists | off (Manager patch, default off) | yes | `ListRules` through the two list hooks below (2026-12-24, like every row down to the end of this table) |
-| `flashscore.hide_women`, `.hide_youth`, `.hide_reserves`, `.hide_friendlies` | Women's, Youth, Reserves, Friendlies (checklist "Hide competition types") | Leagues and countries | off (one Manager patch, default off) | yes | `ListRules` with `NameRules` on the competition's name |
+| `flashscore.hide_women`, `.hide_youth`, `.hide_reserves`, `.hide_friendlies`, `.hide_lower` | Women's, Youth, Reserves, Friendlies, Lower leagues (checklist "Hide competition types") | Leagues and countries | off (one Manager patch, default off) | yes | `ListRules` with `NameRules` on the competition's name |
+| `flashscore.hidden_countries` (list), `.hidden_countries_only`, `.hidden_countries_sport` (list) | Hide countries, Only show picked countries, Hide countries in one sport | Leagues and countries | empty, off (one Manager patch, default off) | yes | `CountryFilter` through the two list hooks; see "Countries" |
 | `flashscore.hide_names` | Hide competitions by name (words) | Leagues and countries | empty (Manager patch, default off) | yes | `ListRules` with `NameRules.matches` |
 | `flashscore.quiet_hours` | Quiet hours (two times) | Notifications | empty (Manager patch, default off) | no | the one method that shows the app's own alerts returns at entry; the "may this alert be spoken" check answers false |
 | `flashscore.alert_channels` | Separate alert types | Notifications | off (Manager patch, default off) | yes | `AlertChannels`: the match alert builder's channel id, and the end of `App.onCreate` |
@@ -995,8 +1003,9 @@ overwritten before the hook.
 | `scores365.spoiler_winner` | Spoiler-free mode | on | no | winner hints of rows and the header (surface 4) |
 
 | `scores365.hidden_competitions` (list) | Hide competitions | off | no | `GamesObj.getGames()` and `getCompetitions()` (`ListFilters.filterGames` / `filterCompetitions`) |
-| `scores365.hidden_countries` (list) | Hide countries | off | no | the same two getters |
-| `scores365.hide_women`, `scores365.hide_youth`, `scores365.hide_reserves`, `scores365.hide_friendlies` | Hide competition types | off (patch and switches) | no, next list | the same two getters; women's by `CompetitionObj.isFemale()`, the others by the competition's name (`NameRules`) (2026-12-24, 15.0.4; seen on the emulator) |
+| `scores365.hidden_countries` (list) | Hide countries | off | no | the same two getters and `getCountries()` |
+| `scores365.hidden_countries_only`, `scores365.hidden_countries_sport` (list) | Only show picked countries, Hide countries in one sport (rows of the Hide countries patch) | off, empty | no | the same three getters; `CountryPicks`, see "Countries" |
+| `scores365.hide_women`, `scores365.hide_youth`, `scores365.hide_reserves`, `scores365.hide_friendlies`, `scores365.hide_lower` | Hide competition types | off (patch and switches) | no, next list | the same two getters; women's by `CompetitionObj.isFemale()`, the others by the competition's name (`NameRules`) (2026-12-24, 15.0.4; seen on the emulator) |
 | `scores365.hide_names` (words) | Hide competitions by name | off | no, next list | the same two getters; `NameRules.matches` on the competition's name (2026-12-24, 15.0.4; seen on the emulator) |
 | `scores365.hide_finished` | Hide finished matches | off (patch and switch) | no, next list | `FinishedMatches.filter` in the two All Scores row builders (2026-12-24, 15.0.4; seen on the emulator) |
 | `scores365.copy_match` | Copy match details | off (patch and switch) | no, next match update | `MatchCopy.update` from the match page's bell method (2026-12-24, 15.0.4; seen on the emulator) |
@@ -1196,6 +1205,9 @@ can never be on by default (an empty list is the default and is stock) or build-
 | `static void reportOptionsSeen(String listId, String key, String label)` | The app showed this option; the picker will offer it. Persisted under `o.<id>`, written in a background batch about 1.5 s after the first new option. A known key with the same label costs two map lookups and no IO. |
 | `static void reportOptionsSeen(String listId, Map<String,String> keyToLabel)` | The same for several options. |
 | `static void setOptionIconProvider(String listId, HevalSettings.OptionIconProvider provider)` | Optional per-option icon (null removes it): `provider.iconFor(key)` returns a short text such as an emoji flag, or null. In memory for this process only, like the seeds; icons are never saved and never decide what is hidden. Register it with the seeds. A provider that implements `HevalSettings.OptionImageProvider` (which extends `OptionIconProvider`) also answers `imageUrlFor(key)`: an https image the picker swaps in for the text icon once loaded. |
+| `static void reportOptionGroup(String listId, String key, String group)` | The option's group, one or two levels (`football/women`). A list with any group is shown as a tree (`OptionTree`). Persisted under `g.<id>` like the options. |
+| `static void setOptionGroupProvider(String listId, HevalSettings.OptionGroupProvider provider)` | Names, icons and order of the groups, and the text of the row that picks a whole group (null: no such row). In memory only, like the icons. |
+| `static String groupKey(String group)` | The key a picked whole group has in the list (`@football/women`). The app's filter has to check it itself. |
 | `static String optionImageUrl(String listId, String key)` | The picker's image lookup: the provider's URL, trimmed, or null when the provider has no images, answers null, or answers anything but `https://<host>...` of at most 512 printable-ASCII chars. Never throws. |
 
 For the settings screen (also public): `setHidden(String, Set<String>)`, `setHidden(String, String,
@@ -1208,7 +1220,7 @@ Rules and limits:
 - Keys are any non-empty string up to 100 characters without a tab or line break (use a stable
   key such as a country code or the app's own id, not the label). Labels are trimmed, have tabs and
   line breaks replaced and are cut to 120 characters; an empty label becomes the key.
-- At most 500 picks and 500 persisted options per list; further new options are dropped. Unknown
+- At most 500 picks and 2000 persisted options per list; further new options are dropped. Unknown
   and switch ids are ignored by every call.
 - "Reset all to defaults" empties every list; the seen options stay (they are not a choice).
 - A restart-required list counts as pending when its effective picks differ from the process
@@ -1240,7 +1252,8 @@ button. Tapping it shows the picker in place of the main screen: the app bar wit
 description, the "N hidden" summary (a polite live region), a note when pause, safe mode or a
 dependency keeps the picks from applying, a search field (case- and accent-insensitive, on the
 label and the key), "Clear all" (it turns into "Undo clear" until the next change) and a
-checklist: the picks from when it was opened first, then the rest, both alphabetical (locale collation). Every tap is saved at once. Each checklist row is one
+checklist: the picks from when it was opened first, then the rest, both alphabetical (locale collation), football by ranking
+(see "Sports and kinds"). Every tap is saved at once. Each checklist row is one
 48 dp+ focus stop, announced as a checkbox with its label and "Hidden" or "Shown". Back
 returns to the main screen; the open picker and its search survive rotation and theme changes.
 With no options yet it says "Nothing to pick yet. Items appear here after the app has shown them."
@@ -1288,6 +1301,62 @@ and `assertOptionIconsWired(..., images = true)` in the smoke tests checks the p
 
 **Diagnostics** list a list feature as `<id>: <state>, list, picked=N, hidden_now=N, options=N`:
 counts only, never keys or labels.
+
+### Sports and kinds (2026-12-24)
+
+"Hide competitions" of Sofascore, FotMob, Flashscore and 365Scores is a tree (`ui/OptionTree`): sport, kind,
+competition. Core `CompetitionKinds` has the kinds (national leagues, lower leagues, national cups, continental and world,
+national teams, women, youth, reserves and amateurs, friendlies; a tour or game such as ATP is a kind of its own),
+their names and order, and the rules: the app's own fields first, then region and name; women, youth and friendlies
+win. Core `CompetitionGroups` keeps what each list said about a competition. A small class per app reads its models
+and names its sport icons:
+
+| App | Sport | Kind from | Notes |
+|---|---|---|---|
+| Sofascore | category's sport | gender, both type fields, the teams' national flag, region, name | |
+| FotMob | none (football only, the kinds are the top level) | country code (INT / INT-2), female mark, name | a match list writes INT for clubs too, so the leagues list's code wins |
+| Flashscore | the match's own sport enum (`CompetitionFilter.eventSport`; the number a league id starts with is the region) | header prefix in the app's language, name | the app has no field for it; the lists offer competitions only while "Hide competitions" is on |
+| 365Scores | `getSid()` | `isFemale()`, `isCompetitorTypeNational()`, the country's `isInternational()` / `isCountryNotReal()`, name | no icon in the app for seven of the sports |
+
+Order (2026-12-24): football goes by ranking, continent by continent, so the smallest countries are at the end: Europe by
+UEFA's country coefficients (17 December 2026), the others by the FIFA men's ranking (25 November 2026), countries in neither
+after them. The order is that of the codes in `Continents.CODES`; refresh it now and then. The country is read from the label
+("England · Premier League", `Continents.place`). It applies to competitions and to "Hide countries"; other sports stay
+alphabetical. An open football kind with more than 15 competitions from several continents folds by continent
+(`OptionTree.add`); that level is only for looking, picks and group keys do not know it.
+
+A picked whole kind (`@football/women`, `@women` in FotMob) also hides competitions nobody has seen yet. A list
+that names a competition only by id keeps it until another list has said its kind.
+
+**Lower leagues** is a kind and the switch `<app>.hide_lower` of "Hide competition types". No app has a field for the
+division (Sofascore's `getNumberOfDivisions` counts groups, FotMob's `sortLevel` is only an order), so
+`CompetitionKinds.isLowerLeague` goes by name: names that mean a lower league anywhere (`LOWER_PARTS`, `LOWER_WORDS`) and
+names that mean one in some country (`LOWER_IN`, English country names; the phone's language is translated first). A cup is
+never one, and an unknown name stays. To add a league, add its name there and a case to `CompetitionKindsTest`.
+
+### Countries (2026-12-24)
+
+"Hide countries" of the same four apps is a tree too: continent, country. Core `Continents` has the continents, the rows
+that pick one whole (`@africa`) and the ISO code of a country's name in English or the phone's language; a small class per
+app turns its keys into a continent (`SofascoreCountries`, `FotMobCountries`, `Scores365Countries`, Flashscore's
+`CountryFilter`). Core `CountryPicks`, read once per list, answers whether a country goes:
+
+| Setting | Id | Meaning |
+|---|---|---|
+| Hide countries | `<app>.hidden_countries` | the picked countries and continents go |
+| Only show picked countries | `<app>.hidden_countries_only` | turns the list around: only the picks stay. International competitions and tours stay unless picked in the normal list, a search hides nothing, and without a pick everything shows. The core finds the switch by its id (`HevalSettings.isOnly`) |
+| Hide countries in one sport | `<app>.hidden_countries_sport` | key `basketball:US`, group `basketball/north-america`; not in FotMob, which only has football |
+
+Flashscore has no country ids: the first part of a competition's header names the country in the app's language, so the key
+is the ISO code of that name (the lower case name when there is none), and the pickers start with every ISO country (in one sport: for football, basketball, ice hockey, handball and
+volleyball). They have to: the app passes the hooks only once something is picked (`SpoilerFree.legacyListsWanted`).
+Tours ("ATP - SINGLES") are not offered there.
+
+365Scores also filters the country rows of "All scores" (`ListFilters.filterCountries` on `GamesObj.getCountries()`): a row goes when
+all its competitions are hidden, or without any, when it is picked. That response holds the games of the first country only, and the
+app drops a response without games (`GameCollection.plus`), so hiding that country emptied the page: the check asks
+`ListFilters.noGames` now, which looks at the unfiltered games. The rows that belong to a list (`_only`, `_sport`) follow it in
+Patch settings (`HevalGroup.filed`).
 
 ### Hours and words (2026-12-24)
 

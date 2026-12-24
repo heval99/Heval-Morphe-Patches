@@ -4,10 +4,13 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.util.Log;
-import android.util.Xml;
 
-import org.xmlpull.v1.XmlPullParser;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.Collections;
 import java.util.HashMap;
@@ -22,8 +25,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>League countries: match lists and search name only a league id (search) or the raw "INT"
  * code, which FotMob uses for national-team and club competitions alike; only its leagues list
  * tells them apart ("INT-2" for clubs). The map is filled, lowest priority first, from the app's
- * bundled leagues file (res/raw/available_leagues, the same "nationalTeams" rule as the app's
- * parser), the copy saved from the last leagues list, and every leagues list the app loads.
+ * bundled file of big leagues (res/raw/leagues_with_transfers; the full available_leagues file it
+ * had before is gone), the copy saved from the last leagues list, and every leagues list the app loads.
  *
  * <p>Favourites come from FotMob itself (since 2026-12-24): the patch hands over the id sets its two
  * favourites repositories build on every change, the ones its own "is this a favourite" check reads.
@@ -31,7 +34,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * its import source and do not exist on a new install, so every followed league counted as hidden.
  *
  * <p>"Hidden competitions" seeds: the same bundled file names each league, so it also gives the
- * picker's starting list of competitions (key and "country · name" label, CompetitionFilter).
+ * picker's starting list of competitions (key and "country · name" label, CompetitionFilter); the
+ * match lists and the leagues list add the rest.
  */
 final class CountryData {
     private static final String TAG = "Morphe-FotMob";
@@ -146,45 +150,41 @@ final class CountryData {
         }
     }
 
-    /** The app's bundled leagues file, read the way FotMobDataParser.addLeagues reads the live one. */
+    /** The big leagues of the app's bundled file: [{"Name", "Id", "CountryCode"}]. */
     private static void loadBundled(Context context) {
         InputStream in = null;
         try {
             Resources resources = context.getResources();
-            int id = resources.getIdentifier("available_leagues", "raw", context.getPackageName());
+            int id = resources.getIdentifier("leagues_with_transfers", "raw", context.getPackageName());
             if (id == 0) return;
             in = resources.openRawResource(id);
-            XmlPullParser parser = Xml.newPullParser();
-            parser.setInput(in, "UTF-8");
-            String group = null;
-            String groupName = null;
-            Map<String, String> competitions = new HashMap<>(512);
-            for (int event = parser.getEventType(); event != XmlPullParser.END_DOCUMENT; event = parser.next()) {
-                if (event != XmlPullParser.START_TAG) continue;
-                String tag = parser.getName();
-                if ("group".equals(tag)) {
-                    group = parser.getAttributeValue(null, "ccode");
-                    groupName = parser.getAttributeValue(null, "cname");
-                } else if ("league".equals(tag) && group != null && !CountryFilter.isPseudoCode(group)) {
-                    int league = parseInt(parser.getAttributeValue(null, "id"));
-                    if (league <= 0) continue;
-                    String code = group;
-                    if (CountrySeeds.INTERNATIONAL.equalsIgnoreCase(group)) {
-                        code = "true".equalsIgnoreCase(parser.getAttributeValue(null, "nationalTeams"))
-                                ? CountrySeeds.INTERNATIONAL : CountrySeeds.INTERNATIONAL_CLUBS;
-                    }
-                    codes.putIfAbsent(league, code);
-                    String label = CompetitionFilter.label(CompetitionFilter.countryLabel(code, groupName),
-                            parser.getAttributeValue(null, "name"));
-                    if (label != null) competitions.put(Integer.toString(league), label);
-                }
-            }
-            bundledCompetitions = Collections.unmodifiableMap(competitions);
+            ByteArrayOutputStream text = new ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            for (int read = in.read(buffer); read > 0; read = in.read(buffer)) text.write(buffer, 0, read);
+            bundledCompetitions = parseBundled(text.toString("UTF-8"));
         } catch (Throwable failure) {
             Log.w(TAG, "Bundled leagues not read: " + failure.getClass().getName());
         } finally {
             closeQuietly(in);
         }
+    }
+
+    /** Learns the country and kind of every league of {@code text}; key -> picker label. */
+    static Map<String, String> parseBundled(String text) throws JSONException {
+        JSONArray leagues = new JSONArray(text.substring(text.indexOf('[')));
+        Map<String, String> competitions = new HashMap<>(leagues.length() * 2);
+        for (int i = 0; i < leagues.length(); i++) {
+            JSONObject league = leagues.getJSONObject(i);
+            int id = league.optInt("Id");
+            String code = league.optString("CountryCode"), name = league.optString("Name");
+            // A raw "INT" can be national teams or clubs, so it is left to the leagues list.
+            if (id <= 0 || code.isEmpty() || CountryFilter.isPseudoCode(code) || CountrySeeds.INTERNATIONAL.equalsIgnoreCase(code)) continue;
+            codes.putIfAbsent(id, code);
+            CompetitionFilter.GROUPS.learn(Integer.toString(id), null, FotMobKinds.kind(code, true, false, name));
+            String label = CompetitionFilter.label(CompetitionFilter.countryLabel(code, null), name);
+            if (label != null) competitions.put(Integer.toString(id), label);
+        }
+        return Collections.unmodifiableMap(competitions);
     }
 
     // ---------------------------------------------------------------------------------------

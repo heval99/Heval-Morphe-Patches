@@ -120,7 +120,8 @@ public final class QuickHide {
     static Target countryTarget(Object category) throws Exception {
         if (category == null || !CountryFilter.patched() || !switchOn()) return null;
         String key = CountryFilter.key(category);
-        if (key == null || HevalSettings.isHidden(CountryFilter.LIST_ID, key)) return null;
+        // Turned around, the list holds what stays.
+        if (key == null || HevalSettings.isOnly(CountryFilter.LIST_ID) || HevalSettings.isHidden(CountryFilter.LIST_ID, key)) return null;
         String categoryName = text(CountryFilter.call(category, "getName"));
         String label = countryLabel(key, CountryFilter.seedLabel(key), categoryName);
         return new Target(CountryFilter.LIST_ID, key, label, label);
@@ -135,6 +136,7 @@ public final class QuickHide {
         String categoryName = category == null ? null : text(CountryFilter.call(category, "getName"));
         String name = text(CountryFilter.call(competition, "getName"));
         String label = competitionLabel(key, categoryName, name);
+        CompetitionFilter.reportGroup(key, competition, category);
         return new Target(CompetitionFilter.LIST_ID, key, label, name != null ? name : label);
     }
 

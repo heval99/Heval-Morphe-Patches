@@ -1,5 +1,6 @@
 package app.template.patches.scores365.lists
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -23,8 +24,10 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
@@ -35,6 +38,21 @@ private const val GAME_OBJ = "Lcom/scores365/entitys/GameObj;"
 private const val COUNTRY_OBJ = "Lcom/scores365/entitys/CountryObj;"
 private const val LINKED_HASH_MAP = "Ljava/util/LinkedHashMap;"
 internal const val COMPETITIONS_HELPER = "morpheListedCompetitions"
+internal const val COUNTRIES_HELPER = "morpheListedCountries"
+
+/** The collection "All scores" builds its rows from, a data class whose toString is kept. */
+private object GameCollectionFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(),
+    strings = listOf("GameCollection(games="),
+)
+
+/** GameCollection.plus(games, response) (15.0.4: e88.a): returns the collection as it is when there are no games. */
+internal object AddGamesFingerprint : Fingerprint(
+    classFingerprint = GameCollectionFingerprint,
+    parameters = listOf("Ljava/util/List;", GAMES_OBJ),
+)
 
 internal val HIDDEN_COMPETITIONS = HevalListFeature(
     id = "scores365.hidden_competitions",
@@ -54,12 +72,30 @@ internal val HIDDEN_COUNTRIES = HevalListFeature(
     icon = "globe",
 )
 
-/** Hide competition types (ListFilters.WOMEN, YOUTH, RESERVES and FRIENDLIES). */
+internal val ONLY_SHOW_COUNTRIES = HevalFeature(
+    id = "scores365.hidden_countries_only",
+    name = "Only show picked countries",
+    description = "Turns \"Hidden countries\" around: the countries you pick stay and the others go.",
+    category = Scores365ControlsCategory.LEAGUES,
+    default = false,
+    icon = "globe",
+)
+
+internal val HIDDEN_COUNTRIES_IN_SPORT = HevalListFeature(
+    id = "scores365.hidden_countries_sport",
+    name = "Hide countries in one sport",
+    description = "Hides a country in the sport you pick it under; it is listed once the app has shown it.",
+    category = Scores365ControlsCategory.LEAGUES,
+    icon = "globe",
+)
+
+/** Hide competition types (ListFilters.WOMEN, YOUTH, RESERVES, FRIENDLIES and LOWER). */
 internal val COMPETITION_TYPE_FEATURES: List<HevalFeature> = listOf(
     Triple("women", "Women's", "women's"),
     Triple("youth", "Youth", "youth"),
     Triple("reserves", "Reserves", "reserve"),
     Triple("friendlies", "Friendlies", "friendly"),
+    Triple("lower", "Lower leagues", "lower league"),
 ).map { (key, label, what) ->
     HevalFeature(
         id = "scores365.hide_$key",
@@ -92,6 +128,11 @@ private fun BytecodePatchContext.requireModel() {
     }
     requireMethod(GAME_OBJ, "getCompetitionID", "I")
     requireMethod(COMPETITION_OBJ, "getCid", "I")
+    // The picker's sports and kinds.
+    requireMethod(COMPETITION_OBJ, "getSid", "I")
+    requireMethod(COMPETITION_OBJ, "isCompetitorTypeNational", "Z")
+    requireMethod(COUNTRY_OBJ, "isInternational", "Z")
+    requireMethod(COUNTRY_OBJ, "isCountryNotReal", "Z")
     requireMethod(COMPETITION_OBJ, "isFemale", "Z")
     // getName is declared on the base class of the entities.
     var current = classDefByOrNull(COMPETITION_OBJ)
@@ -109,7 +150,7 @@ private fun BytecodePatchContext.requireModel() {
     }
     if (!countryName) throw PatchException("$COUNTRY_OBJ has no getName() (the 365Scores list filters call it by name)")
     val fields = classDefBy(GAMES_OBJ).fields.map { it.name to it.type }.toSet()
-    for (field in listOf("competitions" to LINKED_HASH_MAP, "countries" to LINKED_HASH_MAP)) {
+    for (field in listOf("competitions" to LINKED_HASH_MAP, "countries" to LINKED_HASH_MAP, "games" to LINKED_HASH_MAP)) {
         if (field !in fields) throw PatchException("$GAMES_OBJ has no field ${field.first}:${field.second} (the 365Scores list filters read it by name)")
     }
 }
@@ -137,23 +178,26 @@ private fun MutableMethod.filterGames() {
     )
 }
 
-/** getCompetitions() has one register, so a helper with room for the response and the map does the reading. */
-private fun MutableClass.filterCompetitions(getter: MutableMethod) {
+/**
+ * getCompetitions() and getCountries() have one register, so a helper with room for the response and the map
+ * reads [field] and hands both to ListFilters.[filter].
+ */
+private fun MutableClass.filterMap(getter: MutableMethod, field: String, helper: String, filter: String) {
     val stock = getter.instructions.toList()
-    if (stock.size != 2 || !stock[0].readsField("competitions") || stock[1].opcode != Opcode.RETURN_OBJECT) {
-        throw PatchException("$GAMES_OBJ->getCompetitions() is not the known getter")
+    if (stock.size != 2 || !stock[0].readsField(field) || stock[1].opcode != Opcode.RETURN_OBJECT) {
+        throw PatchException("$GAMES_OBJ->${getter.name}() is not the known getter")
     }
     methods.add(
         ImmutableMethod(
-            type, COMPETITIONS_HELPER, listOf(ImmutableMethodParameter(type, null, null)), LINKED_HASH_MAP,
+            type, helper, listOf(ImmutableMethodParameter(type, null, null)), LINKED_HASH_MAP,
             AccessFlags.PRIVATE.value or AccessFlags.STATIC.value or AccessFlags.SYNTHETIC.value,
             null, null, MutableMethodImplementation(2),
         ).toMutable().apply {
             addInstructionsChecked(
                 0,
                 """
-                    iget-object v0, p0, $GAMES_OBJ->competitions:$LINKED_HASH_MAP
-                    invoke-static { p0, v0 }, $LIST_FILTERS->filterCompetitions(Ljava/lang/Object;$LINKED_HASH_MAP)$LINKED_HASH_MAP
+                    iget-object v0, p0, $GAMES_OBJ->$field:$LINKED_HASH_MAP
+                    invoke-static { p0, v0 }, $LIST_FILTERS->$filter(Ljava/lang/Object;$LINKED_HASH_MAP)$LINKED_HASH_MAP
                     move-result-object v0
                     return-object v0
                 """,
@@ -163,21 +207,49 @@ private fun MutableClass.filterCompetitions(getter: MutableMethod) {
     getter.addInstructionsChecked(
         0,
         """
-            invoke-static { p0 }, $GAMES_OBJ->$COMPETITIONS_HELPER($GAMES_OBJ)$LINKED_HASH_MAP
+            invoke-static { p0 }, $GAMES_OBJ->$helper($GAMES_OBJ)$LINKED_HASH_MAP
             move-result-object p0
             return-object p0
         """,
     )
 }
 
+/** Asks ListFilters.noGames after the stock isEmpty(), whose answer it overwrites. */
+private fun MutableMethod.keepRowsWithoutGames() {
+    val at = instructions.indexOfFirst { it.opcode == Opcode.INVOKE_INTERFACE && it.isListIsEmpty() }
+    val answer = instructions.toList().getOrNull(at + 1)
+    val next = instructions.toList().getOrNull(at + 2)
+    // The parameters are still in their registers this early.
+    if (at !in 0..2 || answer?.opcode != Opcode.MOVE_RESULT || next?.opcode != Opcode.IF_EQZ) {
+        throw PatchException("$definingClass->$name does not start with games.isEmpty()")
+    }
+    val register = (answer as OneRegisterInstruction).registerA
+    if (register == implementation!!.registerCount - 2 || register == implementation!!.registerCount - 1) {
+        throw PatchException("$definingClass->$name reuses a parameter for games.isEmpty()")
+    }
+    addInstructionsChecked(
+        at + 2,
+        """
+            invoke-static/range { p1 .. p2 }, $LIST_FILTERS->noGames(Ljava/util/List;Ljava/lang/Object;)Z
+            move-result v$register
+        """,
+    )
+}
+
+private fun Instruction.isListIsEmpty() =
+    ((this as ReferenceInstruction).reference as MethodReference).let { it.definingClass == "Ljava/util/List;" && it.name == "isEmpty" }
+
 /**
  * The hook shared by "Hide competitions", "Hide countries", "Hide competition types" and "Hide
- * competitions by name" (unnamed; the feature patches depend on it): GamesObj.getGames() and GamesObj.getCompetitions() hand their map to ListFilters before
+ * competitions by name" (unnamed; the feature patches depend on it): GamesObj.getGames(), getCompetitions()
+ * and getCountries() (since 2026-12-24: the country rows of "All scores") hand their map to ListFilters before
  * returning it. The filter reads the picks at run time, so with no pick it returns the stock map. What
  * it returns only lists fewer entries: 86 methods use getGames(), and some look a match up by its id or
  * write updates into the map (the daily check of the followed matches unfollows every id it can't find
  * there), so those still work on the stock map (2026-12-23). Until then the hooks sat at the returns, where
  * the register of the response already held the map: the filter failed on every call and hid nothing.
+ * "All scores" builds no country rows when it has no games, and it only has the first country's: noGames
+ * keeps the rows when the games are there but hidden.
  */
 internal val scores365ListFiltersPatch = bytecodePatch(
     description = "Hooks the 365Scores games response for the competition filters.",
@@ -192,11 +264,17 @@ internal val scores365ListFiltersPatch = bytecodePatch(
         val games = mutableClassDefBy(GAMES_OBJ).methods.singleOrNull {
             it.name == "getGames" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/util/Map;"
         } ?: throw PatchException("$GAMES_OBJ has no single getGames()Ljava/util/Map;")
-        val competitions = mutableClassDefBy(GAMES_OBJ).methods.singleOrNull {
-            it.name == "getCompetitions" && it.parameterTypes.isEmpty() && it.returnType == LINKED_HASH_MAP
-        } ?: throw PatchException("$GAMES_OBJ has no single getCompetitions()$LINKED_HASH_MAP")
+        fun mapGetter(name: String) = mutableClassDefBy(GAMES_OBJ).methods.singleOrNull {
+            it.name == name && it.parameterTypes.isEmpty() && it.returnType == LINKED_HASH_MAP
+        } ?: throw PatchException("$GAMES_OBJ has no single $name()$LINKED_HASH_MAP")
+        val competitions = mapGetter("getCompetitions")
+        val countries = mapGetter("getCountries")
         games.filterGames()
-        mutableClassDefBy(GAMES_OBJ).filterCompetitions(competitions)
+        mutableClassDefBy(GAMES_OBJ).apply {
+            filterMap(competitions, "competitions", COMPETITIONS_HELPER, "filterCompetitions")
+            filterMap(countries, "countries", COUNTRIES_HELPER, "filterCountries")
+        }
+        AddGamesFingerprint.method.keepRowsWithoutGames()
     }
 }
 
@@ -204,7 +282,8 @@ internal val scores365ListFiltersPatch = bytecodePatch(
 // and FotMob have). The picks are Patch settings lists; keys are competition ids and country ids,
 // labels "country · name" and the country name, learned from the responses the app loads (the
 // competitions getter reports them). Filtered: every match list built from GamesObj.getGames() /
-// getCompetitions(), which includes the match lists of team and competition pages. Not filtered:
+// getCompetitions(), which includes the match lists of team and competition pages, and the country rows of
+// "All scores" (getCountries()). Not filtered:
 // standings, news, search results, favourites' own pages, widgets and notifications.
 @Suppress("unused")
 val hideCompetitionsPatch = scores365Controls.featurePatch(
@@ -225,6 +304,8 @@ val hideCountriesPatch = scores365Controls.featurePatch(
     default = false,
     dependencies = setOf(scores365ListFiltersPatch),
 ) {
+    scores365Controls.register(ONLY_SHOW_COUNTRIES)
+    scores365Controls.register(HIDDEN_COUNTRIES_IN_SPORT)
 }
 
 // 2026-12-24, 15.0.4: two more rules of the same filter. Women's is the app's own CompetitionObj.isFemale()
@@ -232,7 +313,7 @@ val hideCountriesPatch = scores365Controls.featurePatch(
 @Suppress("unused")
 val hideCompetitionTypes365Patch = bytecodePatch(
     name = "Hide competition types",
-    description = "Adds switches that hide women's, youth, reserve and friendly competitions.",
+    description = "Adds switches that hide women's, youth, reserve, friendly and lower league competitions.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_365SCORES)

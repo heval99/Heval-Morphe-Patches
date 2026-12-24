@@ -25,6 +25,8 @@ dependencies {
     // JVM unit tests of the pure-Java picker helpers (CountryIconsTest, CompetitionFilterTest, CookieBannersTest): .\gradlew :extensions:fotmob:testDebugUnitTest
     testImplementation(project(":extensions:hevalcontrols:core"))
     testImplementation(libs.junit)
+    // The real org.json: CountryData reads the bundled leagues.
+    testImplementation(libs.json)
 }
 
 // Pure-Java extension. AGP's built-in Kotlin adds kotlin-stdlib by default, which would grow the

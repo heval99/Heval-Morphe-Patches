@@ -76,6 +76,11 @@ public final class NameRules {
         return false;
     }
 
+    /** {@link #hasWord} for an app's own rules. */
+    public static boolean isWord(String lowerCaseText, String word) {
+        return hasWord(lowerCaseText, word);
+    }
+
     /** {@code word} in {@code text} (both lower case) with no letter or digit right before or after it. */
     static boolean hasWord(String text, String word) {
         if (word.isEmpty()) return false;

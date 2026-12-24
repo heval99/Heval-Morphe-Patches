@@ -144,7 +144,7 @@ public class MatchFilterTest {
         }
     }
 
-    private static final MatchFilter.Types ALL = new MatchFilter.Types(true, true, true);
+    private static final MatchFilter.Types ALL = new MatchFilter.Types(true, true, true, false);
 
     private static Event match(String competition, String slug) {
         return new Event(new Tournament(competition, slug, TournamentType.LEAGUE, new Competition(competition, slug, null)), new Team("A", null), new Team("B", null));
@@ -217,17 +217,17 @@ public class MatchFilterTest {
     @Test
     public void aWomensFriendlyGoesWithEitherSwitch() {
         Event match = match("Int. Friendly Games, Women", "int-friendly-games-women").tag("gender", "F");
-        assertTrue(MatchFilter.hiddenType(match, new MatchFilter.Types(true, false, false)));
-        assertTrue(MatchFilter.hiddenType(match, new MatchFilter.Types(false, false, true)));
-        assertFalse(MatchFilter.hiddenType(match, new MatchFilter.Types(false, true, false)));
-        assertFalse(MatchFilter.hiddenType(match, new MatchFilter.Types(false, false, false)));
+        assertTrue(MatchFilter.hiddenType(match, new MatchFilter.Types(true, false, false, false)));
+        assertTrue(MatchFilter.hiddenType(match, new MatchFilter.Types(false, false, true, false)));
+        assertFalse(MatchFilter.hiddenType(match, new MatchFilter.Types(false, true, false, false)));
+        assertFalse(MatchFilter.hiddenType(match, new MatchFilter.Types(false, false, false, false)));
     }
 
     @Test
     public void aRuleThatFailsHidesNothingButTheOthersStillWork() {
         Tournament friendly = new Tournament("Club Friendly Games", "club-friendly-games", TournamentType.FRIENDLY, null);
         assertTrue(MatchFilter.hiddenType(new Broken(friendly), ALL));
-        assertFalse(MatchFilter.hiddenType(new Broken(friendly), new MatchFilter.Types(true, true, false)));
+        assertFalse(MatchFilter.hiddenType(new Broken(friendly), new MatchFilter.Types(true, true, false, false)));
         assertFalse(MatchFilter.hiddenType("no match", ALL));
         assertFalse(MatchFilter.hiddenType(null, ALL));
     }

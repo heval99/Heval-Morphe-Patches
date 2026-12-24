@@ -88,6 +88,7 @@ import app.template.patches.fotmob.notifications.mutedReads
 import app.template.patches.fotmob.countries.COMPETITION_FILTER
 import app.template.patches.fotmob.countries.COUNTRY_FILTER
 import app.template.patches.fotmob.countries.HIDDEN_COUNTRIES
+import app.template.patches.fotmob.countries.ONLY_SHOW_COUNTRIES
 import app.template.patches.fotmob.countries.REFLECTED_CONSTRUCTORS
 import app.template.patches.fotmob.countries.SUGGESTION_FILTER_LABELS
 import app.template.patches.fotmob.countries.suggestionFilters
@@ -429,6 +430,8 @@ class FotMobSmokeTest {
         }
         // The drawable ids come from the stock resources.arsc by name, as the patch resolves them.
         val table = ZipFile(apk).use { zip -> zip.getInputStream(zip.getEntry("resources.arsc")).use { TableBlock.load(it) } }
+        // CountryData.competitionSeeds reads it by name.
+        assertTrue(table.getLocalResource("raw", "leagues_with_transfers") != null, "the bundled leagues file is gone, the picker starts empty")
         fun drawableId(name: String) =
             (table.getLocalResource("drawable", name) ?: error("drawable/$name is not in resources.arsc")).resourceId.toLong()
         val plusLogo = drawableId("ic_fotmob_plus_logo_app_bar")
@@ -743,6 +746,8 @@ class FotMobSmokeTest {
             assertForcedBoolean(patched, expected = true, label = "$type.patched()")
         }
         assertEquals("fotmob.hidden_competitions", HIDDEN_COMPETITIONS.id, "the Hidden competitions list id changed")
+        assertCompetitionGroups(byType, COMPETITION_FILTER, "Lapp/template/extension/fotmob/FotMobKinds;")
+        assertCountryLists(byType, COUNTRY_FILTER, listOf(HIDDEN_COUNTRIES.id), ONLY_SHOW_COUNTRIES.id)
         val competition = byType.getValue(COMPETITION_FILTER)
         assertTrue(competition.methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
             .contains("https://images.fotmob.com/image_resources/logo/leaguelogo/%s.png"), "CompetitionFilter lost its logo URL")
@@ -769,10 +774,10 @@ class FotMobSmokeTest {
             assertTrue(calls.any { it.definingClass == COMPETITION_FILTER && (it.name == "hidden" || it.name == "patched") },
                 "CountryFilter.$hook does not consult CompetitionFilter")
         }
-        // Competition logos are offered from the leagues list and search, never from match lists.
+        // Competitions are offered from the leagues list, search and (246 has no full bundled list) the match lists.
         val reporters = filter.methods.filter { m -> m.instructions().any { it.methodRef()?.let { r -> r.definingClass == COMPETITION_FILTER && r.name == "reportSeen" } == true } }
             .map { it.name }.toSet()
-        assertEquals(setOf("filterLeagues", "filterLeagueSuggestions"), reporters, "CompetitionFilter.reportSeen callers")
+        assertEquals(setOf("filterLeagues", "filterLeagueSuggestions", "offerCompetitions"), reporters, "CompetitionFilter.reportSeen callers")
     }
 
     /** The 2026-12-24 rows: opt-in, short, and one plain sentence (Quiet hours says in a second one what happens to the alerts). */
@@ -780,7 +785,7 @@ class FotMobSmokeTest {
     fun `the new FotMob rows are opt-in and plain`() {
         val rows = COMPETITION_TYPE_FEATURES + HIDDEN_COMPETITION_NAMES + HIDE_FINISHED_MATCHES + QUIET_HOURS + COPY_MATCH_DETAILS + LINE_UP_FEATURES
         assertEquals(
-            listOf("hide_women", "hide_youth", "hide_reserves", "hide_friendlies", "hide_names", "hide_finished", "quiet_hours", "copy_match", "lineup_hide_ratings", "lineup_hide_events")
+            listOf("hide_women", "hide_youth", "hide_reserves", "hide_friendlies", "hide_lower", "hide_names", "hide_finished", "quiet_hours", "copy_match", "lineup_hide_ratings", "lineup_hide_events")
                 .map { "fotmob.$it" },
             rows.map { it.id },
         )
@@ -805,7 +810,7 @@ class FotMobSmokeTest {
         }
         val rules = byType.getValue(COMPETITION_RULES).methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
         val ids = (COMPETITION_TYPE_FEATURES + HIDDEN_COMPETITION_NAMES + HIDE_FINISHED_MATCHES).map { it.id }
-        assertEquals(listOf("women", "youth", "reserves", "friendlies", "names", "finished").map { "fotmob.hide_$it" }, ids, "feature ids")
+        assertEquals(listOf("women", "youth", "reserves", "friendlies", "lower", "names", "finished").map { "fotmob.hide_$it" }, ids, "feature ids")
         assertTrue(rules.containsAll(ids), "CompetitionRules does not ask $ids")
     }
 
@@ -1083,7 +1088,7 @@ class FotMobSmokeTest {
         val wanted = encodeRegistry(
             listOf(
                 HIDE_BETTING_CONTENT, DISABLE_RATING_PROMPTS, DISABLE_PLUS_PROMO_POPUP, USE_SYSTEM_FONT, AMOLED_BLACK,
-                DISABLE_ANIMATIONS, FASTER_ANIMATIONS, SLOWER_LIVE_REFRESH, HIDDEN_COUNTRIES, HIDDEN_COMPETITIONS,
+                DISABLE_ANIMATIONS, FASTER_ANIMATIONS, SLOWER_LIVE_REFRESH, HIDDEN_COUNTRIES, ONLY_SHOW_COUNTRIES, HIDDEN_COMPETITIONS,
                 SPOILER_FREE_MODE, SPOILER_FREE_MATCHES, SPOILER_FREE_COMPETITIONS,
                 SPOILER_FREE_NOTIFICATIONS, SPOILER_FREE_LISTS, SPOILER_FREE_MATCH_PAGE, SPOILER_FREE_WIDGET,
                 SPOILER_FREE_KEEP_FINAL, HIDE_COOKIE_BANNERS, DISABLE_UPDATE_PROMPTS, HIDE_PROMO_CARDS,

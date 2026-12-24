@@ -54,7 +54,7 @@ final class OptionIcons {
         }
     }
 
-    private static Drawable of(Context context, String key, int color, int size) {
+    static Drawable of(Context context, String key, int color, int size) {
         if (!key.startsWith(APP)) return Icons.of(key.isEmpty() ? null : key, color, size);
         try {
             Resources resources = context.getResources();

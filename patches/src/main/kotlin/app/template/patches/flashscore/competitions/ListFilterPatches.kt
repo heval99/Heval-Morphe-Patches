@@ -39,6 +39,7 @@ internal val HIDE_COMPETITION_TYPES: List<HevalFeature> = listOf(
     Triple("youth", "Youth", "youth"),
     Triple("reserves", "Reserves", "reserve team"),
     Triple("friendlies", "Friendlies", "friendly"),
+    Triple("lower", "Lower leagues", "lower league"),
 ).map { (id, label, what) ->
     HevalFeature(
         id = "flashscore.hide_$id",
@@ -72,11 +73,11 @@ val hideFinishedMatchesPatch = flashscoreControls.featurePatch(
     dependencies = setOf(flashscoreMatchRowPatch, flashscoreEventFilterPatch),
 ) {}
 
-// Four switches in one patch, registered together.
+// Five switches in one patch, registered together.
 @Suppress("unused")
 val hideCompetitionTypesPatch = bytecodePatch(
     name = "Hide competition types",
-    description = "Adds switches to hide women's, youth, reserve and friendly competitions.",
+    description = "Adds switches to hide women's, youth, reserve, friendly and lower league competitions.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_FLASHSCORE)

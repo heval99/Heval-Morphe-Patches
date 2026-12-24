@@ -8,6 +8,8 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import app.template.extension.hevalcontrols.CountryPicks;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -30,29 +32,41 @@ public class ListFiltersTest {
         }
     }
 
-    public static final class Competition {
-        private final int country;
+    /** The app declares getName on the base class of its models. */
+    public static class Entity {
         private final String name;
-        private final boolean female;
         int asked;
 
-        Competition(int country) {
-            this(country, "League", false);
-        }
-
-        Competition(int country, String name, boolean female) {
-            this.country = country;
+        Entity(String name) {
             this.name = name;
-            this.female = female;
         }
 
         public String getName() {
             asked++;
             return name;
         }
+    }
+
+    public static final class Competition extends Entity {
+        private final int country;
+        private final boolean female;
+
+        Competition(int country) {
+            this(country, "League", false);
+        }
+
+        Competition(int country, String name, boolean female) {
+            super(name);
+            this.country = country;
+            this.female = female;
+        }
 
         public boolean isFemale() {
             return female;
+        }
+
+        public int getSid() {
+            return 1;
         }
 
         public int getCid() {
@@ -75,7 +89,11 @@ public class ListFiltersTest {
     }
 
     private static ListFilters.Rules rules(Set<String> competitions, Set<String> countries) {
-        return new ListFilters.Rules(competitions, countries, false, false, false, false, false);
+        return new ListFilters.Rules(competitions, picks(countries), false, false, false, false, false, false);
+    }
+
+    private static CountryPicks picks(Set<String> countries) {
+        return new CountryPicks(countries, false, NONE);
     }
 
     private static Set<String> set(String... values) {
@@ -94,6 +112,29 @@ public class ListFiltersTest {
             assertEquals(2, new LinkedHashMap<Object, Object>(view).size());
         }
         assertTrue(ListFilters.gamesView(games, competitions, rules(set("7", "8"), NONE)).isEmpty());
+    }
+
+    public static class GamesResponse {
+        private LinkedHashMap<Object, Object> games = new LinkedHashMap<>();
+    }
+
+    /** "All scores" skips its rows without games, so games that are only hidden must count. */
+    @Test
+    public void hiddenGamesAreStillGames() throws Exception {
+        GamesResponse response = new GamesResponse();
+        assertTrue(ListFilters.gamesOf(response).isEmpty());
+        response.games.put(101, hidden);
+        assertEquals(1, ListFilters.gamesOf(response).size());
+        response.games = null;
+        assertTrue(ListFilters.gamesOf(response).isEmpty());
+        assertFalse(ListFilters.noGames(Arrays.asList(hidden), response));
+        ListFilters.Rules picked = rules(set("7"), NONE);
+        assertTrue("truly empty", ListFilters.noGames(Collections.emptyList(), response, picked));
+        response.games = new java.util.LinkedHashMap<>();
+        response.games.put(101, hidden);
+        assertFalse("all hidden", ListFilters.noGames(Collections.emptyList(), response, picked));
+        // Nothing is hidden here (no picks in a unit test): the stock answer.
+        assertTrue(ListFilters.noGames(Collections.emptyList(), response));
     }
 
     /** The daily check unfollows every match whose id is not in the map; the match page asks by id. */
@@ -166,6 +207,42 @@ public class ListFiltersTest {
         assertEquals(2, view.values().size());
     }
 
+    public static final class Country extends Entity {
+        Country(String name) {
+            super(name);
+        }
+
+        public boolean isInternational() {
+            return false;
+        }
+
+        public boolean isCountryNotReal() {
+            return false;
+        }
+    }
+
+    private ArrayList<Object> countries(ListFilters.Rules rules) {
+        Map<Object, Object> countries = new LinkedHashMap<>();
+        countries.put(1, new Country("Denmark"));
+        countries.put(2, new Country("Brazil"));
+        countries.put(3, new Country("Sweden"));
+        LinkedHashMap view = ListFilters.countriesView(null, countries, competitions, rules);
+        assertSame("a hidden country is still found by its id", countries.get(1), view.get(1));
+        return new ArrayList<Object>(view.keySet());
+    }
+
+    @Test
+    public void aCountryRowGoesWithItsPickOrItsLastCompetition() {
+        assertEquals(Arrays.<Object>asList(2, 3), countries(rules(NONE, set("1"))));
+        assertEquals("without competitions the pick decides", Arrays.<Object>asList(1, 2), countries(rules(NONE, set("3"))));
+        assertEquals("so does its continent", Arrays.<Object>asList(1, 2), countries(rules(NONE, set("@europe"))));
+        assertEquals("its only competition is hidden", Arrays.<Object>asList(2, 3), countries(rules(set("7"), NONE)));
+        competitions.put(9, new Competition(1));
+        assertEquals("another one is shown", Arrays.<Object>asList(1, 2, 3), countries(rules(set("7"), NONE)));
+        assertEquals("one sport's pick hides its only sport", Arrays.<Object>asList(2, 3),
+                countries(new ListFilters.Rules(NONE, new CountryPicks(NONE, false, set("football:1")), false, false, false, false, false, false)));
+    }
+
     private static class Response {
         private final Map<Object, Object> countries = new LinkedHashMap<>();
     }
@@ -206,7 +283,7 @@ public class ListFiltersTest {
     }
 
     private ArrayList<Object> listed(boolean women, boolean youth, boolean reserves, boolean friendlies) {
-        ListFilters.Rules types = new ListFilters.Rules(NONE, NONE, women, youth, reserves, friendlies, false);
+        ListFilters.Rules types = new ListFilters.Rules(NONE, CountryPicks.NONE, women, youth, reserves, friendlies, false, false);
         ArrayList<Object> ids = new ArrayList<Object>(ListFilters.competitionsView(competitions, types).keySet());
         games.clear();
         for (Object id : competitions.keySet()) games.put(id, new Game((Integer) id));
@@ -219,8 +296,8 @@ public class ListFiltersTest {
         assertTrue(rules(NONE, NONE).none());
         assertFalse(rules(set("7"), NONE).none());
         assertFalse(rules(NONE, set("1")).none());
-        for (int rule = 0; rule < 5; rule++) {
-            assertFalse(new ListFilters.Rules(NONE, NONE, rule == 0, rule == 1, rule == 2, rule == 3, rule == 4).none());
+        for (int rule = 0; rule < 6; rule++) {
+            assertFalse(new ListFilters.Rules(NONE, CountryPicks.NONE, rule == 0, rule == 1, rule == 2, rule == 3, rule == 4, rule == 5).none());
         }
     }
 
@@ -229,11 +306,33 @@ public class ListFiltersTest {
         Competition youth = new Competition(1, "Youth League", false);
         competitions.put(8, youth);
         competitions.remove(7);
-        Map view = ListFilters.gamesView(games, competitions, new ListFilters.Rules(NONE, NONE, false, true, false, false, false));
+        Map view = ListFilters.gamesView(games, competitions, new ListFilters.Rules(NONE, CountryPicks.NONE, false, true, false, false, false, false));
         assertEquals("a match without its competition stays", Collections.<Object>singletonList(101), new ArrayList<Object>(view.keySet()));
         assertEquals(1, view.size());
         assertEquals(1, youth.asked);
         competitions.put(7, new Competition(1, "Youth Cup", false));
         assertTrue(view.isEmpty());
+    }
+
+    @Test
+    public void theCompetitionsOwnFieldsSortIt() {
+        assertEquals("women", ListFilters.kind(true, false, false, false, "England", "Super League").kind);
+        assertEquals("leagues", ListFilters.kind(false, false, false, false, "England", "Premier League").kind);
+        assertEquals("cups", ListFilters.kind(false, false, false, false, "England", "FA Cup").kind);
+        assertEquals("national", ListFilters.kind(false, true, true, false, "International", "Baltic games").kind);
+        assertEquals("continental", ListFilters.kind(false, false, true, false, "International", "Champions League").kind);
+        assertEquals("~atp", ListFilters.kind(false, false, false, true, "ATP", "Paris").kind);
+        assertEquals("football", Scores365Kinds.sport(1));
+        assertEquals("esports", Scores365Kinds.sport(13));
+        assertNull(Scores365Kinds.sport(14));
+        assertEquals("app:ic_all_scores_football_unselected", Scores365Kinds.INSTANCE.groupIcon("football"));
+        assertEquals("ball", Scores365Kinds.INSTANCE.groupIcon("handball"));
+    }
+
+    @Test
+    public void aWholeKindHidesItsGames() {
+        ListFilters.GROUPS.learn("7", "football", new app.template.extension.hevalcontrols.CompetitionKinds.Kind("women", true));
+        Map view = ListFilters.gamesView(games, competitions, rules(set("@football/women"), NONE));
+        assertEquals(Arrays.<Object>asList(100, 102), new ArrayList<Object>(view.keySet()));
     }
 }

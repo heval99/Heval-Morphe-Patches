@@ -401,5 +401,17 @@ object HevalGroup {
 
     /** [features] with every resolvable home group written into [HevalFeature.group]; what the registry stores. */
     fun filed(features: List<HevalFeature>): List<HevalFeature> =
-        features.map { feature -> of(feature).let { if (it == feature.group) feature else feature.copy(group = it) } }
+        listsFirst(features).map { feature -> of(feature).let { if (it == feature.group) feature else feature.copy(group = it) } }
+
+    /** The rows that change a list ("<id>_only", "<id>_sport") right after that list, which a patch registers last. */
+    private fun listsFirst(features: List<HevalFeature>): List<HevalFeature> {
+        val ids = features.map { it.id }.toSet()
+        fun parent(feature: HevalFeature) = LIST_ROWS.firstOrNull { feature.id.endsWith(it) }
+            ?.let { feature.id.removeSuffix(it) }?.takeIf { it in ids }
+        val rows = features.filter { parent(it) != null }.groupBy { parent(it) }
+        fun withRows(feature: HevalFeature): List<HevalFeature> = listOf(feature) + rows[feature.id].orEmpty().flatMap(::withRows)
+        return features.filter { parent(it) == null }.flatMap(::withRows)
+    }
+
+    private val LIST_ROWS = listOf("_only", "_sport")
 }

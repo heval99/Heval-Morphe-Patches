@@ -325,12 +325,12 @@ public final class SpoilerFree {
     /**
      * Patched at the start of the app's "new updater" gate (sport id -> Compose match lists): true makes
      * the gate answer false, so the match lists are the legacy View lists whose rows carry the row hook.
-     * Wanted while a long-press entry or a rule of {@link ListRules} is on: the Compose lists reach neither
+     * Wanted while a long-press entry or a rule of {@link ListRules} is on or a country is picked: the Compose lists reach neither
      * the row binder nor the event filter. A failure answers false (stock).
      */
     public static boolean legacyListsWanted() {
         try {
-            return longPressWanted() || ListRules.first() != null;
+            return longPressWanted() || ListRules.first() != null || !CountryFilter.picks().none();
         } catch (Throwable failure) {
             Log.w(TAG, "legacyListsWanted failed: " + failure.getClass().getName());
             return false;

@@ -28,6 +28,7 @@ internal val COMPETITION_TYPE_FEATURES = listOf(
     type("youth", "Youth", "youth"),
     type("reserves", "Reserves", "reserve"),
     type("friendlies", "Friendlies", "friendly"),
+    type("lower", "Lower leagues", "lower league"),
 )
 
 internal val HIDDEN_COMPETITION_NAMES = HevalListFeature(
@@ -45,11 +46,12 @@ internal val HIDDEN_COMPETITION_NAMES = HevalListFeature(
 // FotMob's own marks, League's "female" flag in the leagues list and the teams' gender in the match lists (the
 // parser puts the league's gender there and leaves the league's flag false), then the name. Youth, reserves and friendlies have
 // no mark, so they go by the English name of the competition or its parent (NameRules). Own words also match the
-// name on screen. Favourite leagues and the matches of favourite teams stay; the Leagues tab is never emptied.
+// name on screen. Lower leagues go by country and name too (CompetitionKinds.isLowerLeague): no app has a field for the division.
+// Name rules never touch a cup. Favourite leagues and the matches of favourite teams stay; the Leagues tab is never emptied.
 @Suppress("unused")
 val hideCompetitionTypesPatch = bytecodePatch(
     name = "Hide competition types",
-    description = "Adds switches that hide women's, youth, reserve and friendly competitions.",
+    description = "Adds switches that hide women's, youth, reserve, friendly and lower league competitions.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_FOTMOB)

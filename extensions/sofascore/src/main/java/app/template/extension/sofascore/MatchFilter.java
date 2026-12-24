@@ -5,6 +5,7 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.Map;
 
+import app.template.extension.hevalcontrols.CompetitionKinds;
 import app.template.extension.hevalcontrols.HevalSettings;
 import app.template.extension.hevalcontrols.NameRules;
 
@@ -24,26 +25,29 @@ public final class MatchFilter {
     static final String WOMEN = "sofascore.hide_women";
     static final String YOUTH = "sofascore.hide_youth";
     static final String FRIENDLIES = "sofascore.hide_friendlies";
+    static final String LOWER = "sofascore.hide_lower";
 
     private MatchFilter() {
     }
 
     /** The switched-on types, read once per list or match. */
     static final class Types {
-        final boolean women, youth, friendlies;
+        final boolean women, youth, friendlies, lower;
 
-        Types(boolean women, boolean youth, boolean friendlies) {
+        Types(boolean women, boolean youth, boolean friendlies, boolean lower) {
             this.women = women;
             this.youth = youth;
             this.friendlies = friendlies;
+            this.lower = lower;
         }
 
         static Types current() {
-            return new Types(HevalSettings.isEnabled(WOMEN), HevalSettings.isEnabled(YOUTH), HevalSettings.isEnabled(FRIENDLIES));
+            return new Types(HevalSettings.isEnabled(WOMEN), HevalSettings.isEnabled(YOUTH), HevalSettings.isEnabled(FRIENDLIES),
+                    HevalSettings.isEnabled(LOWER));
         }
 
         boolean any() {
-            return women || youth || friendlies;
+            return women || youth || friendlies || lower;
         }
     }
 
@@ -93,6 +97,7 @@ public final class MatchFilter {
             if (types == null || types.women) HevalSettings.reportFailure(WOMEN, failure);
             if (types == null || types.youth) HevalSettings.reportFailure(YOUTH, failure);
             if (types == null || types.friendlies) HevalSettings.reportFailure(FRIENDLIES, failure);
+            if (types == null || types.lower) HevalSettings.reportFailure(LOWER, failure);
             return response;
         }
     }
@@ -116,9 +121,16 @@ public final class MatchFilter {
         }
         if (types.friendlies) {
             try {
-                return isFriendly(event);
+                if (isFriendly(event)) return true;
             } catch (Throwable failure) {
                 HevalSettings.reportFailure(FRIENDLIES, failure);
+            }
+        }
+        if (types.lower) {
+            try {
+                return isLower(event);
+            } catch (Throwable failure) {
+                HevalSettings.reportFailure(LOWER, failure);
             }
         }
         return false;
@@ -174,6 +186,14 @@ public final class MatchFilter {
         if (type instanceof Enum && "FRIENDLY".equals(((Enum) type).name())) return true;
         for (String name : names(event)) if (NameRules.isFriendly(name)) return true;
         return false;
+    }
+
+    /** A second or lower league of its country, by name: Sofascore has no field for the division. Cups stay. */
+    static boolean isLower(Object event) throws Exception {
+        Object tournament = CountryFilter.call(event, "getTournament"), competition = competition(event);
+        Object category = tournament == null ? null : CountryFilter.call(tournament, "getCategory");
+        return competition != null && category != null
+                && CompetitionKinds.LOWER.equals(SofascoreKinds.kind(competition, category, event).kind);
     }
 
     // ---------------------------------------------------------------------------------------

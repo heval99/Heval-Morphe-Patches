@@ -38,6 +38,10 @@ import app.template.patches.flashscore.misc.notifications.alertBuilders
 import app.template.patches.flashscore.misc.notifications.quietHoursPatch
 import app.template.patches.flashscore.misc.notifications.separateAlertTypesPatch
 import app.template.patches.flashscore.competitions.COMPETITION_FEATURES
+import app.template.patches.flashscore.competitions.COUNTRY_FEATURES
+import app.template.patches.flashscore.competitions.HIDDEN_COUNTRIES
+import app.template.patches.flashscore.competitions.HIDDEN_COUNTRIES_IN_SPORT
+import app.template.patches.flashscore.competitions.ONLY_SHOW_COUNTRIES
 import app.template.patches.shared.isGoto
 import app.template.patches.shared.isReturn
 import app.template.patches.flashscore.competitions.COMPETITION_FILTER
@@ -184,6 +188,7 @@ private val FLASHSCORE_PATCHES = setOf(
     "Default match tab",
     "Spoiler-free mode",
     "Hide competitions",
+    "Hide countries",
     "Hide team logos",
     "Keep screen on",
     "Clean shared links",
@@ -261,7 +266,7 @@ private val IN_APP_STRIP_KEYS = mapOf("INAPP_STRIP_ENABLED" to "FALSE")
 private val OPT_IN_FEATURES = listOf(
     HIDE_FINISHED, HIDE_COMPETITION_NAMES, FLASHSCORE_QUIET_HOURS, TIME_12_HOUR, COPY_MATCH, ADD_TO_CALENDAR, HIDE_LINEUP_RATINGS,
     SEPARATE_ALERT_TYPES,
-) + HIDE_COMPETITION_TYPES + FLASHSCORE_DATE_ORDER_FEATURES
+) + HIDE_COMPETITION_TYPES + COUNTRY_FEATURES + FLASHSCORE_DATE_ORDER_FEATURES
 
 class FlashscoreSmokeTest {
 
@@ -413,6 +418,30 @@ class FlashscoreSmokeTest {
                 val bytes = zip.getInputStream(entry).use { it.readBytes() }
                 DexBackedDexFile(Opcodes.forApi(36), ByteBuffer.wrap(bytes)).classes.toList()
             }
+    }
+
+    /** Hide competitions and Hide countries: their groups, picks and texts (apart from the test, whose method is at its size limit). */
+    private fun assertHiddenCompetitionsAndCountries(classes: List<ClassDef>) {
+        assertCompetitionGroups(classes.associateBy { it.type }, COMPETITION_FILTER, "Lapp/template/extension/flashscore/FlashscoreKinds;")
+        assertCountryLists(
+            classes.associateBy { it.type }, "Lapp/template/extension/flashscore/CountryFilter;", listOf(HIDDEN_COUNTRIES.id, HIDDEN_COUNTRIES_IN_SPORT.id),
+            ONLY_SHOW_COUNTRIES.id,
+        )
+        assertTrue(
+            classes.single { it.type == COMPETITION_FILTER }.methods.flatMap { it.instructions() }
+                .any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { m -> m.definingClass.endsWith("flashscore/CountryFilter;") && m.name == "hides" } == true },
+            "CompetitionFilter does not ask CountryFilter",
+        )
+        val competitionStrings = classes.filter { it.type.startsWith(COMPETITION_FILTER.removeSuffix(";")) }
+            .flatMap { c -> c.methods.filter { it.implementation != null }.flatMap { it.strings() } }
+        for (text in listOf("Hide this competition", "Show this competition", "flashscore.hidden_competitions", "FILTER_MYFS")) {
+            assertTrue(text in competitionStrings, "CompetitionFilter no longer has \"$text\"")
+        }
+        assertTrue(
+            classes.single { it.type == SPOILER_FREE }.methods.single { it.name == "legacyListsWanted" }.instructions()
+                .any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { m -> m.definingClass.endsWith("flashscore/CountryFilter;") && m.name == "picks" } == true },
+            "legacyListsWanted ignores the picked countries",
+        )
     }
 
     @Test
@@ -1786,6 +1815,13 @@ class FlashscoreSmokeTest {
             return field!!
         }
         assertReadStub("eventModel", entityType, eventModel.type)
+        val sportType = assertReadStub("eventSport", eventModel.type).type
+        val sportNames = klass(sportType).methods.single { it.name == "<clinit>" }.strings().toSet()
+        // Every sport FlashscoreKinds names must be a constant of the app's enum ("SOCCER"), or its picks would do nothing.
+        val knownSports = klass("Lapp/template/extension/flashscore/FlashscoreKinds;").methods.single { it.name == "<clinit>" }
+            .strings().filter { it.matches(Regex("[A-Z_]{3,}")) }.toSet()
+        assertEquals(40, knownSports.size, "sports in FlashscoreKinds")
+        assertEquals(emptySet<String>(), knownSports - sportNames, "sports the app's enum $sportType does not have")
         val holderType = assertReadStub("leagueHolder", eventModel.type).type
         assertReadStub("league", holderType, leagueType)
         val leagueFields = listOf("leagueId", "leagueTemplateId", "leagueName", "leaguePrefix", "leagueTitle")
@@ -1817,11 +1853,7 @@ class FlashscoreSmokeTest {
             },
             "SpoilerFree.actions() does not offer the competition entry",
         )
-        val competitionStrings = classes.filter { it.type.startsWith(COMPETITION_FILTER.removeSuffix(";")) }
-            .flatMap { c -> c.methods.filter { it.implementation != null }.flatMap { it.strings() } }
-        for (text in listOf("Hide this competition", "Show this competition", "flashscore.hidden_competitions", "FILTER_MYFS")) {
-            assertTrue(text in competitionStrings, "CompetitionFilter no longer has \"$text\"")
-        }
+        assertHiddenCompetitionsAndCountries(classes)
 
         // ---- 2026-12-24 additions ----
         fun Instruction.ref() = (this as? ReferenceInstruction)?.reference as? MethodReference
@@ -1898,7 +1930,8 @@ class FlashscoreSmokeTest {
         )
         val extensionStrings = classes.filter { it.type.startsWith("Lapp/template/extension/flashscore/") }
             .flatMap { c -> c.methods.filter { it.implementation != null }.flatMap { it.strings() } }.toSet()
-        for (feature in OPT_IN_FEATURES - FLASHSCORE_QUIET_HOURS) assertTrue(feature.id in extensionStrings, "the extension never asks for ${feature.id}")
+        // The switch that turns the country list around is asked for by the list's id (assertCountryLists).
+        for (feature in OPT_IN_FEATURES - FLASHSCORE_QUIET_HOURS - ONLY_SHOW_COUNTRIES) assertTrue(feature.id in extensionStrings, "the extension never asks for ${feature.id}")
 
         // Quiet hours: both methods start with QuietHours.active(id); off falls to the unchanged stock body.
         fun assertQuiet(method: Method, quiet: List<Opcode>) {

@@ -3,6 +3,7 @@ package app.template.patches.fotmob.countries
 import app.morphe.patcher.util.returnEarly
 import app.template.patches.fotmob.controls.FotMobControlsCategory
 import app.template.patches.fotmob.controls.fotMobControls
+import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.HevalListFeature
 import app.template.patches.shared.hevalcontrols.featurePatch
 
@@ -11,6 +12,15 @@ internal val HIDDEN_COUNTRIES = HevalListFeature(
     name = "Hidden countries",
     description = "Leagues and matches from the countries you pick are hidden. Favourite leagues and teams stay.",
     category = FotMobControlsCategory.LEAGUES,
+    restartRequired = true,
+)
+
+internal val ONLY_SHOW_COUNTRIES = HevalFeature(
+    id = "fotmob.hidden_countries_only",
+    name = "Only show picked countries",
+    description = "Turns \"Hidden countries\" around: the countries you pick stay and the others go.",
+    category = FotMobControlsCategory.LEAGUES,
+    default = false,
     restartRequired = true,
 )
 
@@ -30,6 +40,7 @@ val hideCountriesPatch = fotMobControls.featurePatch(
     default = false,
     dependencies = setOf(fotMobListFiltersPatch),
 ) {
+    fotMobControls.register(ONLY_SHOW_COUNTRIES)
     mutableClassDefBy(COUNTRY_FILTER).methods
         .single { it.name == "patched" && it.parameterTypes.isEmpty() && it.returnType == "Z" }
         .returnEarly(true)

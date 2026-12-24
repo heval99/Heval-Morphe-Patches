@@ -21,6 +21,7 @@ final class ListRules {
     static final String YOUTH = "flashscore.hide_youth";
     static final String RESERVES = "flashscore.hide_reserves";
     static final String FRIENDLIES = "flashscore.hide_friendlies";
+    static final String LOWER = "flashscore.hide_lower";
     static final String NAMES = "flashscore.hide_names";
 
     private final boolean finished;
@@ -28,6 +29,7 @@ final class ListRules {
     private final boolean youth;
     private final boolean reserves;
     private final boolean friendlies;
+    private final boolean lower;
     private final boolean names;
     private final long now = System.currentTimeMillis();
     private final TimeZone zone = TimeZone.getDefault();
@@ -39,12 +41,13 @@ final class ListRules {
         youth = HevalSettings.isEnabled(YOUTH);
         reserves = HevalSettings.isEnabled(RESERVES);
         friendlies = HevalSettings.isEnabled(FRIENDLIES);
+        lower = HevalSettings.isEnabled(LOWER);
         names = !HevalSettings.getHidden(NAMES).isEmpty();
     }
 
     /** The id of the first rule that is on, or null when every list is stock. */
     static String first() {
-        for (String id : new String[] {FINISHED, WOMEN, YOUTH, RESERVES, FRIENDLIES}) if (HevalSettings.isEnabled(id)) return id;
+        for (String id : new String[] {FINISHED, WOMEN, YOUTH, RESERVES, FRIENDLIES, LOWER}) if (HevalSettings.isEnabled(id)) return id;
         return HevalSettings.getHidden(NAMES).isEmpty() ? null : NAMES;
     }
 
@@ -53,7 +56,7 @@ final class ListRules {
     }
 
     private boolean hidesLeagues() {
-        return women || youth || reserves || friendlies || names;
+        return women || youth || reserves || friendlies || lower || names;
     }
 
     /** Whether the match is over and was played today. */
@@ -68,7 +71,7 @@ final class ListRules {
         if (league != null) {
             Boolean known = leagues.get(league);
             if (known == null) {
-                known = hidesName(CompetitionFilter.label(league, null));
+                known = hidesName(CompetitionFilter.label(league, null)) || lower && CompetitionFilter.isLower(league, CompetitionFilter.sportOf(model));
                 leagues.put(league, known);
             }
             if (known) return true;
