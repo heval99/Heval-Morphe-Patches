@@ -136,56 +136,26 @@ private fun MutableClass.addChoiceCapHelper(name: String, extra: Int): MethodRef
 private fun runtimeSwitch(id: String, name: String, description: String, category: String, restartRequired: Boolean = false) =
     HevalFeature(id = id, name = name, description = description, category = category, default = true, restartRequired = restartRequired)
 
-@Suppress("unused")
-val biggerClipboardHistoryPatch = bytecodePatch(
-    name = "Bigger clipboard history",
-    description = "Keeps more items in the clipboard history.",
+/** The size of the clipboard history: the first plain int static the enforcer reads from another class. */
+internal fun BytecodePatchContext.clipboardCapField(what: String): FieldReference {
+    val enforcer = ClipEnforcerFingerprint.method
+    return enforcer.code().firstNotNullOfOrNull { ins ->
+        ins.field()?.takeIf { ins.opcode == Opcode.SGET && it.type == "I" && it.definingClass != enforcer.definingClass }
+    } ?: throw PatchException("$what: no int static read from another class in ${enforcer.sig()}")
+}
+
+/** Keeps the clipboard's clean-up from failing when every clip in a full history is pinned. */
+internal val emptyClipboardListGuardPatch = bytecodePatch(
+    description = "Lets the clipboard history hold only pinned items.",
 ) {
-    compatibleWith(COMPATIBILITY_SAMSUNG_KEYBOARD)
-    dependsOn(samsungKeyboardControls.patch)
-
-    val size = intOption(
-        key = "clipboardHistorySize",
-        default = 200,
-        values = mapOf("100" to 100, "200" to 200, "500" to 500, "1000" to 1000),
-        title = "Clipboard history size",
-        description = "How many items the clipboard history keeps.",
-        required = true,
-    ) { it != null && it >= 1 }
-
     execute {
-        val what = "Bigger clipboard history"
-        val limit = size.value ?: throw PatchException("$what: no size")
-        if (limit < 1) throw PatchException("$what: the size must be at least 1")
-        // A size the Manager option chose outside the presets still gets its own switch (id prefix + size, sorted in).
-        val extra = if (limit in CLIPBOARD_SIZES) 0 else limit
-        val sizes = (CLIPBOARD_SIZES + extra).filter { it > 0 }.sorted()
-
+        val what = "Clipboard history"
         val enforcer = ClipEnforcerFingerprint.method
         val code = enforcer.code()
 
-        // 1. The cap is the first plain int static the enforcer reads from another class; where that class's
-        //    initializer stores it (R8 gave stock one store, reached from a 200 and a 40 branch), the value goes through
-        //    Choices.clipboardCap: the keyboard's own value while no size is chosen in Patch settings, the chosen size
-        //    otherwise. The initializer runs once per process, so the choice needs a restart.
-        val capField = code.firstNotNullOfOrNull { ins ->
-            ins.field()?.takeIf { ins.opcode == Opcode.SGET && it.type == "I" && it.definingClass != enforcer.definingClass }
-        } ?: throw PatchException("$what: no int static read from another class in ${enforcer.sig()}")
-        val holder = mutableClassDefBy(capField.definingClass)
-        val clinit = holder.methods.singleOrNull { it.name == "<clinit>" }
-            ?: throw PatchException("$what: ${capField.definingClass} has no single <clinit>")
-        val stores = clinit.code().withIndex().filter { (_, ins) ->
-            ins.opcode == Opcode.SPUT && ins.field()?.key() == capField.key()
-        }
-        if (stores.size != 1) throw PatchException("$what: expected one store to ${capField.key()}, found ${stores.size}")
-        val store = stores.single()
-        // The helper lives in the cap's class and passes the Manager's extra size (0 when it is a preset) along.
-        val capHelper = holder.addChoiceCapHelper("morpheHevalClipboardCap", extra)
-        clinit.filterThroughHevalHelper(store.index, store.value.register(), capHelper)
-
-        // 2. With a finite cap, if every clip is pinned the unpinned list is empty and ArrayList.get(0) throws: leave
-        //    the enforcer when the list is empty. This guard only avoids that exception (the stock cap is finite too),
-        //    so it is not behind a switch.
+        // With a finite cap, if every clip is pinned the unpinned list is empty and ArrayList.get(0) throws: leave
+        // the enforcer when the list is empty. This guard only avoids that exception (the stock cap is finite too),
+        // so it is not behind a switch.
         val getIndex = code.indices.single { index ->
             val ref = (code[index] as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference
             ref != null && ref.definingClass == "Ljava/util/ArrayList;" && ref.name == "get" && ref.parameterTypes.map(CharSequence::toString) == listOf("I")
@@ -213,9 +183,54 @@ val biggerClipboardHistoryPatch = bytecodePatch(
             """,
             ExternalLabel("morphe_history_done", enforcer.getInstruction(done)),
         )
-        log.info("$what: ${capField.key()} goes through Choices.clipboardCap (default $limit), empty list guarded in ${enforcer.sig()}")
+        log.info("$what: empty list guarded in ${enforcer.sig()}")
+    }
+}
 
-        // 3. One switch per size; the Manager option decides which one starts on.
+@Suppress("unused")
+val biggerClipboardHistoryPatch = bytecodePatch(
+    name = "Bigger clipboard history",
+    description = "Keeps more items in the clipboard history.",
+) {
+    compatibleWith(COMPATIBILITY_SAMSUNG_KEYBOARD)
+    dependsOn(samsungKeyboardControls.patch, emptyClipboardListGuardPatch)
+
+    val size = intOption(
+        key = "clipboardHistorySize",
+        default = 200,
+        values = mapOf("100" to 100, "200" to 200, "500" to 500, "1000" to 1000),
+        title = "Clipboard history size",
+        description = "How many items the clipboard history keeps.",
+        required = true,
+    ) { it != null && it >= 1 }
+
+    execute {
+        val what = "Bigger clipboard history"
+        val limit = size.value ?: throw PatchException("$what: no size")
+        if (limit < 1) throw PatchException("$what: the size must be at least 1")
+        // A size the Manager option chose outside the presets still gets its own switch (id prefix + size, sorted in).
+        val extra = if (limit in CLIPBOARD_SIZES) 0 else limit
+        val sizes = (CLIPBOARD_SIZES + extra).filter { it > 0 }.sorted()
+
+        // 1. Where the cap's class initializer stores it (R8 gave stock one store, reached from a 200 and a 40 branch),
+        //    the value goes through Choices.clipboardCap: the keyboard's own value while no size is chosen in Patch
+        //    settings, the chosen size otherwise. The initializer runs once per process, so the choice needs a restart.
+        val capField = clipboardCapField(what)
+        val holder = mutableClassDefBy(capField.definingClass)
+        val clinit = holder.methods.singleOrNull { it.name == "<clinit>" }
+            ?: throw PatchException("$what: ${capField.definingClass} has no single <clinit>")
+        val stores = clinit.code().withIndex().filter { (_, ins) ->
+            ins.opcode == Opcode.SPUT && ins.field()?.key() == capField.key()
+        }
+        if (stores.size != 1) throw PatchException("$what: expected one store to ${capField.key()}, found ${stores.size}")
+        val store = stores.single()
+        // The helper lives in the cap's class and passes the Manager's extra size (0 when it is a preset) along.
+        val capHelper = holder.addChoiceCapHelper("morpheHevalClipboardCap", extra)
+        clinit.filterThroughHevalHelper(store.index, store.value.register(), capHelper)
+
+        log.info("$what: ${capField.key()} goes through Choices.clipboardCap (default $limit)")
+
+        // 2. One switch per size; the Manager option decides which one starts on.
         choiceFeatures(
             idPrefix = CLIPBOARD_SIZE_PREFIX, choice = "Clipboard history size", category = SamsungKeyboardControlsCategory.CLIPBOARD,
             values = sizes, selected = limit, restartRequired = true, icon = "list",
