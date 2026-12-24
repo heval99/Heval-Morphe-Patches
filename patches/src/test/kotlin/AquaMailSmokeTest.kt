@@ -51,6 +51,7 @@ class AquaMailSmokeTest {
         assertTelemetryDisabled(classes)
         assertAdsDisabled(classes)
         assertLinksCleaned(classes)
+        assertMenuTextCleaned(classes)
 
         val licenseManager = classes.firstOrNull { it.type == LICENSE_MANAGER }
             ?: error("LicenseManager not found in emitted dexes")
@@ -265,6 +266,35 @@ class AquaMailSmokeTest {
                 insns.drop(2).shape() == stock!!.insns().shape() && insns.size == stock.insns().size + 2,
                 "${dispatcher.label()}: the patch changed more than the two hook instructions",
             )
+        }
+    }
+
+    /** The message's long-press menu: Copy and Share clean their text between loading it and passing it on. */
+    private fun assertMenuTextCleaned(classes: List<ClassDef>) {
+        val clean = "$LINK_CLEANER->cleanText(Ljava/lang/String;)Ljava/lang/String;"
+        val cleaner = classes.single { it.type == LINK_CLEANER }.method("cleanText", listOf("Ljava/lang/String;"))
+        assertTrue(AccessFlags.STATIC.isSet(cleaner.accessFlags) && AccessFlags.PUBLIC.isSet(cleaner.accessFlags), "cleanText is not public static")
+
+        fun Method.call(owner: String, name: String) =
+            insns().withIndex().filter { (_, insn) -> insn.methodRef()?.let { it.definingClass == owner && it.name == name } == true }.map { it.index }
+        val items = classes.flatMap { it.methods }.filter { it.name == "onMenuItemClick" && it.implementation != null }
+        val copy = items.single { it.call("Lorg/kman/Compat/core/ClipboardCompat;", "putText").isNotEmpty() }
+        val share = items.single { item ->
+            item.insns().any { ((it as? ReferenceInstruction)?.reference as? FieldReference)?.name == "webview_context_menu_send" }
+        }
+        for ((label, item, call) in listOf(
+            Triple("copy", copy, "Lorg/kman/Compat/core/ClipboardCompat;" to "putText"),
+            Triple("share", share, "Landroid/content/Intent;" to "putExtra"),
+        )) {
+            val stock = stockOf(item)
+            val at = stock.call(call.first, call.second).single()
+            val load = stock.insns()[at - 1]
+            assertTrue(load.opcode == Opcode.IGET_OBJECT && load.fieldOf()?.type == "Ljava/lang/String;", "$label: the text is not loaded right before it is used")
+            val text = load.registerOf()
+            // The last argument of the call is that text.
+            val use = stock.insns()[at] as FiveRegisterInstruction
+            assertTrue(use.registerCount == 3 && use.registerE == text, "$label: v$text is not what ${call.second} takes")
+            assertInserted(label, item, mapOf(at to listOf("invoke-static/range v$text..+1 $clean", "move-result-object v$text")), takesJumps = false)
         }
     }
 

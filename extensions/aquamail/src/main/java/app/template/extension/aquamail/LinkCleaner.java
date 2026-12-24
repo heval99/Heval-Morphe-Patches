@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 public final class LinkCleaner {
     private static final Set<String> TRACKING_EXACT = new HashSet<>(Arrays.asList(
             "fbclid", "gclid", "dclid", "gbraid", "wbraid", "msclkid", "twclid", "yclid",
-            "mc_eid", "mc_cid", "_hsenc", "_hsmi", "mkt_tok", "igshid", "oly_anon_id",
+            "mc_eid", "mc_cid", "_hsenc", "_hsmi", "igshid", "oly_anon_id",
             "oly_enc_id", "vero_id", "rb_clickid", "s_cid", "_openstat"
     ));
 
@@ -49,6 +49,19 @@ public final class LinkCleaner {
         if (url == null) return null;
         String cleaned = cleanUrl(url);
         return cleaned == null ? url : cleaned;
+    }
+
+    /**
+     * The same for text that may be anything (Aqua Mail's copy and share menu items): only text that is one web link
+     * and nothing else is cleaned. An address, a number or a sentence comes back as the same instance.
+     */
+    public static String cleanText(String text) {
+        if (text == null) return null;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c <= ' ' || Character.isWhitespace(c) || Character.isSpaceChar(c)) return text;
+        }
+        return clean(text);
     }
 
     /** String core of {@link #clean} (unit tested on the JVM). Returns the same instance when unchanged. */
