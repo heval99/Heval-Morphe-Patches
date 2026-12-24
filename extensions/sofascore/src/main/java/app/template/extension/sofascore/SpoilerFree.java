@@ -875,6 +875,21 @@ public final class SpoilerFree {
         }
     }
 
+    /**
+     * Patched into the Details tab's point-by-point loader (2026-12-24) with the list the response holds
+     * and the match: a new empty list (the loader's own answer when there is none, so the tennis card with
+     * the games of each set is not built) while {@link #matchPageHides} (master switch on) hides the score,
+     * else {@code points} unchanged. The stock list is never changed.
+     */
+    public static List<?> pointByPoint(List<?> points, Object event) {
+        try {
+            return incidentsFor(points, event != null && HevalSettings.isEnabled(FEATURE_ID) && matchPageHides(event));
+        } catch (Throwable failure) {
+            SpoilerFailures.report("pointByPoint", MATCH_PAGE, failure);
+            return points;
+        }
+    }
+
     private static final String EVENT_CLASS = "com.sofascore.model.mvvm.model.Event";
 
     /** Whether {@code subject} is Sofascore's Event (or a subclass such as FootballEvent), by class name. */

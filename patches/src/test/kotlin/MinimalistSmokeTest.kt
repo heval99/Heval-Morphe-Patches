@@ -86,7 +86,7 @@ class MinimalistSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "2.0.1v242",
+            version = "2.0.2v243",
             patchNames = setOf("Enable Premium", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

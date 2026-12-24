@@ -777,9 +777,17 @@ object Constants {
     // with "app_session" and InboxMessageType.LOCAL_WELCOME (dyc). Hide shorts and influencer videos: the feed group
     // method (ps9.d) beside the page loader that reads MediaType.YTShortVideo and InfluencerVideo. The competition
     // page's promotion banners got no switch: Block marketing notifications already keeps those views GONE.
+    // 2026-12-24: updated to 26.12.14 (261214003, Play arm64 via goopdl, same signer ecd3a2c9...f841). Every
+    // fingerprint still matches once; only the smoke test's sport_order sites moved (the rows and names queries share
+    // one lambda class again, dam). Spoiler-free mode now also empties the point-by-point card. Real probe,
+    // SofascoreSmokeTest + SofascoreGlassSmokeTest, CLI apply without -f (all 61 patches that go together, and Material
+    // You backgrounds on its own) and a stock comparison of the default patches. On the emulator: Default player tab and
+    // hiding the player Media tab on the redesigned player page, Spoiler-free mode on live tennis, table tennis and
+    // volleyball matches (header and Details, reopened page) and on a finished one (shown again). The Career tab's
+    // padlocks are Sofascore Pro and server-side. The other switches were not opened on a device.
             AppTarget(
-                version = "26.12.07",
-                versionCode = 261207003
+                version = "26.12.14",
+                versionCode = 261214003
             )
         )
     )
@@ -6789,7 +6797,11 @@ object Constants {
         // "bnc_tracking_state" load, 6 reads in this build). Branch only carries purchase/trial attribution events. MinimalistSmokeTest,
         // FingerprintProbe (4 OK-unique), CLI without -f and the full comparison (11 methods changed, manifest and resources
         // unchanged) verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "2.0.1v242", versionCode = 242))
+        // 2026-12-24: updated to 2.0.2v243 (versionCode 243, Play via goopdl, same signer). No patch code changed. Real probe
+        // (4 OK-unique), MinimalistSmokeTest, CLI without -f and the full comparison (13 methods changed, all intended;
+        // manifest and resources unchanged). On the emulator the app, blocking from 1h, schedules and short video blocking
+        // open without a paywall; fresh stock opened app blocking there too, so the unlock itself is shown statically only.
+        targets = listOf(AppTarget(version = "2.0.2v243", versionCode = 243))
     )
 
     // Updated 2026-11-13 to 10.0 (versionCode 83; the old 575 was a typo, 8.2 was really 75). Signer

@@ -27,6 +27,8 @@ import app.template.patches.sofascore.controls.SofascoreControlsCategory
 import app.template.patches.sofascore.controls.sofascoreControls
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.builder.BuilderSwitchPayload
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -793,6 +795,70 @@ private fun BytecodePatchContext.esportsBlock(): EsportsBlock {
     return EsportsBlock(method, at, skip, event, scratch)
 }
 
+/**
+ * The Details tab's point-by-point loader (26.12.14: dp7.invokeSuspend). Holds the method, the insertion
+ * index (right after the move-result of getPointByPoint), the list register and the match register: the
+ * coroutine reads its only Event field before it jumps to its case, on a first run and on a resume alike,
+ * and no other write of that register may reach the hook.
+ */
+private class PointByPointRead(val method: MutableMethod, val at: Int, val list: Int, val event: Int)
+
+private const val POINT_BY_POINT_RESPONSE = "Lcom/sofascore/model/newNetwork/PointByPointResponse;"
+
+private fun BytecodePatchContext.pointByPointRead(): PointByPointRead {
+    val method = PointByPointLoaderFingerprint.method
+    val label = "${method.definingClass}->${method.name}"
+    val insns = method.instructions.toList()
+    val reads = insns.indices.filter { insns[it].methodRef()?.let { r -> r.name == "getPointByPoint" && r.definingClass == POINT_BY_POINT_RESPONSE } == true }
+    val read = reads.singleOrNull() ?: throw PatchException("$label reads PointByPointResponse.getPointByPoint ${reads.size} times, expected once")
+    val result = insns.getOrNull(read + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT }
+        ?: throw PatchException("$label drops the point-by-point list")
+    val list = (result as OneRegisterInstruction).registerA
+    val at = read + 2
+    val loads = insns.indices.filter { insns[it].opcode == Opcode.IGET_OBJECT && ((insns[it] as ReferenceInstruction).reference as FieldReference).type == EVENT }
+    val load = loads.singleOrNull() ?: throw PatchException("$label reads ${loads.size} Event fields, expected one")
+    val dispatch = insns.indexOfFirst { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH }
+    if (dispatch < load || (0 until dispatch).any { insns[it] is OffsetInstruction }) {
+        throw PatchException("$label does not read the match at $load before it jumps to its case at $dispatch")
+    }
+    val event = (insns[load] as TwoRegisterInstruction).registerA
+    if (event == list || event > 15 || list > 15) throw PatchException("$label: the match v$event and the list v$list do not fit the hook")
+    insns.indices.filter { it != load && insns[it].writes(event) }.forEach { write ->
+        if (method.reaches(write, at)) throw PatchException("$label: the write of v$event at $write reaches the point-by-point list at $at")
+    }
+    method.requireNoBranchTargetAt(at, "Spoiler-free point-by-point hook")
+    return PointByPointRead(method, at, list, event)
+}
+
+/** Whether [to] can run after [from], over branches, switch cases and exception handlers. */
+private fun MutableMethod.reaches(from: Int, to: Int): Boolean {
+    val impl = implementation!!
+    val insns = impl.instructions.toList()
+    val offsets = insns.runningFold(0) { at, insn -> at + insn.codeUnits }
+    val seen = HashSet<Int>()
+    val work = ArrayDeque(listOf(from))
+    while (work.isNotEmpty()) {
+        val i = work.removeLast()
+        if (i !in insns.indices || !seen.add(i)) continue
+        val insn = insns[i]
+        val next = buildList {
+            if (insn.opcode.canContinue()) add(i + 1)
+            if (insn.opcode == Opcode.PACKED_SWITCH || insn.opcode == Opcode.SPARSE_SWITCH) {
+                ((insn as BuilderOffsetInstruction).target.location.instruction as BuilderSwitchPayload).switchElements.forEach { add(it.target.location.index) }
+            } else if (insn is BuilderOffsetInstruction && insn.opcode != Opcode.FILL_ARRAY_DATA) {
+                add(insn.target.location.index)
+            }
+            if (insn.opcode.canThrow()) {
+                impl.tryBlocks.filter { offsets[i] in it.startCodeAddress until it.startCodeAddress + it.codeUnitCount }
+                    .forEach { block -> block.exceptionHandlers.forEach { add(offsets.indexOf(it.handlerCodeAddress)) } }
+            }
+        }
+        if (to in next) return true
+        work.addAll(next)
+    }
+    return false
+}
+
 // Spoiler-free mode (2026-11-08, owner request), phase 1. The user marks a match on its match page or
 // a competition on its page ("Spoiler-free: on/off" in the overflow menu); the marks are two Patch
 // settings lists that depend on the master switch. Each surface has its own switch (on by default,
@@ -902,10 +968,10 @@ private fun BytecodePatchContext.esportsBlock(): EsportsBlock {
 // takes effect at the next such delivery, not at once (inferred; the page keeps what it last built).
 // Un-marking a match whose page is open: its tabs and incidents come back only when the page is
 // reopened (the swipe refresh is disabled in the tab builder).
-// Not covered yet: in the match page (the esports Details game rows are step 15's since 2026-12-21),
-// the other Details adapters built in
-// EventDetailsFragment for tennis, volleyball, darts, table tennis, badminton, aussie rules and others
-// (26.11.09: k17, zrh, bei, ot5; not traced), the
+// Not covered yet: in the match page (the esports Details game rows are step 15's since 2026-12-21, the
+// point-by-point card step 16's since 2026-12-24, seen on tennis, table tennis and volleyball), any other
+// Details adapter built in EventDetailsFragment for darts, badminton, aussie rules and others
+// (26.11.09: k17, zrh, bei, ot5; not traced, no live match to look at), the
 // football momentum graph of the Details tab (its input was not traced; goal markers may remain), the
 // standings table of the competition and team pages (covered by phase 7), featured players (the FEATURED_PLAYERS module is dropped
 // since phase 5 by name only; not traced, runtime NOT_RUN), the volleyball collapsed score
@@ -984,6 +1050,12 @@ private fun BytecodePatchContext.esportsBlock(): EsportsBlock {
 //    readers of the games are the Games tab's view model (dropped by step 9) and the network loader. Read
 //    when the observer runs (every Details data update), so full time shows the block at the next update;
 //    which block a device shows is read from the code, not observed (runtime NOT_RUN).
+// Phase 9 (2026-12-24, 26.12.14; seen on the emulator: a marked live tennis match still listed its games).
+// 16. Point by point: sets, games and points (sofascore.spoiler_match_page, read in Java): the Details loader (the reader of the
+//    kept PointByPointResponse.getPointByPoint that does not walk the sets) answers that list, or an empty
+//    one when there is none. Right after the read the list passes through SpoilerFree.pointByPoint(list,
+//    match) (master on and the step 6 match page rule): a hidden page gets a new empty list. Read at each
+//    load, so marking a match on its open page takes effect at the next load.
 @Suppress("unused")
 val spoilerFreeModePatch = sofascoreControls.featurePatch(
     SPOILER_FREE_MODE,
@@ -1078,6 +1150,8 @@ val spoilerFreeModePatch = sofascoreControls.featurePatch(
     banner.method.requireNoBranchTargetAt(banner.at, "Spoiler-free media banner hook")
     // Step 15 site (checked by the finder).
     val esports = esportsBlock()
+    // Step 16 site (checked by the finder).
+    val points = pointByPointRead()
     // Phase 7 site.
     val (standings, standingsReturn) = standingsGetter()
     val (cupTrees, cupTreesReturn) = cupTreesGetter()
@@ -1269,6 +1343,16 @@ val spoilerFreeModePatch = sofascoreControls.featurePatch(
             if-nez v${esports.scratch}, :heval_skip_esports
         """,
         ExternalLabel("heval_skip_esports", esports.method.getInstruction(esports.skip)),
+    )
+
+    // 16. Point by point (sofascore.spoiler_match_page, read in Java): right after the loader reads the
+    // list, a hidden page gets an empty one in the same register.
+    points.method.addInstructionsChecked(
+        points.at,
+        """
+            invoke-static { v${points.list}, v${points.event} }, $SPOILER_FREE->pointByPoint($LIST${"Ljava/lang/Object;"})$LIST
+            move-result-object v${points.list}
+        """,
     )
 
     // 14. Standings (sofascore.spoiler_standings, read in Java): the table list getStandings returns

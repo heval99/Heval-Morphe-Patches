@@ -5,6 +5,8 @@ import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 // Sofascore's push receiver: FCMListenerService keeps its name (it is a manifest service) and the
 // method is the FirebaseMessagingService override, so both names are stable. It parses the data
@@ -77,6 +79,23 @@ internal object EsportsDetailsBlockFingerprint : Fingerprint(
         methodCall(definingClass = "Lcom/sofascore/model/newNetwork/EsportsGamesResponse;", name = "getGames"),
         methodCall(definingClass = "Lcom/sofascore/model/mvvm/model/ESportsEvent;", name = "getBestOf"),
     ),
+)
+
+// The Details tab's point-by-point loader (26.12.14: a case of the R8-merged coroutine dp7.invokeSuspend;
+// 26.12.07: wn7): it reads the kept PointByPointResponse.getPointByPoint and answers that list. The only
+// other reader (s08) walks the sets to swap the teams, so it calls the kept SetPP and this one does not.
+internal object PointByPointLoaderFingerprint : Fingerprint(
+    name = "invokeSuspend",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+    filters = listOf(
+        methodCall(definingClass = "Lcom/sofascore/model/newNetwork/PointByPointResponse;", name = "getPointByPoint"),
+    ),
+    custom = { method, _ ->
+        method.implementation?.instructions?.none { insn ->
+            ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == "Lcom/sofascore/model/newNetwork/SetPP;"
+        } == true
+    },
 )
 
 // The mapper that builds EventRowModel from an Event (26.11.30: ct7.a(Context, mu1, ht7, fn3,

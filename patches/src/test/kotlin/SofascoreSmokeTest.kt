@@ -754,7 +754,7 @@ class SofascoreSmokeTest {
                 apk = apk,
                 workDir = dir,
                 pkg = PKG,
-                version = "26.12.07",
+                version = "26.12.14",
                 patchNames = setOf("Use custom font"),
                 expectDex = false,
                 allPatches = allPatches,
@@ -817,7 +817,7 @@ class SofascoreSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.12.07",
+            version = "26.12.14",
             patchNames = SOFASCORE_PATCHES,
             allPatches = allPatches,
             onPatchedApk = { patchedApkFile = File(workDir, "kept-chelsea.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
@@ -1292,15 +1292,15 @@ class SofascoreSmokeTest {
         // 26.11.09: the rows and the selected-sport case share one lambda class; the names query
         // sits alone in another, loaded once above a switch and prepared by two of its cases.
         val rowsAndSelected = "SELECT * FROM sport_order ORDER BY sportOrder ASC, SELECT sportName FROM sport_order WHERE isSelected = 1"
-        val namesOnly = "SELECT sportName FROM sport_order ORDER BY sportOrder ASC"
         // 26.11.16: the rows query is also held alone by a second lambda class (rowsOnly); 26.11.23 merged that
         // class with the names lambdas (rows + names, y2m: the names SQL loaded at the top, a column-name load
         // into the same register in another case).
         // 26.12.07 split them again: the rows query alone in one lambda class (jem), the names query alone
-        // in another (qzl, loaded once above its switch).
-        val rowsOnly = "SELECT * FROM sport_order ORDER BY sportOrder ASC"
-        assertReturnFilter("filterSportOrders", mapOf(rowsAndSelected to 1, rowsOnly to 1))
-        assertReturnFilter("filterSportNames", mapOf(namesOnly to 2))
+        // in another (qzl, loaded once above its switch). 26.12.14 merged them again (dam): the names SQL at the
+        // top for two cases, the rows SQL in a case of its own.
+        val rowsAndNames = "SELECT * FROM sport_order ORDER BY sportOrder ASC, SELECT sportName FROM sport_order ORDER BY sportOrder ASC"
+        assertReturnFilter("filterSportOrders", mapOf(rowsAndSelected to 1, rowsAndNames to 1))
+        assertReturnFilter("filterSportNames", mapOf(rowsAndNames to 2))
         // One selected-sport case in 26.11.16 (two before: rows+selected and names+selected); two again in 26.11.23
         // (two cases of the one lambda class prepare the selected SQL, kept in v0), and the three returns of the
         // PREF_HOME_SPORT_V2 getter.
@@ -1442,7 +1442,7 @@ class SofascoreSmokeTest {
         val dir = File(workDir, dirName).also { it.mkdirs() }
         var kept: File? = null
         applyPatches(
-            apk = stockApk, workDir = dir, pkg = PKG, version = "26.12.07",
+            apk = stockApk, workDir = dir, pkg = PKG, version = "26.12.14",
             // A bytecode patch rides along: the harness needs a patched dex to emit the APK.
             patchNames = names + "Disable ads", allPatches = allPatches,
             onPatchedApk = { kept = File(dir, "kept.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
@@ -1759,7 +1759,7 @@ class SofascoreSmokeTest {
             apk = stockApk,
             workDir = myDir,
             pkg = PKG,
-            version = "26.12.07",
+            version = "26.12.14",
             // A bytecode patch rides along: the harness needs a patched dex to emit the APK.
             patchNames = setOf("Accent colours", "Disable ads"),
             allPatches = allPatches,
@@ -2872,6 +2872,41 @@ class SofascoreSmokeTest {
         val esportsHelper = helper("hidesEsportsSeries", listOf(obj), "Z")
         check(esportsHelper.calls("matchPageHides") && SPOILER_FREE_MODE.id in esportsHelper.strings()) {
             "hidesEsportsSeries does not use the master switch and the match page rule"
+        }
+
+        // 16. Point by point (2026-12-24): the only reader of the list that does not walk its sets passes the
+        // list and the coroutine's match to pointByPoint right after the read, result in the same register.
+        val pointResponse = "Lcom/sofascore/model/newNetwork/PointByPointResponse;"
+        fun Instruction.readsPoints() = call()?.let { it.definingClass == pointResponse && it.name == "getPointByPoint" } == true
+        val pointReaders = appMethods.filter { m -> m.instructions().any { it.readsPoints() } }
+        check(pointReaders.size == 2) { "${pointReaders.size} methods read the point-by-point list, expected the loader and the team swap" }
+        val pointHosts = callers("pointByPoint")
+        check(pointHosts.size == 1 && pointHosts.single() in pointReaders) { "pointByPoint is called from ${pointHosts.map { "${it.definingClass}->${it.name}" }}, expected the loader" }
+        val pointHost = pointHosts.single()
+        check((pointReaders - pointHost).single().instructions().any { it.call()?.definingClass == "Lcom/sofascore/model/newNetwork/SetPP;" }) {
+            "the unhooked reader of the point-by-point list is not the team swap"
+        }
+        val ph = pointHost.instructions()
+        val pk = ph.indexOfFirst { it.callsHelper("pointByPoint") }
+        check(ph.count { it.callsHelper("pointByPoint") } == 1 && ph[pk - 2].readsPoints() && ph[pk - 1].opcode == Opcode.MOVE_RESULT_OBJECT) {
+            "the point-by-point hook is not right after the single read of the list"
+        }
+        val stockP = stockOf(pointHost).instructions()
+        val pointList = (ph[pk - 1] as OneRegisterInstruction).registerA
+        val eventLoad = stockP.indices.single { stockP[it].opcode == Opcode.IGET_OBJECT && stockP[it].field()?.type == event }
+        val pointMatch = (stockP[eventLoad] as OneRegisterInstruction).registerA
+        val request = (pk - 1 downTo 0).first { event in stockP[it].call()?.parameterTypes.orEmpty().map(CharSequence::toString) }
+        check(eventLoad < stockP.indexOfFirst { it.opcode in switches } && (stockP[request] as FiveRegisterInstruction).registerD == pointMatch &&
+            (request until pk).none { stockP[it].opcode.setsRegister() && (stockP[it] as? OneRegisterInstruction)?.registerA == pointMatch }
+        ) { "v$pointMatch is not the match the point-by-point list was requested for" }
+        check((ph[pk] as FiveRegisterInstruction).let { it.registerCount == 2 && it.registerC == pointList && it.registerD == pointMatch } &&
+            ph[pk + 1].opcode == Opcode.MOVE_RESULT_OBJECT && (ph[pk + 1] as OneRegisterInstruction).registerA == pointList
+        ) { "the point-by-point hook does not pass the list v$pointList and the match v$pointMatch and keep the result" }
+        check(stockP.jumpsTo(pk).isEmpty()) { "branches land on the point-by-point hook site" }
+        assertOnlyAdded(pointHost, listOf(pk, pk + 1), "the point-by-point loader")
+        val pointHelper = helper("pointByPoint", listOf("Ljava/util/List;", obj), "Ljava/util/List;")
+        check(pointHelper.calls("matchPageHides") && pointHelper.calls("incidentsFor") && SPOILER_FREE_MODE.id in pointHelper.strings()) {
+            "pointByPoint does not use the master switch and the match page rule"
         }
 
         // 14. Standings (phase 7, 2026-12-15): StandingsResponse.getStandings passes its stock list register

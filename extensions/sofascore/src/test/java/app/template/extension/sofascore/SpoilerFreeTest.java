@@ -235,6 +235,10 @@ public class SpoilerFreeTest {
         // The Details esports block stays stock without settings or a match.
         assertFalse(SpoilerFree.hidesEsportsSeries(new FakeEvent("inprogress")));
         assertFalse(SpoilerFree.hidesEsportsSeries(null));
+        // So does the point-by-point list.
+        assertSame(built, SpoilerFree.pointByPoint(built, new FakeEvent("inprogress")));
+        assertSame(built, SpoilerFree.pointByPoint(built, null));
+        assertNull(SpoilerFree.pointByPoint(null, new FakeEvent("inprogress")));
 
         java.util.List<Object> tabs = new java.util.ArrayList<Object>(java.util.Arrays.<Object>asList(Tab.STATISTICS));
         SpoilerFree.filterTabs(null, tabs);
