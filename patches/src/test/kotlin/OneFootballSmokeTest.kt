@@ -264,9 +264,9 @@ class OneFootballSmokeTest {
     }
 
     /**
-     * Disable rating prompts, Hide main tabs, Default match tab and Clean shared links with their
-     * default options (all four extra tabs hidden, matches open on Line-up), then Hide main tabs with
-     * only TV and Default match tab on Ticker.
+     * Disable rating prompts, Hide main tabs, Start tab, Default match tab and Clean shared links with their
+     * default options (all four extra tabs hidden, start on Matches, matches open on Line-up), then Hide main
+     * tabs with only TV, Start tab on that hidden tab and Default match tab on Ticker.
      */
     @Test
     fun `Rating, tab, match tab and share link patches change the intended code`() {
@@ -274,7 +274,7 @@ class OneFootballSmokeTest {
         val apk = File(root, "apks/onefootball/base.apk")
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
         val stock = patchedApkClasses(apk).associateBy { it.type }
-        val names = setOf("Disable rating prompts", "Hide main tabs", "Default match tab", "Clean shared links")
+        val names = setOf("Disable rating prompts", "Hide main tabs", "Start tab", "Default match tab", "Clean shared links")
         val patched = applyPatches(
             apk = apk, workDir = File(workDir, "defaults"), pkg = PKG, version = "15.155.0",
             patchNames = names, allPatches = loadAllPatches(newestPatchBundle(root)),
@@ -287,19 +287,24 @@ class OneFootballSmokeTest {
         assertTrue(reminder.referencesString("ReviewBottomSheetDialogFragment"), "ShowReviewReminder.onStart lost its stock body")
 
         assertTabs(stock, patched, hidden = listOf("GAMES_HUB", "TV", "FLICKS", "MARKETPLACE"))
+        assertFlutterTabs(patched, hidden = listOf("games_hub", "tv", "flicks", "marketplace"))
+        assertStartTab(patched, tab = "MATCHES", method = "openMatches", flags = "Z")
         assertMatchTab(stock, patched, chosen = "LINE_UP")
         assertCleanLinks(stock, patched)
 
         val options = applyPatches(
             apk = apk, workDir = File(workDir, "options"), pkg = PKG, version = "15.155.0",
-            patchNames = setOf("Hide main tabs", "Default match tab"),
+            patchNames = setOf("Hide main tabs", "Start tab", "Default match tab"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
             options = mapOf(
                 "Hide main tabs" to mapOf("hideGamesHub" to false, "hideTv" to true, "hideFlicks" to false, "hideMarketplace" to false),
+                "Start tab" to mapOf("startTab" to "TV"),
                 "Default match tab" to mapOf("matchTab" to "TICKER"),
             ),
         ).associateBy { it.type }
         assertTabs(stock, options, hidden = listOf("TV"))
+        assertFlutterTabs(options, hidden = listOf("tv"))
+        assertStartTab(options, tab = "TV", method = "openDiscovery", flags = "ZZ")
         assertMatchTab(stock, options, chosen = "TICKER")
     }
 
@@ -400,6 +405,59 @@ class OneFootballSmokeTest {
             (a[home] as OneRegisterInstruction).registerA == tab) { "HOME fallback does not write v$tab" }
         check(a[home + 1].opcode == Opcode.RETURN_OBJECT && (a[home + 1] as OneRegisterInstruction).registerA == tab) { "stock return" }
         assertEquals(stockActive.instructions().shape(), (a.take(valueOf + 2) + a.drop(home + 1)).shape(), "stock getBottomNavigationActiveTab around the check")
+    }
+
+    /** The Flutter bar's JSON: the hidden tabs are built but not put in the list, and asking for one opens Home. */
+    private fun assertFlutterTabs(patched: Map<String, ClassDef>, hidden: List<String>) {
+        val route = patched.getValue("Lcom/onefootball/core/navigation/MainContainerNavigation;").method("buildRoute", listOf("Ljava/lang/String;"))
+        val stock = stockOf(route).instructions()
+        val puts = hidden.map { id ->
+            val at = stock.indexOfFirst { it.stringOf() == id }
+            val put = (at until stock.size).first { stock[it].calledMethod()?.let { m -> m.definingClass == "Lorg/json/JSONArray;" && m.name == "put" } == true }
+            assertEquals(1, (at until put).count { stock[it].calledMethod()?.let { m -> m.definingClass == route.definingClass && m.name == "tab" } == true }, "$id: its tab")
+            put
+        }
+        assertEquals(hidden.size, puts.toSet().size, "one put per hidden tab")
+        val request = route.implementation!!.registerCount - 1
+        val inserted = hidden.flatMap {
+            listOf("const-string v0 $it", "invoke-virtual[0, $request] Ljava/lang/Object;->equals(Ljava/lang/Object;)Z", "move-result v0", "if-nez v0")
+        } + listOf("goto", "const-string v$request home")
+        assertEquals(inserted + stockOf(route).code().filterIndexed { i, _ -> i !in puts }, route.code(), "buildRoute")
+        val insns = route.instructions()
+        val home = inserted.size - 1
+        assertEquals(hidden.indices.map { it * 4 + 3 }, branchesTo(insns, home), "the hidden tabs open Home")
+        assertEquals(listOf(home - 1), branchesTo(insns, home + 1), "another tab runs the stock code")
+    }
+
+    /** Home is started first and the tab opened on it; with the Flutter bar only the tab is opened. */
+    private fun assertStartTab(patched: Map<String, ClassDef>, tab: String, method: String, flags: String) {
+        val splash = "Lcom/onefootball/android/activity/FastLaunchSplashScreenActivity;"
+        val navigation = "Lcom/onefootball/android/navigation/Navigation;"
+        val preferences = "Lcom/onefootball/repository/Preferences;"
+        val goHome = patched.getValue(splash).method("goHome", emptyList())
+        val self = goHome.implementation!!.registerCount - 1
+        val stock = stockOf(goHome).instructions()
+        val flutter = stock.indexOfFirst { it.opcode == Opcode.IF_EQZ } + 1
+        val end = stock.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+        val open = listOf(
+            "invoke-virtual[$self] $splash->getNavigation()$navigation", "move-result-object v0", "const/4 v1 #0",
+            "invoke-interface[0${", 1".repeat(flags.length)}] $navigation->$method($flags)V",
+        )
+        val save = listOf(
+            "invoke-virtual[$self] $splash->getPreferences()$preferences", "move-result-object v0",
+            "const-string v1 $tab", "invoke-interface[0, 1] $preferences->setActiveTab(Ljava/lang/String;)V",
+        )
+        assertInserted("goHome", goHome, mapOf(flutter to open + "return-void", end to save + open), takesJumps = false)
+        // What the new calls name exists, and the tab is one the bar knows.
+        listOf(splash to "getNavigation", splash to "getPreferences", navigation to method, preferences to "setActiveTab").forEach { (type, name) ->
+            val called = goHome.instructions().mapNotNull { it.calledMethod() }.first { it.name == name }
+            assertTrue(
+                generateSequence(patched[type]) { patched[it.superclass] }.flatMap { it.methods }
+                    .any { it.name == name && it.parameterTypes == called.parameterTypes && it.returnType == called.returnType },
+                "$type has no $name",
+            )
+        }
+        assertTrue(patched.getValue(tabType).staticFields.any { it.name == tab && it.type == tabType }, "no tab $tab")
     }
 
     private fun assertMatchTab(stock: Map<String, ClassDef>, patched: Map<String, ClassDef>, chosen: String) {

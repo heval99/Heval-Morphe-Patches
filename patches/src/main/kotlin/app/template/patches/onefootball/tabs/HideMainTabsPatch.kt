@@ -1,5 +1,7 @@
 package app.template.patches.onefootball.tabs
 
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
@@ -8,6 +10,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.Constants.COMPATIBILITY_ONEFOOTBALL
 import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
+import app.template.patches.shared.requireNoBranchTargetAt
 import app.morphe.patcher.util.findFreeRegister
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -16,9 +19,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-/** A tab "Hide main tabs" can remove: the BottomNavigationTabType constant and its option. Home, Matches and Profile always stay. */
-private class HideableTab(val type: String, key: String, title: String) {
+/**
+ * A tab "Hide main tabs" can remove: the BottomNavigationTabType constant, its id in the Flutter bar and its option.
+ * Home, Matches and Profile always stay.
+ */
+private class HideableTab(val type: String, val flutterId: String, key: String, title: String) {
     val option = booleanOption(
         key = key,
         default = true,
@@ -29,10 +36,10 @@ private class HideableTab(val type: String, key: String, title: String) {
 }
 
 private val HIDEABLE_TABS = listOf(
-    HideableTab("GAMES_HUB", "hideGamesHub", "Games hub"),
-    HideableTab("TV", "hideTv", "TV"),
-    HideableTab("FLICKS", "hideFlicks", "Flicks"),
-    HideableTab("MARKETPLACE", "hideMarketplace", "Marketplace"),
+    HideableTab("GAMES_HUB", "games_hub", "hideGamesHub", "Games hub"),
+    HideableTab("TV", "tv", "hideTv", "TV"),
+    HideableTab("FLICKS", "flicks", "hideFlicks", "Flicks"),
+    HideableTab("MARKETPLACE", "marketplace", "hideMarketplace", "Marketplace"),
 )
 
 private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
@@ -49,8 +56,10 @@ private fun Instruction.isTabConstant(type: String) = opcode == Opcode.SGET_OBJE
 // builder chain valid. A goto goes in front of each chosen block (it takes over the block's
 // branch labels, so the feature-flag checks that jump to the block skip it too). Activities that
 // have no tab of their own highlight the saved tab; a saved tab that is hidden (a games hub or
-// marketplace deep link saves one) is highlighted as Home instead. The Flutter bottom bar
-// (remote flag flutter_bottom_navigation) is a different screen and is not changed.
+// marketplace deep link saves one) is highlighted as Home instead.
+// 2026-12-24: the Flutter bottom bar (remote flag flutter_bottom_navigation) gets its tabs as JSON from
+// MainContainerNavigation.buildRoute, one tab(id, route) + JSONArray.put(tab) each. The put of a chosen tab is
+// removed (its result is dropped and no branch lands on it), and a request to open a hidden tab opens Home.
 @Suppress("unused")
 val hideMainTabsPatch = bytecodePatch(
     name = "Hide main tabs",
@@ -61,12 +70,13 @@ val hideMainTabsPatch = bytecodePatch(
     HIDEABLE_TABS.forEach { it.option() }
 
     execute {
-        val hidden = HIDEABLE_TABS.filter { it.option.value == true }.map { it.type }
+        val chosen = HIDEABLE_TABS.filter { it.option.value == true }
+        val hidden = chosen.map { it.type }
         if (hidden.isEmpty()) {
             throw PatchException("Hide main tabs: no tab is chosen; turn on at least one option or leave the patch off")
         }
 
-        // Validate both methods before the first edit.
+        // Validate all three methods before the first edit.
         val bar = ShowDefaultBottomNavigationFingerprint.method
         val builder = builderRegister(bar)
         hidden.forEach { tabBlock(bar, it, builder) }
@@ -87,6 +97,14 @@ val hideMainTabsPatch = bytecodePatch(
         val scratch = activeTab.findFreeRegister(valueOf + 2, tab)
         if (tab > 15 || scratch > 15) {
             throw PatchException("Hide main tabs: getBottomNavigationActiveTab registers v$tab / v$scratch do not fit if-eq")
+        }
+
+        val flutterBar = FlutterBottomBarFingerprint.method
+        val puts = chosen.map { flutterTabPut(flutterBar, it.flutterId) }
+        flutterBar.requireNoBranchTargetAt(0, "Hide main tabs")
+        // v0 is a free local at the start (the stock code creates its JSONObject in it) and p1 is below v16.
+        if (flutterBar.implementation!!.registerCount !in 3..16) {
+            throw PatchException("Hide main tabs: buildRoute has ${flutterBar.implementation!!.registerCount} registers")
         }
 
         // 1. Skip each chosen tab's block in the bar builder, top to bottom, finding each block again
@@ -118,7 +136,43 @@ val hideMainTabsPatch = bytecodePatch(
             """,
             ExternalLabel("stock", activeInsns[valueOf + 2]),
         )
+
+        // 3. The Flutter bar: leave the chosen tabs out of the list, and open Home when one of them is asked for.
+        puts.sortedDescending().forEach { flutterBar.removeInstruction(it) }
+        val requests = chosen.joinToString("\n") {
+            """
+                const-string v0, "${it.flutterId}"
+                invoke-virtual { v0, p1 }, Ljava/lang/Object;->equals(Ljava/lang/Object;)Z
+                move-result v0
+                if-nez v0, :hidden_tab
+            """.trimIndent()
+        }
+        flutterBar.addInstructionsWithLabelsChecked(
+            0,
+            """
+                $requests
+                goto :stock
+                :hidden_tab
+                const-string p1, "home"
+            """,
+            ExternalLabel("stock", flutterBar.getInstruction(0)),
+        )
     }
+}
+
+/** The JSONArray.put that adds the tab [id] to the Flutter bar: the first one after its id, with only this tab's tab() call in between. */
+private fun flutterTabPut(method: MutableMethod, id: String): Int {
+    val insns = method.implementation!!.instructions
+    val ids = insns.indices.filter { ((insns[it] as? ReferenceInstruction)?.reference as? StringReference)?.string == id }
+    val put = (ids.firstOrNull() ?: insns.size).let { from ->
+        (from until insns.size).firstOrNull { insns[it].methodRef()?.run { definingClass == "Lorg/json/JSONArray;" && name == "put" } == true }
+    }
+    if (ids.size != 1 || put == null || (ids[0]..put).count { insns[it].methodRef()?.name == "tab" } != 1 ||
+        insns[put].location.labels.isNotEmpty() || insns[put + 1].opcode == Opcode.MOVE_RESULT_OBJECT
+    ) {
+        throw PatchException("Hide main tabs: the Flutter bar does not simply add its $id tab")
+    }
+    return put
 }
 
 /** The register setupTabs() returned into; every addTab and build() call uses it and nothing else writes it. */
