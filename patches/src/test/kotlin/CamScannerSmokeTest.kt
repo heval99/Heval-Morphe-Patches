@@ -199,7 +199,7 @@ class CamScannerSmokeTest {
             "MainActivity.onCreate does not start with checkGmsCore(p0); got ${first.opcode} $call\n$diagnostics",
         )
         // The sign-in client's start-service action and the sign-in screen's action name MicroG RE.
-        val microG = { value: String -> value.replace("com.google", "app.revanced") }
+        val microG = { value: String -> value.replace("com.google", "app.morphe") }
         for (action in listOf(SIGN_IN_START, GOOGLE_SIGN_IN)) {
             val holders = classes.flatMap { c -> c.methods.filter { m -> m.instructions().any { it.stringOrNull() == microG(action) } } }
             assertTrue(holders.isNotEmpty(), "no method reads ${microG(action)}\n$diagnostics")

@@ -16,7 +16,6 @@ private const val CS_PKG = "com.intsig.camscanner"
 private const val CS_MAIN_ACTIVITY = "Lcom/intsig/camscanner/mainmenu/mainactivity/MainActivity;"
 private const val CS_SIGN_IN_START = "com.google.android.gms.auth.api.signin.service.START"
 private const val CS_GOOGLE_SIGN_IN = "com.google.android.gms.auth.GOOGLE_SIGN_IN"
-private const val CS_MICROG = "app.revanced.android.gms"
 private const val CS_GOOGLE_GMS = "com.google.android.gms"
 private const val CS_GMS_EXTENSION = "Lapp/template/extension/gmscore/GmsCoreSupport;"
 
@@ -34,7 +33,7 @@ class CamScannerSignInOnlySmokeTest {
     private fun List<ClassDef>.methodsHolding(value: String) =
         flatMap { cls -> cls.methods.filter { m -> m.instructions().any { it.stringOrNull() == value } }.map { cls.type to it.name } }
 
-    private val microG = { value: String -> value.replace("com.google", "app.revanced") }
+    private val microG = { value: String -> value.replace("com.google", "app.morphe") }
 
     @Test
     fun `GmsCore support in sign-in-only mode routes only Google sign-in`() {
@@ -57,6 +56,7 @@ class CamScannerSignInOnlySmokeTest {
 
         // 1. The launcher's onCreate starts with the sign-in-only entry point.
         assertTrue(CS_GMS_EXTENSION in byType, "gmscore extension not merged")
+        assertExtensionFindsMicroG(byType.getValue(CS_GMS_EXTENSION))
         val first = byType.getValue(CS_MAIN_ACTIVITY).method("onCreate", listOf("Landroid/os/Bundle;")).instructions().first()
         val call = (first as? ReferenceInstruction)?.reference as? MethodReference
         assertTrue(
@@ -73,11 +73,17 @@ class CamScannerSignInOnlySmokeTest {
         val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifestFile).documentElement
         assertEquals(CS_PKG, manifest.getAttribute("package"))
         assertTrue("com.google.android.c2dm.permission.RECEIVE" in manifestText, "c2dm RECEIVE permission was renamed")
-        assertTrue("app.revanced.android.c2dm" !in manifestText, "a c2dm manifest entry points at MicroG RE")
+        assertTrue("app.morphe.android.c2dm" !in manifestText && "app.revanced.android.c2dm" !in manifestText, "a c2dm manifest entry points at MicroG")
         fun Element.children(tag: String) = getElementsByTagName(tag).let { l -> (0 until l.length).map { l.item(it) as Element } }
         val metaData = manifest.children("meta-data").associate { it.getAttribute("android:name") to it.getAttribute("android:value") }
-        assertEquals(CS_PKG, metaData["app.revanced.android.gms.SPOOFED_PACKAGE_NAME"])
-        assertEquals("3573b53feb45b6bc34f56abcae5584c0071df854", metaData["app.revanced.android.gms.SPOOFED_PACKAGE_SIGNATURE"])
+        assertEquals(CS_PKG, metaData["$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME"])
+        assertEquals(MICROG_PACKAGE, metaData["app.revanced.MICROG_PACKAGE_NAME"])
+        val queried = manifest.children("queries").flatMap { it.children("package") }.map { it.getAttribute("android:name") }
+        assertTrue(
+            queried.containsAll(listOf(MICROG_PACKAGE, OLD_MICROG_PACKAGE, CS_GOOGLE_GMS)),
+            "<queries> misses a MicroG package or $CS_GOOGLE_GMS: $queried",
+        )
+        assertEquals("3573b53feb45b6bc34f56abcae5584c0071df854", metaData["$MICROG_PACKAGE.SPOOFED_PACKAGE_SIGNATURE"])
 
         // 3. The sign-in client: its action names MicroG RE, its start-service package answers
         // MicroG RE and its dynamic lookup is off.
@@ -87,7 +93,7 @@ class CamScannerSignInOnlySmokeTest {
         assertTrue(client.constStrings().none { it == CS_SIGN_IN_START }, "the sign-in action still names Google Play services")
         val packageOverrides = client.methods.filter { m ->
             m.parameterTypes.isEmpty() && m.returnType == "Ljava/lang/String;" &&
-                m.instructions().firstOrNull()?.stringOrNull() == CS_MICROG &&
+                m.instructions().firstOrNull()?.stringOrNull() == MICROG_PACKAGE &&
                 m.instructions().getOrNull(1)?.opcode == Opcode.RETURN_OBJECT
         }
         assertEquals(1, packageOverrides.size, "${client.type}: start-service package overrides ${client.methods.map { it.name }}")

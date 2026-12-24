@@ -18,7 +18,6 @@ import javax.xml.parsers.DocumentBuilderFactory
 private const val SIGN_IN_PKG = "com.mobilefootie.wc2010"
 private const val SIGN_IN_MAIN_ACTIVITY = "Lcom/fotmob/android/ui/MainActivity;"
 private const val SIGN_IN_ACTION = "com.google.android.gms.auth.api.identity.service.signin.START"
-private const val MICROG = "app.revanced.android.gms"
 private const val GOOGLE_GMS = "com.google.android.gms"
 private const val GMS_EXTENSION_CLASS = "Lapp/template/extension/gmscore/GmsCoreSupport;"
 private const val PLAY_SERVICES_PROVIDER = "Landroidx/credentials/playservices/CredentialProviderPlayServicesImpl;"
@@ -57,6 +56,7 @@ class FotMobSignInOnlySmokeTest {
 
         // 1. The extension runs first in the launcher's onCreate, through the sign-in-only entry point.
         assertTrue(GMS_EXTENSION_CLASS in byType, "gmscore extension not merged")
+        assertExtensionFindsMicroG(byType.getValue(GMS_EXTENSION_CLASS))
         val entry = byType.getValue(GMS_EXTENSION_CLASS).method("checkGmsCoreSignInOnly", listOf("Landroid/app/Activity;"))
         assertTrue(
             AccessFlags.STATIC.isSet(entry.accessFlags) && entry.implementation != null,
@@ -80,23 +80,26 @@ class FotMobSignInOnlySmokeTest {
         val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifestFile).documentElement
         assertEquals(SIGN_IN_PKG, manifest.getAttribute("package"))
         assertTrue("com.google.android.c2dm.permission.RECEIVE" in manifestText, "c2dm RECEIVE permission was renamed")
-        assertTrue("app.revanced.android.c2dm" !in manifestText, "a c2dm manifest entry points at MicroG RE")
+        assertTrue("app.morphe.android.c2dm" !in manifestText && "app.revanced.android.c2dm" !in manifestText, "a c2dm manifest entry points at MicroG")
         fun Element.children(tag: String) = getElementsByTagName(tag).let { l -> (0 until l.length).map { l.item(it) as Element } }
         val metaData = manifest.children("meta-data").associate { it.getAttribute("android:name") to it.getAttribute("android:value") }
-        assertEquals(SIGN_IN_PKG, metaData["app.revanced.android.gms.SPOOFED_PACKAGE_NAME"])
-        assertEquals(MICROG, metaData["app.revanced.MICROG_PACKAGE_NAME"])
+        assertEquals(SIGN_IN_PKG, metaData["$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME"])
+        assertEquals(MICROG_PACKAGE, metaData["app.revanced.MICROG_PACKAGE_NAME"])
         // Google Play services is queried too: the extension's "not installed" toast needs to see it (Android 11+).
         val queried = manifest.children("queries").flatMap { it.children("package") }.map { it.getAttribute("android:name") }
-        assertTrue(MICROG in queried && GOOGLE_GMS in queried, "<queries> misses $MICROG or $GOOGLE_GMS: $queried")
+        assertTrue(
+            queried.containsAll(listOf(MICROG_PACKAGE, OLD_MICROG_PACKAGE, GOOGLE_GMS)),
+            "<queries> misses a MicroG package or $GOOGLE_GMS: $queried",
+        )
 
         // 3. The Identity sign-in client: its action moved to MicroG RE, its start-service package
         // answers MicroG RE and its dynamic lookup is off (both overrides start the method).
-        val clients = classes.filter { SIGN_IN_ACTION.replace("com.google", "app.revanced") in it.constStrings() }
+        val clients = classes.filter { SIGN_IN_ACTION.replace("com.google", "app.morphe") in it.constStrings() }
         assertEquals(1, clients.size, "classes holding the MicroG sign-in action: ${clients.map { it.type }}")
         val client = clients.single()
         val packageOverrides = client.methods.filter { m ->
             m.parameterTypes.isEmpty() && m.returnType == "Ljava/lang/String;" &&
-                m.instructions().firstOrNull()?.stringOrNull() == MICROG &&
+                m.instructions().firstOrNull()?.stringOrNull() == MICROG_PACKAGE &&
                 m.instructions().getOrNull(1)?.opcode == Opcode.RETURN_OBJECT
         }
         assertEquals(1, packageOverrides.size, "${client.type}: start-service package overrides ${client.methods.map { it.name }}")
@@ -134,7 +137,7 @@ class FotMobSignInOnlySmokeTest {
         )
         assertTrue(
             byType.getValue(gone.single().first).methods.single { it.name == "determineDeviceGMSVersionCode" }
-                .instructions().any { it.stringOrNull() == MICROG },
+                .instructions().any { it.stringOrNull() == MICROG_PACKAGE },
             "determineDeviceGMSVersionCode does not read MicroG RE",
         )
         // Push and the rest of Firebase keep the c2dm strings, and nothing else moved.

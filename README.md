@@ -2089,8 +2089,10 @@ they are **off by default**; enable them yourself and report anything odd.
   unlocked.
 - **Google sign-in may break.** Patched apps are re-signed, so "Sign in with Google" and some
   other Google services can stop working. Use email login where the app offers it.
-- **Push notifications** in some apps need [MicroG](https://github.com/microg/GmsCore) with
-  signature spoofing after patching.
+- **Push notifications and Google sign-in** in some apps need *GmsCore support* and
+  [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE/releases) **8 or newer**. Coming from
+  MicroG 7? Install MicroG 8 next to it, let it copy your accounts, then patch your apps again.
+  Remove the old one last.
 - **LibrePods is not patched any more.** At the developer's request, use the free FOSS build
   from the [LibrePods releases](https://github.com/librepods-org/librepods/releases) instead;
   it needs no patch.

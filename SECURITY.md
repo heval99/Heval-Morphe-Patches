@@ -24,4 +24,4 @@ prerelease first and published in the release notes once a fixed release is out.
 
 - Crashes and patches that stopped working: open a normal issue.
 - Problems in the unpatched app: report them to the app's developer.
-- Problems in Morphe Manager, the patcher or MicroG RE: report them to [MorpheApp](https://github.com/MorpheApp).
+- Problems in Morphe Manager, the patcher or MicroG: report them to [MorpheApp](https://github.com/MorpheApp).

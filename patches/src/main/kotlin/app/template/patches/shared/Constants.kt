@@ -4528,7 +4528,7 @@ object Constants {
     //   "Introducing Verified Business Caller ID" bottom sheet and its call log card) to off through the
     //   toggle resolvers. Verified: bytecode only (smoke test + CLI without -f); runtime NOT_RUN.
     // 2026-11-26 (#187, 26.45.5): GmsCore support no longer rewrites the Google account type in the
-    //   contact editor. The shared string rewrite turns every exact "com.google" into "app.revanced", which
+    //   contact editor. The shared string rewrite turns every exact "com.google" into "app.revanced" ("app.morphe" since 2026-12-24), which
     //   made the editor's "Save to" list (AccountManager.getAccountsByType("com.google") in an
     //   ArrayList-returning no-arg method, uc.B) find no real Google account and broke its default-account
     //   mapper (the method comparing "phoneAccount" and "com.google", uc.D), so "Save to Google account"

@@ -564,18 +564,18 @@ class TruecallerSmokeTest {
 
     /**
      * #187: the shared GmsCore string rewrite turns the exact "com.google" account type into
-     * "app.revanced". The contact editor's "Save to" list (getAccountsByType("com.google") returning an
+     * "app.morphe". The contact editor's "Save to" list (getAccountsByType("com.google") returning an
      * ArrayList) and its default-account mapper ("phoneAccount" next to "com.google") must keep the real
      * Google account type, or no Google account is found and saving can fail. Every other
      * getAccountsByType caller (Google sign-in, backup) keeps the rewrite. On a build where the rewrite
-     * hit the contact editor, the two exempt methods would hold "app.revanced" and no "com.google", so
+     * hit the contact editor, the two exempt methods would hold "app.morphe" and no "com.google", so
      * these checks fail there.
      */
     private fun assertContactEditorKeepsGoogleAccountType(classes: List<ClassDef>) {
         fun Method.callsGetAccountsByType() = instructions().any {
             it.call()?.let { c -> c.definingClass == "Landroid/accounts/AccountManager;" && c.name == "getAccountsByType" } == true
         }
-        val vendor = "app.revanced"
+        val vendor = "app.morphe"
 
         // 1. The list builder keeps "com.google" and still calls getAccountsByType.
         val (listClass, list) = classes.singleMethod("contact editor Google accounts list") { _, m ->
