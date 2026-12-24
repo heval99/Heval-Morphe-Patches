@@ -3125,9 +3125,22 @@ class FotMobSmokeTest {
             assertTrue(name in stockStrings, "stock FotMob has no prompt tag \"$name\"")
         }
         val queueStrings = byType.getValue(PROMPT_QUEUE).methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
-        for (name in listOf("WearOnboardingBottomSheet", "video-onboarding", "onboarding-dialog", "card-offer", HIDE_ONBOARDING_SHEETS.id)) {
+        val dropped = listOf("WearOnboardingBottomSheet", "video-onboarding", "onboarding-dialog", "card-offer", "pass-map-intro")
+        for (name in dropped + HIDE_ONBOARDING_SHEETS.id) {
             assertTrue(name in queueStrings, "PromptQueue lost \"$name\"")
         }
+        // Every tagged prompt of the app is either dropped or left alone on purpose: a new one in an update fails here
+        // ("pass-map-intro" went unnoticed because only the known tags were looked up).
+        val promptType = promptRef!!.definingClass
+        val prompts = stock.filter { (promptType in it.interfaces || it.superclass == promptType) && !AccessFlags.ABSTRACT.isSet(it.accessFlags) }
+        val tagged = prompts.associateWith { prompt ->
+            prompt.methods.singleOrNull { it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;" && it.name != "toString" && it.implementation != null }
+                ?.instructions()?.firstNotNullOfOrNull { it.stringOrNull() }
+        }
+        // One prompt has no tag of its own, so nothing can drop it by tag: the notification permission question (246: d2a).
+        assertEquals(1, tagged.values.count { it == null }, "prompts without a tag: ${tagged.filterValues { it == null }.keys.map { it.type }}")
+        val tags = tagged.values.filterNotNull().toSet()
+        assertEquals((dropped + listOf("age-gate", "plus-promo-bottom-sheet", "resubscribe-bottom-sheet")).toSet(), tags, "FotMob's prompt tags")
         for (name in listOf("age-gate", "plus-promo-bottom-sheet", "resubscribe-bottom-sheet")) {
             assertTrue(name !in queueStrings, "PromptQueue drops \"$name\"")
         }
