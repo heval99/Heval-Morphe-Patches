@@ -67,7 +67,7 @@ fun Method.liveRegistersAt(index: Int): Set<Int> {
     return live.stream().toArray().toSet()
 }
 
-private fun normalSuccessors(insns: List<Instruction>, i: Int, target: (Int, Int) -> Int): List<Int> {
+internal fun normalSuccessors(insns: List<Instruction>, i: Int, target: (Int, Int) -> Int): List<Int> {
     val op = insns[i].opcode
     val next = if (i + 1 < insns.size) listOf(i + 1) else emptyList()
     return when {

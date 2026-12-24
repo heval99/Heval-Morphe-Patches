@@ -743,10 +743,14 @@ competition. Covered: match push notifications (the FCM message's `m`, `lid`, `p
 dropped before FotMob handles it) and the home-screen live score widget (kickoff time instead of the
 score, empty status label) and the six methods that format the live score and ask `Match` whether it
 has started (the live row, the fixture row, the match page header, two view-holder methods and the
-live-update worker): a marked match counts as not started there, so they show the kickoff time. Not
+live-update worker): a marked match counts as not started there, so they show the kickoff time. The
+fixture row (competition and team pages, head-to-head list, two-legged tie sheet) draws its score from the finished and in-progress checks, so
+until 2026-12-24 it still showed the score; those two checks, its red cards and the
+won/drawn/lost colour are covered since then. So are, with "Keep final scores hidden", the score and
+the bold winner of the team-vs-team row, and the aggregate in the match page header. Not
 covered yet: score-drawing methods that never ask whether the match started (the team form line,
 the holder-based builders, the shared string helper), the match page tabs (events, stats, momentum),
-the league and team widgets, search, head-to-head, brackets, the bold winner in the live
+the league and team widgets, search, brackets, the bold winner in the live
 row and the widget's bold winner after a penalty shootout. Since 2026-12-01 (243, batch C-I) the match
 page tab list leaves the Commentary, Lineup, Stats, Table and Playoff tabs out while the match page
 switch hides a marked live match's score (they come back when the match is over; Facts and H2H stay;

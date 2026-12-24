@@ -320,9 +320,11 @@ internal const val SCORE_FORMAT = "%d %s- %d"
  * The match rows: every method that formats the live score ([SCORE_FORMAT]) and asks a Match whether
  * it has started (241: the live row, the fixture row, the match page header, two view-holder methods
  * and the live-update worker). Each started check answers "not started" for a marked match, so the
- * code takes its kickoff-time branch exactly as the widget row does. Methods that format the score
- * without that check (the form line, the holder-based builders, the shared string helper) cannot be
- * reached this way.
+ * code takes its kickoff-time branch exactly as the widget row does. The fixture row (competition and
+ * team pages) draws the score from two other checks instead, see [FixtureRow], the tie row from a
+ * parameter, see [tieRow]; the match page header also writes the aggregate, behind the "has an
+ * aggregate" flag alone. Methods that format the score without the started check (the form line, the
+ * holder-based builders, the shared string helper) cannot be reached this way.
  */
 private fun BytecodePatchContext.scoreRowHooks(models: SpoilerModels): () -> Unit {
     val started = startedCheck(models)
@@ -342,16 +344,140 @@ private fun BytecodePatchContext.scoreRowHooks(models: SpoilerModels): () -> Uni
     if (targets.isEmpty()) {
         throw PatchException("no method formats the live score (\"$SCORE_FORMAT\") and asks Match whether it started")
     }
+    val listRows = targets.filter { it.third == "hidesScoreInLists" }.map { it.second }
+    val fixtureRow = fixtureRow(started, listRows)
+    val tieRow = tieRow(models, listRows)
+    val hasAggregate = MatchRowAggregateFingerprint.method.instructions.single { it.isMatchBooleanRead() }.fieldRef()!!.name
+    fun Instruction.isHeaderAggregate(helper: String) =
+        helper == "hidesScoreOnMatchPage" && isMatchBooleanRead() && fieldRef()!!.name == hasAggregate
+    if (targets.none { (_, method, helper) -> method.implementation!!.instructions.any { it.isHeaderAggregate(helper) } }) {
+        throw PatchException("the match page header no longer asks Match whether there is an aggregate")
+    }
 
     return {
         for ((type, found, helper) in targets) {
             val row = mutableClassDefBy(type).methods.single { it.sameAs(found) }
             val insns = row.instructions.toList()
-            val calls = insns.indices.filter { insns[it].methodRef()?.isStarted() == true }
+            val isFixtureRow = found.definingClass == fixtureRow.method.definingClass && found.sameAs(fixtureRow.method)
+            val checks = if (isFixtureRow) fixtureRow.checks + started.name else setOf(started.name)
+            val isTieRow = found.definingClass == tieRow.method.definingClass && found.sameAs(tieRow.method)
             // Later site first, so the earlier indexes stay valid.
-            for (call in calls.asReversed()) row.hideFlagAt(call, insns, helper)
+            for (site in insns.indices.reversed()) {
+                val insn = insns[site]
+                when {
+                    insn.isMatchCheck(checks) -> row.hideFlagAt(site, insns, helper)
+                    insn.isHeaderAggregate(helper) -> row.hideFlagAfterGet(site, helper)
+                    (isFixtureRow || isTieRow) && insn.isMatchInt() -> row.hideCountAt(site)
+                    isTieRow && insn.isMatchObject(tieRow.aggregateStatus) -> row.replaceMatchReadWith(site, "aggregateStatusInLists")
+                    isTieRow && insn.isMatchObject(tieRow.resultWord) -> (insn as TwoRegisterInstruction).let { get ->
+                        row.passThroughAt(site, get.registerA, get.registerB, "resultTextInLists(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;")
+                    }
+                }
+            }
+            if (isFixtureRow) row.clearFlagAtEntry(match = 1, flag = fixtureRow.resultFlag)
+            if (isTieRow) row.clearFlagAtEntry(match = 4, flag = 3)
         }
     }
+}
+
+private fun Instruction.isMatchCheck(names: Set<String>) = methodRef()?.let {
+    it.definingClass == MATCH && it.name in names && it.returnType == "Z" && it.parameterTypes.isEmpty()
+} == true
+
+private fun Instruction.isMatchBooleanRead() = opcode == Opcode.IGET_BOOLEAN && fieldRef()?.definingClass == MATCH
+
+private fun Instruction.isMatchObject(field: String) = opcode == Opcode.IGET_OBJECT &&
+    fieldRef()?.let { it.definingClass == MATCH && it.name == field } == true
+
+private fun Instruction.isMatchInt() = opcode == Opcode.IGET && fieldRef()?.let { it.definingClass == MATCH && it.type == "I" } == true
+
+/**
+ * The fixture row of competition and team pages (246: k75.z(Match, Z, Z, I, Z)). It asks Match whether
+ * it is finished or in progress ([checks]) to draw the score, and whether it started only for the
+ * colour of the minute, so until 2026-12-24 the started check alone left the score of a marked match
+ * visible there, live ones included. The won/drawn/lost colour of the team page, behind the parameter
+ * [resultFlag] that precedes the team id, tells the result too. Without that flag the row draws the red
+ * cards that it otherwise leaves out on a team page, so its counts (goals and red cards, its only int
+ * reads of Match) are 0 for a hidden match. The main row keeps its red cards.
+ */
+private class FixtureRow(val method: Method, val checks: Set<String>, val resultFlag: Int)
+
+private fun BytecodePatchContext.fixtureRow(started: Method, rows: List<Method>): FixtureRow {
+    fun Method.matchChecks() = implementation?.instructions?.mapNotNull { it.methodRef() }.orEmpty()
+        .filter { it.definingClass == MATCH && it.returnType == "Z" && it.parameterTypes.isEmpty() }.map { it.name }.toSet()
+    // In progress: Match's own check that asks "started" and one other check, "finished".
+    val inProgress = classDefBy(MATCH).methods.filter {
+        it.returnType == "Z" && it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags) &&
+            started.name in it.matchChecks() && it.matchChecks().size == 2
+    }.singleOrNull() ?: throw PatchException("$MATCH: no single \"in progress\" check (started and not finished)")
+    val finished = (inProgress.matchChecks() - started.name).single()
+    val row = rows.filter { inProgress.name in it.matchChecks() }.let {
+        it.singleOrNull() ?: throw PatchException("${it.size} list rows ask Match whether it is in progress, expected one (the fixture row)")
+    }
+    val where = "${row.definingClass}->${row.name}"
+    if (finished !in row.matchChecks()) throw PatchException("$where: the fixture row no longer asks whether the match is finished")
+    if (row.parameterTypes.map(CharSequence::toString) != listOf(MATCH, "Z", "Z", "I", "Z")) {
+        throw PatchException("$where: the fixture row takes ${row.parameterTypes}, expected (Match, Z, Z, I, Z)")
+    }
+    // Two goal counts and two red card counts.
+    val ints = row.implementation!!.instructions.count { it.isMatchInt() }
+    if (ints != 4) throw PatchException("$where: $ints int reads from Match, expected 4 (goals and red cards)")
+    return FixtureRow(row, setOf(inProgress.name, finished), resultFlag = 3)
+}
+
+/**
+ * The row of a team-vs-team list (246: gs8.a, 245: zn8.a: static-like (Context, holder, Z, Match, Z, Z,
+ * Z, listener, Z)). Its caller passes "write the score" as the parameter before the Match, from the
+ * finished check alone, and the row asks Match whether it started only for a colour. So with "Keep
+ * final scores hidden" a marked match still showed its score and winner there until 2026-12-24. The
+ * flag is false for a hidden match, and the winner inputs (aggregate status, result word, goal and
+ * penalty counts) are empty, so neither name is bold.
+ */
+private class TieRow(val method: Method, val aggregateStatus: String, val resultWord: String)
+
+private fun BytecodePatchContext.tieRow(models: SpoilerModels, rows: List<Method>): TieRow {
+    val found = rows.filter {
+        val types = it.parameterTypes.map(CharSequence::toString)
+        types.size == 9 && types.first() == "Landroid/content/Context;" && types.drop(2).take(5) == listOf("Z", MATCH, "Z", "Z", "Z")
+    }
+    val row = found.singleOrNull() ?: throw PatchException("${found.size} list rows take (Context, holder, Z, Match, Z, Z, Z, ...), expected one (the tie row)")
+    val where = "${row.definingClass}->${row.name}"
+    if (AccessFlags.STATIC.isSet(row.accessFlags)) throw PatchException("$where is static")
+    val insns = row.implementation!!.instructions.toList()
+    val aggregateStatus = models.name("Match.StatusAggregate")
+    val words = insns.filter { it.opcode == Opcode.IGET_OBJECT && it.fieldRef()!!.let { f -> f.definingClass == MATCH && f.type == "Ljava/lang/String;" } }
+    val word = words.singleOrNull()?.fieldRef() ?: throw PatchException("$where: ${words.size} String reads from Match, expected one (the result word)")
+    val statuses = insns.count { it.isMatchObject(aggregateStatus) }
+    val ints = insns.count { it.isMatchInt() }
+    if (statuses != 1 || ints != 4) throw PatchException("$where: $statuses aggregate status and $ints int reads from Match, expected 1 and 4 (goals and penalties)")
+    return TieRow(row, aggregateStatus, word.name)
+}
+
+/** Passes the count read from a Match at [read] through SpoilerFree: 0 while the score is hidden in lists. */
+private fun MutableMethod.hideCountAt(read: Int) {
+    val get = getInstruction<TwoRegisterInstruction>(read)
+    if (get.registerA == get.registerB) throw PatchException("$definingClass->$name: the count at $read overwrites the Match register")
+    addInstructionsAtControlFlowLabelChecked(
+        read + 1,
+        """
+            invoke-static { v${get.registerB}, v${get.registerA} }, $SPOILER_FREE->countInLists(Ljava/lang/Object;I)I
+            move-result v${get.registerA}
+        """,
+    )
+}
+
+/** At the start of a list row: the boolean parameter p[flag] is false when the score of the Match p[match] is hidden. */
+private fun MutableMethod.clearFlagAtEntry(match: Int, flag: Int) {
+    addInstructionsWithLabelsChecked(
+        0,
+        """
+            invoke-static/range { p$match .. p$match }, $SPOILER_FREE->hidesScoreInLists(Ljava/lang/Object;)Z
+            move-result v0
+            if-eqz v0, :spoiler_keep
+            const/16 p$flag, 0x0
+        """,
+        ExternalLabel("spoiler_keep", getInstruction(0)),
+    )
 }
 
 private fun Method.sameAs(other: Method) = name == other.name && returnType == other.returnType &&
@@ -618,7 +744,6 @@ internal fun MutableMethod.replaceMatchReadWith(index: Int, helper: String) {
 private fun BytecodePatchContext.matchRowHooks(models: SpoilerModels): () -> Unit {
     val binder = MatchRowAggregateFingerprint.method
     val where = "${binder.definingClass}->${binder.name}"
-    fun Instruction.isMatchBooleanRead() = opcode == Opcode.IGET_BOOLEAN && fieldRef()?.definingClass == MATCH
     val booleanReads = binder.instructions.toList().let { insns -> insns.indices.filter { insns[it].isMatchBooleanRead() } }
     if (booleanReads.size != 1) throw PatchException("$where: ${booleanReads.size} Match boolean reads, expected one (has aggregate)")
     val hasAggregate = binder.instructions.toList()[booleanReads.single()].fieldRef()!!
@@ -882,7 +1007,10 @@ private fun tableOverlayHook(): () -> Unit {
 //    live-update worker, six in 241 and 242) gets the same override at each started check, so a
 //    marked match shows its kickoff time (or, in the main row, the minute) there too. The match page
 //    header (MatchActivity and its observers, which hold the activity) answers to the match page
-//    switch, the worker to the notifications switch, the rest to the lists switch.
+//    switch, the worker to the notifications switch, the rest to the lists switch. The fixture row of
+//    competition and team pages (2026-12-24) also gets it at its finished and in-progress checks, no
+//    goal or red card count and no won/drawn/lost colour. Same date: the tie row (246: gs8.a) gets no
+//    "write the score" flag and no winner input, the match page header no aggregate.
 //
 // Live only (2026-11-22, owner rule of 2026-11-22): every SpoilerFree check also reads the match's
 // status (Match.StatusOfMatch, by its enum constant name) and hides only while the match is not over
@@ -949,9 +1077,8 @@ private fun tableOverlayHook(): () -> Unit {
 // lines and team-vs-team rows, ivd.w and gvd.w in 242, whose win/draw/loss colour would still tell
 // the result; the widget's shared score helper ynf.f is fed by the hooked state builder), the match
 // page's Facts tab (events with hbe.o's half-time score and s48's goal lines; batch C-II), the shot map
-// t9c.o, the team widget, search, head-to-head, and the bold winner name of other rows (fa8.a, 245 zn8.a
-// also reads the result word) and the widget after a penalty shootout, which only matter with "Keep final
-// scores hidden" on.
+// t9c.o, the team widget, search, and the widget after a penalty shootout, which only matters with
+// "Keep final scores hidden" on.
 // 2026-12-15 (245, owner 2026-12-14: a marked live match's competition table is a spoiler), see
 // SpoilerFreeTableHooks.kt:
 // 17. League tables: every read of LeagueTable's sub-table list and its two extra Table fields outside the

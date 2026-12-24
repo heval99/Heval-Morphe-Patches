@@ -1533,6 +1533,9 @@ class FotMobSmokeTest {
         }
         assertEquals(6, rowMethods.size, "methods that format the live score and carry the started override")
         var matchPageObservers = 0
+        var fixtureRows = 0
+        var tieRows = 0
+        var headerAggregates = 0
         for (row in rowMethods) {
             val r = row.instructions()
             val rLabel = "${row.definingClass}->${row.name}"
@@ -1545,7 +1548,32 @@ class FotMobSmokeTest {
                         ref.returnType == "Z" && ref.parameterTypes.isEmpty()
                 } == true
             }
-            assertEquals(startedCalls.size, hides.size, "$rLabel: started checks and overrides")
+            // Two rows clear a flag parameter at their start: the fixture row, which carries the override at its finished
+            // and in-progress checks too, and the tie row, whose caller decides whether the score is written.
+            val clearsFlag = hides.first() == 0
+            val isFixtureRow = clearsFlag && row.parameterTypes.first().toString() == "Lcom/fotmob/models/Match;"
+            val isTieRow = clearsFlag && !isFixtureRow
+            if (isFixtureRow) fixtureRows++
+            if (isTieRow) {
+                tieRows++
+                assertTieRowInputs(row, classes, stock, rLabel)
+            }
+            if (clearsFlag) assertCountsPassThrough(r, rLabel)
+            // The match page header also writes the aggregate, behind a boolean field of the Match.
+            val (aggregates, overrides) = hides.drop(if (clearsFlag) 1 else 0).partition { r[it - 2].opcode == Opcode.IGET_BOOLEAN }
+            headerAggregates += aggregates.size
+            for (at in aggregates) {
+                val get = r[at - 2] as TwoRegisterInstruction
+                assertEquals("Lcom/fotmob/models/Match;", r[at - 2].fieldRef()?.definingClass, "$rLabel: aggregate flag at $at")
+                assertEquals(get.registerB, (r[at] as RegisterRangeInstruction).startRegister, "$rLabel: hidesScore gets the match")
+                assertTrue(
+                    r[at - 1].opcode == Opcode.IF_EQZ && r[at + 1].opcode == Opcode.MOVE_RESULT && r[at + 2].opcode == Opcode.XOR_INT_LIT8 &&
+                        listOf(at - 1, at + 1, at + 2).all { (r[it] as OneRegisterInstruction).registerA == get.registerA },
+                    "$rLabel: the aggregate flag v${get.registerA} is not cleared",
+                )
+            }
+            if (isFixtureRow) assertTrue(overrides.size > startedCalls.size, "$rLabel: only the started checks are hooked")
+            else assertEquals(startedCalls.size, overrides.size, "$rLabel: started checks and overrides")
             // Each surface answers to its own switch: the match page (MatchActivity and its observers,
             // which hold the activity in a field: 242's header observer e28), the ongoing notification
             // and every other row use their own SpoilerFree check.
@@ -1559,7 +1587,31 @@ class FotMobSmokeTest {
                 hides.all { r[it].methodRef()?.name == expectedHelper },
                 "$rLabel: the override must call SpoilerFree.$expectedHelper; got ${hides.map { r[it].methodRef()?.name }}",
             )
-            for (h in hides) {
+            // What the hooks are for: with the score hidden, no path writes it (the notification masks its text instead).
+            if (expectedHelper != "hidesScoreInNotifications") {
+                fun flow(hidden: Boolean) = row.constantFlow { call ->
+                    when {
+                        call.definingClass != SPOILER_FREE -> null
+                        call.name == expectedHelper -> if (hidden) 1 else 0
+                        call.name == "countInLists" && hidden -> 0
+                        else -> null
+                    }
+                }
+                val shown = flow(hidden = false)
+                val hiddenFlow = flow(hidden = true)
+                assertTrue(shown.formats(SCORE_FORMAT).isNotEmpty(), "$rLabel: the score is never written, marked or not")
+                assertEquals(listOf<Int>(), hiddenFlow.formats(SCORE_FORMAT), "$rLabel: writes the score of a hidden match")
+                // MatchActivity's countdown text ("%s" from the resources) is the one format the flow cannot name.
+                assertEquals(if (row.definingClass == MATCH_ACTIVITY_TYPE) 1 else 0, hiddenFlow.openFormats().size, "$rLabel: a format nobody looked at")
+                if (isFixtureRow) {
+                    // The won/drawn/lost colour asks which team the page is about, the red cards take their count and a list of views.
+                    fun Instruction.isResult() = opcode == Opcode.IGET && fieldRef()?.definingClass == T_TEAM
+                    fun Instruction.isRedCards() = methodRef()?.parameterTypes?.any { it.toString() == "Ljava/util/ArrayList;" } == true
+                    assertTrue(shown.reaches { it.isResult() }.isNotEmpty() && shown.reaches { it.isRedCards() }.isNotEmpty(), "$rLabel: no result colour or red cards")
+                    assertEquals(listOf<Int>(), hiddenFlow.reaches { it.isResult() || it.isRedCards() }, "$rLabel: result colour or red cards of a hidden match")
+                }
+            }
+            for (h in overrides) {
                 assertEquals(
                     listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.XOR_INT_LIT8),
                     r.subList(h - 2, h + 3).map { it.opcode }, "$rLabel: started-check override at $h",
@@ -1582,8 +1634,42 @@ class FotMobSmokeTest {
         // The match header observer (e28 in 242) is a separate class holding MatchActivity: it must
         // answer to the match page switch, not the lists switch.
         assertTrue(matchPageObservers >= 1, "no MatchActivity observer row uses hidesScoreOnMatchPage")
+        assertEquals(1, fixtureRows, "fixture rows (competition and team pages)")
+        assertEquals(1, tieRows, "tie rows (team-vs-team lists)")
+        assertEquals(1, headerAggregates, "aggregate flags of the match page header")
 
         assertSpoilerFreeLiveOnly(classes, stock)
+    }
+
+    /** Every int a list row reads from its Match goes through SpoilerFree.countInLists back into its register. */
+    private fun assertCountsPassThrough(r: List<Instruction>, label: String) {
+        val reads = r.indices.filter { r[it].opcode == Opcode.IGET && r[it].fieldRef()?.let { f -> f.definingClass == "Lcom/fotmob/models/Match;" && f.type == "I" } == true }
+        assertEquals(4, reads.size, "$label: counts read from the Match")
+        for (at in reads) {
+            val get = r[at] as TwoRegisterInstruction
+            assertEquals("countInLists", r[at + 1].methodRef()?.name, "$label: the count read at $at is not passed through")
+            assertEquals(listOf(get.registerB, get.registerA), (r[at + 1] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) }, "$label: arguments of the count at $at")
+            assertTrue(r[at + 2].opcode == Opcode.MOVE_RESULT && (r[at + 2] as OneRegisterInstruction).registerA == get.registerA, "$label: the count at $at is not written back")
+        }
+    }
+
+    /** The tie row's bold winner: the aggregate status and the result word answer null while hidden (the counts are checked with the other rows). */
+    private fun assertTieRowInputs(row: Method, classes: List<ClassDef>, stock: List<ClassDef>, label: String) {
+        val match = "Lcom/fotmob/models/Match;"
+        val r = row.instructions()
+        val stockRow = stock.single { it.type == row.definingClass }.methods.single { it.name == row.name && it.parameterTypes.map(CharSequence::toString) == row.parameterTypes.map(CharSequence::toString) }
+        val aggregate = modelNames(classes, "spoilerNames").getValue("Match.StatusAggregate")
+        fun Instruction.reads(test: (FieldReference) -> Boolean) = opcode == Opcode.IGET_OBJECT && fieldRef()?.let { it.definingClass == match && test(it) } == true
+        val status = stockRow.instructions().single { i -> i.reads { it.name == aggregate } } as TwoRegisterInstruction
+        assertTrue(r.none { i -> i.reads { it.name == aggregate } }, "$label: the aggregate status is still read")
+        val call = r.indices.single { r[it].methodRef()?.name == "aggregateStatusInLists" }
+        assertEquals(status.registerB, (r[call] as RegisterRangeInstruction).startRegister, "$label: aggregateStatusInLists gets the match")
+        assertEquals(status.registerA, (r[call + 1] as OneRegisterInstruction).registerA, "$label: aggregate status register")
+        val word = r.indices.single { at -> r[at].reads { it.type == "Ljava/lang/String;" } }
+        val get = r[word] as TwoRegisterInstruction
+        assertEquals("resultTextInLists", r[word + 1].methodRef()?.name, "$label: the result word is not passed through")
+        assertEquals(listOf(get.registerA, get.registerB), (r[word + 1] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) }, "$label: arguments of the result word")
+        assertEquals(get.registerA, (r[word + 2] as OneRegisterInstruction).registerA, "$label: result word register")
     }
 
     /**

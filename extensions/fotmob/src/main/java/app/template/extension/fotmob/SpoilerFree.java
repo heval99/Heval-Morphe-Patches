@@ -172,6 +172,11 @@ public final class SpoilerFree {
         return hides(match, LISTS);
     }
 
+    /** A goal, penalty or red card count a list row reads from {@code match}: 0 while its score is hidden there. */
+    public static int countInLists(Object match, int count) {
+        return count != 0 && hides(match, LISTS) ? 0 : count;
+    }
+
     /** The match page header: the "match page" switch. */
     public static boolean hidesScoreOnMatchPage(Object match) {
         return hides(match, MATCH_PAGE);
