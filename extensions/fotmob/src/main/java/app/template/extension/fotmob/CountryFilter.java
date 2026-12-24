@@ -88,6 +88,26 @@ public final class CountryFilter {
         }
     }
 
+    /**
+     * From the two favourites indexes FotMob builds (their constructors, right before the id set is
+     * stored): the leagues and teams that always stay. FotMob's own set is only read.
+     */
+    public static void followedLeagues(Set ids) {
+        try {
+            if (ids != null) CountryData.followedLeagues(context(), ids);
+        } catch (Throwable failure) {
+            Log.w(TAG, "Favourite leagues not taken over: " + failure.getClass().getName());
+        }
+    }
+
+    public static void followedTeams(Set ids) {
+        try {
+            if (ids != null) CountryData.followedTeams(context(), ids);
+        } catch (Throwable failure) {
+            Log.w(TAG, "Favourite teams not taken over: " + failure.getClass().getName());
+        }
+    }
+
     /** The picked countries right now; empty when "Hide countries" is not patched in. */
     private static Set<String> countries() {
         return patched() ? HevalSettings.getHidden(LIST_ID) : Collections.<String>emptySet();

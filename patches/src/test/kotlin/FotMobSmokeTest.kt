@@ -687,6 +687,35 @@ class FotMobSmokeTest {
         }
         assertEquals(suggestionFilters.keys, seen, "Suggestion fields stored by a constructor")
 
+        // Followed leagues and teams (2026-12-24): FotMob's two favourites indexes hand over the id set they are about to
+        // store. The set is the one FotMob's own "is this a favourite" check, an (int)boolean that asks contains(), reads.
+        val names = modelNames(classes, "filterNames")
+        for ((model, key, helper) in listOf(Triple(T_LEAGUE, "League.id", "followedLeagues"), Triple(T_TEAM, "Team.id", "followedTeams"))) {
+            val calls = classes.flatMap { it.methods }.filter { m ->
+                m.instructions().any { it.methodRef()?.let { r -> r.definingClass == COUNTRY_FILTER && r.name == helper } == true }
+            }
+            assertEquals(1, calls.size, "methods that call CountryFilter.$helper")
+            val index = calls.single()
+            val code = index.instructions()
+            val call = code.indexOfFirst { it.methodRef()?.name == helper }
+            val indexStore = code[call + 1]
+            assertTrue(indexStore.opcode == Opcode.IPUT_OBJECT && indexStore.fieldRef()!!.type == "Ljava/util/HashSet;", "$helper: the id set is not stored right after the call")
+            assertEquals((indexStore as TwoRegisterInstruction).registerA, (code[call] as RegisterRangeInstruction).startRegister, "$helper: not the stored set")
+            assertTrue(
+                code.any { it.opcode == Opcode.IGET && it.fieldRef()!!.let { f -> f.definingClass == model && f.name == names.getValue(key) } },
+                "$helper: the set is not filled from $key",
+            )
+            val set = indexStore.fieldRef()!!
+            assertTrue(
+                stock.flatMap { it.methods }.any { m ->
+                    m.returnType == "Z" && m.parameterTypes.map(CharSequence::toString) == listOf("I") &&
+                        m.instructions().any { it.opcode == Opcode.IGET_OBJECT && it.fieldRef()!!.let { f -> f.definingClass == set.definingClass && f.name == set.name } } &&
+                        m.instructions().any { it.methodRef()?.name == "contains" }
+                },
+                "$helper: FotMob no longer answers \"is this a favourite\" from this set",
+            )
+        }
+
         // Both list patches are selected, yet each site is filtered once (the shared hooks patch).
         fun List<Instruction>.filterCalls() = count { it.methodRef()?.definingClass == COUNTRY_FILTER }
         assertEquals(1, holder.filterCalls(), "CountryFilter calls in LiveMatchesAndLeagueRank.<init>")
