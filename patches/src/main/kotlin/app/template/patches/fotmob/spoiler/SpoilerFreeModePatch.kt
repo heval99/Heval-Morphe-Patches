@@ -398,7 +398,7 @@ private fun Instruction.isMatchInt() = opcode == Opcode.IGET && fieldRef()?.let 
  * visible there, live ones included. The won/drawn/lost colour of the team page, behind the parameter
  * [resultFlag] that precedes the team id, tells the result too. Without that flag the row draws the red
  * cards that it otherwise leaves out on a team page, so its counts (goals and red cards, its only int
- * reads of Match) are 0 for a hidden match. The main row keeps its red cards.
+ * reads of Match) are 0 for a hidden match, as in the main row.
  */
 private class FixtureRow(val method: Method, val checks: Set<String>, val resultFlag: Int)
 
@@ -454,7 +454,7 @@ private fun BytecodePatchContext.tieRow(models: SpoilerModels, rows: List<Method
 }
 
 /** Passes the count read from a Match at [read] through SpoilerFree: 0 while the score is hidden in lists. */
-private fun MutableMethod.hideCountAt(read: Int) {
+internal fun MutableMethod.hideCountAt(read: Int) {
     val get = getInstruction<TwoRegisterInstruction>(read)
     if (get.registerA == get.registerB) throw PatchException("$definingClass->$name: the count at $read overwrites the Match register")
     addInstructionsAtControlFlowLabelChecked(
@@ -612,7 +612,7 @@ private fun List<Instruction>.matchRegisterBefore(index: Int, where: String): In
  * After the `move-result-object` at [move] (a String, a status): `v = SpoilerFree.<helper>(v, match)`,
  * optionally cast back to [castTo]. Both registers must fit the 4-bit invoke (rule 11).
  */
-private fun MutableMethod.passThroughAt(move: Int, value: Int, match: Int, helper: String, castTo: String? = null) {
+internal fun MutableMethod.passThroughAt(move: Int, value: Int, match: Int, helper: String, castTo: String? = null) {
     val where = "$definingClass->$name"
     if (value > 15 || match > 15) throw PatchException("$where: v$value/v$match do not fit invoke-static at $move")
     requireNoBranchTargetAt(move + 1, "Spoiler-free pass-through")
@@ -739,7 +739,8 @@ internal fun MutableMethod.replaceMatchReadWith(index: Int, helper: String) {
  *   shows no aggregate;
  * - the bold winner name (the row's (holder)V method that reads Match's aggregate status, and the
  *   match status for "won on penalties"): both reads there answer null while the score is hidden, so
- *   neither team counts as the winner.
+ *   neither team counts as the winner;
+ * - the red cards of both teams (since 2026-12-24): the binder's counts are 0 while the score is hidden.
  */
 private fun BytecodePatchContext.matchRowHooks(models: SpoilerModels): () -> Unit {
     val binder = MatchRowAggregateFingerprint.method
@@ -784,10 +785,14 @@ private fun BytecodePatchContext.matchRowHooks(models: SpoilerModels): () -> Uni
 
     return {
         val row = mutableClassDefBy(rowClass.type)
-        // The aggregate text.
+        // The aggregate text, and every count the binder reads: the red cards have no check of their own (owner,
+        // 2026-12-24: hidden with the result). Later sites first.
         val aggregate = row.methods.single { it.sameAs(binder) }
         val insns = aggregate.instructions.toList()
-        aggregate.hideFlagAfterGet(insns.indices.single { insns[it].isMatchBooleanRead() }, "hidesScoreInLists")
+        for (site in insns.indices.reversed()) {
+            if (insns[site].isMatchBooleanRead()) aggregate.hideFlagAfterGet(site, "hidesScoreInLists")
+            if (insns[site].isMatchInt()) aggregate.hideCountAt(site)
+        }
         // The bold winner names, later sites first.
         val names = row.methods.single { it.sameAs(bolder) }
         val label = "${row.type}->${names.name}"
@@ -1056,13 +1061,13 @@ private fun tableOverlayHook(): () -> Unit {
 //    TeamInfo or the one fetched by id; competition marks need its league, so a match without one is
 //    matched by its id only. z9e.s (large layout) shows the previous FINISHED match of the TeamInfo list
 //    as "h - i" (StringBuilder.append(I)) and a W/D/L result: a different match than the live one, so it
-//    leaks only with "Keep final scores hidden" on: UNCOVERED. z9e also keeps a serialised model_json of
+//    leaked only with "Keep final scores hidden" on: item 22. z9e also keeps a serialised model_json of
 //    the widget model: a ty9 cached before the match was marked may show the real score until the next
 //    update if it is rendered without passing z9e.m (unverified).
 // 13. League bracket node (PlayOffBracketsMatchView, bind d): both score boxes go through
 //    maskBracketScore (match lists switch); the tie's legs, not the rebuilt aggregate Match, are asked.
-//    The Compose bracket is item 16. UNCOVERED: the tie's winner colouring (PlayOffMatchups.q/r driving
-//    f(ZII)) in both brackets.
+//    The Compose bracket is item 16. The tie's winner (bold, the other struck through) is
+//    item 20.
 // 2026-12-14 (245), see eventShareTextHook, winnerNamesRowHook and composeBracketHook:
 // 14. Event share text (abd.d, the Facts tab event menu's Share): gated at entry, "" (its own result for a
 //    missing match) while the score is hidden on the match page; the event rows are already gone then.
@@ -1073,12 +1078,18 @@ private fun tableOverlayHook(): () -> Unit {
 // The status text (yf8.f(Context, Match, Z)String, eight callers) is not hooked on purpose: for a live
 // match it returns only the minute ("67'"), which the design keeps (the main row and the notification
 // header show it), and for other statuses a word (HT, FT, Postponed); no score is in it.
-// Not covered: the score-drawing methods that never ask Match whether it started (the team form
-// lines and team-vs-team rows, ivd.w and gvd.w in 242, whose win/draw/loss colour would still tell
-// the result; the widget's shared score helper ynf.f is fed by the hooked state builder), the match
-// page's Facts tab (events with hbe.o's half-time score and s48's goal lines; batch C-II), the shot map
-// t9c.o, the team widget, search, and the widget after a penalty shootout, which only matters with
-// "Keep final scores hidden" on.
+// 2026-12-24 (246, owner 2026-12-24), see SpoilerFreeResultHooks.kt:
+// 19. Form lines ("Last 5" on the team page, the Facts form card): the score text and its win/draw/loss
+//    colour (lists switch).
+// 20. Who won a knockout tie: PlayOffMatchups' winner and aggregate fields are read through hiding getters
+//    in every place that draws them, so neither bracket nor the tie sheet names the winner while a leg is
+//    hidden (lists switch).
+// 21. Search: a match suggestion is built without its scores (lists switch).
+// 22. Large team widget: the previous match is left out while it is hidden (widget switch).
+//    Red cards count as results: the match rows read them through countInLists too.
+// Not covered: the next round's box, which names the team that went through; the win/draw/loss totals of
+// the head-to-head list; the match list of a player page; the shot map; a widget model saved before the
+// match was marked. A competition mark reaches search only through the suggestion's own league id.
 // 2026-12-15 (245, owner 2026-12-14: a marked live match's competition table is a spoiler), see
 // SpoilerFreeTableHooks.kt:
 // 17. League tables: every read of LeagueTable's sub-table list and its two extra Table fields outside the
@@ -1135,6 +1146,10 @@ val spoilerFreeModePatch = fotMobControls.featurePatch(
     val composeBracketHook = composeBracketHook()
     val tableReadHooks = leagueTableHooks(models)
     val headerExtrasHook = matchHeaderExtrasHook()
+    val formLineHook = formLineHooks(models)
+    val tieResultHook = tieResultHooks(models)
+    val searchHook = searchHook()
+    val previousMatchHook = previousMatchInWidgetHook()
 
     // 1. Notifications.
     push.addHevalGate(SPOILER_FREE_MODE.id) { v ->
@@ -1186,6 +1201,12 @@ val spoilerFreeModePatch = fotMobControls.featurePatch(
 
     // 18. The match page header's score from the opening intent, before the Match loads (2026-12-18).
     headerExtrasHook()
+
+    // 19. The form lines, 20. who won a knockout tie, 21. search, 22. the large team widget (2026-12-24).
+    formLineHook()
+    tieResultHook()
+    searchHook()
+    previousMatchHook()
 
     fotMobControls.register(SPOILER_FREE_MATCHES)
     fotMobControls.register(SPOILER_FREE_COMPETITIONS)

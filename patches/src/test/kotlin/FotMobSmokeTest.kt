@@ -105,6 +105,7 @@ import app.template.patches.fotmob.models.toStringField
 import app.template.patches.fotmob.spoiler.AGGREGATE_FORMAT
 import app.template.patches.fotmob.spoiler.FINISHED_STATUSES
 import app.template.patches.fotmob.spoiler.LIVE_SCORE_WIDGET
+import app.template.patches.fotmob.spoiler.HIDING_GETTER
 import app.template.patches.fotmob.spoiler.SCORE_FORMAT
 import app.template.patches.fotmob.spoiler.SPOILER_FREE_KEEP_FINAL
 import app.template.patches.fotmob.spoiler.THIN_DASH
@@ -1639,6 +1640,7 @@ class FotMobSmokeTest {
         assertEquals(1, headerAggregates, "aggregate flags of the match page header")
 
         assertSpoilerFreeLiveOnly(classes, stock)
+        assertResultsHidden(classes, stock)
     }
 
     /** Every int a list row reads from its Match goes through SpoilerFree.countInLists back into its register. */
@@ -2057,7 +2059,9 @@ class FotMobSmokeTest {
         }.implementation!!.registerCount - 6
         assertTrue(bracketStock.none { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == bracketTie }, "bracket: the tie parameter is never overwritten")
         val bracketNow = bracket(classes)
-        assertEquals(bracketStock.size + 6, bracketNow.size, "bracket: two pass-throughs of three instructions")
+        // Each read of the tie's result or of a leg's counts is a getter call and its result since 2026-12-24.
+        val throughGetter = bracketNow.count { it.methodRef()?.name?.startsWith(HIDING_GETTER) == true }
+        assertEquals(bracketStock.size + 6 + throughGetter, bracketNow.size, "bracket: two pass-throughs of three instructions and the getters")
         val boxes = bracketNow.indices.filter { bracketNow[it].methodRef()?.name == "maskBracketScore" }
         assertEquals(2, boxes.size, "bracket: score boxes")
         for (i in boxes) {
@@ -2180,7 +2184,13 @@ class FotMobSmokeTest {
         assertEquals(listOf("Ljava/lang/String;", "Ljava/lang/String;", "Z"), b[5].methodRef()!!.parameterTypes.map(CharSequence::toString), "$bLabel: constructor")
         assertEquals(4, ctor.registerCount)
         assertEquals(7, b.branchTarget(2), "$bLabel: a shown tie goes to the stock body")
-        assertEquals(bStock.instructions().size + 7, b.size, "$bLabel: seven instructions added")
+        // Beside the gate, every stock read of the tie's result and of a leg's counts (246: five and four) is a getter
+        // call of two instructions instead of one. That none is left is checked in assertResultsHidden.
+        val throughGetter = b.count { it.methodRef()?.name?.startsWith(HIDING_GETTER) == true }
+        val counts = bStock.instructions().count { it.opcode == Opcode.IGET && it.fieldRef()?.definingClass == match }
+        val tieReads = bStock.instructions().count { it.opcode.name.startsWith("iget") && it.fieldRef()?.let { f -> f.definingClass == "Lcom/fotmob/models/playoff/PlayOffMatchups;" && f.type in setOf("Z", "Ljava/lang/Integer;") } == true }
+        assertEquals(counts + tieReads, throughGetter, "$bLabel: getters for the stock reads")
+        assertEquals(bStock.instructions().size + 7 + throughGetter, b.size, "$bLabel: the gate and the getters")
         assertDeadAtEntry(bStock.instructions(), result, bLabel)
         assertDeadAtEntry(bStock.instructions(), zero, bLabel)
         // The stock builder itself returns the same data for a missing tie.

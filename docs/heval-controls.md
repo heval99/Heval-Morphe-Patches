@@ -747,11 +747,12 @@ live-update worker): a marked match counts as not started there, so they show th
 fixture row (competition and team pages, head-to-head list, two-legged tie sheet) draws its score from the finished and in-progress checks, so
 until 2026-12-24 it still showed the score; those two checks, its red cards and the
 won/drawn/lost colour are covered since then. So are, with "Keep final scores hidden", the score and
-the bold winner of the team-vs-team row, and the aggregate in the match page header. Not
-covered yet: score-drawing methods that never ask whether the match started (the team form line,
-the holder-based builders, the shared string helper), the match page tabs (events, stats, momentum),
-the league and team widgets, search, brackets, the bold winner in the live
-row and the widget's bold winner after a penalty shootout. Since 2026-12-01 (243, batch C-I) the match
+the bold winner of the team-vs-team row, and the aggregate in the match page header. Also since
+2026-12-24 (246): red cards in the match rows, the form lines ("Last 5" on the team page, the Facts form
+card) with their colour, who won a knockout tie in both brackets and the tie sheet (bold, struck through,
+aggregate), the scores of match suggestions in search, and the previous match in the large team widget.
+Not covered: the next round's box in a bracket, which names the team that went through; the
+win/draw/loss totals of the head-to-head list; the match list of a player page; the shot map. Since 2026-12-01 (243, batch C-I) the match
 page tab list leaves the Commentary, Lineup, Stats, Table and Playoff tabs out while the match page
 switch hides a marked live match's score (they come back when the match is over; Facts and H2H stay;
 the Facts tab is still open), and the league table's live overlay (the live score and result colour on
@@ -765,8 +766,7 @@ the running score, no top stats, top rated or player of the match) and drops the
 review article, odds item, related news and betting insight cards (match page switch; `SpoilerFree.factsCard`,
 `factsList`, the builder's one started check); the team widget shows "?" for both scores (widget switch); the
 league bracket node shows "?" in both score boxes when any leg of the tie is hidden (lists switch). Still
-UNCOVERED: the Compose bracket, the bracket winner colouring (PlayOffMatchups q/r), the large team widget layout
-(z9e.s: the previous finished match, a leak only with "Keep final scores hidden" on), a widget model cached before
+UNCOVERED: a widget model cached before
 the match was marked (unverified), the pvp and preview cards that newly appear on the pre-match path and
 ga8.a0(Match) (not checked for in-play text), lineup markers (goals, cards, assists)
 outside the hidden Lineup tab, the event share text, team-vs-team rows; the share-lineup menu item needs no

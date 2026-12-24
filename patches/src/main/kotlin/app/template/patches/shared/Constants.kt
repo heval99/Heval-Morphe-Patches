@@ -1226,7 +1226,9 @@ object Constants {
     // read files FotMob only imports now); Spoiler-free left the result on competition and team pages, in the
     // two-legged tie sheet and as "Agg 5 - 4" in the match header; the pass network introduction was not skipped. All
     // of it was the same on 245. The tie row (246 gs8.a) is checked in the bytecode only, no screen with it was found.
-    // Still showing a marked result: "Last 5 matches" on the team page, the bracket's struck-through losers.
+    // Added after that: marked results also stay hidden in the last five matches, in who won a knockout tie, in red
+    // cards of the match rows, in search and in the large team widget (item 19 to 22 in SpoilerFreeModePatch.kt).
+    // Still showing one: the next round's box in a bracket, which names the team that went through.
     val COMPATIBILITY_FOTMOB = Compatibility(
         name = "FotMob",
         packageName = "com.mobilefootie.wc2010",

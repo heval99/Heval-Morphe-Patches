@@ -113,7 +113,8 @@ private fun step(
         Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO -> setOf(insn.stringOf()!!)
         Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16, Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16 ->
             before[(insn as TwoRegisterInstruction).registerB]
-        Opcode.MOVE_RESULT -> previous?.methodRef()?.let(answer)?.let { setOf(it) } ?: ANYTHING
+        // An object result that is known is null (0), the only constant an object can be here.
+        Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_OBJECT -> previous?.methodRef()?.let(answer)?.let { setOf(it) } ?: ANYTHING
         // Only flips of a boolean, so the set of values stays small.
         Opcode.XOR_INT_LIT8 -> before[(insn as TwoRegisterInstruction).registerB]
             .map { if (it == 0 || it == 1) (it as Int) xor (insn as NarrowLiteralInstruction).narrowLiteral else UNKNOWN }.toSet()
