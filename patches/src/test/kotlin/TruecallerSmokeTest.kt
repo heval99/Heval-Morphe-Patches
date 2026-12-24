@@ -11,6 +11,7 @@ import app.template.patches.truecaller.layout.CALL_LOG_SUBTITLE_HELPER
 import app.template.patches.truecaller.layout.INBOX_CATEGORIES_EXTENSION
 import app.template.patches.truecaller.layout.INBOX_CATEGORIES_HELPER
 import app.template.patches.truecaller.layout.SHOW_CALLER_NUMBER_CONTACTS
+import app.template.patches.truecaller.misc.blocking.BLOCK_NUMBER_PATTERNS
 import app.template.patches.truecaller.misc.gms.DRIVE_BACKUP_LOG
 import app.template.patches.truecaller.shared.toStringFields
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -196,6 +197,8 @@ private val OPT_IN_FEATURES = listOf(
     // 2026-12-20: chat privacy (TruecallerChatPrivacySmokeTest).
     Triple("Hide typing status", "truecaller.hide_typing_status", "Privacy"),
     Triple("Private read receipts", "truecaller.private_read_receipts", "Privacy"),
+    // 2026-12-24: the time on older call log rows (TruecallerCallsSmokeTest).
+    Triple("Show the time on older calls", "truecaller.call_log_exact_time", "Call log & search"),
 )
 
 // Of the controls above, the ones whose switch starts on: SMS verification is needed during sign-up,
@@ -362,7 +365,7 @@ class TruecallerSmokeTest {
             // Sign-in is listed under Navigation and behaviour on the Patch settings home (2026-12-19).
             HevalFeature(id, name, patch.description!!, category, default = id in OPT_IN_FEATURES_ON_BY_DEFAULT,
                 group = if (id == USE_SMS_VERIFICATION) HevalGroup.NAVIGATION else "")
-        } + PROFILE_MENU_FEATURES + PRIVACY_FEATURES + SHOW_CALLER_NUMBER_CONTACTS + HevalFeature(
+        } + PROFILE_MENU_FEATURES + PRIVACY_FEATURES + SHOW_CALLER_NUMBER_CONTACTS + BLOCK_NUMBER_PATTERNS + HevalFeature(
             "truecaller.floating_navigation_bar", "Floating navigation bar", "Turns the bottom bar into a floating glass bar.",
             "Tabs & buttons", default = false, restartRequired = true,
         ) + HevalPageFeature(
@@ -375,7 +378,7 @@ class TruecallerSmokeTest {
             "Contacts & business", default = false, dependencies = listOf(HIDE_AFTER_CALL_CONTACTS),
         )
         // #254: every patch with a Patch settings switch is selected by default (its switch decides).
-        val switchPatches = HEVAL_FEATURES.map { it.first } + OPT_IN_FEATURES.map { it.first } + PROFILE_MENU_PATCH + "Floating navigation bar"
+        val switchPatches = HEVAL_FEATURES.map { it.first } + OPT_IN_FEATURES.map { it.first } + PROFILE_MENU_PATCH + "Floating navigation bar" + BLOCK_NUMBER_PATTERNS.name
         val notSelected = switchPatches.filter { name ->
             !allPatches.single { p -> p.name == name && p.compatibility.orEmpty().any { it.packageName == PKG } }.default
         }
@@ -488,6 +491,8 @@ class TruecallerSmokeTest {
                 "Plain caller announcement",
                 "Hide typing status",
                 "Private read receipts",
+                "Show the time on older calls",
+                "Block number patterns",
                 PROFILE_MENU_PATCH,
                 "GmsCore support",
                 "Spoof signature",
@@ -1152,6 +1157,18 @@ class TruecallerSmokeTest {
         }
         check("FloatingNavigationView.trackScroller" in (byType["${GLASS_PACKAGE}BottomSpace;"] ?: error("BottomSpace not merged"))
             .callsIn("reserve")) { "BottomSpace.reserve does not hand padded lists to the bar" }
+        // #260 on Compose pages (Messages, newer Calls) it follows the finger instead: install hands over the page and
+        // the bar watches the window's touches while it is attached.
+        check(installChecked.instructions().any { it.call()?.definingClass == FLOATING_VIEW && it.call()?.name == "setPage" }) {
+            "FloatingNavigationBar does not hand the page to the bar"
+        }
+        check("HideOnScroll.onAttached" in byType.getValue(FLOATING_VIEW).callsIn("attachGlass") &&
+            "HideOnScroll.onDetached" in byType.getValue(FLOATING_VIEW).callsIn("onDetachedFromWindow") &&
+            "HideOnScroll.onTouch" in byType.getValue(FLOATING_VIEW).callsIn("onPageTouched")) {
+            "FloatingNavigationView does not drive the touch watch"
+        }
+        check((byType["${GLASS_PACKAGE}HideOnScroll;"] ?: error("HideOnScroll not merged")).callsIn("watchTouches")
+            .containsAll(listOf("TouchWatch.start", "TouchWatch.stop"))) { "HideOnScroll does not start and stop the touch watch" }
         val page = byType[NAVIGATION_BAR_PAGE] ?: error("$NAVIGATION_BAR_PAGE not merged")
         val create = page.methods.singleOrNull {
             it.name == "create" && it.parameterTypes.map(CharSequence::toString) ==

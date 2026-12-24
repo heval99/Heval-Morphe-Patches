@@ -43,6 +43,8 @@
  * 2026-12-19: Width below 0 and Button spacing reach the compact bar; the pill hugs the icon without labels.
  * 2026-12-21: the tabs are flattened to one colour (plain outside the lens, selected under it) only while the
  * finger holds the lens; while the pill only slides to a picked tab they keep their own colours (#260).
+ * 2026-12-24: Hide on scroll also follows the finger on Compose pages, which move no views and send no
+ * scroll events (#260): the window's touches are watched while the switch is on (TouchWatch).
  */
 package app.template.extension.truecaller.glass;
 
@@ -76,6 +78,7 @@ import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.ViewTreeObserver;
+import android.view.Window;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -474,6 +477,41 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         }
     }
 
+    /** The page behind the bar, whose drags Hide on scroll follows; never set for the settings preview. */
+    void setPage(ViewGroup page) {
+        this.hideOnScroll.setPage(page);
+    }
+
+    /** The window the bar is shown in, or null. */
+    Window hostWindow() {
+        final Activity activity = activityOf(getContext());
+        return (activity != null) ? activity.getWindow() : null;
+    }
+
+    /** A touch anywhere in the window, already handled by the app (TouchWatch). */
+    void onPageTouched(MotionEvent event) {
+        if (this.failure.isFailed()) {
+            return;
+        }
+        try {
+            this.hideOnScroll.onTouch(event);
+        } catch (Throwable failure) {
+            fail(failure);
+        }
+    }
+
+    /** Hide on scroll's delayed look at the page. */
+    void checkHideOnScroll() {
+        if (this.failure.isFailed()) {
+            return;
+        }
+        try {
+            this.hideOnScroll.check();
+        } catch (Throwable failure) {
+            fail(failure);
+        }
+    }
+
     /** Hide on scroll moved the bar: {@code slide} pixels below its place, 0 when it is back. */
     void setSlide(float slide) {
         this.slide = slide;
@@ -592,13 +630,14 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         this.inksRead = false; // the window colour behind the glass is known now
         getViewTreeObserver().addOnScrollChangedListener(this.scrollListener);
         getViewTreeObserver().addOnPreDrawListener(this);
+        this.hideOnScroll.onAttached();
     }
 
     @Override
     protected void onDetachedFromWindow() {
         try {
             removeListeners();
-            this.hideOnScroll.stop();
+            this.hideOnScroll.onDetached();
             if (!this.failure.isFailed()) {
                 this.indicator.jumpToTarget();
             }
@@ -658,7 +697,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
             // The tree observer may already be dead.
         }
         try {
-            this.hideOnScroll.stop(); // never leave the fallback bar slid out
+            this.hideOnScroll.onDetached(); // never leave the fallback bar slid out
         } catch (Throwable ignored) {
             // Best effort: only the translation is reset.
         }

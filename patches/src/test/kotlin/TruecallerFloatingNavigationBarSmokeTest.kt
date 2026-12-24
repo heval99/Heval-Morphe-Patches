@@ -43,6 +43,8 @@ private val FNB_GLASS_CLASSES = listOf(
     "TabBadges", "TabIndicator", "TabLens", "GlassChoice", "GlassPreset", "GlassSheen",
     // #279 Hide on scroll (2026-12-18).
     "BehaviourSetting", "HideOnScroll", "ScrollHiding",
+    // #260 Hide on scroll on Compose pages: the window's touches (2026-12-24).
+    "FingerScroll", "TouchWatch",
     // Readable tab colours on Light/Dark glass; the search button class (unused on Truecaller) (2026-12-18).
     "GlassInk", "GlassSearchButton",
     // The view under the stock bar's id that must not take its saved state (#304).

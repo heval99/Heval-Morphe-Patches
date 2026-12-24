@@ -158,6 +158,7 @@ public final class FloatingNavigationBar {
         final int gap = GlassUnits.dp(context, GlassConfig.SYSTEM_BAR_GAP_DP);
         glass.setOnApplyWindowInsetsListener((view, insets) -> placeAboveSystemBars(view, insets, gap, space));
         parent.getViewTreeObserver().addOnGlobalLayoutListener(space);
+        glass.setPage(parent);
         GlassPreview.remember(glass);
         glass.requestApplyInsets();
         parent.requestLayout();
