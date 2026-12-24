@@ -341,6 +341,8 @@ with no saved choice for that switch; "Reset all to defaults" applies it, and a 
 | `truecaller.hide_surveys` | Hide surveys | no | survey eligibility check at index 0 (answers false; covers details view, block and after-call surveys, 2026-11-18) |
 | `truecaller.hide_inbox_cards` | Hide inbox cards (off) | no | carousel skip in the Messages inbox builder |
 | `truecaller.tap_call_history_to_call` | Tap call history to call (off) | no | ItemClick case of the call log event dispatcher (gate before the selection branch) |
+| `truecaller.call_log_exact_time` | Show the time on older calls (off) | no | the new call log row builder's one time text call goes through a helper (extension `CallLogTime`) |
+| `truecaller.block_patterns` | Block number patterns (words row, empty) | no | the return of the blocking engine's number series step (extension `BlockPatterns`) |
 | `truecaller.disable_call_button_haptics` | Disable call button haptics | no | haptic dispatch skips, drag progress (value helper) |
 | `truecaller.swap_call_buttons` | Swap call answer and decline buttons (off) | no | offsets and call style check (value helpers), notification layouts |
 | `truecaller.hide_profile_premium_banner` | Hide profile menu items (off) | no | row state renderers (Enabled -> Disabled helper) |
@@ -357,6 +359,26 @@ switch makes the row's MenuItemUiState invisible, which the menu already filters
 them is on, a section left without rows is dropped so no divider is left behind. The Premium banner
 switch makes the banner's row state (titled "Premium member" or "Upgrade to Premium") the Disabled
 state, which draws nothing. The Settings screen's Wear OS row is still "Hide Wear OS settings".
+
+**Block number patterns** (#259, 2026-12-24). The user types patterns separated by commas: `#` is one digit, `*` any number
+of digits, spaces, dashes, dots, slashes and brackets are ignored. At most 50 patterns count, each needs at least three fixed
+digits, and an entry with anything else in it is skipped, so `*` alone never blocks everyone.
+- A pattern that starts with `+` (or `00`) is compared with the number in international form; a number that arrived without a
+  country code is completed with the phone's own country (SIM, else network).
+- A pattern without `+` is national: it is compared with a number that arrived without a country code, and with numbers of the
+  phone's own country, with and without the trunk digit (`0140*` matches +33 1 40 12 34 56 on a French SIM, never a foreign
+  number). Without a known country only the number as it arrived counts. Numbers of up to six digits are compared as they are.
+- Order: hidden numbers, exact block and allow rules, contacts, top spammers and countries come first, as in Truecaller. An
+  allowed number or a contact ends the check, so a pattern never blocks one. Truecaller treats every caller as a contact while
+  it has no Contacts permission, so patterns then block nothing.
+- The patterns stay in Patch settings and are never written to Truecaller's block list, which syncs to its server. The match
+  has no rule id and no label. Unblocking a number inside Truecaller does not remove a pattern (adding a contact or an allow
+  rule does the same job).
+- Calls only: Truecaller decides on messages with exact rules. Its newer blocking engine (`featureBlockingModuleRevamp`, off by
+  default, switched by the server) does not use the series step, so with it on the patterns do nothing.
+
+**Show the time on older calls** (2026-12-24): rows of the new call log show the time today and "Yesterday", the weekday or the
+date before that; the switch adds the time in the phone's 12 or 24-hour format ("Yesterday, 14:05"). The classic call log is stock.
 
 Added 2026-11-08 (Truecaller 26.43.5, smoke test only): Hide promotions also makes the per-context
 referral gate answer false, so no referral entry point shows (most of its keys are read from
@@ -467,6 +489,13 @@ switches: each switch is registered only when its anchor exists in the app. Swit
 | `sofascore.hide_competition_card_{player_of_the_season, team_of_the_week, top_performances, player_updates, popular_players, featured_match, previous_winners, goat_vote, contributors}` (9) | Hide competition cards | off | no | LeagueDetailsFragment's one (List, state)ArrayList card builder (`CompetitionCards.filter`), by card enum name; the header, footer and unknown cards always stay, a switch is registered only while the enum has one of its names. Promotion banners have no switch: Block marketing notifications already hides those views (2026-12-23) |
 | `sofascore.hide_inbox_tips` | Hide inbox tips | on (Manager patch, default off) | no | the coroutine that saves the app's own inbox messages (the `invokeSuspend` with "app_session" and `InboxMessageType.LOCAL_WELCOME`) returns Unit at once; tips already in the inbox stay, messages from Sofascore's server are not touched (2026-12-23) |
 | `sofascore.hide_feed_{shorts, influencers}` (2) | Hide shorts and influencer videos | on (Manager patch, default off) | no | the Never Miss feed's group method: `FeedVideos.group` answers null for SHORTS_GROUP / INFLUENCER_VIDEO_GROUP right before the stock null test, so the place gets the next normal post and the group is not requested; the feed already keeps both kinds out of its normal posts (2026-12-23) |
+| `sofascore.hide_finished` | Hide finished matches | off | yes | four of the eight calls of the app's day check (static (Event, day)Z), the ones whose day is a field of a page view model built from "ARG_TIMESTAMP": pinned leagues, an opened country, the popular matches, the list by time. They call `hevalShowsMatch` beside it: stock answer first, then `MatchFilter.keeps`; the pinned leagues' one calls `hevalShowsPinnedMatch` (`MatchFilter.keepsPinned`: finished matches only, the types do not apply to leagues the user pinned). Only on today's date and only status `finished`; cancelled and postponed matches stay (2026-12-24) |
+| `sofascore.hide_{women, youth, friendlies}` (3, "Hide competition types") | Hide competition types | off | yes | the same calls but the pinned leagues' on every date, plus the sportLiveEvents request return (`MatchFilter.filterLive`). Women: gender tag (F without M or X), else competition gender, else team genders, else name. Youth: level tag or an age in the competition name, else that name, else two teams with an age (U19); college is not youth. Friendlies: tournament type FRIENDLY or a whole word in the name or slug. Mixed stays. Decided per match, no list of competitions. Favourites, search, team and league pages are stock (2026-12-24) |
+| `sofascore.quiet_hours` (hours) | Quiet hours | empty | no | NotificationCompat.Builder.build start (`Alerts.quiet` sets the builder's own silent flag, so every notification of the app still arrives, without sound, vibration or pop-up) and the push receiver's `PREF_NOTIFICATION_TTS` read (`Alerts.speaks`) (2026-12-24) |
+| `sofascore.alert_channels` | Separate red card and penalty alerts | off | no | the push receiver's one `NotificationSetting.getChannelId()` (`Alerts.channelFor`): "redcard" and "penalty" get a channel of their own, created on the first alert with the importance and sound of the stock one. The channels stay in Android's settings after the switch is turned off (2026-12-24) |
+| `sofascore.copy_match` | Copy match details | off | no | EventActivity onCreateOptionsMenu and its (Event)V method (index 0 gates, chained with Spoiler-free's: `CopyMatch.addItem`, `onMatch`); no score before kick-off or while Spoiler-free hides it (2026-12-24) |
+| `sofascore.lineup_hide_{ratings, events}` (2, "Hide in line-ups") | Hide in line-ups | off | no | football only: the arguments of the constructor calls that build a player on the pitch, a player in the list and his rating chip (`Lineups.rating`, `event`, `icons`). The age, value, height and rating breakdown overlays the user can pick stay (2026-12-24) |
+| `sofascore.sheet_hide_{heatmap, rating, shotmap, compare}` (4, "Hide player sheet sections") | Hide player sheet sections | off | no | the constructor of the player sheet's state (`PlayerSheet.keep` on its section list; one lazy item per section, no separators). The class names are read from the generated toString texts at patch time. A sheet that would be empty stays whole (2026-12-24) |
 | `sofascore.compact_match_lists` | Compact match lists | off | build-time only | `res/layout/list_event_row.xml` (read-only "Applied at patch time" row) |
 | `sofascore.glass_navigation_bar` | Glass navigation bar | on (Manager patch, default off) | no | the bottom pill's and round first-tab button's background colour (`tint`): a dark grey surface (dark theme or AMOLED black) gets 90% opacity, light and saturated colours stay stock (2026-11-29) |
 | `sofascore.glass_navigation_bar_blur` | Frosted glass | off (needs Glass navigation bar) | no | opt-in (2026-12-18; CLI apply without -f + whole-APK comparison PASS 2026-12-18 (frozen smoke bundle fa1777c2); emulator 2026-12-18 (bundle 75d844a3): light-theme blur visible (button-area std 19 vs 2.8 tint-only), aligned within 1 px, follows scrolling and day-page swipes, no failure report; dark theme one screenshot (aligned ~1 px), the emulator died on the theme toggle (emulator fault)): the pill's and button's shadow call goes through `FrostedGlass`; on Android 12L+ a 10 dp blur (saturation 1.5) of the ViewPager2 page is drawn under a clearly translucent grey surface (35% dark, 40% light; the first look, 62%/72% over 24 dp, was nearly flat on the emulator); until the blur is recorded the opaque stock colour is painted under the surface; below 12L, off or after a failure the tint-only look stays. Registered only when every anchor resolves exactly once |
@@ -678,6 +707,9 @@ did not change for the converted patches.
 | `fotmob.slower_live_refresh` | Slower live refresh | off | no | match page ticker limit 15 -> 30 (value helper) |
 | `fotmob.hidden_countries` (list) | Hide countries | off | yes | LiveMatchesAndLeagueRank.<init> (`filterLiveMatches`), LeagueConverter.convert returns (`filterLeagues`), Suggestion constructors' league/team/match stores (`filterLeagueSuggestions`, `filterTeamSuggestions`, `filterMatchSuggestions`) |
 | `fotmob.hidden_competitions` (list) | Hide competitions | off | yes | the same shared sites (`fotMobListFiltersPatch`); logos and seeds by `CompetitionFilter.init` (called from `CountryFilter.init`) |
+| `fotmob.hide_women` / `hide_youth` / `hide_reserves` / `hide_friendlies` (checklist) | Hide competition types | off (patch and switches) | yes | the same shared sites; `CompetitionRules` (2026-12-24, 245) |
+| `fotmob.hide_names` (words) | Hide competitions by name | off | yes | the same shared sites; the user's own words (`NameRules.matches`), also against the name on screen (2026-12-24, 245) |
+| `fotmob.hide_finished` | Hide finished matches | off | yes | the match list site only (`filterLiveMatches`, 2026-12-24, 245) |
 | `fotmob.spoiler_free` | Spoiler-free mode | on | no | PushMessagingService.onMessageReceived (index 0, `SpoilerFree.blocksPush`), the menu/activity_match_facts_v2 and menu/league_info builders (index 0, `addMatchItem` / `addCompetitionItem`); widget row via `SpoilerFree.hidesScoreInWidget` / `status`; the score rows via `SpoilerFree.hidesScoreInLists` (match page header: `hidesScoreOnMatchPage`, live-update notification: `hidesScoreInNotifications`) |
 | `fotmob.spoiler_matches` (list) | Spoiler-free mode | - | no | marked on the match page; needs `fotmob.spoiler_free` |
 | `fotmob.spoiler_competitions` (list) | Spoiler-free mode | - | no | marked on the competition page; needs `fotmob.spoiler_free` |
@@ -690,6 +722,9 @@ did not change for the converted patches.
 | `fotmob.hide_league_tab_*` (`knockout`, `fixtures`, `news`, `player_stats`, `team_stats`, `transfers`, `seasons`, `totw4`), `fotmob.hide_team_tab_*` (`news`, `matches`, `table`, `stats`, `squad`, `trophies`, `transfers`), `fotmob.hide_player_tab_*` (`matches`, `stats`, `history`) | Hide league, team and player tabs | off (patch and switches) | no, next page | the finished tab list of the page passes through `PageTabs.hideLeague` / `hideTeam` / `hidePlayer`; Table, Overview and Profile have no switch and a list never ends up empty (2026-12-23, 245; runtime NOT_RUN) |
 | `fotmob.league_tab_*`, `fotmob.team_tab_*`, `fotmob.player_tab_*` (the same keys, plus `league_tab_table`) | Default league, team and player tabs | off (patch and options) | no, next page | one choice per page: `PageTabs.leagueStart` answers the league page's lookup of the asked-for tab when it was opened without one; `openTeam` / `openPlayer` move the pager once when the tabs arrive; links and notifications keep FotMob's tab (2026-12-23, 245; runtime NOT_RUN) |
 | `fotmob.keep_screen_on_match` | Keep screen on in matches | off | no | `KeepScreenOn.onResumed` from `ActivityHooks`: `FLAG_KEEP_SCREEN_ON` on MatchActivity's window while on, cleared again when off; the tablet/foldable two-pane match view inside MainActivity is not covered (2026-12-01) |
+| `fotmob.copy_match` | Copy match details | off (patch and switch) | no | first instruction of the row menu builder (`CopyMatch.addRowItem`) and of the match page's menu builder (`addPageItem`); 2026-12-24, 245 |
+| `fotmob.lineup_hide_ratings` / `lineup_hide_events` (checklist) | Hide in line-ups | off (patch and switches) | no, next draw | what the line-up drawing code reads (`LineUps`): two rating and two best-player reads, the team rating, the substitution list, and the event getter; 2026-12-24, 245 |
+| `fotmob.quiet_hours` (hours) | Quiet hours | off | no | the answer of `DB_ALERTS_MUTED` in the push dispatcher (one read) and the live update worker (two reads) goes through `QuietAlerts.muted` / `mutedLive`; 2026-12-24, 245 |
 
 The Remote Config switches (2026-11-29) share one hook (`fotmob/remoteconfig`): the static (String, boolean)
 getter asks `RemoteConfigOverrides.get(key)` first, which answers a forced value only while the key's switch
@@ -753,6 +788,31 @@ untouched and the switch can turn the look off again. Not run on a device.
 
 Hidden competitions (2026-11-03) keys are league ids ("47" is the Premier League); a stage or group league of the match lists (`ParentId` > 0, e.g. a qualification round) is keyed by its parent, as FotMob's own `League` picks a league's primary id, so all stages of a competition hide together (a league picked by its own id goes too, and search names a stage's league by the parent the match lists linked it to). Labels are "country · name" ("England · Premier League", "International (clubs) · Champions League"; the country part is the Hidden countries picker's name), so the alphabetical picker groups competitions by country. Both list patches depend on one unnamed hook patch (`fotMobListFiltersPatch` in `fotmob/countries/ListFilterHooks.kt`) that edits every site once; `CountryFilter` holds the hooks, and each feature patch only rewrites its `patched()` getter (`CountryFilter.patched`, `CompetitionFilter.patched`) to true, so a hook skips the list whose patch is not in. A league goes when its country or its competition is picked; favourite leagues and favourite teams' matches still win. Filtered: match lists, the Leagues tab and onboarding's league picker (never emptied) and search (league hits by id, teams and matches by their `leagueId`). Options: the app's bundled `res/raw/available_leagues` (388 leagues) is the in-memory seed, registered on a background thread by `CompetitionFilter.init`; the leagues list and search report only competitions the seed does not already name the same way, so the 500 saved options are spent on new ones, and match lists never report (hundreds of competitions a day). Not filtered: league/team/match pages, the widget and notifications.
 
+Competition types, own words and finished matches (2026-12-24) run in the same hooks, after the picked countries
+and competitions; favourite leagues and favourite teams' matches win over them too, and the Leagues tab is never
+emptied. Women's competitions are found by FotMob's own marks, then by name: the leagues list marks the league
+(`League` label `,female:`), while the match list parser writes the league's gender on the teams (`Team` label
+`, gender=`) and leaves the league's mark false; search has names only. Youth and reserve competitions have no
+mark, so `NameRules` reads the English name of the competition and of its parent. Finished matches: only matches
+whose start is on the phone's current day and that were played to an end (cancelled, aborted and postponed ones
+stay); a competition without a match left is dropped. The filtered holder (`LiveMatchesAndLeagueRank`) is built and
+read only by the match list's view model, so match pages, the widget, the live notification and alerts are not
+touched. FotMob knows favourite matches in another place, so a single followed match is not kept.
+
+Quiet hours (2026-12-24) answer for FotMob's own "mute all alerts" setting where an alert is decided, so FotMob drops
+the alert itself and nothing arrives later; sync messages still work. The live match notification stops at the start
+of the quiet hours, as it does when alerts are muted; since muted alerts end its worker for good, `QuietAlerts.mutedLive`
+books FotMob's own wake-up for the end of the quiet hours.
+
+Copy match details (2026-12-24) reads the app's `Match` when the entry is tapped and writes it with `MatchText.copy`:
+names as in FotMob's own shared texts, score, competition, start, stadium when known and the web link. No score
+before kick-off (FotMob's own started rule) and none where Spoiler-free hides it (the lists switch for the row menu,
+the match page switch for the page).
+
+Hide in line-ups (2026-12-24) leaves the models alone, so the player sheet, the statistics and the season ratings stay.
+The team of the week is drawn by the same code and keeps its ratings (`LineupFilter.TOTW`). The substitution minutes in
+the list of substitutes stay.
+
 Turn off animations wins when both animation switches are on. Use system font keeps the stock theme
 resources: its resource part only adds the `HevalSystemFontOverlay` styles, and
 `ActivityHooks.onActivityCreated` applies them to each new screen while the switch is on. The
@@ -796,6 +856,16 @@ switch; "Reset all to defaults" applies it, and a choice saved earlier stays.
 | `flashscore.spoiler_events` | Marked matches (list) | Scores and spoilers | empty | no | the marked event ids; remove one or clear the list to show scores again |
 | `flashscore.hide_competitions` | Hide competitions | Leagues and countries | off (Manager patch, default off) | no | the "Hide this competition" row-dialog entry and `CompetitionFilter.filterEvents` in the event filter (`"FILTER_EVENTS: "` method) |
 | `flashscore.hidden_competitions` | Hidden competitions (list) | Leagues and countries | empty | no | competition template ids labelled "prefix · league name"; remove one or clear the list to show its matches again |
+| `flashscore.hide_finished` | Hide finished matches | Lists | off (Manager patch, default off) | yes | `ListRules` through the two list hooks below (2026-12-24, like every row down to the end of this table) |
+| `flashscore.hide_women`, `.hide_youth`, `.hide_reserves`, `.hide_friendlies` | Women's, Youth, Reserves, Friendlies (checklist "Hide competition types") | Leagues and countries | off (one Manager patch, default off) | yes | `ListRules` with `NameRules` on the competition's name |
+| `flashscore.hide_names` | Hide competitions by name (words) | Leagues and countries | empty (Manager patch, default off) | yes | `ListRules` with `NameRules.matches` |
+| `flashscore.quiet_hours` | Quiet hours (two times) | Notifications | empty (Manager patch, default off) | no | the one method that shows the app's own alerts returns at entry; the "may this alert be spoken" check answers false |
+| `flashscore.alert_channels` | Separate alert types | Notifications | off (Manager patch, default off) | yes | `AlertChannels`: the match alert builder's channel id, and the end of `App.onCreate` |
+| `flashscore.time_12_hour` | 12-hour time | Display | off (Manager patch, default off) | yes | `ClockText.time` at the start of the two time formatters |
+| `flashscore.date_order_day`, `_month`, `_year` | Date order (choice; options as in Sofascore) | Display | off, "Normal" is stock (one Manager patch, default off) | yes | `ClockText.shortDate` / `longDate` at the start of the two day-and-month and the two full-date formatters |
+| `flashscore.copy_match` | Copy match details | Lists | off (Manager patch, default off) | yes | `MatchActions.COPY` in the row's long-press dialog |
+| `flashscore.calendar` | Add to calendar | Lists | off (Manager patch, default off) | yes | `MatchActions.CALENDAR` in the same dialog, for matches that have not started |
+| `flashscore.lineup_hide_ratings` | Hide line-up ratings | Match page | off (Manager patch, default off) | no | `LineupRatings.filter` where the line-up models read a rating |
 
 The three remote-config switches (betting, polls, news) share one gated helper chain on the config value
 class: with the switch off the helper takes the stock path, so the app sees the server value. Only the
@@ -865,6 +935,41 @@ id/template/name fields, the filter's type field) are resolved at patch time int
 covered: team and competition pages, the Compose lists, search, the widget and notifications. Run on a
 device: NOT_RUN.
 
+List filters (2026-12-24, 26.12.2, `flashscore/competitions/EventFilterHooks.kt` and `ListFilterPatches.kt`, `ListRules` in
+`extensions/flashscore`). Hide competitions had one hook, the event filter, but the main screen's list of competitions is
+built from the unfiltered events, so a hidden competition kept its row there. A second hook in that builder (the only
+method with "LeagueListDataProvider: build on UI thread") now filters its fresh copy of the events for Hide competitions,
+Hide finished matches, Hide competition types and Hide competitions by name. An empty list would take the whole screen
+content away, "All competitions" included, so a list that would lose everything first gets its finished matches back and
+then stays as it is. The three new rules leave Favourites, a competition's own page and team pages alone (the filter's
+type, its "one competition" flag and its tab). "Finished" is a known result (Finished, Retired, Walkover, After extra
+time, After penalties, Awarded) of a match that started today, local time: postponed, cancelled and abandoned matches have
+the same stage type in the app and stay. The app has no field for women's, youth or reserve competitions, so the types go
+by the name in the app's language ("COUNTRY · Competition"), and for mixed competitions such as friendlies by both teams'
+names (never for reserves). While one of these rules, or a long-press entry, is on, the app uses its older match lists
+(`SpoilerFree.legacyListsWanted`), because the newer ones pass neither hook.
+
+Copy match details and Add to calendar (2026-12-24, `MatchActionPatches.kt`, `MatchActions`) are two more entries of the
+row's long-press dialog. The text is the shared `MatchText` form; the score is left out for a match without one and for
+every marked match. The link is the one the app's share button builds. The calendar entry opens the calendar app's "new
+event" screen (two hours, no permission).
+
+12-hour time and Date order (2026-12-24, `misc/clock/ClockPatches.kt`, `ClockText`): the app writes `20:45`, `31.12.` and
+`31.12.2026` by hand and ignores the phone's settings, once for its View screens and once for its Compose screens. The
+formatters are found by the `java.time` getters they call. Texts that reach the app ready-made from the server stay.
+
+Quiet hours (2026-12-24, `misc/notifications/QuietHoursPatch.kt`) drops the app's own alerts and their voice between the
+two times. Audio commentary, casting and background work are not alerts and stay. A push that Android shows by itself
+never reaches the app, so it still arrives. Separate alert types (`SeparateAlertTypesPatch.kt`) gives goals, red cards,
+starts, ends and line-ups a notification channel each, copied from the app's own match channel; sounds are picked in
+Android's notification settings. Alerts in the voice channel, other alert types and a match channel the user turned off
+stay as they are. Turning the switch off removes the channels at the next start.
+
+Hide line-up ratings (2026-12-24, `lineup/HideLineupRatingsPatch.kt`) hands the line-up models no rating, which the app
+already handles for competitions without ratings: no badge in the list, on the pitch and for substitutes, and a grey dash
+where the pitch shows season averages. The Statistics and player pages keep their ratings. All of 2026-12-24: smoke-tested;
+on the emulator too, except real alerts.
+
 ## 365Scores features
 
 365Scores 15.0.0 (2026-11-09). The entry point is a "Patch settings" row at the end of the Settings
@@ -887,6 +992,10 @@ overwritten before the hook.
 
 | `scores365.hidden_competitions` (list) | Hide competitions | off | no | `GamesObj.getGames()` and `getCompetitions()` (`ListFilters.filterGames` / `filterCompetitions`) |
 | `scores365.hidden_countries` (list) | Hide countries | off | no | the same two getters |
+| `scores365.hide_women`, `scores365.hide_youth`, `scores365.hide_reserves`, `scores365.hide_friendlies` | Hide competition types | off (patch and switches) | no, next list | the same two getters; women's by `CompetitionObj.isFemale()`, the others by the competition's name (`NameRules`) (2026-12-24, 15.0.4; seen on the emulator) |
+| `scores365.hide_names` (words) | Hide competitions by name | off | no, next list | the same two getters; `NameRules.matches` on the competition's name (2026-12-24, 15.0.4; seen on the emulator) |
+| `scores365.hide_finished` | Hide finished matches | off (patch and switch) | no, next list | `FinishedMatches.filter` in the two All Scores row builders (2026-12-24, 15.0.4; seen on the emulator) |
+| `scores365.copy_match` | Copy match details | off (patch and switch) | no, next match update | `MatchCopy.update` from the match page's bell method (2026-12-24, 15.0.4; seen on the emulator) |
 | `scores365.hide_match_tab_*` (`lineups`, `player_statistics`, `statistics`, `standings`, `play_by_play`, `point_by_point`, `head_2_head`, `highlights`, `news`, `buzz`, `sendbird`, `trends`) | Hide match tabs | off (patch and switches) | no, next match | `MatchTabs.hide` on the tab groups before they become pages; `MatchTabs.isHidden` stops a card's link to a hidden tab. Details has no switch; odds and props follow the app's betting setting (2026-12-23, 15.0.4; runtime NOT_RUN) |
 | `scores365.match_tab_*` (the same keys) | Default match tab | off (patch and options) | no, next match | one choice: `MatchTabs.start` after the first build of the match page; links to a tab, notifications, restored pages and matches Spoiler-free hides keep Details or the asked-for tab (2026-12-23, 15.0.4; runtime NOT_RUN) |
 | `scores365.hide_competition_card_*` (`featured_match`, `top_players`, `top_teams`, `transfers`, `team_of_the_week`, `newcomers`, `videos`, `news`, `standings`) | Hide competition cards | off (patch and switches) | no, next page | `CompetitionCards.hide` on the competition page's card map before it is sorted (2026-12-23, 15.0.4; runtime NOT_RUN) |
@@ -906,6 +1015,21 @@ the pickers stayed empty). Because the getters belong to the shared response typ
 is also gone from the match lists of team and competition pages. Not filtered: standings, news,
 search results, widgets and notifications. Emulator, 2026-12-23: the picker fills, a hidden cup leaves All
 scores and the star on its match survives the daily check.
+
+Competition types and names (2026-12-24) are more `ListFilters.Rules` of the same two getters, so they reach and
+leave out the same lists as the picks above. The rules are read once per list, and "nothing to hide" returns the
+stock map. `isFemale()` is the app's own mark, so women's tennis tours count as women's.
+
+Hide finished matches (2026-12-24) works on All Scores only: today's matches that are over, not postponed or
+cancelled ones and not other days. My Scores is left alone on purpose, because it lists followed teams. The filter
+sits where the page turns the matches of one competition into rows, not in the response. A half expanded popular
+competition keeps its stock list when nothing in its short list would be left but it has more matches; the "All
+competitions" headers and their counts stay stock.
+
+Copy match details (2026-12-24): the method that adds the follow bell runs only for matches that are not finished, so
+the hook is in the method that shows or removes the bell, which runs after every update. It runs before the stock
+code and again after the bell was added (adding it empties the group). The score is left out before kick-off and
+while Spoiler-free mode hides the match; the button does not need Spoiler-free mode.
 
 `SpoilerFree.isSurfaceOn(surface)` reads the surface's switch through `HevalSettings.isEnabled`, which
 is off while the master is off. The marked matches and competitions are still kept in the
@@ -951,6 +1075,9 @@ gets its own switch `samsungkeyboard.clipboard_size_<n>` sorted in with the pres
 | `samsungkeyboard.clipboard_size_<100\|200\|500\|1000>` | Bigger clipboard history | the Manager option (200) | yes | the cap's `sput` in its `<clinit>` (a `(I)I` helper in the cap's class passes the Manager's non-preset size to `Choices.clipboardCap(II)I`; 0 for a preset) |
 | `samsungkeyboard.clipboard_columns_<1..6>` | Clipboard columns | the Manager option (3) | no | start of `ClipboardViewModel.getColCount` (`Choices.clipboardColumns`, -1 means stock) |
 | `samsungkeyboard.toolbar_items_<8..12>` | Toolbar item count | the Manager option (8) | yes | every int return of the toolbar cap (`Choices.toolbarItems`; only a 7 or 8 is replaced, the 4 of the small modes stays) |
+| `samsungkeyboard.volume_cursor` | Volume keys move the cursor (opt-in) | on | no | index 0 of `HoneyBoardService.onKeyDown` / `onKeyUp` (`VolumeCursor.down` / `up`; true for a volume key press that moved the cursor or was at an edge of the text, its repeats and its release; in an empty field the keys change the volume) |
+| `samsungkeyboard.pinned_clips_<50\|100>` | More pinned clips (opt-in) | the Manager option (50) | no | the constant 20 in the clipboard panel's two pin actions and in `restoreClipList` (`(I)I` helper `morpheHevalPinLimit` in the class with the history size), and the finished message (`morpheHevalPinMessage`) |
+| `samsungkeyboard.text_editing` | Text editing buttons (opt-in) | on | yes | the toolbar's item list, in the constructor that fills it (`TextEditingBee.add`), the shortcut item test of the toolbar's layout (`TextEditingBee.accepted`), index 0 of `HoneyBoardService.onWindowHidden` (`TextEditing.hide`) |
 
 **Number choices.** The registry has only on/off switches, so a number is a choice group (see
 [Settings screen](#settings-screen)): one switch per value, all in one category and sharing a `choice` title
@@ -970,6 +1097,24 @@ one-handed, key vibration, GIF region, clipboard size) keeps its registered defa
 restarts, because the engine only starts after unlock. This is not a regression against the old always-on patches. The
 CSC read for GIFs and the toolbar cap are also treated as restart-required. The clipboard enforcer's empty-list guard
 (an `ArrayList.isEmpty()` check before `get(0)`, which only avoids an exception) is not behind a switch.
+
+**Volume keys.** The keys keep changing the volume while the keyboard is hidden, while sound is playing
+(`AudioManager.isMusicActive`) and while the phone rings or is in a call (any mode but `MODE_NORMAL`). The decision is made
+once per press, so the repeats and the release of one press never split between cursor and volume. An arrow is not sent at
+the edge of the text, where the app would move its focus out of the field.
+
+**Pinned clips.** The limit is `min(choice, history size - 20)` and never below the stock 20, so 20 places stay free for new
+clips. With a clipboard history of 40 items the limit therefore stays 20; "Bigger clipboard history" makes room. The number
+in the keyboard's message is fixed in each translation, so the helper replaces it, in the digits that language uses. The
+clipboard clean-up's empty-list guard is a shared dependency of this patch and "Bigger clipboard history".
+
+**Text editing buttons (#281).** `TextEditingBee` is a normal Java class of the extension that the patch finishes: it gets
+the keyboard's own base class for toolbar items (the one of the item `kbd_adjust_size`), a constructor, the item's info
+(icon and name) and `create`. The patch fails when the base class leaves another method open. The item is put into the
+toolbar's list directly, because the registration method drops ids that are not in Samsung's default order. Its action
+opens a pop-up over the toolbar (`TextEditing`): close, start, left, right, end, select (holds Shift for the arrows), select
+all, copy, paste. The pop-up is never focusable and closes with the keyboard. While the switch is off the item is neither
+added nor accepted.
 
 **Re-patching.** A choice the user saved on the Patch settings screen wins over a different Manager option: the option
 only sets the registered default, and the saved choice is kept.
@@ -1140,6 +1285,35 @@ and `assertOptionIconsWired(..., images = true)` in the smoke tests checks the p
 **Diagnostics** list a list feature as `<id>: <state>, list, picked=N, hidden_now=N, options=N`:
 counts only, never keys or labels.
 
+### Hours and words (2026-12-24)
+
+Two list settings whose entries the user makes up instead of picking them from the app. Both are stored as an ordinary
+list, so profiles, backups, "Recently changed" and resets treat them like one. Neither needs an `OptionProvider`.
+
+| Kind | Row | Stored | Read with |
+|---|---|---|---|
+| `HevalFeatureKind.HOURS` | two time dialogs, "22:00 to 07:00" or "Off" | one entry `HH:MM-HH:MM`; an end before the start is the next day | `QuietHours.active(id)` |
+| `HevalFeatureKind.WORDS` | a text field, entries split at commas | one entry per word, 50 at most, 60 characters each | `NameRules.matches(id, name)` or `HevalSettings.getHidden(id)` |
+
+```kotlin
+internal val QUIET_HOURS = HevalListFeature(
+    id = "<app>.quiet_hours",
+    kind = HevalFeatureKind.HOURS,
+    // title, description, category as for any list
+)
+```
+
+`QuietHours.active` answers false (stock) without a valid range and on any failure, the start minute counts and the end
+minute does not. `NameRules.matches` looks for whole words: "cup" does not match "Cupertino".
+
+**Shared by the sports apps**, so that the same setting means the same in each:
+
+- `NameRules.isWomen/isYouth/isReserve/isFriendly(name)`: competitions by name, for apps without a field of their own. An app with
+  such a field (365Scores' `isFemale()`) reads that first. The names are localised by the app, so the lists hold the
+  common words of the big leagues' languages and miss others; the description must say it goes by name.
+- `MatchText.copy(context, home, away, score, competition, startMillis, venue, url)`: the text of "Copy match details".
+  Lines without a value are left out. The caller passes no score before kick-off or while Spoiler-free hides the match.
+
 ## What cannot be toggled at runtime
 
 A runtime switch needs a code path where both the stock and the patched behaviour still exist.
@@ -1203,6 +1377,15 @@ one row per category (`Groups`, `SettingsLayout`), then "Pause all patches", "Th
 (`SettingsSearch`) looks at names, descriptions, sections and option names. Since 2026-12-23 the results are the
 settings themselves, grouped by place, so they can be changed right there; the heading above them opens their category,
 and Back returns to the results.
+
+**Recently changed** (`ui/History.java`, 2026-12-24): the last 12 changed settings as working rows, newest first, on a
+screen of their own. Its Home row shows once something was changed, and not in an app that lists everything on Home.
+Every change made on this screen counts (a tap, a list picker, a profile, a reset), but not one made inside the app
+(such as "Hide competition" on a match row): the screen compares
+`HevalSettings.savedChoices()` with what it last saw.
+
+**Category pages** end in "Reset this page" while one of their settings is not on its default (2026-12-24). A single
+switch has no reset of its own: one tap already is one.
 
 **Category pages** list the settings in titled sections. A row has an icon (the feature's `icon` key,
 else its category's: `ui/Icons.java`, drawn in code), a name, a description cut at two lines (a circled
@@ -1291,6 +1474,21 @@ this empties). A profile or import is applied
 in one write (`HevalSettings.applyChoices`). Covered by `SettingsTransferTest`; the screen part has
 not run on a device.
 
+**Earlier settings** (2026-12-24): before the first change in an hour, and before every reset, profile, import, Calm
+mode or "Go back", the screen keeps the choices as they were, as
+the same settings text, in the private file `heval_history`; the last five are kept and "Profiles and backup" offers them
+under "Earlier settings", with Undo. What survives:
+
+| | Earlier settings, profiles | "Back up" to a file |
+|---|---|---|
+| Update, or a newly patched build installed over the old one | yes | yes |
+| "Reset to defaults" | yes | yes |
+| "Clear data", uninstall (also to switch between a stock and a patched signature) | **no** | yes |
+| New phone | no promise: Android's own backup is off in FotMob, 365Scores and Samsung Keyboard, and limited to one file of the app's in Flashscore (cloud) and Truecaller | yes |
+
+The page says so. Nothing is written outside the app without the user picking a place, so there is no automatic copy
+that survives an uninstall.
+
 **Calm mode** (2026-11-09) is a one-tap row at the top of the "Profiles and backup" page, shown when the registry has
 at least one switch with the `calm` flag (`HevalFeature(calm = true)`, the twelfth registry field, `1`). It
 first saves the current choices as the profile "Before Calm mode" (replacing an older one), then turns every
@@ -1336,8 +1534,8 @@ Rules:
   trailing fields (so appending a field stays version 1), and never throws.
 - A different header version gives an empty, unsupported registry. Every hook then answers
   stock, and the screen asks for a repatch.
-- An optional ninth field is the kind (2026-11-03): `list` marks a list setting; empty, missing or
-  any other value is a switch. The encoder writes it only for lists, so a registry of switches
+- An optional ninth field is the kind (2026-11-03): `list` marks a list setting, `hours` and
+  `words` (2026-12-24) are lists the user fills in; empty, missing or any other value is a switch. The encoder writes it only for lists, so a registry of switches
   encodes byte-for-byte as before and stays version 1. A list record is always default off; one
   with buildTimeOnly `1` is skipped as malformed.
 - A page row (2026-12-17) has the kind `page` and a thirteenth field, the fully qualified class in
@@ -1400,7 +1598,9 @@ patch-side tests; the APK-based ones skip there) and the other extension tests. 
 - **Hook failures** are kept in memory only, for the current process.
 - **Not built yet:** a launcher shortcut (LinkedIn replaces its own dynamic shortcuts, so one
   added by us would be removed) and translations.
-- **Dialogs** (a name, a question, a choice) close when the screen rotates; nothing is changed then.
+- **Quiet hours** follow the phone's clock and time zone at the moment an alert arrives. What happens to that alert
+  (dropped or silent) is up to the app's hook, and its description has to say which.
+- **Dialogs** (a name, a question, a time, a choice) close when the screen rotates; nothing is changed then.
 
 ## Credits
 
