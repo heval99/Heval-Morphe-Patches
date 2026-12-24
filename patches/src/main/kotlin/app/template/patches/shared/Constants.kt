@@ -1220,6 +1220,13 @@ object Constants {
     // 2026-12-24 (same APK, no AppTarget change, seen on the emulator except real alerts): six opt-in patches: "Hide
     // competition types" (women's, youth, reserves, friendlies), "Hide competitions by name", "Hide finished matches",
     // "Quiet hours", "Copy match details" and "Hide in line-ups" (ratings, event icons).
+    // 2026-12-24 (246.18986.20261214 on an Android 15 emulator, no account; no phone, no push, no widget, no live
+    // match after the last change): fresh start, update from 245 with data kept, tabs, Patch settings, match page and
+    // list, knockout bracket. Found and corrected there: Hide countries / competitions dropped followed leagues (they
+    // read files FotMob only imports now); Spoiler-free left the result on competition and team pages, in the
+    // two-legged tie sheet and as "Agg 5 - 4" in the match header; the pass network introduction was not skipped. All
+    // of it was the same on 245. The tie row (246 gs8.a) is checked in the bytecode only, no screen with it was found.
+    // Still showing a marked result: "Last 5 matches" on the team page, the bracket's struck-through losers.
     val COMPATIBILITY_FOTMOB = Compatibility(
         name = "FotMob",
         packageName = "com.mobilefootie.wc2010",
