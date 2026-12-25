@@ -83,4 +83,5 @@ FingerprintProbe 21/21 OK-unique; EasyLauncherSmokeTest 1/0; CLI 2.7.0 without -
 
 2026-12-25 (1.10.37): "Hide sponsored content" (opt-in) crashed where sponsored links or news are read. It called
 `kotlin.collections.CollectionsKt.emptyList()`, a class R8 renamed in this version, and EasyLauncherSmokeTest expected the
-same wrong name, so it passed. Now `java.util.Collections.emptyList()`. Found by the names check in applyPatches; runtime NOT_RUN.
+same wrong name, so it passed. Now `java.util.Collections.emptyList()`. Found by the names check in applyPatches; OUTSTANDING: runtime
+NOT_RUN (needs a screen that shows sponsored links or news).
