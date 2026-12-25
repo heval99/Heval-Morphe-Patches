@@ -156,3 +156,6 @@ One UI device).
   CLI 2.1.1 without -f applied 19/19; independent bytecode verification PASS; runtime NOT_RUN.
 
 ## Newer notes
+
+2026-12-25 (5.9.50.48): Always use GIPHY has nothing to change in this version, which only asks GIPHY. It writes a log line
+and registers no switch.

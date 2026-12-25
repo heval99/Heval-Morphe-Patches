@@ -139,3 +139,7 @@ patches + Hide Messages tab): launch, rotation, background, Home/Prayer/Ummah/Me
 ad seen, no crash; the re-signed stock build crashes in libagora-ey.so as expected. Ramadan bar NOT_RUN.
 
 ## Newer notes
+
+2026-12-25 (3.6.0 / 153): Fix native encryption check put its value behind the target of a switch case in kv3.invoke()
+(R8 merged about twenty lambdas there), so that case used an int as an object. The call is now replaced in place. The
+2026-12-22 emulator run did not crash there.

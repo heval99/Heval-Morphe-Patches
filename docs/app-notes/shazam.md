@@ -148,3 +148,6 @@ and CLI apply pass; runtime NOT_RUN.
 in the one method that makes them, which drops nulls itself. Seen on the emulator for three of the five (the song had no concerts or announcement).
 
 ## Newer notes
+
+2026-12-25: on a mount install Spotify sign-in cannot come back to the app: the browser opens
+SpotifyRedirectReceiverActivity by its link, and that needs the patched manifest. A normal install is not affected.

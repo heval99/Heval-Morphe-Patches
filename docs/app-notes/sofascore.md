@@ -821,3 +821,7 @@ volleyball matches (header and Details, reopened page) and on a finished one (sh
 padlocks are Sofascore Pro and server-side. The other switches were not opened on a device.
 
 ## Newer notes
+
+2026-12-25 (26.12.14 / 261214003): Block marketing notifications closed the promo sheet with DialogFragment.dismiss(),
+but R8 renames that method in this version (D()V), so the sheet would have crashed. The smoke test expected the same wrong
+name. The name is now taken from the method's own code: the one that only calls dismissInternal(false, false).
