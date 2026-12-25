@@ -367,3 +367,7 @@ format and the per-version note point users there instead. APKM still works.
 what Compose follows; the one ValueAnimator.getDurationScale read belongs to androidx's springs. Until now the switches
 missed all 9. They go through the extension now (AnimationSpeed.getFloat); FlashscoreAnimationSpeedSmokeTest fails if one
 is read directly.
+
+2026-12-25 (26.12.2 / 532), on the emulator with the system scale at 1: the read that Compose follows answers 1 with both
+switches off, 0.5 with Faster animations and 0 with Turn off animations. Seen as the returned value during start-up (one
+read), not judged by eye on a moving screen.

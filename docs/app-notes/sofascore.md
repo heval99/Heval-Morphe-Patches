@@ -825,3 +825,10 @@ padlocks are Sofascore Pro and server-side. The other switches were not opened o
 2026-12-25 (26.12.14 / 261214003): Block marketing notifications closed the promo sheet with DialogFragment.dismiss(),
 but R8 renames that method in this version (D()V), so the sheet would have crashed. The smoke test expected the same wrong
 name. The name is now taken from the method's own code: the one that only calls dismissInternal(false, false).
+
+2026-12-25 (26.12.14 / 261214003), the promo sheet on the emulator: it is the Swiss league ad on a page of that league
+(unique tournament 215 or 216), shown when Remote Config "promotion_sfl" is true; the server did not send it, so it was
+set in the app's own activated config file. Stock shows the sheet. The old patch crashed there (NoSuchMethodError in
+PromotionModal.onViewCreated), the corrected one closes it and the page stays usable; with the switch off the sheet shows.
+With the default patches nobody reached the crash: "Hide promo pop-ups" (switch "Promotion") drops this window before it
+is queued. It took that switch off, or a selection without that patch.
