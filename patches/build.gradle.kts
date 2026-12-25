@@ -37,7 +37,10 @@ tasks {
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
 
-        dependsOn(build)
+        // Not `build`: that runs the whole test suite too. A release calls this task three times, and the bundle's
+        // build time makes the tests run again each time (7-13 of 13-24 minutes). The Test step of release.yml runs
+        // them once, and check_release_bundle.py compares the released bundle with the tested one.
+        dependsOn("buildAndroid")
 
         classpath = sourceSets["main"].runtimeClasspath + patchListGeneratorClasspath
         mainClass.set("util.PatchListGeneratorKt")
@@ -93,11 +96,13 @@ tasks.test {
     // 2026-12-25). TestClassFilesTest fails when a test sits in a class with another name.
     include("**/*Test.class", "tools/*.class")
     // -Pheval.testOrder=<file with one class name per line>: these classes first, in this order, then the others. With
-    // several test JVMs Gradle deals the classes out in turn, whatever they take (prepush.py writes the file from the last times).
+    // several test JVMs Gradle deals the classes out in turn, whatever they take. Optional; the default order is by name.
     providers.gradleProperty("heval.testOrder").orNull?.let { list ->
         val paths = providers.fileContents(layout.projectDirectory.file(list)).asText.get()
             .lines().map(String::trim).filter(String::isNotEmpty).distinct().map { it.replace('.', '/') + ".class" }
         val compiled = sourceSets["test"].output.classesDirs.asFileTree
         testClassesDirs = files(paths.map { path -> compiled.matching { include(path) } }, compiled.matching { exclude(paths) })
     }
+    // Test JVMs side by side, one class each. The Release workflow sets it; without APKs its smoke tests only skip.
+    providers.gradleProperty("morphe.testForks").orNull?.let { maxParallelForks = it.toInt() }
 }
