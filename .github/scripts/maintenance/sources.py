@@ -153,17 +153,18 @@ def apkpure_lookup(package, apkeep=None, run=subprocess.run, timeout=90):
 
 # ---------------------------------------------------------------- Google Play public listing (developer channel)
 
-def play_lookup(package, scraper=None):
+def play_lookup(package, scraper=None, country="us"):
     """Public store listing through google-play-scraper when installed. Many apps show "Varies with device";
     that is no-data, not an error. Google also serves a second page format that the library cannot read: then the
-    version AND the date, which every listing has, are missing, and `miss` says that the page was not read."""
+    version AND the date, which every listing has, are missing, and `miss` says that the page was not read. The same
+    comes back in a country where the app is not offered, hence `country` (config.json, play_country)."""
     if scraper is None:
         try:
             from google_play_scraper import app as scraper  # type: ignore
         except ImportError:
             return {"kind": "unavailable", "source": "play", "error": "google-play-scraper not installed"}
     try:
-        info = scraper(package, lang="en", country="us")
+        info = scraper(package, lang="en", country=country)
     except Exception as e:  # noqa: BLE001 - the library raises many types
         name = type(e).__name__
         if name == "NotFoundError":

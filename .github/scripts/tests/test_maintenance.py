@@ -470,6 +470,25 @@ class SourcesTest(unittest.TestCase):
                          "no-data")
         self.assertEqual(sources.play_lookup("p", scraper=lambda *a, **k: {"version": "3.1"})["version"], "3.1")
 
+    def test_play_is_asked_in_the_country_of_the_app(self):
+        asked = []
+        play = lambda package, country: asked.append((package, country)) or {"kind": "no-data", "source": "play"}  # noqa: E731
+        lookups = R.Lookups(None, {"play_country": {"com.dk": "dk"}, "apkpure": False}, play=play)
+        lookups.get("com.dk"), lookups.get("com.foo")
+        self.assertEqual(asked, [("com.dk", "dk"), ("com.foo", "us")])
+        seen = []
+        sources.play_lookup("p", scraper=lambda p, lang, country: seen.append(country) or {}, country="dk")
+        self.assertEqual(seen, ["dk"])
+
+    def test_a_play_country_is_two_letters_and_belongs_to_a_supported_app(self):
+        with tempfile.TemporaryDirectory() as d:
+            for bad in ("DK", "Denmark", 45, None):
+                (Path(d) / "c.json").write_text(json.dumps({"play_country": {"com.foo": bad}}), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "com.foo"):
+                    config_file.load(Path(d) / "c.json")
+        packages = {e["package"] for e in parse_constants(path=CONSTANTS)}
+        self.assertLessEqual(set(config_file.load()["play_country"]), packages)
+
 
 class NetTest(unittest.TestCase):
     def test_retries_then_succeeds_and_etag(self):

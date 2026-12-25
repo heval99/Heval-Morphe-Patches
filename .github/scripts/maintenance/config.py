@@ -1,10 +1,11 @@
 """The one source map (config.json): which developer channel, download link or exclusion belongs to which app."""
 import json
+import re
 from pathlib import Path
 
 PATH = Path(__file__).resolve().parent / "config.json"
 OLDER_NAMES = {"packages": "github", "ignored_packages": "excluded"}  # accepted in an older map
-OBJECTS = ("github", "excluded", "direct_links")
+OBJECTS = ("github", "excluded", "direct_links", "play_country")
 
 
 def load(path=None):
@@ -22,6 +23,7 @@ def load(path=None):
             raise ValueError(f"{section} is not an object")
     bad = [k for section in ("github", "direct_links") for k, v in doc[section].items() if not isinstance(v, dict)]
     bad += [k for k, v in doc["direct_links"].items() if isinstance(v, dict) and not v.get("url")]
+    bad += [k for k, v in doc["play_country"].items() if not isinstance(v, str) or not re.fullmatch("[a-z]{2}", v)]
     if bad:
         raise ValueError(f"unusable entries: {', '.join(map(str, bad[:5]))}")
     return doc
