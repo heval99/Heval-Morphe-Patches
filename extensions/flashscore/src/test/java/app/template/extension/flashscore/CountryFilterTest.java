@@ -62,5 +62,12 @@ public class CountryFilterTest {
         assertEquals("North & Central America", CountryFilter.title("NORTH & CENTRAL AMERICA"));
         assertEquals("USA", CountryFilter.title("USA"));
         assertEquals("Denmark", CountryFilter.title("Denmark"));
+        Locale before = Locale.getDefault();
+        try {
+            Locale.setDefault(new Locale("tr", "TR"));
+            assertEquals("no Turkish dotless i", "Finland", CountryFilter.title("FINLAND"));
+        } finally {
+            Locale.setDefault(before);
+        }
     }
 }
