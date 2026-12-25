@@ -2,6 +2,7 @@ package app.template.extension.fotmob;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -25,6 +26,8 @@ import java.util.Set;
 import org.junit.Test;
 
 import app.template.extension.hevalcontrols.CountryPicks;
+import app.template.extension.hevalcontrols.HevalSettings;
+import app.template.extension.hevalcontrols.SettingsOn;
 
 /** Competition types, own words and finished matches, on stand-ins for FotMob's models (src/test/java/com/fotmob). */
 public class CompetitionRulesTest {
@@ -183,5 +186,35 @@ public class CompetitionRulesTest {
         assertFalse(CompetitionRules.finishedToday("Finished", at(1, 0), NOW));
         assertFalse("the same day of another year", CompetitionRules.finishedToday("Finished", at(-365, 12), NOW));
         assertEquals(new HashSet<>(Arrays.asList("Finished", "AfterExtraTime", "AfterPenalties", "AwardedWin")), CompetitionRules.PLAYED);
+    }
+
+    /** Each switch on its own: the right rule is on, and a failure is put on its account. */
+    @Test
+    public void everySwitchTurnsItsOwnRuleOn() {
+        String[] ids = {CompetitionRules.WOMEN, CompetitionRules.YOUTH, CompetitionRules.RESERVES, CompetitionRules.FRIENDLIES,
+                CompetitionRules.LOWER, CompetitionRules.FINISHED};
+        try {
+            for (String on : ids) {
+                SettingsOn.start(null, null, on);
+                CompetitionRules rules = CompetitionRules.current();
+                boolean[] flags = {rules.women, rules.youth, rules.reserves, rules.friendlies, rules.lower, rules.finished};
+                for (int i = 0; i < ids.length; i++) assertEquals(on + " / " + ids[i], ids[i].equals(on), flags[i]);
+                assertNull(rules.words);
+                rules.failNames(new IllegalStateException());
+                rules.failFinished(new IllegalStateException());
+                for (String id : ids) assertEquals(on + " / " + id, id.equals(on), HevalSettings.failureOf(id) != null);
+            }
+            SettingsOn.start(CompetitionRules.NAMES, Collections.singleton("Cup"));
+            CompetitionRules words = CompetitionRules.current();
+            assertTrue(words.any() && !words.finished);
+            assertTrue(words.words.match("FA Cup"));
+            assertFalse(words.words.match("Premier League"));
+            words.failNames(new IllegalStateException());
+            assertTrue(HevalSettings.failureOf(CompetitionRules.NAMES) != null);
+            SettingsOn.start(null, null);
+            assertSame(CompetitionRules.NONE, CompetitionRules.current());
+        } finally {
+            SettingsOn.reset();
+        }
     }
 }

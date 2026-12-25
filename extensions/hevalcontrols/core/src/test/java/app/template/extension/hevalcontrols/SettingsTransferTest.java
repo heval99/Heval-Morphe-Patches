@@ -2,6 +2,7 @@ package app.template.extension.hevalcontrols;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
@@ -203,5 +204,63 @@ public class SettingsTransferTest {
         assertFalse(HevalSettings.applyChoices(null, Collections.singletonMap("ads", set("ES"))));
         assertTrue(HevalSettings.applyChoices(Collections.singletonMap("quiet", true), null));
         assertTrue(HevalSettings.isChosen("quiet"));
+    }
+
+    @Test
+    public void aRefusedWriteIsNotReportedAsImported() {
+        SettingsTransfer.Parsed parsed = SettingsTransfer.parse(SettingsTransfer.HEADER + SettingsTransfer.VERSION + "\nf\tquiet\t1\n", Registry.get());
+        store.refuseCommits = true;
+        assertFalse(SettingsTransfer.apply(parsed));
+        assertFalse(HevalSettings.isChosen("quiet"));
+        store.refuseCommits = false;
+        assertTrue(SettingsTransfer.apply(parsed));
+        assertTrue(HevalSettings.isChosen("quiet"));
+    }
+
+    @Test
+    public void aRefusedUndoOrResetSaysSo() {
+        HevalSettings.setEnabled("quiet", true);
+        java.util.Map<String, Object> saved = HevalSettings.savedChoices();
+        HevalSettings.setEnabled("quiet", false);
+        store.refuseCommits = true;
+        assertFalse(HevalSettings.restoreChoices(saved));
+        assertFalse(HevalSettings.resetAll());
+        assertFalse(HevalSettings.setHidden("countries", set("FR")));
+        assertFalse(HevalSettings.clearHidden("countries"));
+        store.refuseCommits = false;
+        assertTrue(HevalSettings.restoreChoices(saved));
+        assertTrue(HevalSettings.isChosen("quiet"));
+        store.failReads = true;
+        assertNull(HevalSettings.savedChoices());
+        assertFalse("unreadable: nothing is replaced", HevalSettings.restoreChoices(saved));
+        assertFalse(HevalSettings.resetAll());
+    }
+
+    @Test
+    public void aListHoldsExactlyTheMostKeysAllowed() {
+        StringBuilder text = new StringBuilder(SettingsTransfer.HEADER).append(SettingsTransfer.VERSION).append('\n');
+        for (int i = 0; i < HevalSettings.MAX_HIDDEN; i++) text.append("l\tcountries\tk").append(i).append('\n');
+        assertTrue(SettingsTransfer.apply(SettingsTransfer.parse(text.toString(), Registry.get())));
+        assertEquals(HevalSettings.MAX_HIDDEN, HevalSettings.pickedHidden("countries").size());
+        assertEquals("all of them come back after a restart", HevalSettings.MAX_HIDDEN, HevalSettings.getHidden("countries").size());
+        text.append("l\tcountries\tone_more\n");
+        assertFalse(SettingsTransfer.apply(SettingsTransfer.parse(text.toString(), Registry.get())));
+        assertEquals("a list that is too long changes nothing", HevalSettings.MAX_HIDDEN, HevalSettings.pickedHidden("countries").size());
+    }
+
+    @Test
+    public void onlyAHigherVersionIsANewerFormat() {
+        assertEquals("newer format", SettingsTransfer.parse(SettingsTransfer.HEADER + (SettingsTransfer.VERSION + 1) + "\n", Registry.get()).reason);
+        assertEquals("not Patch settings", SettingsTransfer.parse(SettingsTransfer.HEADER + "0" + SettingsTransfer.VERSION + "\n", Registry.get()).reason);
+        assertEquals("not Patch settings", SettingsTransfer.parse(SettingsTransfer.HEADER + "x\n", Registry.get()).reason);
+    }
+
+    @Test
+    public void namedCountsOnlyWhatTheTextHolds() {
+        String text = SettingsTransfer.HEADER + SettingsTransfer.VERSION + "\nf\tads\t0\nf\tquiet\t1\n";
+        SettingsTransfer.Parsed parsed = SettingsTransfer.parse(text, Registry.get());
+        assertEquals("the empty list is applied too", 3, parsed.count());
+        assertEquals(2, parsed.named());
+        assertEquals(3, SettingsTransfer.parse(text + "l\tcountries\tFR\nl\tcountries\tES\n", Registry.get()).named());
     }
 }

@@ -8,9 +8,14 @@ import static org.junit.Assert.assertTrue;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 
+import org.junit.After;
 import org.junit.Test;
+
+import app.template.extension.hevalcontrols.HevalSettings;
+import app.template.extension.hevalcontrols.SettingsOn;
 
 public class BlockPatternsTest {
     /** A phone in a country with this calling code and trunk prefix; 0 and null when unknown. */
@@ -153,5 +158,37 @@ public class BlockPatternsTest {
         assertEquals(50, patterns.size());
         String number = String.join("", Collections.nCopies(32, "1"));
         for (int i = 0; i < 1000; i++) assertFalse(BlockPatterns.matches(patterns, number, 45, null));
+    }
+
+    @After
+    public void settingsOff() {
+        SettingsOn.reset();
+    }
+
+    private static void saved(String... words) {
+        SettingsOn.start(BlockPatterns.FEATURE, new HashSet<>(Arrays.asList(words)));
+    }
+
+    /** What the hook in Truecaller asks, off Android: no SIM, so numbers are compared as they arrived. */
+    @Test
+    public void theHookReadsTheSavedPatterns() {
+        assertFalse("not in the app", BlockPatterns.blocks(null, "+4511223344", ""));
+        saved();
+        assertFalse("nothing saved", BlockPatterns.blocks(null, "+4511223344", ""));
+        saved("*", "+45");
+        assertFalse("nothing usable", BlockPatterns.blocks(null, "+4511223344", ""));
+        saved("+4511*");
+        assertTrue(BlockPatterns.blocks(null, "+4511223344", ""));
+        assertTrue("the second form", BlockPatterns.blocks(null, "", "+4511223344"));
+        assertFalse(BlockPatterns.blocks(null, "+4522334455", null));
+        assertFalse(BlockPatterns.blocks(null, null, null));
+        saved("+4522*");
+        assertTrue("a change counts at once", BlockPatterns.blocks(null, "+4522334455", ""));
+        assertFalse(BlockPatterns.blocks(null, "+4511223344", ""));
+        saved("112*");
+        assertTrue(BlockPatterns.blocks(null, "1123", ""));
+        assertFalse("an emergency number", BlockPatterns.blocks(null, "112", ""));
+        assertFalse("an emergency number as the second form", BlockPatterns.blocks(null, "1123", "911"));
+        assertNull(HevalSettings.failureOf(BlockPatterns.FEATURE));
     }
 }
