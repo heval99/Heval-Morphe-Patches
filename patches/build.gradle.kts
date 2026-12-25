@@ -37,7 +37,10 @@ tasks {
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
 
-        dependsOn(build)
+        // Not `build`: that runs the whole test suite too. A release calls this task three times, and the bundle's
+        // build time makes the tests run again each time (7-13 of 13-24 minutes). The Test step of release.yml runs
+        // them once, and check_release_bundle.py compares the released bundle with the tested one.
+        dependsOn("buildAndroid")
 
         classpath = sourceSets["main"].runtimeClasspath + patchListGeneratorClasspath
         mainClass.set("util.PatchListGeneratorKt")
@@ -89,4 +92,6 @@ tasks.test {
     // then reuses the earlier app's cached class (Niagara/Sofascore failed on FotMob's Ljrg).
     // Manager and the CLI run one session per process; give each test class its own JVM too.
     forkEvery = 1
+    // Test JVMs side by side, one class each. The Release workflow sets it; without APKs its smoke tests only skip.
+    providers.gradleProperty("morphe.testForks").orNull?.let { maxParallelForks = it.toInt() }
 }
