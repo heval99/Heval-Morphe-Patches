@@ -831,6 +831,22 @@ class ComparisonSignatureTest(unittest.TestCase):
         self.assertNotEqual(a["digest"], signature.from_comparison(self.doc(), ["Disable ads", "X"])["digest"])
         self.assertNotEqual(a["digest"], signature.from_comparison(self.doc(lit=1), ["Disable ads"])["digest"])
 
+    def test_changes_outside_the_cut_lists_count(self):
+        a = signature.from_comparison({**self.doc(), "code": {"digest": "1", "without_code": 0}})
+        b = signature.from_comparison({**self.doc(), "code": {"digest": "2", "without_code": 0}})
+        self.assertNotEqual(a["digest"], b["digest"])
+        self.assertTrue(a["complete"])
+        self.assertFalse(signature.from_comparison({**self.doc(), "code": {"digest": "1", "without_code": 3}})["complete"])
+        self.assertFalse(signature.from_comparison(self.doc())["complete"])  # a receipt from before `code`
+
+    def test_methods_known_only_by_name_are_counted(self):
+        rows = [{"sig": "La/b;->c()V", "change": "changed"}, {"sig": "La/b;->d()V", "change": "added"},
+                {"sig": "La/b;->e()V", "change": "removed"}, {"sig": "La/b;->f:I", "change": "changed"},
+                {"sig": "Lapp/template/extension/x/Hook;->g()V", "change": "added"}]
+        self.assertEqual(signature.compute(rows)["without_code"], 2)
+        self.assertNotEqual(signature.compute(rows[:1])["digest"],
+                            signature.compute([dict(rows[0], change="added")])["digest"])
+
 
 class DashboardTest(unittest.TestCase):
     def test_render_contains_state_and_sections(self):
