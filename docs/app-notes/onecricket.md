@@ -17,3 +17,6 @@ billing code). No PairIP.
 2026-10-14: Disable ads also neutralises the other MobileAds statics (rule 9).
 
 ## Newer notes
+
+2026-12-25 (26.10.01 / 91): the target moved from 26.08.01 on 2026-10-29 (arm64 Play build, same signer) without a note.
+Disable ads applied unchanged: smoke test and CLI without -f. The 26.08.01 facts above were not checked again one by one.

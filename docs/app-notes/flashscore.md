@@ -127,7 +127,7 @@ app's Settings screen (an include of the stock arrow_row layout inserted before 
 label by a layout patch, because R8 renames ConstraintLayout.LayoutParams in this app, so the
 row cannot be added with ConstraintLayout params at runtime). "Animation speed": two opt-in
 features (turn off / twice as fast); the app has no Settings.Global.getFloat reads, so the
-hook redirects the single ValueAnimator.getDurationScale read (Compose's motion scale) and
+hook redirects the single ValueAnimator.getDurationScale read (Compose's motion scale) [both wrong, see 2026-12-25] and
 AnimationSpeed.init (from App.onCreate, after super) scales ValueAnimator and drops the
 activity transitions when animations are off. Verified: FlashscoreSmokeTest (entry call after
 setContentView, layout include and re-constraint, getDurationScale redirect, registry ids),
@@ -361,3 +361,9 @@ bundle cannot choose Manager's download site (Morphe's API picks it); the prefer
 format and the per-version note point users there instead. APKM still works.
 
 ## Newer notes
+
+2026-12-25 (26.12.2 / 532): the animation note above is wrong in two places ("no Settings.Global.getFloat reads",
+"Compose's motion scale"). The app reads animator_duration_scale through Settings.Global.getFloat in 9 places, and that is
+what Compose follows; the one ValueAnimator.getDurationScale read belongs to androidx's springs. Until now the switches
+missed all 9. They go through the extension now (AnimationSpeed.getFloat); FlashscoreAnimationSpeedSmokeTest fails if one
+is read directly.
