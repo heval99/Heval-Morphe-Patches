@@ -7,7 +7,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -27,7 +26,6 @@ class BravePortBSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
     private fun Instruction.hasString(value: String) =
         ((this as? ReferenceInstruction)?.reference as? StringReference)?.string == value
     private fun Instruction.callsHook(owner: String, name: String) =

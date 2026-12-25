@@ -15,7 +15,7 @@ import java.util.Collections
  * every instruction again (that was most of the time of the large tests, 2026-12-25). This one keeps what it has read.
  * The file is never written, so the answers are dexlib2's own; SmokeDexFileTest compares the two over a whole app.
  */
-internal class SmokeDexFile(val bytes: ByteArray) : DexBackedDexFile(Opcodes.forApi(36), ByteBuffer.wrap(bytes)) {
+internal class SmokeDexFile(val bytes: ByteArray, val name: String = "classes.dex") : DexBackedDexFile(Opcodes.forApi(36), ByteBuffer.wrap(bytes)) {
 
     private class Remembered(private val source: OptionalIndexedSection<String>) : OptionalIndexedSection<String>() {
         // Two threads may both decode an entry: they store equal strings.

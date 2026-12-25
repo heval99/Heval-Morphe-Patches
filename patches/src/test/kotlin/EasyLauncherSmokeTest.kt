@@ -1,4 +1,3 @@
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
@@ -10,12 +9,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.w3c.dom.Element
 import java.io.File
 import java.nio.ByteBuffer
 import java.util.zip.ZipFile
@@ -52,14 +49,7 @@ class EasyLauncherSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Method.strings(): List<String> =
-        instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
-
     private fun Method.hasStringStartingWith(prefix: String) = strings().any { it.startsWith(prefix) }
-
-    private fun Method.params(): List<String> = parameterTypes.map(CharSequence::toString)
-
-    private fun Method.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
 
     private fun methodRef(insn: Any?) = (insn as? ReferenceInstruction)?.reference as? MethodReference
 
@@ -302,8 +292,6 @@ class EasyLauncherSmokeTest {
             .filter { it.name == "AndroidManifest.xml" && it.readText().contains("firebase_analytics_collection_deactivated") }
             .firstOrNull() ?: error("no decoded AndroidManifest.xml with the telemetry meta-data under $workDir")
         val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifestFile).documentElement
-        fun Element.children(tag: String) =
-            getElementsByTagName(tag).let { list -> (0 until list.length).map { list.item(it) as Element } }
         val application = manifest.children("application").single()
         val metaData = application.children("meta-data")
             .filter { it.parentNode == application }

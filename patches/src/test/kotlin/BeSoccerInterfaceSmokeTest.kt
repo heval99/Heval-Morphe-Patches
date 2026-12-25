@@ -4,11 +4,8 @@ import app.template.patches.besoccer.nags.SUBSCRIPTION_DIALOG
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -24,8 +21,6 @@ class BeSoccerInterfaceSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-    private fun Method.strings() = instructions().mapNotNull { it.string() }
     private fun List<ClassDef>.method(label: String, predicate: (Method) -> Boolean): Method =
         flatMap { it.methods }.filter { it.implementation != null && predicate(it) }.let {
             assertEquals(1, it.size, "$label: ${it.map { m -> "${m.definingClass}->${m.name}" }}")
@@ -54,9 +49,9 @@ class BeSoccerInterfaceSmokeTest {
         val stockCode = stock(home).instructions()
         val patched = home.instructions()
         val added = markers.map { marker ->
-            val stockAt = stockCode.indexOfFirst { it.string() == marker }
+            val stockAt = stockCode.indexOfFirst { it.stringRef() == marker }
             val stockTest = (stockAt downTo 0).first { stockCode[it].opcode == Opcode.IF_EQZ }
-            val at = patched.indexOfFirst { it.string() == marker }
+            val at = patched.indexOfFirst { it.stringRef() == marker }
             val test = (at downTo 0).first { patched[it].opcode == Opcode.IF_EQZ }
             assertEquals(stockCode[stockTest].code(), patched[test].code(), "$marker: the test changed")
             val register = (stockCode[stockTest] as OneRegisterInstruction).registerA
@@ -103,7 +98,7 @@ class BeSoccerInterfaceSmokeTest {
         assertEquals(3, block.count { it == "invoke-interface[$item, $b] $MENU_ITEM->setVisible(Z)$MENU_ITEM" }, "one hide per tab: $block")
         // An item that is no match skips exactly its own hide.
         val insns = onCreate.instructions()
-        val start = insns.indexOfFirst { it.calledMethod()?.let { m -> m.definingClass == MENU_ITEM && m.name == "getItemId" } == true }
+        val start = insns.indexOfFirst { it.methodRef()?.let { m -> m.definingClass == MENU_ITEM && m.name == "getItemId" } == true }
         insns.indices.filter { it > start && it < start + size && insns[it].opcode == Opcode.IF_NE }.forEach { test ->
             assertEquals(test + 3, branchTargetOf(insns, test), "a tab that is kept does not skip its hide")
         }

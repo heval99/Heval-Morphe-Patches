@@ -6,8 +6,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.util.ReferenceUtil
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -27,9 +25,6 @@ class BraveNtpTabsSmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Instruction.fieldRef() = (this as? ReferenceInstruction)?.reference as? FieldReference
-    private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
     /** Opcode, registers, literal and reference of one instruction. */
     private fun Instruction.signature() = buildString {

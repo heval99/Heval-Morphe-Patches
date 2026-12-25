@@ -1,0 +1,99 @@
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Test
+import java.io.File
+
+/** The register check itself: silent on apps Android runs, and not on the mistakes it is for. */
+class RegisterTypesTest {
+
+    @Test
+    fun `reports nothing in stock apps`() {
+        val store = File(repoRoot(), "apks")
+        // One small app is enough on every run; -Dsmoke.compare names others (comma separated slugs).
+        val apks = System.getProperty("smoke.compare")?.split(',')?.map { File(store, "$it/base.apk") }
+            ?: listOfNotNull(store.listFiles().orEmpty().map { File(it, "base.apk") }.filter { it.isFile }.minByOrNull { it.length() })
+        assumeTrue(apks.isNotEmpty(), "skipping: no APK held")
+        for (apk in apks) {
+            val classes = patchedApkClasses(apk)
+            val types = RegisterTypes(classes.associateBy { it.type })
+            val problems = classes.flatMap { it.methods }.filter { it.implementation != null }.flatMap(types::problems)
+            assertTrue(problems.isEmpty(), "${apk.path}: ${problems.size}\n${problems.take(20).joinToString("\n")}")
+        }
+    }
+
+    // Static in(View v5, String v6, int v7) with v0..v4 free.
+    private fun method(smali: String, returns: String = "V"): Method = MutableMethod(
+        ImmutableMethod(
+            "Lprobe/App;", "in", listOf("Landroid/view/View;", "Ljava/lang/String;", "I").map { ImmutableMethodParameter(it, null, null) }, returns,
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, ImmutableMethodImplementation(8, emptyList(), null, null),
+        ),
+    ).apply { addInstructionsWithLabels(0, smali.trimIndent()) }
+
+    private fun type(name: String, parent: String) =
+        ImmutableClassDef(name, AccessFlags.PUBLIC.value, parent, null, null, null, null, null)
+
+    private val types = RegisterTypes(
+        listOf(type("Lprobe/App;", "Ljava/lang/Object;"), type("Lprobe/Row;", "Landroid/view/View;"), type("Lprobe/Wide;", "Lprobe/Row;")).associateBy { it.type },
+    )
+
+    private fun assertProblem(expected: String, smali: String, returns: String = "V") {
+        val found = types.problems(method(smali, returns))
+        assertTrue(found.any { expected in it }, "expected '$expected', found $found")
+    }
+
+    @Test
+    fun `accepts a register that holds the same kind on every path`() = assertEquals(
+        emptyList<String>(),
+        types.problems(
+            method(
+                """
+                if-eqz p2, :none
+                invoke-static {p1}, Lprobe/App;->rows(Ljava/lang/String;)Lprobe/Wide;
+                move-result-object v0
+                goto :use
+                :none
+                const/4 v0, 0x0
+                :use
+                invoke-static {v0}, Lprobe/App;->show(Landroid/view/View;)V
+                const-wide/16 v1, 0x5
+                invoke-static {v1, v2}, Lprobe/App;->at(J)V
+                return-void
+                """,
+            ),
+        ),
+    )
+
+    @Test
+    fun `finds a register that is overwritten with another kind of value`() {
+        assertProblem("v5 is a number", "const/4 p0, 0x1\ninvoke-static {p0}, Lprobe/App;->show(Landroid/view/View;)V\nreturn-void")
+        assertProblem("v7 is a Ljava/lang/String;, not a number", "move-object p2, p1\nadd-int/lit8 v0, p2, 0x1\nreturn-void")
+        assertProblem("not a wide value", "const-wide/16 v1, 0x5\nconst/4 v2, 0x0\ninvoke-static {v1, v2}, Lprobe/App;->at(J)V\nreturn-void")
+        assertProblem("not a number", "const-string v0, \"x\"\nreturn v0", returns = "I")
+    }
+
+    @Test
+    fun `finds a register that is set on one path only`() =
+        assertProblem("not set on every path", "if-eqz p2, :use\nconst/4 v0, 0x1\n:use\ninvoke-static {v0}, Lprobe/App;->count(I)V\nreturn-void")
+
+    @Test
+    fun `finds the wrong object`() {
+        assertProblem("v6 is a Ljava/lang/String;, not a Landroid/view/View;", "invoke-static {p1}, Lprobe/App;->show(Landroid/view/View;)V\nreturn-void")
+        assertProblem("not a Lprobe/Wide;", "new-instance v0, Lprobe/Row;\ninvoke-static {v0}, Lprobe/App;->wide(Lprobe/Wide;)V\nreturn-void")
+        assertProblem("not a Ljava/lang/String;", "return-object p0", returns = "Ljava/lang/String;")
+    }
+
+    @Test
+    fun `finds code between a call and its result`() = assertProblem(
+        "does not follow a call",
+        "invoke-static {p1}, Lprobe/App;->rows(Ljava/lang/String;)Lprobe/Wide;\nconst/4 v1, 0x0\nmove-result-object v0\nreturn-void",
+    )
+}

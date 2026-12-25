@@ -3,12 +3,10 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -23,8 +21,6 @@ class BleacherReportInterfaceSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-    private fun Method.strings() = instructions().mapNotNull { it.string() }
     private fun List<ClassDef>.method(label: String, predicate: (Method) -> Boolean): Method =
         flatMap { it.methods }.filter { it.implementation != null && predicate(it) }.let {
             assertEquals(1, it.size, "$label: ${it.map { m -> "${m.definingClass}->${m.name}" }}")
@@ -67,8 +63,8 @@ class BleacherReportInterfaceSmokeTest {
         assertTrue(AccessFlags.STATIC.isSet(filter.accessFlags) && AccessFlags.PUBLIC.isSet(filter.accessFlags), "$TAB_FILTER flags")
         assertEquals(listOf("/search", "/alerts"), filter.strings(), "the hidden routes")
         val insns = filter.instructions()
-        val loop = insns.indexOfFirst { it.calledMethod()?.name == "hasNext" }
-        val add = insns.indexOfFirst { it.calledMethod()?.name == "add" }
+        val loop = insns.indexOfFirst { it.methodRef()?.name == "hasNext" }
+        val add = insns.indexOfFirst { it.methodRef()?.name == "add" }
         val exits = insns.indices.filter { insns[it].opcode == Opcode.IF_NEZ }
         assertEquals(2, exits.size, "one check per hidden tab")
         exits.forEach { assertEquals(loop, branchTargetOf(insns, it), "a hidden tab does not go on with the next one") }
@@ -76,7 +72,7 @@ class BleacherReportInterfaceSmokeTest {
         // It compares the item field that the bar itself compares with the routes.
         val route = filter.instructions().single { it.opcode == Opcode.IGET_OBJECT }.let { (it as ReferenceInstruction).reference as FieldReference }
         val barInsns = stock(bar).instructions()
-        val equals = barInsns.indexOfFirst { it.opcode == Opcode.INVOKE_VIRTUAL && it.calledMethod()?.name == "equals" }
+        val equals = barInsns.indexOfFirst { it.opcode == Opcode.INVOKE_VIRTUAL && it.methodRef()?.name == "equals" }
         assertTrue((equals downTo read).any { barInsns[it].opcode == Opcode.IGET_OBJECT && (barInsns[it] as ReferenceInstruction).reference == route }, "wrong route field $route")
 
         // Update task: the comparison with the latest version counts as equal; the minimum version test is stock.

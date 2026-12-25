@@ -135,9 +135,7 @@ class LequipeSmokeTest {
         )
 
         // ---- Disable telemetry ----
-        fun Method.strings() = instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
         fun methodsWith(value: String) = classes.flatMap { c -> c.methods.filter { value in it.strings() } }
-        fun Method.params() = parameterTypes.map(CharSequence::toString)
 
         // Step T1: Firebase switches. Every "deactivated" read is overwritten with TRUE and every adid
         // read with FALSE in the register the read landed in.

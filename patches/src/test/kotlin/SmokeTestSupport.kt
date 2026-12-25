@@ -24,6 +24,7 @@ import com.reandroid.apk.ApkModule
 import com.reandroid.archive.block.LocalFileHeader
 import com.reandroid.archive.io.ArchiveFileEntrySource
 import com.reandroid.archive.writer.ZipAligner
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -492,6 +493,7 @@ fun applyPatches(
     // False for a run of resource-only patches, which emits no dex.
     expectDex: Boolean = true,
 ): List<ClassDef> {
+    HookMutants.replay(onPatchedApk)?.let { return it }
     val target = allPatches.filter { patch ->
         patch.name in patchNames &&
             (!filterByCompatibility || patch.compatibility.orEmpty().any { it.packageName == pkg })
@@ -527,7 +529,8 @@ fun applyPatches(
         // version this test and the patches declare before anything is patched.
         assertFixtureMatches(apk, patcher.context.packageMetadata, pkg, version, versionCode, target)
         patcher += target.toSet()
-        val results = runBlocking { patcher.invoke().toList() }
+        val idle = IdlePatches(workDir)
+        val results = runBlocking { patcher.invoke().onEach { idle.ran(it.patch) }.toList() }
         val ours = results.filter { it.patch.name in patchNames }
         assertTrue(
             ours.size == patchNames.size,
@@ -541,6 +544,7 @@ fun applyPatches(
             val causes = generateSequence<Throwable>(r.exception) { it.cause }.joinToString(" <- ") { "${it.javaClass.simpleName}: ${it.message}" }
             assertNull(r.exception, "patch '${r.patch.name}' failed: $causes")
         }
+        idle.assertNoneAmong(ours.map { it.patch })
         val result = patcher.get()
         if (expectDex) assertTrue(result.dexFiles.isNotEmpty(), "patcher produced no patched dex files")
         val output = result.resources.resourcesApk?.also(::dropDataDescriptors)
@@ -562,6 +566,10 @@ fun applyPatches(
         "${missing.size} stock classes are missing from the patched APK, e.g. ${missing.take(5)}"
     )
     assertExtensionUsesAllowed(classes)
+    val changed = changedMethods(stock, classes)
+    assertAndroidAccepts(classes, changed)
+    assertAddedActivitiesHosted(apk, patchedApk, classes)
+    HookMutants.record { HookMutants.Run(apk, patchedApk, stock, classes, changed) }
     return classes
 }
 
@@ -651,7 +659,7 @@ internal object StockApk {
         val wanted = keyOf(apk)
         if (key != wanted) {
             key = null
-            dexes = dexContents(apk).map { (name, bytes) -> name to SmokeDexFile(bytes) }
+            dexes = dexContents(apk).map { (name, bytes) -> name to SmokeDexFile(bytes, name) }
             classes = classesOf(apk, dexes)
             key = wanted
         }
@@ -660,6 +668,10 @@ internal object StockApk {
 
     @Synchronized
     fun ifRead(apk: File): List<ClassDef>? = if (key != null && key == keyOf(apk)) classes else null
+
+    /** Whether the stock app has a dex file of this name. The patcher writes changed and new classes to files of their own. */
+    @Synchronized
+    fun hasDex(name: String) = dexes.any { it.first == name }
 
     /** The stock dex file with exactly these bytes, if there is one. */
     @Synchronized
@@ -672,7 +684,7 @@ internal object StockApk {
  * so a lookup can never land on a stale copy of a patched class.
  */
 fun patchedApkClasses(apk: File): List<ClassDef> = StockApk.ifRead(apk)
-    ?: classesOf(apk, dexContents(apk).map { (name, bytes) -> name to (StockApk.same(bytes) ?: SmokeDexFile(bytes)) })
+    ?: classesOf(apk, dexContents(apk).map { (name, bytes) -> name to (StockApk.same(bytes) ?: SmokeDexFile(bytes, name)) })
 
 private fun classesOf(apk: File, dexes: List<Pair<String, SmokeDexFile>>): List<ClassDef> {
     val perDex = dexes.map { (name, dex) -> name to dex.classes.toList() }

@@ -11,8 +11,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.util.ReferenceUtil
@@ -39,14 +37,11 @@ class BraveFullscreenModeSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
-    private fun Instruction.fieldRef() = (this as? ReferenceInstruction)?.reference as? FieldReference
     private fun Instruction.refString() = ReferenceUtil.getReferenceString((this as ReferenceInstruction).reference)
     private fun Instruction.hasString(value: String) =
         ((this as? ReferenceInstruction)?.reference as? StringReference)?.string == value
     private fun Instruction.newsType(type: String) =
         opcode == Opcode.NEW_INSTANCE && ((this as ReferenceInstruction).reference as TypeReference).type == type
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
     private fun Method.key() = "$definingClass->$name(${params().joinToString("")})$returnType"
 
     /** Opcode, registers, literal and reference (no branch offsets): equal lists mean the same code. */

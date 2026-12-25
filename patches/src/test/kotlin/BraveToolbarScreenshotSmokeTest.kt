@@ -11,8 +11,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.util.ReferenceUtil
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -53,8 +51,6 @@ class BraveToolbarScreenshotSmokeTest {
         if (insn is OffsetInstruction) append(" @${insn.codeOffset}")
     }
 
-    private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
-    private fun Instruction.fieldRef() = (this as? ReferenceInstruction)?.reference as? FieldReference
     private fun Method.calls(owner: String, name: String) = instructions().any { it.methodRef()?.let { r -> r.definingClass == owner && r.name == name } == true }
     private fun Method.sig() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 

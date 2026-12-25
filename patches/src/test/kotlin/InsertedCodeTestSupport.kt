@@ -3,11 +3,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.reandroid.arsc.chunk.TableBlock
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -16,11 +12,7 @@ import java.io.File
 import java.util.zip.ZipFile
 import javax.xml.parsers.DocumentBuilderFactory
 
-internal fun Instruction.stringOf() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-internal fun Instruction.typeOf() = ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type
-internal fun Instruction.fieldOf() = (this as? ReferenceInstruction)?.reference as? FieldReference
 internal fun Instruction.registerOf() = (this as OneRegisterInstruction).registerA
-internal fun Method.stringsOf() = instructions().mapNotNull { it.stringOf() }
 
 /** The one method with code that matches [predicate]. */
 internal fun List<ClassDef>.theMethod(label: String, predicate: (Method) -> Boolean): Method =
@@ -98,10 +90,10 @@ internal fun TableBlock.arrayItems(name: String): List<String> {
  */
 internal fun assertKeepScreenOnOff(label: String, method: Method) {
     val stock = stockOf(method).instructions()
-    val key = stock.indices.single { stock[it].stringOf() == "player_keep_screen_on" }
-    val enable = (key until stock.size).first { stock[it].stringOf() == "enable" }
-    val field = stock[(enable until stock.size).first { stock[it].opcode == Opcode.IPUT_BOOLEAN }].fieldOf()!!
-    val read = stock.indices.single { stock[it].opcode == Opcode.IGET_BOOLEAN && stock[it].fieldOf() == field }
+    val key = stock.indices.single { stock[it].stringRef() == "player_keep_screen_on" }
+    val enable = (key until stock.size).first { stock[it].stringRef() == "enable" }
+    val field = stock[(enable until stock.size).first { stock[it].opcode == Opcode.IPUT_BOOLEAN }].fieldRef()!!
+    val read = stock.indices.single { stock[it].opcode == Opcode.IGET_BOOLEAN && stock[it].fieldRef() == field }
     assertEquals(Opcode.IF_EQZ, stock[read + 1].opcode, "$label: the test of ${field.name}")
     // Off jumps past the flag and the receiver.
     val flag = (read until stock.size).first { stock[it].code().endsWith("Landroid/view/Window;->addFlags(I)V") }

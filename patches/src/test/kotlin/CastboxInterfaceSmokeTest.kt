@@ -27,7 +27,7 @@ class CastboxInterfaceSmokeTest {
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
-        val button = classes.theMethod("button") { it.definingClass == CASTBOX_MAIN && it.returnType == "Landroid/view/View;" && it.parameterTypes.size == 3 && "Invalid position: " in it.stringsOf() }
+        val button = classes.theMethod("button") { it.definingClass == CASTBOX_MAIN && it.returnType == "Landroid/view/View;" && it.parameterTypes.size == 3 && "Invalid position: " in it.strings() }
         val stock = stockOf(button).instructions()
         // The branch for position 1 (the second page) is the Community one: "if (position == 1) goto".
         val one = stock.indexOfFirst { it.opcode == Opcode.CONST_4 && (it as NarrowLiteralInstruction).narrowLiteral == 1 }

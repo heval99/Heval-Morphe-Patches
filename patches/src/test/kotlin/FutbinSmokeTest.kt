@@ -5,7 +5,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -15,10 +14,6 @@ import java.io.File
 
 private const val PKG = "com.futbin"
 private const val GMA = "Lcom/google/android/gms/ads/"
-
-private fun Method.strings(): List<String> = instructions().mapNotNull {
-    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-}
 
 class FutbinSmokeTest {
 

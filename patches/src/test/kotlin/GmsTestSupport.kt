@@ -14,8 +14,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import org.w3c.dom.Element
 import java.io.File
 import java.security.MessageDigest
 import java.util.Base64
@@ -26,9 +24,6 @@ import javax.xml.parsers.DocumentBuilderFactory
 private const val GMS_EXTENSION = "Lapp/template/extension/gmscore/GmsCoreSupport;"
 private const val SIGNATURE_EXTENSION = "Lapp/template/extension/signature/SignatureSpoof;"
 
-
-internal fun Instruction.stringOrNull(): String? =
-    ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
 // Registers of an invoke with exactly one argument register, else null.
 private fun Instruction.singleRegister(): Int? = when (this) {
@@ -52,7 +47,7 @@ internal const val OLD_MICROG_PACKAGE = "app.revanced.android.gms"
 internal fun assertExtensionFindsMicroG(extension: ClassDef) {
     check(GMS_CORE_PACKAGE == MICROG_PACKAGE && OLD_GMS_CORE_PACKAGE == OLD_MICROG_PACKAGE) { "the patch targets $GMS_CORE_PACKAGE" }
     // The method that asks the package manager about MicroG, and the two for the battery setting.
-    fun strings(name: String) = extension.methods.filter { it.name == name }.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+    fun strings(name: String) = extension.methods.filter { it.name == name }.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
     check(strings("check").containsAll(listOf(MICROG_PACKAGE, OLD_MICROG_PACKAGE))) { "the extension checks for ${strings("check")}" }
     for (name in listOf("isBatteryOptimized", "openBatteryOptimizationSettings")) {
         check(MICROG_PACKAGE in strings(name) && OLD_MICROG_PACKAGE !in strings(name)) { "$name uses another MicroG: ${strings(name)}" }
@@ -101,7 +96,7 @@ internal fun assertGmsCoreSupport(
     // GoogleApiAvailabilityLight) reports SUCCESS.
     val availability = classes.flatMap { cls -> cls.methods.map { cls to it } }.filter { (_, m) ->
         m.returnType == "I" && m.parameterTypes.size == 2 &&
-            GOOGLE_SIGNATURE_INVALID_WARNING in m.instructions().mapNotNull { it.stringOrNull() }
+            GOOGLE_SIGNATURE_INVALID_WARNING in m.instructions().mapNotNull { it.stringRef() }
     }
     check(availability.size == 1) { "expected one isGooglePlayServicesAvailable, found ${availability.map { (c, m) -> "${c.type}.${m.name}" }}" }
     val (availabilityClass, availabilityMethod) = availability.single()
@@ -110,7 +105,7 @@ internal fun assertGmsCoreSupport(
     // ensurePlayServicesAvailable ((Context), (Context, int) or (int, Context)) returns at once.
     val serviceChecks = classes.flatMap { cls -> cls.methods.map { cls to it } }.filter { (_, m) ->
         m.returnType == "V" && isServiceCheckParameters(m.parameterTypes) &&
-            SERVICE_CHECK_MESSAGE in m.instructions().mapNotNull { it.stringOrNull() }
+            SERVICE_CHECK_MESSAGE in m.instructions().mapNotNull { it.stringRef() }
     }
     if (expectServiceCheck) {
         check(serviceChecks.size == 1) { "expected one ensurePlayServicesAvailable, found ${serviceChecks.map { (c, m) -> "${c.type}.${m.name}" }}" }
@@ -119,7 +114,7 @@ internal fun assertGmsCoreSupport(
     } else {
         val holders = classes.flatMap { cls -> cls.methods.map { cls to it } }.filter { (_, m) ->
             m.returnType == "V" && m.name != "<init>" &&
-                SERVICE_CHECK_MESSAGE in m.instructions().mapNotNull { it.stringOrNull() }
+                SERVICE_CHECK_MESSAGE in m.instructions().mapNotNull { it.stringRef() }
         }
         check(holders.isEmpty()) { "ensurePlayServicesAvailable exists after all: ${holders.map { (c, m) -> "${c.type}.${m.name}" }}" }
     }
@@ -128,7 +123,7 @@ internal fun assertGmsCoreSupport(
     val replacements = gmsStringReplacements()
     val leftovers = classes.flatMap { cls ->
         cls.methods.flatMap { m ->
-            m.instructions().mapNotNull { it.stringOrNull() }
+            m.instructions().mapNotNull { it.stringRef() }
                 .filter { (it in replacements || gmsContentUriReplacement(it) != null) &&
                     !(it == "com.google" && keepsGoogleAccountType(cls, m)) }
                 .map { "${cls.type}.${m.name}: $it" }
@@ -136,7 +131,7 @@ internal fun assertGmsCoreSupport(
     }
     check(leftovers.isEmpty()) { "GMS strings were not rewritten:\n${leftovers.joinToString("\n")}" }
     val strings = classes.filterNot { it.type.startsWith("Lapp/template/extension/") }
-        .flatMap { cls -> cls.methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } } }
+        .flatMap { cls -> cls.methods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } } }
     check(MICROG_PACKAGE in strings) { "no \"com.google.android.gms\" constant points at MicroG" }
     check(strings.none { it.startsWith("app.revanced") }) { "the app still names the old MicroG: ${strings.filter { it.startsWith("app.revanced") }.distinct()}" }
     assertExtensionFindsMicroG(extension)
@@ -152,8 +147,6 @@ internal fun assertGmsCoreSupport(
     val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifestFile).documentElement
     check(manifest.getAttribute("package") == pkg) { "package name changed to ${manifest.getAttribute("package")}" }
 
-    fun Element.children(tag: String) =
-        getElementsByTagName(tag).let { list -> (0 until list.length).map { list.item(it) as Element } }
     val metaData = manifest.children("meta-data").associate { it.getAttribute("android:name") to it.getAttribute("android:value") }
     for ((name, value) in mapOf(
         "$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME" to pkg,
@@ -210,7 +203,7 @@ internal fun assertSpoofSignature(
     fun returnedString(name: String): String? {
         val insns = extension.method(name, emptyList()).instructions()
         check(insns.getOrNull(1)?.opcode == Opcode.RETURN_OBJECT) { "$name() does not return immediately" }
-        return insns.firstOrNull()?.stringOrNull()
+        return insns.firstOrNull()?.stringRef()
     }
     check(returnedString("getSpoofedPackageName") == pkg) { "spoofed package name is not $pkg" }
     val certificate = Base64.getDecoder().decode(returnedString("getSpoofedCertificate") ?: error("no certificate injected"))

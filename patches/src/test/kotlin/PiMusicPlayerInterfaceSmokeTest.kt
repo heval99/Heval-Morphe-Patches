@@ -21,6 +21,6 @@ class PiMusicPlayerInterfaceSmokeTest {
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
-        assertAnswersFalse("update switch", classes.theMethod("update switch") { it.returnType == "Z" && PI_UPDATE_SWITCH in it.stringsOf() })
+        assertAnswersFalse("update switch", classes.theMethod("update switch") { it.returnType == "Z" && PI_UPDATE_SWITCH in it.strings() })
     }
 }

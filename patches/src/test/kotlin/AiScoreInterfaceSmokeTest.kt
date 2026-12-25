@@ -29,24 +29,24 @@ class AiScoreInterfaceSmokeTest {
             options = mapOf("Hide main tabs" to mapOf("hideLive" to true)),
         )
 
-        assertInserted("rating prompt", classes.theMethod("rating prompt") { RATE_EVENT in it.stringsOf() }, mapOf(0 to listOf("return-void")))
+        assertInserted("rating prompt", classes.theMethod("rating prompt") { RATE_EVENT in it.strings() }, mapOf(0 to listOf("return-void")))
 
         // Update check: "due" reads false right before its test; the required type 2 jumps over that test.
-        val update = classes.theMethod("update check") { it.stringsOf().containsAll(listOf(UPDATE_CHECK, UPDATE_TRY)) }
+        val update = classes.theMethod("update check") { it.strings().containsAll(listOf(UPDATE_CHECK, UPDATE_TRY)) }
         val stockUpdate = stockOf(update).instructions()
-        val attempt = stockUpdate.indexOfFirst { it.stringOf() == UPDATE_TRY }
+        val attempt = stockUpdate.indexOfFirst { it.stringRef() == UPDATE_TRY }
         assertEquals(Opcode.IF_NEZ, stockUpdate[attempt - 2].opcode, "the due test")
         assertEquals(Opcode.RETURN_VOID, stockUpdate[attempt - 1].opcode, "not due does not end the check")
         assertEquals(attempt, branchTargetOf(stockUpdate, attempt - 3), "a required update does not skip the due test")
         assertInserted("update check", update, mapOf(attempt - 2 to listOf("const/4 v${stockUpdate[attempt - 2].registerOf()} #0")))
 
         // Tab map: the chosen icons go on with the loop before the tab is put in the map.
-        val model = classes.theMethod("tab model") { it.name == "toString" && TAB_LABEL in it.stringsOf() }.definingClass
+        val model = classes.theMethod("tab model") { it.name == "toString" && TAB_LABEL in it.strings() }.definingClass
         val list = classes.theMethod("tab list") { m ->
-            m.returnType == "Ljava/util/LinkedHashMap;" && m.instructions().any { it.opcode == Opcode.NEW_INSTANCE && it.typeOf() == model }
+            m.returnType == "Ljava/util/LinkedHashMap;" && m.instructions().any { it.opcode == Opcode.NEW_INSTANCE && it.typeRef() == model }
         }
         val stock = stockOf(list).instructions()
-        val put = stock.indexOfLast { it.calledMethod()?.name == "put" }
+        val put = stock.indexOfLast { it.methodRef()?.name == "put" }
         val head = stock.indexOfLast { it.opcode == Opcode.IF_GE }
         assertEquals(head, branchTargetOf(stock, put + 1), "the loop's head")
         val item = stock[put - 2].registerOf()
@@ -57,7 +57,7 @@ class AiScoreInterfaceSmokeTest {
         assertEquals(3, hiddenIcons.distinct().size, "Live, Tips and World Cup")
         val (icon, id) = added[0].registerOf() to added[1].registerOf()
         assertEquals(3, setOf(item, icon, id).size, "scratch registers")
-        val field = added[0].fieldOf()!!
+        val field = added[0].fieldRef()!!
         assertEquals("$model I", "${field.definingClass} ${field.type}", "icon field")
         assertInserted(
             "tab list", list,
@@ -76,6 +76,6 @@ class AiScoreInterfaceSmokeTest {
         // The constructor stores the drawable, its first int, in the compared field.
         val constructor = classes.single { it.type == model }.methods.single { it.name == "<init>" }
         val stored = constructor.instructions().single { it.opcode == Opcode.IPUT && it.registerOf() == constructor.implementation!!.registerCount - 3 }
-        assertEquals(field.toString(), stored.fieldOf().toString(), "icon field")
+        assertEquals(field.toString(), stored.fieldRef().toString(), "icon field")
     }
 }

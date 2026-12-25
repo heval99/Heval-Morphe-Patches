@@ -21,6 +21,6 @@ class ViaplayInterfaceSmokeTest {
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
-        assertInserted("review request", classes.theMethod("review request") { VIAPLAY_REVIEW in it.stringsOf() }, mapOf(0 to listOf("return-void")))
+        assertInserted("review request", classes.theMethod("review request") { VIAPLAY_REVIEW in it.strings() }, mapOf(0 to listOf("return-void")))
     }
 }
