@@ -6,11 +6,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -37,12 +33,8 @@ class FirefoxSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
-    private fun Instruction.fieldRef(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
-    private fun Instruction.typeRef(): String? = ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type
     private fun Instruction.registerA(): Int = (this as OneRegisterInstruction).registerA
     private fun Instruction.literal(): Int = (this as NarrowLiteralInstruction).narrowLiteral
-    private fun Method.params(): List<String> = parameterTypes.map(CharSequence::toString)
     private fun Method.p(index: Int): Int = implementation!!.registerCount - params().size - 1 + index
 
     private fun assertReturnsNull(method: Method, label: String) {

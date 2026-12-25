@@ -1,9 +1,7 @@
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -25,9 +23,6 @@ class RteNewsSmokeTest {
     lateinit var workDir: File
 
     private fun Method.label() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
-    private fun Method.strings() = implementation?.instructions?.mapNotNull {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-    }.orEmpty()
 
     // Opcode and reference of every instruction: equal lists mean the stock code.
     private fun Method.code(): List<String> = instructions().map { insn ->

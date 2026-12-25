@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -31,8 +30,6 @@ class WeMuslimSmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
 
     private fun Method.referencesString(value: String) = instructions().any {
         ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == value
@@ -285,8 +282,6 @@ class WeMuslimSmokeTest {
             .filter { it.name == "AndroidManifest.xml" && it.readText().contains("firebase_analytics_collection_deactivated") }
             .firstOrNull() ?: error("no decoded AndroidManifest.xml with the telemetry meta-data under $workDir")
         val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifestFile).documentElement
-        fun Element.children(tag: String) =
-            getElementsByTagName(tag).let { list -> (0 until list.length).map { list.item(it) as Element } }
         val application = manifest.children("application").single()
         val metaData = application.children("meta-data")
             .filter { it.parentNode == application }

@@ -3,13 +3,11 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import app.template.patches.smartlauncher.misc.promotions.configParameterRegisters
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -26,12 +24,6 @@ class SmartLauncherSmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
-    private fun Instruction.fieldRef() = (this as? ReferenceInstruction)?.reference as? FieldReference
-    private fun Instruction.stringRef() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
 
     /** Register index of p[n] (p0 = this in an instance method). */
     private fun Method.p(n: Int): Int {

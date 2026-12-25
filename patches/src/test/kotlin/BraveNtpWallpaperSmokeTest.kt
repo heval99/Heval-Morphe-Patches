@@ -13,8 +13,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.util.ReferenceUtil
 import com.reandroid.arsc.chunk.TableBlock
@@ -40,10 +38,6 @@ class BraveNtpWallpaperSmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
-    private fun Instruction.fieldRef() = (this as? ReferenceInstruction)?.reference as? FieldReference
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
 
     /** Opcode, registers, literal and reference: equal lists mean identical code. */
     private fun Instruction.sig(): String = buildString {

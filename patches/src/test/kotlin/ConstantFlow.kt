@@ -5,7 +5,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -102,15 +101,13 @@ fun Method.constantFlow(answer: (MethodReference) -> Int?): ConstantFlow {
     return ConstantFlow(insns, states)
 }
 
-private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
-
 private fun step(
     insn: Instruction, previous: Instruction?, before: Array<Set<Any>>, after: Array<Set<Any>>, answer: (MethodReference) -> Int?,
 ) {
     if (!insn.opcode.setsRegister() || insn !is OneRegisterInstruction) return
     after[insn.registerA] = when (insn.opcode) {
         Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16 -> setOf((insn as NarrowLiteralInstruction).narrowLiteral)
-        Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO -> setOf(insn.stringOf()!!)
+        Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO -> setOf(insn.stringRef()!!)
         Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16, Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16 ->
             before[(insn as TwoRegisterInstruction).registerB]
         // An object result that is known is null (0), the only constant an object can be here.

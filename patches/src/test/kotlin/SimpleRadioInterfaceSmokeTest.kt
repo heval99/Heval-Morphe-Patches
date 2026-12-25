@@ -21,6 +21,6 @@ class SimpleRadioInterfaceSmokeTest {
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
-        assertInserted("rating prompt", classes.theMethod("rating prompt") { it.parameterTypes.size == 1 && it.stringsOf().containsAll(SIMPLERADIO_RATER) }, mapOf(0 to listOf("return-void")))
+        assertInserted("rating prompt", classes.theMethod("rating prompt") { it.parameterTypes.size == 1 && it.strings().containsAll(SIMPLERADIO_RATER) }, mapOf(0 to listOf("return-void")))
     }
 }

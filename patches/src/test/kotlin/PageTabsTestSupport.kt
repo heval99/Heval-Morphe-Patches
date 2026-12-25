@@ -10,7 +10,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /** One instruction as text: opcode, every register it names, literal and reference (no branch offsets). */
 internal fun Instruction.code(): String = buildString {
@@ -51,5 +50,3 @@ internal fun branchesTo(insns: List<Instruction>, target: Int): List<Int> = insn
 /** The constant of enum [type] this instruction loads, or null. */
 internal fun Instruction.enumConstantOf(type: String): String? = if (opcode != Opcode.SGET_OBJECT) null else
     ((this as ReferenceInstruction).reference as? FieldReference)?.takeIf { it.definingClass == type && it.type == type }?.name
-
-internal fun Instruction.calledMethod(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference

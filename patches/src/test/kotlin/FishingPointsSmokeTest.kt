@@ -1,17 +1,14 @@
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -31,12 +28,7 @@ private const val ACTIVITY = "Landroid/app/Activity;"
 private const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
 private const val ADJUST = "Lcom/adjust/sdk/Adjust;"
 
-private fun Instruction.string(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-private fun Instruction.call(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
-private fun Instruction.field(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
-private fun Method.params() = parameterTypes.map(CharSequence::toString)
-private fun Method.hasString(value: String) = instructions().any { it.string() == value }
-private fun Method.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
+private fun Method.hasString(value: String) = instructions().any { it.stringRef() == value }
 private fun FieldReference.sameAs(other: FieldReference) =
     definingClass == other.definingClass && name == other.name && type == other.type
 
@@ -99,7 +91,7 @@ class FishingPointsSmokeTest {
         val manager = stockByType.getValue(managerType)
         val starter = manager.methods.single { method ->
             method.returnType == "V" && method.parameterTypes.isEmpty() &&
-                method.instructions().any { it.call()?.let { c -> c.definingClass == "Landroid/os/Handler;" && c.name == "postDelayed" } == true } &&
+                method.instructions().any { it.methodRef()?.let { c -> c.definingClass == "Landroid/os/Handler;" && c.name == "postDelayed" } == true } &&
                 method.instructions().any {
                     it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == coroutine
                 }
@@ -107,11 +99,11 @@ class FishingPointsSmokeTest {
         val consentEntry = manager.methods.single { method ->
             method.returnType == "V" && method.params() == listOf(ACTIVITY) &&
                 method.instructions().any { insn ->
-                    val call = insn.call() ?: return@any false
+                    val call = insn.methodRef() ?: return@any false
                     call.returnType == "V" && call.parameterTypes.map(CharSequence::toString) == listOf(ACTIVITY, FUNCTION1) &&
                         stockByType[call.definingClass]?.methods?.any { target ->
                             target.name == call.name && target.params() == listOf(ACTIVITY, FUNCTION1) &&
-                                target.instructions().any { it.call()?.name == "requestConsentInfoUpdate" }
+                                target.instructions().any { it.methodRef()?.name == "requestConsentInfoUpdate" }
                         } == true
                 }
         }
@@ -119,18 +111,18 @@ class FishingPointsSmokeTest {
         // Disable telemetry, Amplitude: the opt-out flag read after the logEvent's log line, and every
         // instance method (logEvent, upload) that reads it, with the stock read position and register.
         val amplitudeLogEvent = stockMethods.single { method ->
-            method.returnType == "J" && method.instructions().any { it.string()?.startsWith("Logged event to Amplitude") == true }
+            method.returnType == "J" && method.instructions().any { it.stringRef()?.startsWith("Logged event to Amplitude") == true }
         }
         val logCode = amplitudeLogEvent.instructions()
-        val logLine = logCode.indexOfFirst { it.string()?.startsWith("Logged event to Amplitude") == true }
-        val optOut = logCode.drop(logLine + 1).first { it.opcode == Opcode.IGET_BOOLEAN }.field()!!
+        val logLine = logCode.indexOfFirst { it.stringRef()?.startsWith("Logged event to Amplitude") == true }
+        val optOut = logCode.drop(logLine + 1).first { it.opcode == Opcode.IGET_BOOLEAN }.fieldRef()!!
         assertEquals(amplitudeLogEvent.definingClass, optOut.definingClass, "Amplitude opt-out flag is not on the client")
         val optOutReads = stockByType.getValue(optOut.definingClass).methods.filter { method ->
             !method.isStatic() && method.name != "<init>" &&
-                method.instructions().any { it.opcode == Opcode.IGET_BOOLEAN && it.field()?.sameAs(optOut) == true }
+                method.instructions().any { it.opcode == Opcode.IGET_BOOLEAN && it.fieldRef()?.sameAs(optOut) == true }
         }.associateWith { method ->
             method.instructions().withIndex()
-                .filter { (_, insn) -> insn.opcode == Opcode.IGET_BOOLEAN && insn.field()?.sameAs(optOut) == true }
+                .filter { (_, insn) -> insn.opcode == Opcode.IGET_BOOLEAN && insn.fieldRef()?.sameAs(optOut) == true }
                 .map { (index, insn) -> index to (insn as TwoRegisterInstruction).registerA }
         }
         assertTrue(optOutReads.size >= 2 && amplitudeLogEvent in optOutReads, "expected logEvent + upload to read $optOut, found ${optOutReads.keys.map { it.name }}")
@@ -146,11 +138,11 @@ class FishingPointsSmokeTest {
                 method.hasString("com.facebook.sdk.AdvertiserIDCollectionEnabled")
         }
         val settingsCode = settingsInit.instructions()
-        val advertiserField = settingsCode.drop(settingsCode.indexOfFirst { it.string() == "com.facebook.sdk.AdvertiserIDCollectionEnabled" } + 1)
-            .first { it.opcode == Opcode.SPUT_OBJECT }.field()!!
+        val advertiserField = settingsCode.drop(settingsCode.indexOfFirst { it.stringRef() == "com.facebook.sdk.AdvertiserIDCollectionEnabled" } + 1)
+            .first { it.opcode == Opcode.SPUT_OBJECT }.fieldRef()!!
         val advertiserGetter = stockByType.getValue(settingsInit.definingClass).methods.single { method ->
             method.isStatic() && method.returnType == "Z" && method.parameterTypes.isEmpty() &&
-                method.instructions().any { it.opcode == Opcode.SGET_OBJECT && it.field()?.sameAs(advertiserField) == true }
+                method.instructions().any { it.opcode == Opcode.SGET_OBJECT && it.fieldRef()?.sameAs(advertiserField) == true }
         }
         val fbLogEvent = stockMethods.single { method ->
             !method.isStatic() && method.returnType == "V" && method.hasString("app_events_killswitch") &&
@@ -211,7 +203,7 @@ class FishingPointsSmokeTest {
                     assertEquals(before[index].opcode, after[index].opcode, "$label: instruction $index changed")
                 }
             }
-            assertTrue(after.none { it.opcode == Opcode.IGET_BOOLEAN && it.field()?.sameAs(optOut) == true }, "$label still reads the opt-out flag")
+            assertTrue(after.none { it.opcode == Opcode.IGET_BOOLEAN && it.fieldRef()?.sameAs(optOut) == true }, "$label still reads the opt-out flag")
         }
 
         // Facebook: auto-log and advertiser ID answer false; the core logEvent and the install ping

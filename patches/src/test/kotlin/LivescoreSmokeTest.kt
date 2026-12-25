@@ -28,11 +28,6 @@ private val EXEMPT_KEYS = listOf(
     "live_section_shocks", "shocks_notifications", "ls6",
 )
 
-private fun Method.strings(): List<String> =
-    instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
-
-private fun Method.params(): List<String> = parameterTypes.map(CharSequence::toString)
-
 class LivescoreSmokeTest {
 
     @TempDir
@@ -301,6 +296,7 @@ class LivescoreSmokeTest {
         assertArgsForcedFalse("${ANALYTICS}AmplitudeAnalytics;", "enableAnalytics", listOf("Z", "Z"))
         assertArgsForcedFalse("${ANALYTICS}permutive/PermutiveAnalytics;", "enable", listOf("Z"))
 
+        assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = true, sessions = true, performance = true)
         // 3. Firebase switches, found by the same library strings the patch uses.
         val allMethods = classes.flatMap { c -> c.methods.map { c to it } }
         val analyticsDeactivated = allMethods.filter { (_, m) -> "firebase_analytics_collection_deactivated" in m.strings() }

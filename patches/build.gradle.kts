@@ -103,6 +103,12 @@ tasks.test {
         val compiled = sourceSets["test"].output.classesDirs.asFileTree
         testClassesDirs = files(paths.map { path -> compiled.matching { include(path) } }, compiled.matching { exclude(paths) })
     }
+    // -Pheval.mutants=<seconds per test>: how many spoiled hooks does each smoke test notice? See HookMutants.kt.
+    providers.gradleProperty("heval.mutants").orNull?.let {
+        systemProperty("heval.mutants", it)
+        systemProperty("heval.mutants.dir", layout.buildDirectory.dir("mutants").get().asFile.path)
+        systemProperty("junit.jupiter.extensions.autodetection.enabled", "true")
+    }
     // Test JVMs side by side, one class each. The Release workflow sets it; without APKs its smoke tests only skip.
     providers.gradleProperty("morphe.testForks").orNull?.let { maxParallelForks = it.toInt() }
 }

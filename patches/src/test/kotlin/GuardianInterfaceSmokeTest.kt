@@ -27,7 +27,7 @@ class GuardianInterfaceSmokeTest {
 
         // Puzzles is the default; Podcasts is added. The constants are renamed: "name", then its field.
         val clinit = classes.single { it.type == GUARDIAN_TAB }.method("<clinit>").instructions()
-        fun field(tab: String) = clinit.drop(clinit.indexOfFirst { it.stringOf() == tab }).first { it.opcode == Opcode.SPUT_OBJECT }.fieldOf()!!.name
+        fun field(tab: String) = clinit.drop(clinit.indexOfFirst { it.stringRef() == tab }).first { it.opcode == Opcode.SPUT_OBJECT }.fieldRef()!!.name
 
         val model = classes.theMethod("home model") { m ->
             m.name == "<init>" && m.definingClass != GUARDIAN_TAB && m.instructions().any { it.guardianTab() != null }
@@ -35,7 +35,7 @@ class GuardianInterfaceSmokeTest {
         val stock = stockOf(model).instructions()
         assertEquals(listOf("Home", "MyGuardian", "Podcasts", "Puzzles", "Menu").map { field(it) }, stock.mapNotNull { it.guardianTab() }, "stock tabs")
         val adds = listOf("Podcasts", "Puzzles").map { tab -> stock.indexOfFirst { it.guardianTab() == field(tab) } + 2 }
-        adds.forEach { assertEquals("add", stock[it].calledMethod()?.name, "what follows the tab") }
+        adds.forEach { assertEquals("add", stock[it].methodRef()?.name, "what follows the tab") }
         assertRemoved("home model", model, adds.toSet())
     }
 }

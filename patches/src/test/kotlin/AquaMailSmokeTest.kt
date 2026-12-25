@@ -14,8 +14,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import java.io.File
 
 private const val PKG = "org.kman.AquaMail"
@@ -90,10 +88,6 @@ class AquaMailSmokeTest {
     }
 
     private fun Method.insns(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
-
-    private fun Instruction.stringRef(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-
-    private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 
     private fun Method.hasString(value: String) = insns().any { it.stringRef() == value }
 
@@ -289,7 +283,7 @@ class AquaMailSmokeTest {
             val stock = stockOf(item)
             val at = stock.call(call.first, call.second).single()
             val load = stock.insns()[at - 1]
-            assertTrue(load.opcode == Opcode.IGET_OBJECT && load.fieldOf()?.type == "Ljava/lang/String;", "$label: the text is not loaded right before it is used")
+            assertTrue(load.opcode == Opcode.IGET_OBJECT && load.fieldRef()?.type == "Ljava/lang/String;", "$label: the text is not loaded right before it is used")
             val text = load.registerOf()
             // The last argument of the call is that text.
             val use = stock.insns()[at] as FiveRegisterInstruction

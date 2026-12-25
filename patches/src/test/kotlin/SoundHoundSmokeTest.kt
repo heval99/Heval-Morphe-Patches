@@ -6,8 +6,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -17,8 +15,6 @@ import java.io.File
 
 private const val PKG = "com.melodis.midomiMusicIdentifier.freemium"
 
-private fun Instruction.string(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun Instruction.isBooleanField(name: String): Boolean {
     val field = (this as? ReferenceInstruction)?.reference as? FieldReference
     return opcode == Opcode.SGET_OBJECT && field?.definingClass == "Ljava/lang/Boolean;" && field.name == name
@@ -27,7 +23,7 @@ private fun Instruction.isBooleanField(name: String): Boolean {
 /** Each Boolean get([key]) read in [method] is followed by its move-result-object and an overwrite of that register with Boolean.[value]. */
 private fun assertConfigReadForced(method: Method, key: String, value: String, label: String) {
     val insns = method.instructions()
-    val keys = insns.indices.filter { insns[it].string() == key }
+    val keys = insns.indices.filter { insns[it].stringRef() == key }
     assertTrue(keys.isNotEmpty(), "$label: no \"$key\" read")
     for (at in keys) {
         val read = (at + 1 until insns.size).first { insns[it].methodRef()?.returnType == "Ljava/lang/Boolean;" }
@@ -200,7 +196,7 @@ class SoundHoundSmokeTest {
         )
 
         // ---- Disable telemetry ----
-        fun ClassDef.hasString(value: String) = methods.any { m -> m.instructions().any { it.string() == value } }
+        fun ClassDef.hasString(value: String) = methods.any { m -> m.instructions().any { it.stringRef() == value } }
         fun Method.calls(owner: String, name: String) = instructions().count {
             val ref = it.methodRef()
             ref?.definingClass == owner && ref.name == name
@@ -210,14 +206,14 @@ class SoundHoundSmokeTest {
         // the analytics deactivated read answers TRUE and the adid read FALSE, the Crashlytics
         // arbiter getter answers false, the Sessions override answers Boolean.FALSE.
         val deactivatedReaders = classes.flatMap { c ->
-            c.methods.filter { m -> m.instructions().any { it.string() == "firebase_analytics_collection_deactivated" } }
+            c.methods.filter { m -> m.instructions().any { it.stringRef() == "firebase_analytics_collection_deactivated" } }
         }
         assertTrue(deactivatedReaders.isNotEmpty(), "no analytics deactivated reader")
         deactivatedReaders.forEach {
             assertConfigReadForced(it, "firebase_analytics_collection_deactivated", "TRUE", "${it.definingClass}->${it.name}")
         }
         classes.flatMap { c ->
-            c.methods.filter { m -> m.instructions().any { it.string() == "google_analytics_adid_collection_enabled" } }
+            c.methods.filter { m -> m.instructions().any { it.stringRef() == "google_analytics_adid_collection_enabled" } }
         }.also { assertTrue(it.isNotEmpty(), "no analytics adid reader") }.forEach {
             assertConfigReadForced(it, "google_analytics_adid_collection_enabled", "FALSE", "${it.definingClass}->${it.name}")
         }
@@ -232,7 +228,7 @@ class SoundHoundSmokeTest {
         val sessionsOverride = classes.flatMap { c ->
             c.methods.filter { m ->
                 m.returnType == "Ljava/lang/Boolean;" && m.parameterTypes.isEmpty() &&
-                    m.instructions().any { it.string() == "firebase_sessions_enabled" }
+                    m.instructions().any { it.stringRef() == "firebase_sessions_enabled" }
             }
         }.single()
         assertChangedFromStock(sessionsOverride, "Sessions override")
@@ -285,7 +281,7 @@ class SoundHoundSmokeTest {
         assertEquals(2, stockUpdate.calls(serviceApi, "makeRequest"), "stock update() sends the update request and the partners report")
         assertEquals(1, update.calls(serviceApi, "makeRequest"), "patched update() keeps only the update request")
         val insns = update.instructions()
-        val partners = insns.indexOfFirst { it.string() == "partners" }
+        val partners = insns.indexOfFirst { it.stringRef() == "partners" }
         val response = insns.indexOfFirst {
             it.methodRef()?.let { r -> r.definingClass.endsWith("/CheckForUpdateSet;") && r.name == "response" } == true
         }

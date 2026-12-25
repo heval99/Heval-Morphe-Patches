@@ -24,13 +24,13 @@ class WeNoteInterfaceSmokeTest {
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
-        val rating = classes.theMethod("rating dialog") { WENOTE_RATER in it.stringsOf() }
+        val rating = classes.theMethod("rating dialog") { WENOTE_RATER in it.strings() }
         assertAnswersFalse("rating dialog", rating)
-        val afterSave = classes.theMethod("after a save") { it.returnType == "V" && it.stringsOf().containsAll(WENOTE_AFTER_SAVE) }
+        val afterSave = classes.theMethod("after a save") { it.returnType == "V" && it.strings().containsAll(WENOTE_AFTER_SAVE) }
         assertInserted("after a save", afterSave, mapOf(0 to listOf("return-void")))
 
         // Stock: the only thing a save asks before the sync reminder is the rating dialog, so nothing else is lost.
-        val first = stockOf(afterSave).instructions().first { it.calledMethod() != null }.calledMethod()!!
+        val first = stockOf(afterSave).instructions().first { it.methodRef() != null }.methodRef()!!
         assertTrue(first.definingClass == rating.definingClass && first.name == rating.name, "after a save stock first calls $first")
         assertTrue(afterSave.parameterTypes.single().toString() == WENOTE_MAIN, "parameters")
     }

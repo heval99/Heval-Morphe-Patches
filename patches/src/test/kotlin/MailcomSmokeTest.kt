@@ -1,8 +1,6 @@
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -43,16 +41,6 @@ class MailcomSmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Instruction.methodRef(): MethodReference? =
-        (this as? ReferenceInstruction)?.reference as? MethodReference
-
-    private fun Instruction.fieldRef(): FieldReference? =
-        (this as? ReferenceInstruction)?.reference as? FieldReference
-
-    private fun Method.strings(): List<String> = instructions().mapNotNull {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-    }
 
     private fun Method.calls(predicate: (MethodReference) -> Boolean): Boolean =
         instructions().any { insn -> insn.methodRef()?.let(predicate) == true }

@@ -36,10 +36,6 @@ class NiagaraSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Method.strings(): List<String> = instructions().mapNotNull {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-    }
-
     /** The one class whose toString holds [text] (R8-renamed library classes, found like the patch). */
     private fun List<ClassDef>.byToString(text: String): ClassDef {
         val found = filter { cls -> cls.methods.any { it.name == "toString" && text in it.strings() } }

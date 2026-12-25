@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -74,8 +73,6 @@ class BerlingskeSmokeTest {
             .filter { it.name == "AndroidManifest.xml" && it.readText().contains("firebase_crashlytics_collection_enabled") }
             .firstOrNull() ?: error("no decoded AndroidManifest.xml with the telemetry meta-data under $workDir")
         val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifestFile).documentElement
-        fun Element.children(tag: String) =
-            getElementsByTagName(tag).let { list -> (0 until list.length).map { list.item(it) as Element } }
         val application = manifest.children("application").single()
         val metaData = application.children("meta-data")
             .filter { it.parentNode == application }
@@ -156,7 +153,7 @@ class BerlingskeSmokeTest {
         val onCreate = classes.type("Ldk/berlingske/webwrapper/ui/wrapper/WrapperActivity;").method("onCreate", listOf("Landroid/os/Bundle;"))
         val stock = stockOf(onCreate)
         val code = stock.instructions()
-        val at = code.indices.single { code[it].calledMethod()?.name == "setTextZoom" }
+        val at = code.indices.single { code[it].methodRef()?.name == "setTextZoom" }
         val (settings, zoom) = (code[at] as FiveRegisterInstruction).let { it.registerC to it.registerD }
         assertEquals("const/16 v$zoom #100", code[at - 1].code(), "the stock zoom")
 
@@ -183,6 +180,6 @@ class BerlingskeSmokeTest {
             takesJumps = false,
         )
         // It was the app's only text zoom, so nothing sets it back.
-        assertEquals(1, classes.methodsWithCodeWhere { m -> m.instructions().any { it.calledMethod()?.name == "setTextZoom" } }.size, "setTextZoom callers")
+        assertEquals(1, classes.methodsWithCodeWhere { m -> m.instructions().any { it.methodRef()?.name == "setTextZoom" } }.size, "setTextZoom callers")
     }
 }

@@ -41,10 +41,10 @@ class BrowserExtrasSmokeTest {
     }
 
     private fun List<ClassDef>.appMethodsCalling(target: String): List<Method> = methodsWithCodeWhere { m ->
-        !m.definingClass.startsWith("Lapp/template/extension/") && m.instructions().any { it.calledMethod()?.toString() == target }
+        !m.definingClass.startsWith("Lapp/template/extension/") && m.instructions().any { it.methodRef()?.toString() == target }
     }
 
-    private fun Method.calls(target: String) = instructions().count { it.calledMethod()?.toString() == target }
+    private fun Method.calls(target: String) = instructions().count { it.methodRef()?.toString() == target }
 
     /** The activity and the event go in, the answer replaces the event, and the stock code follows unchanged. */
     private fun assertVolumeKeysScroll(classes: List<ClassDef>, activity: String) {
@@ -80,7 +80,7 @@ class BrowserExtrasSmokeTest {
             }
             assertEquals(expected, method.code(), "$label: more than the redirected calls changed")
         }
-        for (method in sharing) assertTrue("android.intent.action.SEND" in method.stringsOf(), "${method.definingClass}->${method.name} sends nothing")
+        for (method in sharing) assertTrue("android.intent.action.SEND" in method.strings(), "${method.definingClass}->${method.name} sends nothing")
         assertEquals(
             stockCopies, classes.appMethodsCalling(COPY).groupBy({ it.definingClass }, { it.calls(COPY) }).mapValues { it.value.sum() },
             "copies left stock",
@@ -108,7 +108,7 @@ class BrowserExtrasSmokeTest {
         assertEquals(CLIP, classes.appMethodsCalling(CLEAN_COPY).single().parameterTypes.single().toString())
         val sharing = classes.appMethodsCalling(CLEAN_EXTRA)
         assertEquals(setOf(SEND_INTENT to 5, "V" to 1), sharing.map { it.returnType to it.calls(CLEAN_EXTRA) }.toSet())
-        assertTrue("org.chromium.chrome.browser.share_origin" in sharing.single { it.returnType == SEND_INTENT }.stringsOf())
+        assertTrue("org.chromium.chrome.browser.share_origin" in sharing.single { it.returnType == SEND_INTENT }.strings())
     }
 
     @Test
@@ -131,7 +131,7 @@ class BrowserExtrasSmokeTest {
         )
         assertTrue(changed.containsAll(kept), "not changed: ${kept - changed}")
         // The long-press menu's "Share link" and the web page's own share button.
-        val strings = classes.appMethodsCalling(CLEAN_EXTRA).map { it.stringsOf() }
+        val strings = classes.appMethodsCalling(CLEAN_EXTRA).map { it.strings() }
         assertEquals(1, strings.count { "createShareLinkCandidate" in it }, "Share link")
         assertEquals(1, strings.count { "share" in it && "android.intent.extra.SUBJECT" in it && "android.intent.extra.TITLE" !in it }, "share helper")
     }
@@ -150,11 +150,11 @@ class BrowserExtrasSmokeTest {
         assertLinksCleaned(classes, copies = 1, shares = 3, stockCopies = mapOf("Lmark/via/browser/PageImageActions;" to 1))
 
         val copy = classes.appMethodsCalling(CLEAN_COPY).single()
-        assertTrue("android.content.extra.IS_SENSITIVE" in copy.stringsOf(), "the clip is marked sensitive before the call")
+        assertTrue("android.content.extra.IS_SENSITIVE" in copy.strings(), "the clip is marked sensitive before the call")
         // The hand-over to an external download manager: the instance method (Context, String)Z.
         val download = classes.theMethod("download hand-over") { m ->
             m.returnType == "Z" && m.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;", TEXT) &&
-                m.calls(EXTRA) == 1 && "android.intent.action.SEND" in m.stringsOf()
+                m.calls(EXTRA) == 1 && "android.intent.action.SEND" in m.strings()
         }
         assertEquals(stockOf(download).code(), download.code(), "download hand-over")
     }

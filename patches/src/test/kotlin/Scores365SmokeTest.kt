@@ -15,7 +15,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -177,16 +176,16 @@ class Scores365SmokeTest {
         val builders = all.filter { method -> "Change Server" in method.strings() }
         assertEquals(1, builders.size, "Settings list builders")
         val build = builders.single().instructions()
-        val titleAt = build.indexOfFirst { it.stringOrNull() == "Patch settings" }
+        val titleAt = build.indexOfFirst { it.stringRef() == "Patch settings" }
         assertTrue(titleAt >= 0, "list builder: no Patch settings row")
         val returnAt = build.indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }
         assertTrue(titleAt < returnAt, "list builder: the row is added before the return")
         // Each row's constructor is the first (String, int, int) <init> after its title string.
         fun constructorAfter(title: String): MethodReference {
-            val at = build.indexOfFirst { it.stringOrNull() == title }
+            val at = build.indexOfFirst { it.stringRef() == title }
             assertTrue(at >= 0, "list builder: no $title row")
             return build.drop(at).firstNotNullOf { insn ->
-                insn.call()?.takeIf { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "I", "I") }
+                insn.methodRef()?.takeIf { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "I", "I") }
             }
         }
         assertEquals(constructorAfter("Change Server").definingClass, constructorAfter("Patch settings").definingClass, "both rows use the same row class")
@@ -198,7 +197,7 @@ class Scores365SmokeTest {
         }
         assertEquals(1, clicks.size, "Settings row click handlers")
         val click = clicks.single().instructions()
-        val handlesAt = click.indexOfFirst { it.call()?.definingClass == "Lapp/template/extension/scores365/SettingsEntry;" && it.call()?.name == "handles" }
+        val handlesAt = click.indexOfFirst { it.methodRef()?.definingClass == "Lapp/template/extension/scores365/SettingsEntry;" && it.methodRef()?.name == "handles" }
         assertTrue(handlesAt > 0, "click handler: no SettingsEntry.handles call")
         assertEquals(Opcode.MOVE_RESULT, click[handlesAt + 1].opcode, "handles result is read")
         assertTrue(click[handlesAt + 2].opcode == Opcode.IF_EQZ, "handles result is tested")
@@ -215,19 +214,19 @@ class Scores365SmokeTest {
         val attached = brand.methods.single { it.name == "onAttachedToWindow" && it.parameterTypes.isEmpty() }
         val insns = attached.instructions()
         val p0 = attached.implementation!!.registerCount - 1
-        val superAt = insns.indexOfFirst { it.opcode == Opcode.INVOKE_SUPER && it.call()?.name == "onAttachedToWindow" }
+        val superAt = insns.indexOfFirst { it.opcode == Opcode.INVOKE_SUPER && it.methodRef()?.name == "onAttachedToWindow" }
         assertEquals(0, superAt, "onAttachedToWindow: super is no longer first")
         val hook = insns[superAt + 1]
-        assertTrue(hook.opcode == Opcode.INVOKE_STATIC_RANGE && hook.call()?.definingClass == shortcut && hook.call()?.name == "addToTopBar" &&
-            hook.call()?.parameterTypes?.map(CharSequence::toString) == listOf("Landroid/view/View;") &&
+        assertTrue(hook.opcode == Opcode.INVOKE_STATIC_RANGE && hook.methodRef()?.definingClass == shortcut && hook.methodRef()?.name == "addToTopBar" &&
+            hook.methodRef()?.parameterTypes?.map(CharSequence::toString) == listOf("Landroid/view/View;") &&
             (hook as RegisterRangeInstruction).startRegister == p0 && hook.registerCount == 1,
-            "onAttachedToWindow does not call addToTopBar(p0) after super; got ${hook.opcode} ${hook.call()}")
-        assertEquals(1, insns.count { it.call()?.definingClass == shortcut }, "addToTopBar is called once")
+            "onAttachedToWindow does not call addToTopBar(p0) after super; got ${hook.opcode} ${hook.methodRef()}")
+        assertEquals(1, insns.count { it.methodRef()?.definingClass == shortcut }, "addToTopBar is called once")
         // The stock body follows: the once-only flag read on p0.
         val next = insns[superAt + 2]
         assertTrue(next.opcode == Opcode.IGET_BOOLEAN && (next as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction).registerB == p0,
             "onAttachedToWindow: stock code moved; got ${next.opcode}")
-        val strings = byType[shortcut]?.methods?.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } } ?: error("$shortcut not in the patched dex")
+        val strings = byType[shortcut]?.methods?.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } } ?: error("$shortcut not in the patched dex")
         assertTrue("iv_top_profile_avatar" in strings && "iv_app_logo" in strings, "addToTopBar does not look up the avatar and logo ids")
         assertTrue("Lapp/template/extension/hevalcontrols/ui/ProfileShortcut;" in byType, "ProfileShortcut is not in the patched dex")
     }
@@ -261,8 +260,7 @@ class Scores365SmokeTest {
         }
 
         val all = classes.flatMap { cls -> cls.methods.filter { it.implementation != null } }
-        fun Method.params() = parameterTypes.map(CharSequence::toString)
-        fun Method.hasString(prefix: String) = instructions().any { it.stringOrNull()?.startsWith(prefix) == true }
+        fun Method.hasString(prefix: String) = instructions().any { it.stringRef()?.startsWith(prefix) == true }
 
         // 1. The notification handler returns at entry when blocksNotification(p1) says so.
         val handler = all.single {
@@ -282,7 +280,7 @@ class Scores365SmokeTest {
         fun assertToggleAfterBell(method: Method, bellArgs: Int, helper: String, label: String) {
             val insns = method.instructions()
             val bell = insns.indices.single {
-                insns[it].call()?.let { r -> r.name == "addView" && r.parameterTypes.size == bellArgs } == true
+                insns[it].methodRef()?.let { r -> r.name == "addView" && r.parameterTypes.size == bellArgs } == true
             }
             val group = (insns[bell] as? FiveRegisterInstruction)?.registerC ?: (insns[bell] as RegisterRangeInstruction).startRegister
             assertRangeCall(insns[bell + 1], helper, group..group, label)
@@ -313,7 +311,7 @@ class Scores365SmokeTest {
         // 5. Row binder: afterRowBound(binding, item, game) before every return.
         val binder = all.single { m ->
             m.returnType == "V" && m.params().let { it.size >= 4 && it[1] == ROW_BINDING && it[3] == GAME_OBJ } &&
-                m.instructions().any { it.call()?.let { r -> r.definingClass == formatter.definingClass && r.name == formatter.name } == true }
+                m.instructions().any { it.methodRef()?.let { r -> r.definingClass == formatter.definingClass && r.name == formatter.name } == true }
         }
         assertHookBeforeEveryReturn(binder, "afterRowBound", binder.p(1)..binder.p(3), "row binder")
 
@@ -335,12 +333,12 @@ class Scores365SmokeTest {
         assertEquals(boxReturns.size, s.count { it.isSpoilerCall("afterScoreBox") }, "score box: afterScoreBox calls")
     }
 
-    private fun Instruction.isSpoilerCall(name: String) = call()?.let { it.definingClass == SPOILER_FREE && it.name == name } == true
+    private fun Instruction.isSpoilerCall(name: String) = methodRef()?.let { it.definingClass == SPOILER_FREE && it.name == name } == true
 
     private fun assertRangeCall(insn: Instruction, name: String, registers: IntRange, label: String) {
         assertTrue(
             insn.opcode == Opcode.INVOKE_STATIC_RANGE && insn.isSpoilerCall(name),
-            "$label: expected invoke-static/range SpoilerFree.$name, got ${insn.opcode} ${insn.call()}",
+            "$label: expected invoke-static/range SpoilerFree.$name, got ${insn.opcode} ${insn.methodRef()}",
         )
         val range = insn as RegisterRangeInstruction
         assertEquals(registers, range.startRegister until range.startRegister + range.registerCount, "$label: $name arguments")
@@ -353,8 +351,6 @@ class Scores365SmokeTest {
         for (index in returns) assertRangeCall(insns[index - 1], name, registers, "$label (return at $index)")
         assertEquals(returns.size, insns.count { it.isSpoilerCall(name) }, "$label: $name calls")
     }
-
-    private fun Instruction.call(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 
     /** The real register index of parameter p[index]. */
     private fun Method.p(index: Int): Int {
@@ -434,15 +430,13 @@ class Scores365SmokeTest {
         val readers = classes.flatMap { cls -> cls.methods.filter { it.isUpdateReader() }.map { cls to it } }
         check(readers.size == 2) { "expected 2 onCreate update readers, found ${readers.map { it.first.type }}" }
         for ((cls, onCreate) in readers) {
-            val strings = onCreate.instructions().mapNotNull { it.stringOrNull() }
+            val strings = onCreate.instructions().mapNotNull { it.stringRef() }
             for (key in UPDATE_EXTRAS) {
                 check(key !in strings) { "${cls.type}.onCreate still reads the \"$key\" extra" }
                 check("morphe_disabled_$key" in strings) { "${cls.type}.onCreate is missing the renamed \"$key\" key" }
             }
         }
     }
-
-    private fun Method.strings(): List<String> = instructions().mapNotNull { it.stringOrNull() }
 
     private fun enumWith(classes: List<ClassDef>, names: List<String>): ClassDef = classes.single { cls ->
         cls.superclass == "Ljava/lang/Enum;" && cls.methods.any { it.name == "<clinit>" && it.strings().containsAll(names) }
@@ -472,7 +466,7 @@ class Scores365SmokeTest {
         val popupType = enumWith(classes, names)
         val clinit = popupType.method("<clinit>").instructions()
         fun fieldOf(name: String): String {
-            val at = clinit.indexOfFirst { it.stringOrNull() == name }
+            val at = clinit.indexOfFirst { it.stringRef() == name }
             return ((clinit.drop(at).first { it.opcode == Opcode.SPUT_OBJECT } as ReferenceInstruction).reference as FieldReference).name
         }
         val nagFields = listOf(
@@ -482,7 +476,7 @@ class Scores365SmokeTest {
         val decisionKeys = listOf("MIN_DAYS_RATE_US_MSG", "WIZARD_POPUP_ACTIVATION", "EncourageMe", "my_scores_sorting_switch_popup_shown")
         fun decisionIn(all: List<ClassDef>) = all.flatMap { it.methods }.single { it.returnType == "V" && it.strings().containsAll(decisionKeys) }
         val decision = decisionIn(classes)
-        val gateRef = decision.instructions().mapNotNull { it.call() }
+        val gateRef = decision.instructions().mapNotNull { it.methodRef() }
             .filter { it.returnType == "Z" && it.parameterTypes.firstOrNull()?.toString() == popupType.type }
             .distinctBy { "${it.definingClass}->${it.name}" }.single()
         fun gateIn(all: List<ClassDef>) = all.single { it.type == gateRef.definingClass }.methods.single {
@@ -515,8 +509,8 @@ class Scores365SmokeTest {
         assertStockRemainder(gateIn(stock), gate, (0 until nagAt + 2).toList(), "popup gate")
 
         val decisionInsns = decision.instructions()
-        val keyAt = decisionInsns.indexOfFirst { it.stringOrNull() == "my_scores_sorting_switch_popup_shown" }
-        val readAt = (keyAt + 1..keyAt + 3).first { decisionInsns[it].call()?.name == "getBoolean" }
+        val keyAt = decisionInsns.indexOfFirst { it.stringRef() == "my_scores_sorting_switch_popup_shown" }
+        val readAt = (keyAt + 1..keyAt + 3).first { decisionInsns[it].methodRef()?.name == "getBoolean" }
         val flag = (decisionInsns[readAt + 1] as OneRegisterInstruction).registerA
         val forced = decisionInsns[readAt + 2]
         check(
@@ -548,11 +542,11 @@ class Scores365SmokeTest {
         // table(): the literal loaded right before each const-string NAME in <clinit> is that tab's id.
         val clinit = tabEnum.method("<clinit>").instructions()
         val expected = tabNames.joinToString(";") { name ->
-            val at = clinit.indexOfFirst { it.stringOrNull() == name }
+            val at = clinit.indexOfFirst { it.stringRef() == name }
             "$name=${(clinit[at - 1] as NarrowLiteralInstruction).narrowLiteral}"
         }
         val table = extension.method("table", emptyList()).instructions()
-        assertEquals(expected, table.first().stringOrNull(), "MainTabs.table()")
+        assertEquals(expected, table.first().stringRef(), "MainTabs.table()")
         assertEquals(Opcode.RETURN_OBJECT, table[1].opcode, "MainTabs.table() return")
 
         val keys = listOf("MainDashboardActivity.getMenuItems: picksTabEnabled=", "MOBILE_MENU_SCORES")
@@ -567,7 +561,7 @@ class Scores365SmokeTest {
             val register = (insns[ret] as OneRegisterInstruction).registerA
             val call = insns[ret - 2]
             check(
-                call.opcode == Opcode.INVOKE_STATIC_RANGE && call.call()?.definingClass == mainTabs && call.call()?.name == "filterMainTabs" &&
+                call.opcode == Opcode.INVOKE_STATIC_RANGE && call.methodRef()?.definingClass == mainTabs && call.methodRef()?.name == "filterMainTabs" &&
                     (call as RegisterRangeInstruction).startRegister == register && call.registerCount == 1 &&
                     insns[ret - 1].opcode == Opcode.MOVE_RESULT_OBJECT && (insns[ret - 1] as OneRegisterInstruction).registerA == register
             ) { "menu builder return at $ret (v$register) is not filtered" }
@@ -583,7 +577,7 @@ class Scores365SmokeTest {
         val selected = (a[0] as ReferenceInstruction).reference as FieldReference
         val tab = read.registerA
         check(a[0].opcode == Opcode.IGET_OBJECT && selected.type == tabEnum.type && read.registerB == apply.p(0)) { "apply-tab: the stock read of the selected tab moved" }
-        check(a[1].opcode == Opcode.INVOKE_STATIC && a[1].call()?.definingClass == mainTabs && a[1].call()?.name == "visibleTab" &&
+        check(a[1].opcode == Opcode.INVOKE_STATIC && a[1].methodRef()?.definingClass == mainTabs && a[1].methodRef()?.name == "visibleTab" &&
             (a[1] as FiveRegisterInstruction).registerCount == 1 && (a[1] as FiveRegisterInstruction).registerC == tab) { "apply-tab: visibleTab is not called with the selected tab (v$tab)" }
         check(a[2].opcode == Opcode.MOVE_RESULT_OBJECT && (a[2] as OneRegisterInstruction).registerA == tab) { "apply-tab: visibleTab result" }
         check(a[3].opcode == Opcode.CHECK_CAST && (a[3] as OneRegisterInstruction).registerA == tab &&
@@ -595,14 +589,12 @@ class Scores365SmokeTest {
 
         // The deep link(s): dashboard methods that read an eDashboardSection and now call selectableId.
         val hooked = classes.single { it.type == dashboard }.methods.filter { m ->
-            m.instructions().any { it.call()?.let { ref -> ref.definingClass == "Lcom/scores365/entitys/eDashboardSection;" && ref.name == "create" } == true } &&
-                m.instructions().any { it.call()?.name == "selectableId" }
+            m.instructions().any { it.methodRef()?.let { ref -> ref.definingClass == "Lcom/scores365/entitys/eDashboardSection;" && ref.name == "create" } == true } &&
+                m.instructions().any { it.methodRef()?.name == "selectableId" }
         }
         assertTrue(hooked.isNotEmpty(), "deep link: no dashboard method calls selectableId")
         for (deepLink in hooked) assertDeepLink(deepLink, stock.single { it.type == dashboard }.method(deepLink.name, deepLink.parameterTypes.map(CharSequence::toString)), mainTabs)
     }
-
-    private fun Instruction.field(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
 
     /** The registers of a 35c call. */
     private fun Instruction.args(): List<Int> =
@@ -633,9 +625,9 @@ class Scores365SmokeTest {
         val stockBuilder = builderIn(stock)
         val builder = builderIn(classes)
         val insns = builder.instructions()
-        val hideAt = insns.indices.single { insns[it].call()?.definingClass == matchTabs }
-        assertTrue(insns[hideAt].opcode == Opcode.INVOKE_STATIC && insns[hideAt].call()!!.name == "hide", "match tab builder hook")
-        assertEquals("entrySet", insns[hideAt + 1].call()?.name, "the groups are not read right after the hook")
+        val hideAt = insns.indices.single { insns[it].methodRef()?.definingClass == matchTabs }
+        assertTrue(insns[hideAt].opcode == Opcode.INVOKE_STATIC && insns[hideAt].methodRef()!!.name == "hide", "match tab builder hook")
+        assertEquals("entrySet", insns[hideAt + 1].methodRef()?.name, "the groups are not read right after the hook")
         assertEquals(insns[hideAt + 1].args(), insns[hideAt].args(), "MatchTabs.hide gets another register than the groups")
         assertStockRemainder(stockBuilder, builder, listOf(hideAt), "match tab builder")
 
@@ -645,7 +637,7 @@ class Scores365SmokeTest {
         }
         val link = linkIn(classes)
         val l = link.instructions()
-        assertTrue(l[0].opcode == Opcode.INVOKE_STATIC && l[0].call()?.definingClass == matchTabs && l[0].call()?.name == "isHidden", "tab link hook")
+        assertTrue(l[0].opcode == Opcode.INVOKE_STATIC && l[0].methodRef()?.definingClass == matchTabs && l[0].methodRef()?.name == "isHidden", "tab link hook")
         assertEquals(listOf(link.p(1)), l[0].args(), "isHidden does not get the asked-for tab")
         val answer = (l[1] as OneRegisterInstruction).registerA
         assertTrue(l[1].opcode == Opcode.MOVE_RESULT && answer < link.p(0), "the isHidden answer lands in a parameter register")
@@ -657,11 +649,11 @@ class Scores365SmokeTest {
         fun pageIn(all: List<ClassDef>) = all.single { it.type == GATE_ACTIVITY }.methods.single { "creating UI for game=" in it.strings() }
         val page = pageIn(classes)
         val s = page.instructions()
-        val build = s.indices.single { s[it].call()?.let { c -> c.definingClass == builder.definingClass && c.name == builder.name } == true }
+        val build = s.indices.single { s[it].methodRef()?.let { c -> c.definingClass == builder.definingClass && c.name == builder.name } == true }
         val (_, startTab, game) = s[build].args()
         val pages = (s[build + 1] as OneRegisterInstruction).registerA
-        val startRead = s.take(build).last { it.opcode == Opcode.IGET_OBJECT && it.field()?.type == tab }
-        val start = startRead.field()!!
+        val startRead = s.take(build).last { it.opcode == Opcode.IGET_OBJECT && it.fieldRef()?.type == tab }
+        val start = startRead.fieldRef()!!
         val activity = (startRead as TwoRegisterInstruction).registerB
         assertEquals(startTab, startRead.registerA, "stock: the builder does not get the start tab")
         val at = build + 2
@@ -677,20 +669,20 @@ class Scores365SmokeTest {
         assertEquals(5, setOf(value, model, activity, pages, game).size, "the hook's scratch registers clash: v$value v$model")
         for (i in listOf(0, 2, 4, 7, 11)) {
             assertEquals(activity, (s[at + i] as TwoRegisterInstruction).registerB, "hook instruction $i does not use the activity")
-            assertEquals(GATE_ACTIVITY, s[at + i].field()!!.definingClass, "hook instruction $i is not an activity field")
+            assertEquals(GATE_ACTIVITY, s[at + i].fieldRef()!!.definingClass, "hook instruction $i is not an activity field")
         }
         for (i in listOf(1, 3, 6)) assertEquals(at + 13, s.branchTarget(at + i), "check $i does not go to the stock code")
         // The adapter and the restored tabs are the two fields the stock code reads next.
-        val next = s.drop(at + 13).filter { it.opcode == Opcode.IGET_OBJECT && it.field()?.definingClass == GATE_ACTIVITY }.take(2).map { it.field()!!.name }
-        assertEquals(next, listOf(s[at].field()!!.name, s[at + 2].field()!!.name), "adapter and restored tabs")
-        assertEquals(listOf(start.name, start.name), listOf(s[at + 7].field()!!.name, s[at + 11].field()!!.name), "the start tab field")
-        assertEquals("start", s[at + 8].call()!!.let { if (it.definingClass == matchTabs) it.name else "" }, "MatchTabs.start call")
+        val next = s.drop(at + 13).filter { it.opcode == Opcode.IGET_OBJECT && it.fieldRef()?.definingClass == GATE_ACTIVITY }.take(2).map { it.fieldRef()!!.name }
+        assertEquals(next, listOf(s[at].fieldRef()!!.name, s[at + 2].fieldRef()!!.name), "adapter and restored tabs")
+        assertEquals(listOf(start.name, start.name), listOf(s[at + 7].fieldRef()!!.name, s[at + 11].fieldRef()!!.name), "the start tab field")
+        assertEquals("start", s[at + 8].methodRef()!!.let { if (it.definingClass == matchTabs) it.name else "" }, "MatchTabs.start call")
         assertEquals(listOf(value, pages, game), s[at + 8].args(), "MatchTabs.start(tab, pages, game) registers")
         assertEquals(tab, ((s[at + 10] as ReferenceInstruction).reference as TypeReference).type, "the answer's cast")
-        val current = s[at + 12].field()!!
-        assertTrue(current.type == tab && current.definingClass == s[at + 4].field()!!.type, "the view model's current tab")
+        val current = s[at + 12].fieldRef()!!
+        assertTrue(current.type == tab && current.definingClass == s[at + 4].fieldRef()!!.type, "the view model's current tab")
         assertEquals(listOf(value, model), (s[at + 12] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) }, "the view model write")
-        assertEquals(current.definingClass, s[at + 5].field()!!.definingClass, "the notification flag")
+        assertEquals(current.definingClass, s[at + 5].fieldRef()!!.definingClass, "the notification flag")
         // Straight-line stock code writes both scratch registers before anything reads them.
         for (scratch in listOf(value, model)) {
             for (i in at + 13 until s.size) {
@@ -714,13 +706,13 @@ class Scores365SmokeTest {
             val stub = extension.methods.single { it.name == name }
             val body = stub.instructions().take(3)
             assertEquals(listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT), body.map { it.opcode }, "$name body")
-            assertEquals(type, body[1].field()!!.type, "$name reads")
-            assertEquals(((body[0] as ReferenceInstruction).reference as TypeReference).type, body[1].field()!!.definingClass, "$name cast")
+            assertEquals(type, body[1].fieldRef()!!.type, "$name reads")
+            assertEquals(((body[0] as ReferenceInstruction).reference as TypeReference).type, body[1].fieldRef()!!.definingClass, "$name cast")
             assertTrue(body.all { (it as OneRegisterInstruction).registerA == stub.p(0) }, "$name writes another register than p0")
         }
         assertEquals(
-            insns.mapNotNull { it.call() }.filter { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf(tab, "Ljava/lang/String;") }.map { it.definingClass }.distinct(),
-            listOf(extension.methods.single { it.name == "tabOf" }.instructions()[1].field()!!.definingClass), "tabOf reads the builder's tab entries",
+            insns.mapNotNull { it.methodRef() }.filter { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf(tab, "Ljava/lang/String;") }.map { it.definingClass }.distinct(),
+            listOf(extension.methods.single { it.name == "tabOf" }.instructions()[1].fieldRef()!!.definingClass), "tabOf reads the builder's tab entries",
         )
 
         val features = app.template.patches.scores365.matchpage.HIDE_MATCH_TAB_FEATURES + app.template.patches.scores365.matchpage.DEFAULT_MATCH_TAB_FEATURES
@@ -741,14 +733,14 @@ class Scores365SmokeTest {
         }
         val hooked = classes.flatMap { it.methods }.single { m ->
             // Not the extension itself: its anonymous callbacks call back into CompetitionCards.
-            !m.definingClass.startsWith("Lapp/template/") && m.instructions().any { it.call()?.definingClass == cards }
+            !m.definingClass.startsWith("Lapp/template/") && m.instructions().any { it.methodRef()?.definingClass == cards }
         }
         val insns = hooked.instructions()
-        val at = insns.indices.single { insns[it].call()?.definingClass == cards }
-        assertTrue(insns[at].opcode == Opcode.INVOKE_STATIC && insns[at].call()!!.name == "hide", "competition card hook")
-        assertTrue(insns[at + 1].opcode == Opcode.INVOKE_STATIC && insns[at + 1].call()?.returnType == "Ljava/util/List;", "the map is not sorted right after the hook")
+        val at = insns.indices.single { insns[it].methodRef()?.definingClass == cards }
+        assertTrue(insns[at].opcode == Opcode.INVOKE_STATIC && insns[at].methodRef()!!.name == "hide", "competition card hook")
+        assertTrue(insns[at + 1].opcode == Opcode.INVOKE_STATIC && insns[at + 1].methodRef()?.returnType == "Ljava/util/List;", "the map is not sorted right after the hook")
         assertEquals(insns[at + 1].args(), insns[at].args(), "CompetitionCards.hide gets another register than the card map")
-        val put = insns.take(at).last { it.call()?.let { c -> c.definingClass == "Ljava/util/HashMap;" && c.name == "put" } == true }
+        val put = insns.take(at).last { it.methodRef()?.let { c -> c.definingClass == "Ljava/util/HashMap;" && c.name == "put" } == true }
         assertEquals(put.args()[0], insns[at].args()[0], "the hook does not get the map the cards went into")
         val jumps = insns.indices.filter { insns[it] is OffsetInstruction && insns[it].opcode !in setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH, Opcode.FILL_ARRAY_DATA) }
         assertTrue(jumps.none { insns.branchTarget(it) == at + 1 }, "a jump skips CompetitionCards.hide")
@@ -758,8 +750,8 @@ class Scores365SmokeTest {
         val typeOf = extension.methods.single { it.name == "typeOf" }
         val body = typeOf.instructions().take(4)
         assertEquals(listOf(Opcode.CHECK_CAST, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), body.map { it.opcode }, "typeOf body")
-        val read = insns.mapNotNull { it.call() }.first { it.name == "getCardType" }
-        assertEquals("${read.definingClass}->${read.returnType}", body[1].call()!!.let { "${it.definingClass}->${it.returnType}" }, "typeOf asks the interface the page asks")
+        val read = insns.mapNotNull { it.methodRef() }.first { it.name == "getCardType" }
+        assertEquals("${read.definingClass}->${read.returnType}", body[1].methodRef()!!.let { "${it.definingClass}->${it.returnType}" }, "typeOf asks the interface the page asks")
         assertEquals(listOf(typeOf.p(0)), body[1].args(), "typeOf argument")
         assertTrue(listOf(0, 2, 3).all { (body[it] as OneRegisterInstruction).registerA == typeOf.p(0) }, "typeOf writes another register than p0")
 
@@ -771,15 +763,15 @@ class Scores365SmokeTest {
 
     private fun assertDeepLink(deepLink: Method, stockMethod: Method, mainTabs: String) {
         val d = deepLink.instructions()
-        val hookAt = d.indexOfFirst { it.call()?.name == "selectableId" }
+        val hookAt = d.indexOfFirst { it.methodRef()?.name == "selectableId" }
         val compareAt = hookAt + 2
         val selectAt = compareAt + 2
-        check(d[selectAt].call()?.name == "setSelectedItemId") { "deep link: setSelectedItemId does not follow the comparison" }
+        check(d[selectAt].methodRef()?.name == "setSelectedItemId") { "deep link: setSelectedItemId does not follow the comparison" }
         val id = (d[selectAt] as FiveRegisterInstruction).registerD
         check(d[compareAt].opcode == Opcode.IF_EQ && id in listOf((d[compareAt] as TwoRegisterInstruction).registerA, (d[compareAt] as TwoRegisterInstruction).registerB)) {
             "deep link: the stock comparison of the tab id moved"
         }
-        check(d[hookAt].opcode == Opcode.INVOKE_STATIC && d[hookAt].call()?.definingClass == mainTabs && d[hookAt].call()?.name == "selectableId" &&
+        check(d[hookAt].opcode == Opcode.INVOKE_STATIC && d[hookAt].methodRef()?.definingClass == mainTabs && d[hookAt].methodRef()?.name == "selectableId" &&
             (d[hookAt] as FiveRegisterInstruction).registerC == id && d[hookAt + 1].opcode == Opcode.MOVE_RESULT &&
             (d[hookAt + 1] as OneRegisterInstruction).registerA == id) { "deep link: selectableId is not applied to the tab id (v$id)" }
         // Every branch (if-*, goto); switch payload offsets are not instruction targets here.
@@ -790,7 +782,7 @@ class Scores365SmokeTest {
     }
 
     private fun Method.calls(owner: String, name: String) =
-        instructions().any { it.call()?.let { ref -> ref.definingClass == owner && ref.name == name } == true }
+        instructions().any { it.methodRef()?.let { ref -> ref.definingClass == owner && ref.name == name } == true }
 
     /**
      * Disable telemetry: the in-house analytics sink returns at once, the Firebase switches read as
@@ -800,7 +792,6 @@ class Scores365SmokeTest {
      */
     private fun assertDisableTelemetry(classes: List<ClassDef>, stock: List<ClassDef>) {
         val all = classes.flatMap { cls -> cls.methods.filter { it.implementation != null } }
-        fun Method.params() = parameterTypes.map(CharSequence::toString)
 
         // 1. In-house analytics: the facade (holder of the background-flush log line) has one static
         // void taking the event class (the data class whose toString starts "AnalyticsEvent(eventName=").
@@ -860,7 +851,7 @@ class Scores365SmokeTest {
         val autoLog = settings.methods.single { it.returnType == "Z" && it.parameterTypes.isEmpty() && "auto_log_app_events_enabled" in it.strings() }
         assertForcedBoolean(autoLog, expected = false, label = "${settings.type}.${autoLog.name}() (Facebook auto-log)")
         val clinit = settings.method("<clinit>").instructions()
-        val keyAt = clinit.indexOfFirst { it.stringOrNull() == "com.facebook.sdk.AdvertiserIDCollectionEnabled" }
+        val keyAt = clinit.indexOfFirst { it.stringRef() == "com.facebook.sdk.AdvertiserIDCollectionEnabled" }
         val field = (clinit.drop(keyAt + 1).first { it.opcode == Opcode.SPUT_OBJECT } as ReferenceInstruction).reference as FieldReference
         val advertiserId = settings.methods.single { m ->
             m.returnType == "Z" && m.parameterTypes.isEmpty() && m.instructions().any { insn ->
@@ -894,11 +885,11 @@ class Scores365SmokeTest {
             val insns = method.instructions()
             val first = insns.first()
             assertTrue(
-                first.opcode == Opcode.INVOKE_STATIC_RANGE && first.call()?.definingClass == screenOn && first.call()?.name == hook &&
+                first.opcode == Opcode.INVOKE_STATIC_RANGE && first.methodRef()?.definingClass == screenOn && first.methodRef()?.name == hook &&
                     (first as RegisterRangeInstruction).startRegister == method.p(0) && first.registerCount == 1,
-                "GameCenterBaseActivity.$name does not start with ScreenOn.$hook(p0); got ${first.opcode} ${first.call()}",
+                "GameCenterBaseActivity.$name does not start with ScreenOn.$hook(p0); got ${first.opcode} ${first.methodRef()}",
             )
-            assertEquals(1, insns.count { it.call()?.definingClass == screenOn }, "GameCenterBaseActivity.$name: ScreenOn calls")
+            assertEquals(1, insns.count { it.methodRef()?.definingClass == screenOn }, "GameCenterBaseActivity.$name: ScreenOn calls")
             assertStockRemainder(stockActivity.method(name, emptyList()), method, listOf(0), "GameCenterBaseActivity.$name")
         }
 
@@ -951,32 +942,32 @@ class Scores365SmokeTest {
         val finished = app.template.patches.scores365.matches.SCORES365_FINISHED
         val competition = "Lcom/scores365/entitys/CompetitionObj;"
         val hooked = classes.filter { !it.type.startsWith("Lapp/template/") }.flatMap { it.methods }
-            .filter { m -> m.instructions().any { it.call()?.definingClass == finished } }
+            .filter { m -> m.instructions().any { it.methodRef()?.definingClass == finished } }
         assertEquals(2, hooked.size, "methods that filter finished matches: ${hooked.map { it.definingClass + it.name }}")
         assertEquals(1, hooked.count { "AllScoresData" in it.strings() }, "the page's own row builder")
-        assertEquals(2, hooked.count { m -> m.instructions().any { it.field()?.name == "showInHalfExpandedMode" } }, "both read the half expanded mark")
+        assertEquals(2, hooked.count { m -> m.instructions().any { it.fieldRef()?.name == "showInHalfExpandedMode" } }, "both read the half expanded mark")
 
         for (method in hooked) {
             val label = "${method.definingClass}->${method.name}"
             val insns = method.instructions()
-            val at = insns.indices.single { insns[it].call()?.definingClass == finished }
+            val at = insns.indices.single { insns[it].methodRef()?.definingClass == finished }
             val stockMethod = stock.single { it.type == method.definingClass }.method(method.name, method.parameterTypes.map(CharSequence::toString))
             assertStockRemainder(stockMethod, method, listOf(at - 1, at, at + 1), label)
 
             val (matches, scratch, section) = insns[at].args()
             assertEquals(3, setOf(matches, scratch, section).size, "$label: the hook's registers clash")
-            assertEquals("filter", insns[at].call()!!.name, "$label hook")
-            assertEquals(listOf("I", "Z"), insns[at - 3].call()!!.parameterTypes.map(CharSequence::toString), "$label: the matches are not read before the hook")
+            assertEquals("filter", insns[at].methodRef()!!.name, "$label hook")
+            assertEquals(listOf("I", "Z"), insns[at - 3].methodRef()!!.parameterTypes.map(CharSequence::toString), "$label: the matches are not read before the hook")
             assertEquals(matches, (insns[at - 2] as OneRegisterInstruction).registerA, "$label: filter does not get the matches")
             val move = insns[at - 1] as TwoRegisterInstruction
             val parameter = method.parameterTypes.indexOfFirst { it.toString() == competition } + if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
             assertEquals(listOf(Opcode.MOVE_OBJECT_FROM16, scratch, method.p(parameter)), listOf(insns[at - 1].opcode, move.registerA, move.registerB), "$label: the competition")
             assertEquals(listOf(Opcode.MOVE_RESULT_OBJECT, matches), listOf(insns[at + 1].opcode, (insns[at + 1] as OneRegisterInstruction).registerA), "$label: the answer")
-            assertTrue(insns[at + 2].call()?.name == "iterator" && insns[at + 2].args() == listOf(matches), "$label does not walk the answer")
+            assertTrue(insns[at + 2].methodRef()?.name == "iterator" && insns[at + 2].args() == listOf(matches), "$label does not walk the answer")
 
             // The section register holds the enum with POPULAR: it is loaded from a field or parameter of that type.
             val load = insns.take(at).last { it is TwoRegisterInstruction && it.opcode.setsRegister() && it.registerA == section }
-            val type = load.field()?.type ?: method.parameterTypes[(load as TwoRegisterInstruction).registerB - method.p(1)].toString()
+            val type = load.fieldRef()?.type ?: method.parameterTypes[(load as TwoRegisterInstruction).registerB - method.p(1)].toString()
             val names = classes.single { it.type == type }.methods.single { it.name == "<clinit>" }.strings()
             assertTrue(names.containsAll(listOf("POPULAR", "REGULAR", "FINAL")), "$label: $type is not the section enum")
 
@@ -994,11 +985,11 @@ class Scores365SmokeTest {
         val gameOf = classes.single { it.type == finished }.methods.single { it.name == "gameOf" }
         val body = gameOf.instructions().take(3)
         assertEquals(listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT), body.map { it.opcode }, "gameOf body")
-        assertEquals(GAME_OBJ, body[1].field()!!.type, "gameOf reads")
-        assertEquals(((body[0] as ReferenceInstruction).reference as TypeReference).type, body[1].field()!!.definingClass, "gameOf cast")
+        assertEquals(GAME_OBJ, body[1].fieldRef()!!.type, "gameOf reads")
+        assertEquals(((body[0] as ReferenceInstruction).reference as TypeReference).type, body[1].fieldRef()!!.definingClass, "gameOf cast")
         assertTrue(body.all { (it as OneRegisterInstruction).registerA == gameOf.p(0) }, "gameOf writes another register than p0")
         for (method in hooked) {
-            assertTrue(method.instructions().any { it.field()?.toString() == body[1].field().toString() }, "${method.name} walks other items")
+            assertTrue(method.instructions().any { it.fieldRef()?.toString() == body[1].fieldRef().toString() }, "${method.name} walks other items")
         }
         val feature = app.template.patches.scores365.matches.HIDE_FINISHED
         assertTrue(feature.id in registryOf(classes) && !feature.default, "${feature.id} is not registered as off")
@@ -1012,12 +1003,12 @@ class Scores365SmokeTest {
         val copy = app.template.patches.scores365.matchpage.SCORES365_MATCH_COPY
         val helperName = app.template.patches.scores365.matchpage.COPY_HELPER
         val page = classes.single { it.type == GATE_ACTIVITY }
-        val callers = page.methods.filter { m -> m.instructions().any { it.call()?.name == helperName } }
+        val callers = page.methods.filter { m -> m.instructions().any { it.methodRef()?.name == helperName } }
         assertEquals(1, callers.size, "methods that call $helperName")
         val bell = callers.single()
         val insns = bell.instructions()
-        val calls = insns.indices.filter { insns[it].call()?.name == helperName }
-        val added = insns.indices.single { insns[it].call()?.parameterTypes?.map(CharSequence::toString) == listOf("Landroid/view/ViewGroup;") && insns[it].call()?.definingClass == GATE_ACTIVITY }
+        val calls = insns.indices.filter { insns[it].methodRef()?.name == helperName }
+        val added = insns.indices.single { insns[it].methodRef()?.parameterTypes?.map(CharSequence::toString) == listOf("Landroid/view/ViewGroup;") && insns[it].methodRef()?.definingClass == GATE_ACTIVITY }
         assertEquals(listOf(0, added + 1), calls, "$helperName runs first and after the bell")
         assertTrue(calls.all { insns[it].opcode == Opcode.INVOKE_STATIC && insns[it].args() == listOf(bell.p(0)) }, "$helperName does not get the page")
         assertEquals(Opcode.RETURN_VOID, insns[added + 2].opcode, "the bell branch returns after the hook")
@@ -1032,12 +1023,12 @@ class Scores365SmokeTest {
             ),
             h.map { it.opcode }, "$helperName body",
         )
-        val stockReads = insns.mapNotNull { it.field()?.toString() }
-        for (index in listOf(0, 2, 4, 6)) assertTrue(h[index].field().toString() in stockReads, "$helperName reads ${h[index].field()}, which the bell method does not")
-        assertEquals(listOf(GAME_OBJ, "Lcom/scores365/entitys/CompetitionObj;"), listOf(h[2].field()!!.type, h[3].field()!!.type), "match and competition")
-        assertEquals(h[0].field()!!.type, h[3].field()!!.definingClass, "the competition comes from the page's view model")
+        val stockReads = insns.mapNotNull { it.fieldRef()?.toString() }
+        for (index in listOf(0, 2, 4, 6)) assertTrue(h[index].fieldRef().toString() in stockReads, "$helperName reads ${h[index].fieldRef()}, which the bell method does not")
+        assertEquals(listOf(GAME_OBJ, "Lcom/scores365/entitys/CompetitionObj;"), listOf(h[2].fieldRef()!!.type, h[3].fieldRef()!!.type), "match and competition")
+        assertEquals(h[0].fieldRef()!!.type, h[3].fieldRef()!!.definingClass, "the competition comes from the page's view model")
         assertTrue(listOf(1, 5).all { h.branchTarget(it) == 8 }, "$helperName: a missing view model or toolbar does not return")
-        assertTrue(h[7].call()!!.let { it.definingClass == copy && it.name == "update" }, "$helperName does not call MatchCopy.update")
+        assertTrue(h[7].methodRef()!!.let { it.definingClass == copy && it.name == "update" }, "$helperName does not call MatchCopy.update")
         assertEquals(listOf(6, 2, 3).map { (h[it] as OneRegisterInstruction).registerA }, h[7].args(), "MatchCopy.update(group, match, competition) registers")
 
         val feature = app.template.patches.scores365.matchpage.COPY_MATCH

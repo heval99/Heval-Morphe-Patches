@@ -23,7 +23,7 @@ class PodcastRepublicInterfaceSmokeTest {
         )
 
         // Every reader of the remote value is one of the two players.
-        val players = classes.flatMap { it.methods }.filter { "player_keep_screen_on" in it.stringsOf() }
+        val players = classes.flatMap { it.methods }.filter { "player_keep_screen_on" in it.strings() }
         assertEquals(
             setOf("Lfm/castbox/ui/podcast/player/AudioSubPlayerActivity;", "Lfm/castbox/ui/account/caster/player/AudioOnlinePlayerActivity;"),
             players.map { it.definingClass }.toSet(), "the audio players",

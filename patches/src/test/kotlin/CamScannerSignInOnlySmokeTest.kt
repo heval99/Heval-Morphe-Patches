@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -28,10 +27,10 @@ class CamScannerSignInOnlySmokeTest {
     lateinit var workDir: File
 
     private fun ClassDef.constStrings(): List<String> =
-        methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        methods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
 
     private fun List<ClassDef>.methodsHolding(value: String) =
-        flatMap { cls -> cls.methods.filter { m -> m.instructions().any { it.stringOrNull() == value } }.map { cls.type to it.name } }
+        flatMap { cls -> cls.methods.filter { m -> m.instructions().any { it.stringRef() == value } }.map { cls.type to it.name } }
 
     private val microG = { value: String -> value.replace("com.google", "app.morphe") }
 
@@ -74,7 +73,6 @@ class CamScannerSignInOnlySmokeTest {
         assertEquals(CS_PKG, manifest.getAttribute("package"))
         assertTrue("com.google.android.c2dm.permission.RECEIVE" in manifestText, "c2dm RECEIVE permission was renamed")
         assertTrue("app.morphe.android.c2dm" !in manifestText && "app.revanced.android.c2dm" !in manifestText, "a c2dm manifest entry points at MicroG")
-        fun Element.children(tag: String) = getElementsByTagName(tag).let { l -> (0 until l.length).map { l.item(it) as Element } }
         val metaData = manifest.children("meta-data").associate { it.getAttribute("android:name") to it.getAttribute("android:value") }
         assertEquals(CS_PKG, metaData["$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME"])
         assertEquals(MICROG_PACKAGE, metaData["app.revanced.MICROG_PACKAGE_NAME"])
@@ -93,7 +91,7 @@ class CamScannerSignInOnlySmokeTest {
         assertTrue(client.constStrings().none { it == CS_SIGN_IN_START }, "the sign-in action still names Google Play services")
         val packageOverrides = client.methods.filter { m ->
             m.parameterTypes.isEmpty() && m.returnType == "Ljava/lang/String;" &&
-                m.instructions().firstOrNull()?.stringOrNull() == MICROG_PACKAGE &&
+                m.instructions().firstOrNull()?.stringRef() == MICROG_PACKAGE &&
                 m.instructions().getOrNull(1)?.opcode == Opcode.RETURN_OBJECT
         }
         assertEquals(1, packageOverrides.size, "${client.type}: start-service package overrides ${client.methods.map { it.name }}")

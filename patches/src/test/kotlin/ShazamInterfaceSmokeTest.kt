@@ -33,9 +33,9 @@ class ShazamInterfaceSmokeTest {
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
-        val review = classes.theMethod("rating prompt") { it.name == "invoke" && REVIEW_SHOWN_KEY in it.stringsOf() }
+        val review = classes.theMethod("rating prompt") { it.name == "invoke" && REVIEW_SHOWN_KEY in it.strings() }
         val stockReview = stockOf(review).instructions()
-        val key = stockReview.indexOfFirst { it.stringOf() == REVIEW_SHOWN_KEY }
+        val key = stockReview.indexOfFirst { it.stringRef() == REVIEW_SHOWN_KEY }
         val switch = (key..key + 8).first { stockReview[it].opcode == Opcode.IGET_BOOLEAN } + 1
         // "Already shown" and "switched off" lead to the same answer.
         val shown = (key..switch).first { stockReview[it].opcode == Opcode.IF_NEZ }
@@ -44,10 +44,10 @@ class ShazamInterfaceSmokeTest {
 
         // Each card: the check that decides about it reads false, and that way jumps over the card.
         val edits = listOf(SURVEY_CARD to 6, QUICK_TILE_CARD to 1, POPUP_CARD to 1).map { (text, distance) ->
-            val type = classes.theMethod(text) { it.name == "toString" && text in it.stringsOf() }.definingClass
-            val source = classes.theMethod("source of $text") { m -> m.name == "invoke" && m.instructions().any { it.opcode == Opcode.NEW_INSTANCE && it.typeOf() == type } }
+            val type = classes.theMethod(text) { it.name == "toString" && text in it.strings() }.definingClass
+            val source = classes.theMethod("source of $text") { m -> m.name == "invoke" && m.instructions().any { it.opcode == Opcode.NEW_INSTANCE && it.typeRef() == type } }
             val stock = stockOf(source).instructions()
-            val create = stock.indexOfFirst { it.opcode == Opcode.NEW_INSTANCE && it.typeOf() == type }
+            val create = stock.indexOfFirst { it.opcode == Opcode.NEW_INSTANCE && it.typeRef() == type }
             val test = create - distance
             assertEquals(Opcode.IF_EQZ, stock[test].opcode, "$text: the check")
             assertTrue(branchTargetOf(stock, test) > create, "$text: no does not jump over the card")
@@ -62,10 +62,10 @@ class ShazamInterfaceSmokeTest {
         val models = listOf(
             "ArtistEventsUiModel(localArtistEvents=", "AppleMusicTopSongsUiModel(artistAdamId=", "VideoUiModel(url=",
             "RelatedSongsUiModel(musicDetailsTrackKey=", "TrackPageAnnouncementUiModel(title=",
-        ).map { text -> classes.theMethod(text) { m -> m.name == "toString" && m.stringsOf().any { it.startsWith(text) } }.definingClass }
+        ).map { text -> classes.theMethod(text) { m -> m.name == "toString" && m.strings().any { it.startsWith(text) } }.definingClass }
         assertEquals(5, models.toSet().size, "the section models: $models")
         val page = classes.theMethod("song page") { m ->
-            m.definingClass !in models && m.instructions().mapNotNull { insn -> insn.typeOf().takeIf { insn.opcode == Opcode.NEW_INSTANCE } }.containsAll(models)
+            m.definingClass !in models && m.instructions().mapNotNull { insn -> insn.typeRef().takeIf { insn.opcode == Opcode.NEW_INSTANCE } }.containsAll(models)
         }
         val stock = stockOf(page).instructions()
         val inserted = models.associate { model ->

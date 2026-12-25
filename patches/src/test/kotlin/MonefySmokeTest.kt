@@ -55,7 +55,7 @@ class MonefySmokeTest {
             val matches = stock.filter(classFilter).flatMap { cls ->
                 cls.methods.filter { m ->
                     m.returnType == "Z" && m.parameterTypes.isEmpty() &&
-                        m.instructions().any { it.stringOrNull() == string }
+                        m.instructions().any { it.stringRef() == string }
                 }
             }
             val match = matches.singleOrNull() ?: error("expected one ()Z holding \"$string\", found ${matches.size}")
@@ -83,7 +83,7 @@ class MonefySmokeTest {
         val stockInit = stock.flatMap { cls ->
             cls.methods.filter { m ->
                 m.returnType == "V" && AccessFlags.STATIC.isSet(m.accessFlags) &&
-                    m.instructions().any { it.stringOrNull()?.startsWith("Fatal error during SentryAndroid.init") == true }
+                    m.instructions().any { it.stringRef()?.startsWith("Fatal error during SentryAndroid.init") == true }
             }
         }.single()
         val sentryInit = classes.first { it.type == stockInit.definingClass }
@@ -106,7 +106,7 @@ class MonefySmokeTest {
         val text = "Ljava/lang/CharSequence;"
 
         // The view's only setText: v3 = the view, v5 = title, separator, amount, v4 = the joined text.
-        val set = classes.theMethod("setText") { it.definingClass == view && it.instructions().any { i -> i.calledMethod()?.name == "setText" } }
+        val set = classes.theMethod("setText") { it.definingClass == view && it.instructions().any { i -> i.methodRef()?.name == "setText" } }
         val stockSet = stockOf(set).code()
         val at = stockSet.indexOf("invoke-virtual[3, 4] Landroid/widget/TextView;->setText($text)V")
         assertEquals("invoke-static[5] Landroid/text/TextUtils;->concat([$text)$text", stockSet[at - 2], "the joined text")
