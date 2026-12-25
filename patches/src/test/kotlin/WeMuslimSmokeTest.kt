@@ -30,7 +30,11 @@ private const val INFO_STREAM_UNIT = "Lcom/fyxtech/muslim/protobuf/InfoStreamPro
 private const val GMA = "Lcom/google/android/gms/ads/"
 
 /** What applyPatches says about the known defect (3.6.0), without the instruction numbers. */
-private val KNOWN_DEFECT = listOf("TO FILL IN")
+private val KNOWN_DEFECT = listOf(
+    "Android would refuse 2 instructions the patches wrote:",
+    "Lkv3;->invoke invoke-virtual: v6 is a number, not an object",
+    "Lkv3;->invoke return-object: v6 is a number, not an object ==> expected: <true> but was: <false>",
+)
 
 class WeMuslimSmokeTest {
 

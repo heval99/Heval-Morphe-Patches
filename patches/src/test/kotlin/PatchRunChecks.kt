@@ -1,4 +1,6 @@
+import app.morphe.patcher.Patcher
 import app.morphe.patcher.patch.Patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -23,7 +25,7 @@ private const val EXTENSION = "Lapp/template/extension/"
  */
 internal fun refusedByAndroid(patched: List<ClassDef>, changed: List<ChangedMethod>): List<String> {
     // Android uses its own class before an app's copy of it (R8 leaves an empty android.app.AppComponentFactory in some apps).
-    val byType = patched.filter { !it.type.startsWith("Landroid/") && !it.type.startsWith("Ljava/") || Platform.find(it.type) == null }.associateBy { it.type }
+    val byType = patched.filter { !it.type.startsWith("Landroid/") && !it.type.startsWith("Ljava/") || !Platform.has(it.type) }.associateBy { it.type }
     val types = RegisterTypes(byType)
     val references = References(byType)
     fun names(method: Method, at: Iterable<Int>): List<String> {
@@ -78,7 +80,8 @@ private val WITHOUT_MOUNT_HOST = mapOf(
 
 /**
  * A mount install keeps the stock manifest, so an activity a patch adds there does not exist for Android (#222, #289). It
- * needs a host: the app's component factory asks one of our classes which screen to make for a stock activity's name.
+ * needs a host: the component factory the stock manifest names asks one of our classes which screen to make for a stock
+ * activity's name, and that class has to know this very screen.
  */
 internal fun assertAddedActivitiesHosted(apk: File, patchedApk: File, patched: List<ClassDef>) {
     fun manifest(file: File) = ZipFile(file).use { zip ->
@@ -88,15 +91,18 @@ internal fun assertAddedActivitiesHosted(apk: File, patchedApk: File, patched: L
             .mapNotNull { it.searchAttributeByName("name")?.valueString }
         names.toSet() to application?.searchAttributeByName("appComponentFactory")?.valueString
     }
-    val (activities, factoryName) = manifest(patchedApk)
-    val added = activities - manifest(apk).first - WITHOUT_MOUNT_HOST.keys
+    val (stockActivities, factoryName) = manifest(apk)
+    val added = manifest(patchedApk).first - stockActivities - WITHOUT_MOUNT_HOST.keys
     if (added.isEmpty()) return
     val factory = patched.firstOrNull { it.type == "L${factoryName?.replace('.', '/')};" }
-    val asks = factory?.methods?.filter { it.name == "instantiateActivity" }.orEmpty().flatMap { it.instructions() }
-        .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+    val asked = factory?.methods?.filter { it.name == "instantiateActivity" }.orEmpty().flatMap { it.instructions() }
+        .mapNotNull { it.methodRef() }.filter { it.definingClass.startsWith(EXTENSION) && it.name == "className" }.map { it.definingClass }.toSet()
+    val known = patched.filter { it.type in asked }.flatMap { it.methods }.flatMap { it.instructions() }
+        .mapNotNull { insn -> insn.stringRef() ?: insn.typeRef()?.removeSurrounding("L", ";")?.replace('/', '.') }.toSet()
+    val unhosted = added - known
     assertTrue(
-        asks.any { it.definingClass.startsWith(EXTENSION) && it.name == "className" },
-        "$added are only in the manifest: a Root Mount install cannot open them. Give them a mount host (addMountHostFactory).",
+        unhosted.isEmpty(),
+        "$unhosted are only in the manifest: a Root Mount install cannot open them. Give them a mount host (addMountHostFactory).",
     )
 }
 
@@ -111,32 +117,73 @@ private fun codeEdits(): Long {
     return stamps.getMethod("getCurrent").invoke(stamps.getField("INSTANCE").get(null)) as Long
 }
 
+private fun Any.hidden(field: String): Any? = javaClass.getDeclaredField(field).apply { isAccessible = true }.get(this)
+
+/**
+ * The classes of the app that patches opened and whose own properties (flags, parent, interfaces, fields, the flags of the
+ * methods) are not the stock ones, with what they are now. [codeEdits] does not count those. What nobody read yet stays unread.
+ */
+private fun reshapedClasses(patcher: Patcher, stock: Map<String, ClassDef>): Map<String, String> {
+    val context = patcher.context.javaClass.getMethod("getBytecodeContext\$morphe_patcher").invoke(patcher.context)
+    val opened = (context.hidden("classes") ?: return emptyMap()).hidden("mutableWrappers") as Collection<*>
+    fun shape(c: ClassDef, interfaces: Boolean, fields: Boolean, methods: Boolean) = listOf(
+        c.accessFlags, c.superclass,
+        if (interfaces) c.interfaces.toList() else null,
+        if (fields) c.fields.map { "${it.accessFlags} ${it.name} ${it.type}" }.sorted() else null,
+        if (methods) c.methods.map { "${it.accessFlags} ${it.name} ${it.parameterTypes.joinToString("")} ${it.returnType}" }.sorted() else null,
+    ).toString()
+    return opened.mapNotNull { wrapper ->
+        val now = wrapper!!.javaClass.getMethod("getClassDef").invoke(wrapper) as? MutableClass ?: return@mapNotNull null
+        val before = stock[now.type] ?: return@mapNotNull null
+        fun read(part: String) = (now.hidden(part) as Lazy<*>).isInitialized()
+        val (interfaces, fields, methods) = listOf("_interfaces\$delegate", "_fields\$delegate", "methodsDelegate").map(::read)
+        shape(now, interfaces, fields, methods).takeIf { it != shape(before, interfaces, fields, methods) }?.let { now.type to it }
+    }.toMap()
+}
+
 /**
  * Which patches ran without doing anything: a patch that looks for its place and shrugs when it is gone is "applied" all the
- * same. Tell it about every patch as it finishes, in order. One silent step beside others that work is not seen: that needs
- * an assertion of its own (Listonic's ad start-up, 24 November).
+ * same. Give [starts] to [Patcher.invoke], which calls it before every patch, before the unnamed ones too and once more before
+ * a patch's finalize block; what happens until the next call is that patch's work. One silent step beside others that work is
+ * not seen: that needs an assertion of its own (Listonic's ad start-up, 24 November).
  */
-internal class IdlePatches(private val workDir: File) {
-    private val idle = HashSet<Patch>()
-    private var edits = codeEdits()
-    private var began = System.currentTimeMillis()
+internal class IdlePatches(private val patcher: Patcher, private val workDir: File, stock: List<ClassDef>) {
+    private val stock = stock.associateBy { it.type }
+    private val worked = HashSet<Patch>()
+    private var running: Patch? = null
+    private var edits = 0L
+    private var shapes = emptyMap<String, String>()
+    private var began = 0L
 
-    fun ran(patch: Patch) {
-        val now = codeEdits()
-        if (now == edits && workDir.walkTopDown().none { it.isFile && it.lastModified() >= began }) idle += patch
-        edits = now
+    fun starts(patch: Patch) {
+        note()
+        running = patch
+    }
+
+    /** Whether the patch that ran until now changed code, a class or a file. Dex files are the patcher's: it unpacks them, and extensions. */
+    private fun note() {
+        val editsNow = codeEdits()
+        val shapesNow = reshapedClasses(patcher, stock)
+        running?.let { patch ->
+            if (editsNow != edits || shapesNow != shapes || workDir.walkTopDown().any { it.isFile && it.extension != "dex" && it.lastModified() >= began }) worked += patch
+        }
+        edits = editsNow
+        shapes = shapesNow
         began = System.currentTimeMillis()
     }
 
-    /** Neither [patch] nor an unnamed patch it is made of changed code or a file. */
-    private fun isIdle(patch: Patch): Boolean = patch in idle && patch.dependencies.all { it.name != null || isIdle(it) }
+    /** Neither [patch] nor an unnamed patch it is made of changed anything. */
+    private fun isIdle(patch: Patch): Boolean = patch !in worked && patch.dependencies.all { it.name != null || isIdle(it) }
+
+    /** The names of those of [patches] that did nothing; to be asked when all have run. */
+    fun among(patches: Iterable<Patch>): List<String> {
+        note()
+        running = null
+        return patches.filter(::isIdle).map { "${it.name}" }
+    }
 
     fun assertNoneAmong(patches: Iterable<Patch>) {
-        // The patcher reports a patch another one depends on together with that one, so whose edits they are is not known.
-        val needed = HashSet<Patch>()
-        fun need(patch: Patch) { for (other in patch.dependencies) if (needed.add(other)) need(other) }
-        patches.forEach(::need)
-        val idle = patches.filter { it !in needed && isIdle(it) }.map { "${it.name}" } - MAY_BE_IDLE.keys
+        val idle = among(patches) - MAY_BE_IDLE.keys
         assertTrue(idle.isEmpty(), "$idle ran without changing any code or file: they no longer find their place")
     }
 }

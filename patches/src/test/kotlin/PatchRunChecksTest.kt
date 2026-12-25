@@ -8,12 +8,21 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
+import com.reandroid.arsc.chunk.xml.AndroidManifestBlock
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 /** The check [applyPatches] makes over the code the patches wrote, on a small stock app and a patched one. */
 class PatchRunChecksTest {
+    @TempDir
+    lateinit var dir: File
+
     private val public = AccessFlags.PUBLIC.value
     private val static = public or AccessFlags.STATIC.value
 
@@ -100,6 +109,39 @@ class PatchRunChecksTest {
         assertEquals(emptyList<String>(), refusedWith("nop\nnop"))
         val found = refusedWith("invoke-static {}, $name->open()V")
         assertTrue(found.size == 1 && "Lapp/template/extension/Missing; does not exist" in found.single(), "$found")
+    }
+
+    /** An APK with only a manifest: [factory] as the component factory, and [activities]. */
+    private fun apk(name: String, factory: String?, vararg activities: String): File {
+        val manifest = AndroidManifestBlock.empty()
+        val application = manifest.documentElement.apply { setName("manifest") }.newElement("application")
+        factory?.let { application.getOrCreateAndroidAttribute("appComponentFactory", 0x0101057a).setDataAsString(it) }
+        for (activity in activities) application.newElement("activity").getOrCreateAndroidAttribute("name", 0x01010003).setDataAsString(activity)
+        manifest.refreshFull()
+        return File(dir, name).also { file ->
+            ZipOutputStream(file.outputStream()).use { zip ->
+                zip.putNextEntry(ZipEntry("AndroidManifest.xml"))
+                zip.write(manifest.bytes)
+            }
+        }
+    }
+
+    @Test
+    fun `wants a mount host that knows the added screen`() {
+        val host = "Lapp/template/extension/probe/Host;"
+        val classes = app("nop\ninvoke-static {v0, v0}, $host->className(Ljava/lang/String;Landroid/content/Intent;)Ljava/lang/String;")
+        val asking = classes.first().methods.single().implementation!!
+        val factory = type("Lprobe/Factory;", public, ImmutableMethod("Lprobe/Factory;", "instantiateActivity", emptyList(), "V", public, null, null, asking))
+        val names = app("const-string v0, \"probe.ByName\"\nconst-class v1, Lprobe/ByClass;").first().methods.single().implementation!!
+        val patched = classes + factory + type(host, public, ImmutableMethod(host, "className", emptyList(), "V", static, null, null, names))
+        fun check(stockFactory: String?, vararg added: String) =
+            assertAddedActivitiesHosted(apk("stock.apk", stockFactory, "probe.Main"), apk("patched.apk", "probe.Factory", "probe.Main", *added), patched)
+        check(null)
+        check("probe.Factory", "probe.ByName", "probe.ByClass")
+        val unknown = assertThrows(AssertionError::class.java) { check("probe.Factory", "probe.ByName", "probe.Forgotten") }
+        assertTrue("[probe.Forgotten] are only in the manifest" in unknown.message!!, unknown.message)
+        // A mount install has the stock manifest: a factory only the patched one names is never asked.
+        assertThrows(AssertionError::class.java) { check(null, "probe.ByName") }
     }
 
     @Test

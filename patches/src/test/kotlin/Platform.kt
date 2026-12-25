@@ -21,11 +21,18 @@ internal object Platform {
     private val members = java.util.concurrent.ConcurrentHashMap<Triple<Class<*>, String, String>, java.util.Optional<Boolean>>()
     private val known = java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<Class<*>>>()
 
-    /** The class of [type] (`Landroid/view/View;`), or null when Android has none of that name. */
+    /** java.* classes of Android that this JDK does not have and refuses to load from elsewhere (java.security.acl, Pack200): there, members not known. */
+    private val unreadable = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /** Whether Android has a class of that name. */
+    fun has(type: String): Boolean = type in HIDDEN || find(type) != null || type in unreadable
+
+    /** The class of [type] (`Landroid/view/View;`), or null when Android has none of that name or it cannot be read ([has]). */
     fun find(type: String): Class<*>? = known.getOrPut(type) {
         java.util.Optional.ofNullable(
             if (!type.startsWith("L")) null
-            else try { Class.forName(type.substring(1, type.length - 1).replace('/', '.'), false, stubs) } catch (_: ClassNotFoundException) { null },
+            else try { Class.forName(type.substring(1, type.length - 1).replace('/', '.'), false, stubs) } catch (_: ClassNotFoundException) { null }
+            catch (_: SecurityException) { unreadable += type; null },
         )
     }.orElse(null)
 

@@ -35,12 +35,12 @@ internal class References(private val byType: Map<String, ClassDef>) {
         val inApk = byType[type]
         return when {
             inApk != null -> if (AccessFlags.PUBLIC.isSet(inApk.accessFlags) || samePackage(from, type)) null else "$type is in a class that is not public"
-            type in Platform.HIDDEN || Platform.find(type) != null -> null
+            Platform.has(type) -> null
             else -> "$type does not exist, not in the app and not in Android"
         }
     }
 
-    private fun samePackage(a: String, b: String) = a.substringBeforeLast('/') == b.substringBeforeLast('/')
+    private fun samePackage(a: String, b: String) = a.substringBeforeLast('/', "") == b.substringBeforeLast('/', "")
 
     /** The members of an APK class by name and type. */
     private fun membersOf(c: ClassDef): Map<String, Member> = members.getOrPut(c.type) {

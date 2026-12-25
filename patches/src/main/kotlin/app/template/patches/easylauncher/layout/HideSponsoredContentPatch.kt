@@ -24,7 +24,7 @@ val hideSponsoredContentPatch = bytecodePatch(
             fingerprint.method.addInstructionsChecked(
                 0,
                 """
-                    invoke-static {}, Lkotlin/collections/CollectionsKt;->emptyList()Ljava/util/List;
+                    invoke-static {}, Ljava/util/Collections;->emptyList()Ljava/util/List;
                     move-result-object v0
                     return-object v0
                 """,
