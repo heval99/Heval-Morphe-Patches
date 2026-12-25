@@ -9,7 +9,6 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
 import app.template.patches.shared.Constants.COMPATIBILITY_WEMUSLIM
 import app.template.patches.shared.addInstructionsChecked
-import app.template.patches.wemuslim.misc.encryption.bypassNativeEncryptionPatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -59,7 +58,7 @@ val hideMeTabRowsPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_WEMUSLIM)
 
     // The friends, badge and shortcut cards are hidden too (a logged-in profile shows them).
-    dependsOn(bypassNativeEncryptionPatch, hideMeTabExtrasPatch)
+    dependsOn(hideMeTabExtrasPatch)
 
     extendWith("extensions/wemuslim.mpe")
 

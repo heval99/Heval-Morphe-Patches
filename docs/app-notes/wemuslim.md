@@ -145,3 +145,10 @@ case in kv3.invoke() (R8 merged about twenty lambdas there), so that case uses a
 class. The patch works around the app's own integrity check: out of scope, the owner decided on 25 December to leave it. Every
 other WeMuslim patch depends on it, so none of them counts as verified on this version, whatever older notes say. The
 2026-12-22 emulator run did not crash; WeMuslimSmokeTest ends as skipped, not as passed.
+
+2026-12-25 (3.6.0 / 153), "Fix native encryption check" REMOVED (owner decision). It put a value behind a switch case in kv3.invoke()
+(entry above), and it worked around the app's own check of its signature, which is out of scope: do not bring it back or replace it.
+The other eleven patches no longer depend on it and are unchanged. CONSEQUENCE: a re-signed WeMuslim does not start. Seen on the emulator
+the same day for stock re-signed and for the default patches alike: UnsatisfiedLinkError, JNI_OnLoad of libagora-ey.so.
+Only an install that keeps the developer's signature (Root Mount) can be expected to work; that is NOT tested. WeMuslimSmokeTest
+now ends as passed and checks that the app's own check is left as it is. That is static evidence only.

@@ -7,7 +7,6 @@ import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_WEMUSLIM
-import app.template.patches.wemuslim.misc.encryption.bypassNativeEncryptionPatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import org.w3c.dom.Element
@@ -80,7 +79,6 @@ val disableTelemetryPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_WEMUSLIM)
 
     dependsOn(disableCollectionPatch)
-    dependsOn(bypassNativeEncryptionPatch)
 
     execute {
         // 1. Firebase Analytics: logEvent is R8-renamed (3.5.0: FirebaseAnalytics.OooO00o(Bundle,

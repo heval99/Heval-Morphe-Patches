@@ -4,7 +4,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_WEMUSLIM
-import app.template.patches.wemuslim.misc.encryption.bypassNativeEncryptionPatch
 
 private const val INFO_STREAM_UNIT = "Lcom/fyxtech/muslim/protobuf/InfoStreamProto\$InfoStreamUnit;"
 private const val LOCATION_CONF = "Lcom/fyxtech/muslim/protobuf/LocationResourceProto\$LocationConf;"
@@ -28,8 +27,6 @@ val hideActivityBannersPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WEMUSLIM)
-
-    dependsOn(bypassNativeEncryptionPatch)
 
     execute {
         val streamUnit = mutableClassDefByOrNull(INFO_STREAM_UNIT)

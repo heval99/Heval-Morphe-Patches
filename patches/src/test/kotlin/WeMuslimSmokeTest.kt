@@ -9,11 +9,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.jupiter.api.Assertions.assertFalse
-import app.morphe.patcher.patch.Patch
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Assumptions.abort
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -28,13 +25,6 @@ private const val OPEN_PAGE_MODEL = "Lcom/fyxtech/muslim/bizcore/resource/LocRes
 private const val VIP_CARD_VIEW = "Lcom/fyxtech/muslim/about/module/main/VipCardView;"
 private const val INFO_STREAM_UNIT = "Lcom/fyxtech/muslim/protobuf/InfoStreamProto\$InfoStreamUnit;"
 private const val GMA = "Lcom/google/android/gms/ads/"
-
-/** What applyPatches says about the known defect (3.6.0), without the instruction numbers. */
-private val KNOWN_DEFECT = listOf(
-    "Android would refuse 2 instructions the patches wrote:",
-    "Lkv3;->invoke invoke-virtual: v6 is a number, not an object",
-    "Lkv3;->invoke return-object: v6 is a number, not an object ==> expected: <true> but was: <false>",
-)
 
 class WeMuslimSmokeTest {
 
@@ -57,28 +47,6 @@ class WeMuslimSmokeTest {
         assertTrue(insns.getOrNull(1)?.opcode == Opcode.IF_NE, "$label does not compare p1 with NO_ADS; second is ${insns.getOrNull(1)?.opcode}")
     }
 
-    /**
-     * KNOWN DEFECT, open and out of scope (docs/patch-candidates.md, "WeMuslim"): "Fix native encryption check" leaves a jump
-     * of kv3.invoke() behind the value it inserts, and [applyPatches] refuses that. Every other patch here depends on that one,
-     * so none of them is verified for this version. This wants exactly that refusal and nothing else; the test then checks the
-     * rest and ends as skipped, never as passed. When the defect is gone this fails: call applyPatches directly again.
-     */
-    private fun applyWithKnownDefect(apk: File, patchNames: Set<String>, allPatches: Set<Patch>): List<ClassDef> {
-        var patchedApk: File? = null
-        val refused = assertThrows(AssertionError::class.java) {
-            applyPatches(apk, workDir, PKG, "3.6.0", patchNames, allPatches, onPatchedApk = { patchedApk = it })
-        }
-        val lines = refused.message.orEmpty().lines()
-        assertTrue(
-            lines.first() == KNOWN_DEFECT.first() && lines.drop(1).map { it.replace(Regex(" #\\d+ "), " ") } == KNOWN_DEFECT.drop(1),
-            "something else than the known defect: ${refused.message}",
-        )
-        // What applyPatches would have checked and returned after that.
-        val classes = patchedApkClasses(patchedApk!!)
-        assertAddedActivitiesHosted(apk, patchedApk!!, classes)
-        return classes
-    }
-
     @Test
     fun `WeMuslim ads, telemetry and premium banners are patched`() {
         val root = repoRoot()
@@ -88,10 +56,12 @@ class WeMuslimSmokeTest {
         // absent, so CI stays green; locally it is present and the test really runs.
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
-        val classes = applyWithKnownDefect(
+        val classes = applyPatches(
             apk = apk,
+            workDir = workDir,
+            pkg = PKG,
+            version = "3.6.0",
             patchNames = setOf(
-                "Fix native encryption check",
                 "Disable ads",
                 "Disable telemetry",
                 "Hide premium banners",
@@ -109,47 +79,12 @@ class WeMuslimSmokeTest {
         fun cls(type: String): ClassDef = classes.firstOrNull { it.type == type } ?: error("$type not found in emitted dexes")
         fun Method.label() = "$definingClass->$name(${params().joinToString()})"
 
-        // Native encryption bypass: the static initializer never loads libagora-ey.so and every
-        // Java call to its String getters now uses a constant from the developer-signed build.
-        val athan = cls(ATHAN_ENCRYPTION)
-        val athanClinit = athan.methods.singleOrNull {
-            it.name == "<clinit>" && it.returnType == "V" && it.params().isEmpty()
-        } ?: error("$ATHAN_ENCRYPTION has no <clinit>()V")
-        assertReturnsEarlyVoid(athanClinit, "AthanEncryption.<clinit>")
-
-        fun Method.callsAthanStringGetter(): Boolean = instructions().any { instruction ->
-            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-            reference?.definingClass == ATHAN_ENCRYPTION &&
-                reference.returnType == "Ljava/lang/String;" && reference.parameterTypes.isEmpty()
-        }
-
-        val remainingKeyCalls = classes
-            .filter { it.type != ATHAN_ENCRYPTION }
-            .flatMap { it.methods }
-            .filter { it.implementation != null && it.callsAthanStringGetter() }
-            .map { it.label() }
-        assertTrue(
-            remainingKeyCalls.isEmpty(),
-            "native AthanEncryption key calls remain in $remainingKeyCalls",
-        )
-
-        val emittedStrings = classes
-            .flatMap { it.methods }
-            .flatMap { method -> method.instructions() }
-            .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
-            .toSet()
-        for (value in listOf(
-            "AreyoumySnowman?",
-            "925906699745-gqq5o2nosortc7e97q5t9kroiruvrooo.apps.googleusercontent.com",
-            "muslim-376506",
-        )) {
-            assertTrue(value in emittedStrings, "dumped AthanEncryption value is missing: $value")
-        }
-        // The dumped Google API key is checked by shape, not by value (keeps a third party key out of the repo).
-        assertTrue(
-            emittedStrings.any { it.startsWith("AIzaSy") && it.length == 39 },
-            "dumped AthanEncryption Google API key is missing",
-        )
+        // The app's own check of its signature stays as it is: no patch here works around it.
+        fun checkCode(all: List<ClassDef>) = all.single { it.type == ATHAN_ENCRYPTION }.methods.associate { "${it.name}${it.params()}" to it.instructions().map { i -> i.opcode } }
+        fun checkCalls(all: List<ClassDef>) = all.sumOf { c -> c.methods.sumOf { m -> m.instructions().count { it.methodRef()?.definingClass == ATHAN_ENCRYPTION } } }
+        val stock = StockApk.read(apk)
+        assertEquals(checkCode(stock), checkCode(classes), "$ATHAN_ENCRYPTION was changed")
+        assertTrue(checkCalls(stock) > 0 && checkCalls(stock) == checkCalls(classes), "calls of $ATHAN_ENCRYPTION were changed")
 
         // Disable ads, step 1: the single IWalletExport implementation answers NO_ADS itself, in
         // both forms. Found like the patch: by the kept interface, then by method shape.
@@ -643,7 +578,5 @@ class WeMuslimSmokeTest {
                 }
             }
         }
-
-        abort<Unit>("NOT VERIFIED: known defect of \"Fix native encryption check\" in kv3.invoke(), see applyWithKnownDefect")
     }
 }

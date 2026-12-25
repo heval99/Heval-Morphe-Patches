@@ -10,7 +10,6 @@ import app.morphe.patcher.string
 import app.template.patches.shared.Constants.COMPATIBILITY_WEMUSLIM
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
-import app.template.patches.wemuslim.misc.encryption.bypassNativeEncryptionPatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -76,8 +75,6 @@ val hideMessagesTabPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WEMUSLIM)
-
-    dependsOn(bypassNativeEncryptionPatch)
 
     extendWith("extensions/wemuslim.mpe")
 

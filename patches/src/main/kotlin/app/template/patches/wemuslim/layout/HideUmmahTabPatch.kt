@@ -7,7 +7,6 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
 import app.template.patches.shared.Constants.COMPATIBILITY_WEMUSLIM
 import app.template.patches.shared.addInstructionsChecked
-import app.template.patches.wemuslim.misc.encryption.bypassNativeEncryptionPatch
 
 internal const val AVAILABLE_MODULE_TO_STRING = "AvailableModule(hasUmmah="
 
@@ -31,8 +30,6 @@ val hideUmmahTabPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WEMUSLIM)
-
-    dependsOn(bypassNativeEncryptionPatch)
 
     execute {
         val type = AvailableModuleToStringFingerprint.method.definingClass

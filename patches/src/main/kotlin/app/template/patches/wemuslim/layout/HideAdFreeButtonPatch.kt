@@ -2,7 +2,6 @@ package app.template.patches.wemuslim.layout
 
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_WEMUSLIM
-import app.template.patches.wemuslim.misc.encryption.bypassNativeEncryptionPatch
 
 private const val DAILY_GOLDS_VIEW = "Lcom/fyxtech/muslim/worship/dailygolds/DailyGoldsView;"
 
@@ -17,8 +16,6 @@ val hideAdFreeButtonPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WEMUSLIM)
-
-    dependsOn(bypassNativeEncryptionPatch)
 
     execute {
         forceViewGone(DAILY_GOLDS_VIEW, "Hide Ad-Free button")

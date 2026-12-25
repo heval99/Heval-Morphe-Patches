@@ -2,7 +2,6 @@ package app.template.patches.wemuslim.layout
 
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_WEMUSLIM
-import app.template.patches.wemuslim.misc.encryption.bypassNativeEncryptionPatch
 
 private val ME_TAB_EXTRA_VIEWS = listOf(
     // @id/friendsNumberView: the friends / followers counters.
@@ -26,8 +25,6 @@ val hideMeTabExtrasPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WEMUSLIM)
-
-    dependsOn(bypassNativeEncryptionPatch)
 
     // MeMainBadgeCardView's constructor reuses p0, so it is hidden through ViewHider.gone instead.
     extendWith("extensions/wemuslim.mpe")

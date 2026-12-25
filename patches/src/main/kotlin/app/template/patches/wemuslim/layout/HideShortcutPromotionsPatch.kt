@@ -4,7 +4,6 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_WEMUSLIM
 import app.template.patches.shared.addInstructionsChecked
-import app.template.patches.wemuslim.misc.encryption.bypassNativeEncryptionPatch
 
 internal const val HOME_STREAM_LIST_VIEW = "Lcom/fyxtech/muslim/worship/home/view/HomeStreamListView;"
 internal const val SHORTCUT_FILTER = "Lapp/template/extension/wemuslim/ShortcutFilter;"
@@ -33,8 +32,6 @@ val hideShortcutPromotionsPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WEMUSLIM)
-
-    dependsOn(bypassNativeEncryptionPatch)
 
     extendWith("extensions/wemuslim.mpe")
 

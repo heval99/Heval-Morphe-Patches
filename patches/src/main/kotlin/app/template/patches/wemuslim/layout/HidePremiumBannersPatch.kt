@@ -4,7 +4,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_WEMUSLIM
-import app.template.patches.wemuslim.misc.encryption.bypassNativeEncryptionPatch
 import app.template.patches.shared.addInstructionsChecked
 
 private const val INFO_STREAM_UNIT = "Lcom/fyxtech/muslim/protobuf/InfoStreamProto\$InfoStreamUnit;"
@@ -23,8 +22,6 @@ val hidePremiumBannersPatch = bytecodePatch(
     description = "Hides the membership banners and pop-ups.",
 ) {
     compatibleWith(COMPATIBILITY_WEMUSLIM)
-
-    dependsOn(bypassNativeEncryptionPatch)
 
     execute {
         // 0. The membership discount pop-up (#135, the "Wemu Premium member" free-trial offer): the

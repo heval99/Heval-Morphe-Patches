@@ -9,7 +9,6 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.util.cloneParameters
 import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_WEMUSLIM
-import app.template.patches.wemuslim.misc.encryption.bypassNativeEncryptionPatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -45,8 +44,6 @@ val disableAdsPatch = bytecodePatch(
     description = "Removes all ads. Opt-in rewarded ads keep working.",
 ) {
     compatibleWith(COMPATIBILITY_WEMUSLIM)
-
-    dependsOn(bypassNativeEncryptionPatch)
 
     execute {
         // 1. The app's own ad gate: IWalletExport answers "has AUTHORITY_TYPE_NO_ADS" for both the
