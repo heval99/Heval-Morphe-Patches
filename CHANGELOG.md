@@ -1,3 +1,73 @@
+## 4.0.0-dev.7 (2026-12-25)
+
+> Pre-release on the dev channel. Changes since v4.0.0-dev.6. Stable users get these changes with the next stable release.
+
+In this release: 1 new patch and changes to 19 of the 119 supported apps (5 with patch changes, 17 with a new supported version).
+
+Needs Morphe Manager 2.11.0 or newer.
+
+### Important
+- Apps with GmsCore support (CamScanner, Fishing Points, FotMob, GPS Map Camera, 365Scores, Shazam, Sofascore, Truecaller) now need MicroG 8. Install it next to MicroG 7, let it copy your accounts, patch these apps again, and remove MicroG 7 last
+
+### Highlights
+- **In several apps:** GmsCore support now works with MicroG 8, which has a new package name
+
+### Shared changes
+- Improved: GmsCore support now works with MicroG 8, which has a new package name
+
+### 365Scores · 15.0.4
+
+- **365Scores - Improved:** The competitions and countries you can hide are sorted by type and continent, big football countries first, and you can show only the countries you pick or hide lower leagues
+
+### CREX · 26.12.06
+
+**Supported version:** `26.12.04` → `26.12.06`
+
+- **CREX - Fixed:** Fixed a crash on launch caused by one of the app's ad networks
+
+### Flashscore · 26.12.2
+
+- **Flashscore - New patch:** Hide countries — Hides the countries you pick in Patch settings from the match lists
+- **Flashscore - Improved:** The competitions and countries you can hide are sorted by type and continent, big football countries first, and you can show only the countries you pick or hide lower leagues
+
+### FotMob · 246.18986.20261214
+
+**Supported version:** `245.18750.20261204` → `246.18986.20261214`
+
+- **FotMob - Improved:** The competitions and countries you can hide are sorted by type and continent, big football countries first, and you can show only the countries you pick or hide lower leagues
+- **FotMob - Fixed:** Hide countries and Hide competitions keep every league and team you follow
+- **FotMob - Fixed:** Spoiler-free mode also hides marked results on competition and team pages
+- **FotMob - Fixed:** Hide onboarding sheets also hides the pass network introduction
+- **FotMob - Fixed:** Spoiler-free mode also hides marked results in the last five matches, knockout brackets, red cards, search and the large team widget
+
+### Sofascore · 26.12.14
+
+**Supported version:** `26.12.07` → `26.12.14`
+
+- **Sofascore - Improved:** The competitions and countries you can hide are sorted by type and continent, big football countries first, and you can show only the countries you pick or hide lower leagues
+
+### Compatibility updates
+- **Aqua Mail:** `2.8.3` → `2.8.4`
+- **CamScanner:** `7.31.0.2612020000` → `7.31.5.2612090000`
+- **Digi Sport:** `1.1.16` → `1.1.17`
+- **EasyNotes:** `1.3.69.1218` → `1.3.69.1223`
+- **Eyecon:** `4.2026.12.18.1733` → `4.2026.12.21.1423`
+- **Firefox Focus:** `162.0.1` → `162.0.2`
+- **Hevy:** `3.6.1` → `3.6.2`
+- **Livescore:** `10.6` → `10.7`
+- **Minimalist Launcher:** `2.0.1v242` → `2.0.2v243`
+- **Niagara Launcher:** `1.16.41` → `1.16.42`
+- **NotiAlarm:** `1.3.54` → `1.3.56`
+- **OneFootball:** `15.155.0` → `15.156.1`
+- **Pi Music Player:** `3.2.3.0_release_1` → `3.2.4.0_release_1`
+- **Via:** `7.6.1` → `7.7.0`
+
+### Download and verify
+
+[patches-4.0.0-dev.7.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.7/patches-4.0.0-dev.7.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.7/SHA256SUMS.txt) · [All changes since v4.0.0-dev.6](https://github.com/heval99/Heval-Morphe-Patches/compare/v4.0.0-dev.6...v4.0.0-dev.7)
+
+Build provenance: `gh attestation verify patches-4.0.0-dev.7.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 4.0.0-dev.6 (2026-12-24)
 
 > Pre-release on the dev channel. Changes since v4.0.0-dev.5. Stable users get these changes with the next stable release.
