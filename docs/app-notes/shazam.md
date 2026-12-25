@@ -151,3 +151,4 @@ in the one method that makes them, which drops nulls itself. Seen on the emulato
 
 2026-12-25: on a mount install Spotify sign-in cannot come back to the app: the browser opens
 SpotifyRedirectReceiverActivity by its link, and that needs the patched manifest. A normal install is not affected.
+It is a limit of mount installs, not a bug to fix here; the patch description and the README ("Good to know") say so.
