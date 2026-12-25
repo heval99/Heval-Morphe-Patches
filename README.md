@@ -2097,6 +2097,10 @@ they are **off by default**; enable them yourself and report anything odd.
 - **LibrePods is not patched any more.** At the developer's request, use the free FOSS build
   from the [LibrePods releases](https://github.com/librepods-org/librepods/releases) instead;
   it needs no patch.
+- **Shazam: Spotify login does not work on Root Mount installs.** The browser cannot hand the login back to
+  the app there. It works on normal installs.
+- **WeMuslim only starts with its original signature.** A normal patched install closes at start; Root Mount
+  keeps the signature but has not been tested.
 - **Use the APK type Morphe Manager suggests.** Some apps are only published as split bundles
   (APKM); patch the full bundle, not just the base APK.
 

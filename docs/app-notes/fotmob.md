@@ -638,3 +638,6 @@ byte-identical. Runtime NOT_RUN.
   methods match those of the 245 patches on 245 (301 each, every difference traced).
 
 ## Newer notes
+
+2026-12-25: Animation speed keeps its listener for a changed system setting alive (Android could drop it). WeakListenersTest and the
+comparison pass; OUTSTANDING: runtime NOT_RUN on this change.

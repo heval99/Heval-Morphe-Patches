@@ -229,11 +229,8 @@ From [the issue tracker](https://github.com/heval99/Heval-Morphe-Patches/issues)
   worth shipping) applies to new apps; these predate it and stay. Do not add new telemetry-only apps.
 - **Opt-in patches on stable targets are deliberate.** Some patches are default off although their target is not
   marked experimental (Expert Player "Enable Premium", Firefox "Keep background tabs loaded", Brave's
-  experimental-entry patches including "Userscripts", Samsung Keyboard "Stop remote updates" and "Always use
-  GIPHY"). They change behaviour or lack runtime evidence, so users opt in. The experimental-on-default rule is
+  experimental-entry patches including "Userscripts", Samsung Keyboard "Stop remote updates"). They change behaviour or lack runtime evidence, so users opt in. The experimental-on-default rule is
   about experimental targets, not about these.
-- **WeMuslim "Fix native encryption"** keeps the values dumped from the app's own native library: the patch cannot
-  work without them. They are readable in the stock APK; the test checks the Google API key by shape only.
 - **Brave "Userscripts"** has smoke-test and bytecode evidence only; run it on the x86_64 emulator (menu row, click,
   injection, install link) before a stable release.
 
@@ -476,10 +473,16 @@ Limits (Chromium): Java hears of a download only after the transfer starts, and 
 | MicroG 8 (2026-12-24, all eight GmsCore apps) | MicroG 8.0.0-dev.1 changed its package to `app.morphe.android.gms`; apps patched before that cannot find it (reproduced with CamScanner). GmsCore support now targets it, tells users who only have MicroG 7 to install 8 first, renews the push token when MicroG was replaced, and shows the battery question on a screen that stays open. Details and the upgrade steps: `docs/microg.md`. Emulator, no account: all eight apps tell apart no / old / both / new MicroG; the Google button opens MicroG 8 in CamScanner and FotMob (whole app: CamScanner; sign-in only: both); Sofascore got a push message through MicroG 8. NOT_RUN: a finished sign-in with a real account, the maps of Fishing Points and GPS Map Camera, Truecaller Drive backup. |
 | 365Scores hidden competitions and countries (audit 2026-12-23) | Fixed: on 15.0.4 both lists hid nothing and their pickers stayed empty (the hook passed the map where the response belongs, and the filter failed open). Lists are filtered now; look-ups by id are not, because the app's daily check would unfollow starred matches. Emulator PASS: picker, hidden cup, star kept. **Later:** the marked matches of Spoiler-free mode are kept in a file of their own, so Patch settings can't list, export or reset them; no "Keep final scores hidden" switch. |
 
-Not changed: WeMuslim "Fix native encryption check" replaces the `k27()` read in `kv3.invoke()`, which opens a switch case. The
-case's label stays behind the inserted value, so the case skips it and uses the wrong register (the class may fail to verify).
-The patch works around the app's own integrity check, which the audit left out of scope.
-**Known defect, owner decision 2026-12-25: not fixed, out of scope, not verified.** Details: `docs/app-notes/wemuslim.md`.
+Removed 2026-12-25 (owner decision): WeMuslim "Fix native encryption check" (faulty, and it worked around the app's own signature
+check, which is out of scope; without it a re-signed WeMuslim does not start) and Samsung Keyboard "Always use GIPHY" (nothing to
+change in 5.9.50.48). Details: `docs/app-notes/wemuslim.md`, `docs/app-notes/samsung_keyboard.md`.
+
+**Runtime check outstanding** (static checks pass, not seen on a device or emulator): FotMob "Animation speed" (the listener for a
+changed system setting), Easy Launcher "Hide sponsored content" (sponsored links and news), WeMuslim on a Root Mount install.
+
+**Roadmap 1, not solved: a missed second screen or sport** (about 16 past fixes, the kind users see most). A patch can cover one of two
+places that show the same thing and still count as working. Idea: a test that lists every place a hidden value is read, for the
+spoiler and hide functions; FotMob first, then Sofascore.
 
 ## Feature discovery: LiveScore, OneFootball, Forza Football (2026-12-23; built, unreleased)
 
