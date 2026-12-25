@@ -1,5 +1,6 @@
 package app.template.extension.sofascore;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -11,7 +12,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.sofascore.model.newNetwork.EventListResponse;
+
+import org.junit.After;
 import org.junit.Test;
+
+import app.template.extension.hevalcontrols.HevalSettings;
+import app.template.extension.hevalcontrols.SettingsOn;
 
 /** The rules of "Hide finished matches" and "Hide competition types", on stand-ins with Sofascore's getter names. */
 public class MatchFilterTest {
@@ -34,6 +41,10 @@ public class MatchFilterTest {
 
         public Gender getGender() {
             return gender;
+        }
+
+        public Boolean getNational() {
+            return false;
         }
     }
 
@@ -58,7 +69,23 @@ public class MatchFilterTest {
         public Gender getGender() {
             return gender;
         }
+
+        public String getCompetitionType() {
+            return null;
+        }
     }
+
+    public static final class Category {
+        public String getAlpha2() {
+            return "EN";
+        }
+
+        public String getSlug() {
+            return "england";
+        }
+    }
+
+    private static final Category ENGLAND = new Category();
 
     public static final class Tournament {
         private final String name, slug;
@@ -86,6 +113,10 @@ public class MatchFilterTest {
 
         public Competition getUniqueTournament() {
             return competition;
+        }
+
+        public Category getCategory() {
+            return ENGLAND;
         }
     }
 
@@ -260,5 +291,67 @@ public class MatchFilterTest {
         Object marker = new Object();
         assertSame(marker, MatchFilter.filterLive(marker));
         assertNull(MatchFilter.filterLive(null));
+    }
+
+    @After
+    public void settingsOff() {
+        SettingsOn.reset();
+    }
+
+    private static final String[] TYPES = {MatchFilter.WOMEN, MatchFilter.YOUTH, MatchFilter.FRIENDLIES, MatchFilter.LOWER};
+
+    /** A match of only one of the {@link #TYPES}. */
+    private static Event ofType(String type) {
+        switch (type) {
+            case MatchFilter.WOMEN: return match("Serie A", "serie-a").tag("gender", "F");
+            case MatchFilter.YOUTH: return match("Some Cup", "some-cup").tag("level", "youth");
+            case MatchFilter.FRIENDLIES: return match("Club Friendly Games", "club-friendly-games");
+            default: return match("Championship", "championship");
+        }
+    }
+
+    @Test
+    public void everySwitchHidesItsOwnTypeInBothLists() {
+        long today = System.currentTimeMillis() / 1000;
+        for (String on : TYPES) {
+            SettingsOn.start(null, null, on);
+            for (String type : TYPES) {
+                Event match = ofType(type), league = match("Premier League", "premier-league");
+                assertEquals(on + " / " + type, !type.equals(on), MatchFilter.keeps(match, today));
+                assertTrue("a pinned league stays", MatchFilter.keepsPinned(match, today));
+                EventListResponse live = new EventListResponse(Arrays.asList(league, match));
+                Object answer = MatchFilter.filterLive(live);
+                if (type.equals(on)) assertEquals(Arrays.asList(league), ((EventListResponse) answer).getEvents());
+                else assertSame("nothing to hide: the same answer", live, answer);
+                assertEquals("the app's own answer is not changed", 2, live.getEvents().size());
+            }
+            for (String type : TYPES) assertNull(type, HevalSettings.failureOf(type));
+        }
+    }
+
+    @Test
+    public void finishedMatchesOfTodayGoFromBothKindsOfList() {
+        SettingsOn.start(null, null, MatchFilter.FINISHED);
+        long today = System.currentTimeMillis() / 1000, dayBefore = today - 2 * 24 * 60 * 60;
+        Event over = match("A", "a").status("finished"), running = match("A", "a").status("inprogress");
+        assertFalse(MatchFilter.keeps(over, today));
+        assertFalse(MatchFilter.keepsPinned(over, today));
+        assertTrue("an earlier day is a list of results", MatchFilter.keeps(over, dayBefore) && MatchFilter.keepsPinned(over, dayBefore));
+        assertTrue(MatchFilter.keeps(running, today) && MatchFilter.keepsPinned(running, today));
+        EventListResponse live = new EventListResponse(Arrays.asList(over));
+        assertSame("the Live tab only knows the types", live, MatchFilter.filterLive(live));
+    }
+
+    @Test
+    public void aFailingRuleIsReportedForItsOwnSwitch() {
+        Object noMatch = "no match";
+        for (String type : TYPES) {
+            SettingsOn.start(null, null, type);
+            assertTrue(MatchFilter.keeps(noMatch, 0));
+            for (String id : TYPES) assertEquals(type + " / " + id, id.equals(type), HevalSettings.failureOf(id) != null);
+        }
+        SettingsOn.start(null, null, MatchFilter.FINISHED);
+        assertTrue(MatchFilter.keepsPinned(noMatch, 0));
+        assertTrue(HevalSettings.failureOf(MatchFilter.FINISHED) != null);
     }
 }
