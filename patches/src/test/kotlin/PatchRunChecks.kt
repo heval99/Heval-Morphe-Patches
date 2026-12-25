@@ -1,5 +1,7 @@
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.patch.Patch
+import app.morphe.patcher.patch.ResourcePatch
+import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -170,13 +172,19 @@ internal class IdlePatches(private val patcher: Patcher, private val workDir: Fi
     fun starts(patch: Patch) {
         note()
         running = patch
+        if (patch !is ResourcePatch) return
+        // The patcher unpacks the manifest when a patch first asks for it: do that before, so that asking is no work.
+        val resources = patcher.context.javaClass.getMethod("getResourceContext\$morphe_patcher").invoke(patcher.context) as ResourcePatchContext
+        val manifest = resources.get("AndroidManifest.xml", false)
+        manifests = manifests + (manifest.canonicalFile to manifest.readBytes())
+        began = System.currentTimeMillis()
     }
 
     /** Whether the patch that ran until now changed code, a class or a file. Dex files are the patcher's: it unpacks them, and extensions. */
     private fun note() {
         val editsNow = codeEdits()
         val shapesNow = reshapedClasses(patcher, stock)
-        val written = workDir.walkTopDown().filter { it.isFile && it.extension != "dex" && it.lastModified() >= began }.toList()
+        val written = workDir.walkTopDown().filter { it.isFile && it.extension != "dex" && it.lastModified() >= began }.map { it.canonicalFile }.toList()
         val manifestsNow = manifests + written.filter { it.name == "AndroidManifest.xml" }.associateWith { it.readBytes() }
         running?.let { patch ->
             val changed = written.any { file -> manifests[file]?.let { !sameManifest(it, manifestsNow.getValue(file)) } ?: true }

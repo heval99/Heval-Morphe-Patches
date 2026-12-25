@@ -47,12 +47,15 @@ class IdlePatchesTest {
         val readsLater = bytecodePatch(name = "looks after the change") { dependsOn(flags); execute { mutableClassDefBy(types[4]).apply { methods.size; fields.size; interfaces.size } } }
         val all: List<Patch> = listOf(shrugs, opens, hasIdlePart, hasBusyPart, needed, needsNamed, late, lateShrugs, flags, fieldFlags, readsLater, opensManifest, editsManifest, opensAgain)
 
-        val idle = Patcher(PatcherConfig(apk, workDir.resolve("out"), validate = true)).use { patcher ->
-            patcher += all.toSet()
-            val watch = IdlePatches(patcher, workDir, stock)
+        fun idleOf(name: String, patches: List<Patch>) = Patcher(PatcherConfig(apk, workDir.resolve(name), validate = true)).use { patcher ->
+            patcher += patches.toSet()
+            val watch = IdlePatches(patcher, workDir.resolve(name), stock)
             for (result in runBlocking { patcher.invoke(watch::starts).toList() }) assertTrue(result.exception == null, "${result.patch}: ${result.exception}")
-            watch.among(all)
+            watch.among(patches)
         }
+        // On its own: the first patch that asks for the manifest is the one the patcher unpacks it for.
+        assertEquals(listOf("only opens the manifest"), idleOf("alone", listOf(opensManifest)))
+        val idle = idleOf("out", all)
         assertEquals(setOf("shrugs", "only looks", "has an idle part", "does nothing beside the one it needs", "shrugs at the end",
             "looks after the change", "only opens the manifest", "opens the edited manifest"), idle.toSet())
     }

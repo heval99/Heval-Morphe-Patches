@@ -268,7 +268,10 @@ internal class RegisterTypes(private val byType: Map<String, ClassDef>) {
                 name.startsWith("move-object") -> { if (state[b] !is Fresh) reference(b); put(state, a, state[b]) }
                 name.startsWith("move-wide") -> { wide(b); write(a, "J") }
                 name.startsWith("move") -> { number(b); put(state, a, if (state[b] == Zero) Zero else Number) }
-                op == Opcode.RETURN_VOID -> if (method.returnType != "V") report("in a method that returns ${method.returnType}")
+                op == Opcode.RETURN_VOID -> when {
+                    method.returnType != "V" -> report("in a method that returns ${method.returnType}")
+                    state.any { it == Fresh(method.definingClass, THIS) } -> report("leaves a constructor before super()")
+                }
                 name.startsWith("return") -> {
                     val kind = when (op) { Opcode.RETURN_OBJECT -> "L["; Opcode.RETURN_WIDE -> "JD"; else -> "ZBSCIF" }
                     if (method.returnType[0] !in kind) report("in a method that returns ${method.returnType}") else read(a, method.returnType)

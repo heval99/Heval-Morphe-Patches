@@ -80,7 +80,7 @@ class WeMuslimSmokeTest {
         fun Method.label() = "$definingClass->$name(${params().joinToString()})"
 
         // The app's own check of its signature stays as it is: no patch here works around it.
-        fun checkCode(all: List<ClassDef>) = all.single { it.type == ATHAN_ENCRYPTION }.methods.associate { "${it.name}${it.params()}" to it.instructions().map { i -> i.opcode } }
+        fun checkCode(all: List<ClassDef>) = all.single { it.type == ATHAN_ENCRYPTION }.methods.associate { "${it.name}${it.params()}" to it.instructions().map { i -> "${i.opcode} ${(i as? ReferenceInstruction)?.reference}" } }
         fun checkCalls(all: List<ClassDef>) = all.sumOf { c -> c.methods.sumOf { m -> m.instructions().count { it.methodRef()?.definingClass == ATHAN_ENCRYPTION } } }
         val stock = StockApk.read(apk)
         assertEquals(checkCode(stock), checkCode(classes), "$ATHAN_ENCRYPTION was changed")

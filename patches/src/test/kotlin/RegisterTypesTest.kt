@@ -147,6 +147,7 @@ class RegisterTypesTest {
         val parent = "invoke-direct {p0}, Landroid/view/View;-><init>()V"
         val show = "invoke-static {p0}, Lprobe/App;->show(Landroid/view/View;)V"
         assertTrue(constructor("$show\n$parent\nreturn-void").any { "whose constructor has not run" in it })
+        assertTrue(constructor("return-void\n$parent\nreturn-void").any { "leaves a constructor before super()" in it })
         assertEquals(emptyList<String>(), constructor("const/4 v0, 0x1\niput v0, p0, Lprobe/Row;->count:I\n$parent\n$show\nreturn-void"))
     }
 
