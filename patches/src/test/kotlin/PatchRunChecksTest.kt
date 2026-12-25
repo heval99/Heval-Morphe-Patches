@@ -133,13 +133,20 @@ class PatchRunChecksTest {
         val asking = classes.first().methods.single().implementation!!
         val factory = type("Lprobe/Factory;", public, ImmutableMethod("Lprobe/Factory;", "instantiateActivity", emptyList(), "V", public, null, null, asking))
         val names = app("const-string v0, \"probe.ByName\"\nconst-class v1, Lprobe/ByClass;").first().methods.single().implementation!!
-        val patched = classes + factory + type(host, public, ImmutableMethod(host, "className", emptyList(), "V", static, null, null, names))
+        val other = app("const-string v0, \"probe.OnlyOpened\"").first().methods.single().implementation!!
+        val patched = classes + factory + type(
+            host, public,
+            ImmutableMethod(host, "className", emptyList(), "V", static, null, null, names),
+            ImmutableMethod(host, "open", emptyList(), "V", static, null, null, other),
+        )
         fun check(stockFactory: String?, vararg added: String) =
             assertAddedActivitiesHosted(apk("stock.apk", stockFactory, "probe.Main"), apk("patched.apk", "probe.Factory", "probe.Main", *added), patched)
         check(null)
         check("probe.Factory", "probe.ByName", "probe.ByClass")
         val unknown = assertThrows(AssertionError::class.java) { check("probe.Factory", "probe.ByName", "probe.Forgotten") }
         assertTrue("[probe.Forgotten] are only in the manifest" in unknown.message!!, unknown.message)
+        // Naming the screen elsewhere in the host is not answering with it.
+        assertThrows(AssertionError::class.java) { check("probe.Factory", "probe.OnlyOpened") }
         // A mount install has the stock manifest: a factory only the patched one names is never asked.
         assertThrows(AssertionError::class.java) { check(null, "probe.ByName") }
     }

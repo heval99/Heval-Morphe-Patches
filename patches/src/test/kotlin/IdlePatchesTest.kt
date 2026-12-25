@@ -3,6 +3,7 @@ import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -40,7 +41,11 @@ class IdlePatchesTest {
         val lateShrugs = bytecodePatch(name = "shrugs at the end") { finalize { classDefByOrNull("Lno/Such;") } }
         val flags = bytecodePatch(name = "class flags") { execute { mutableClassDefBy(types[4]).let { it.setAccessFlags(it.accessFlags xor AccessFlags.FINAL.value) } } }
         val fieldFlags = bytecodePatch(name = "field flags") { execute { mutableClassDefBy(types[5]).fields.first().let { it.setAccessFlags(it.accessFlags xor AccessFlags.VOLATILE.value) } } }
-        val all: List<Patch> = listOf(shrugs, opens, hasIdlePart, hasBusyPart, needed, needsNamed, late, lateShrugs, flags, fieldFlags)
+        val opensManifest = resourcePatch(name = "only opens the manifest") { execute { document("AndroidManifest.xml").use { it.documentElement } } }
+        val editsManifest = resourcePatch(name = "edits the manifest") { execute { document("AndroidManifest.xml").use { it.documentElement.setAttribute("probe", "1") } } }
+        val opensAgain = resourcePatch(name = "opens the edited manifest") { dependsOn(editsManifest); execute { document("AndroidManifest.xml").use { it.documentElement } } }
+        val readsLater = bytecodePatch(name = "looks after the change") { dependsOn(flags); execute { mutableClassDefBy(types[4]).apply { methods.size; fields.size; interfaces.size } } }
+        val all: List<Patch> = listOf(shrugs, opens, hasIdlePart, hasBusyPart, needed, needsNamed, late, lateShrugs, flags, fieldFlags, readsLater, opensManifest, editsManifest, opensAgain)
 
         val idle = Patcher(PatcherConfig(apk, workDir.resolve("out"), validate = true)).use { patcher ->
             patcher += all.toSet()
@@ -48,6 +53,7 @@ class IdlePatchesTest {
             for (result in runBlocking { patcher.invoke(watch::starts).toList() }) assertTrue(result.exception == null, "${result.patch}: ${result.exception}")
             watch.among(all)
         }
-        assertEquals(setOf("shrugs", "only looks", "has an idle part", "does nothing beside the one it needs", "shrugs at the end"), idle.toSet())
+        assertEquals(setOf("shrugs", "only looks", "has an idle part", "does nothing beside the one it needs", "shrugs at the end",
+            "looks after the change", "only opens the manifest", "opens the edited manifest"), idle.toSet())
     }
 }

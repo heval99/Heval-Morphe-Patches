@@ -27,6 +27,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * RegisterTypesTest runs it over whole stock apps, where every report would be a mistake of this class.
  */
 internal class RegisterTypes(private val byType: Map<String, ClassDef>) {
+    private val THIS = -1
 
     private sealed interface Value
     /** Never set, or different kinds of value depending on the path. */
@@ -38,7 +39,7 @@ internal class RegisterTypes(private val byType: Map<String, ClassDef>) {
     private data object WideHigh : Value
     /** An object; [type] is null when it is not known. */
     private data class Object(val type: String?) : Value
-    /** What new-instance number [at] made, before its constructor ran. */
+    /** What new-instance number [at] made, before its constructor ran; [THIS] for the object a constructor is about. */
     private data class Fresh(val type: String, val at: Int) : Value
 
     /** What is wrong in [method], one line per instruction; empty when Android accepts its registers. */
@@ -124,8 +125,9 @@ internal class RegisterTypes(private val byType: Map<String, ClassDef>) {
             val types = listOfNotNull(method.definingClass.takeUnless { AccessFlags.STATIC.isSet(method.accessFlags) }) +
                 method.parameterTypes.map(CharSequence::toString)
             var register = count - types.sumOf(::width)
-            for (type in types) {
-                write(values, register, type)
+            if (method.name == "<init>") values[register] = Fresh(method.definingClass, THIS)
+            for ((i, type) in types.withIndex()) {
+                if (i > 0 || method.name != "<init>") write(values, register, type)
                 register += width(type)
             }
             return values
@@ -293,7 +295,9 @@ internal class RegisterTypes(private val byType: Map<String, ClassDef>) {
                 name.startsWith("iget") || name.startsWith("iput") || name.startsWith("sget") || name.startsWith("sput") -> {
                     val field = reference as FieldReference
                     if (field.type[0] !in kindOf(name)) report("asks a ${field.type} field")
-                    if (name[0] == 'i') reference(b, field.definingClass)
+                    // A constructor may fill its own class's fields before it calls super().
+                    val early = name.startsWith("iput") && state[b] == Fresh(method.definingClass, THIS) && field.definingClass == method.definingClass
+                    if (name[0] == 'i' && !early) reference(b, field.definingClass)
                     if (name.startsWith("get", 1)) write(a, field.type) else read(a, field.type)
                 }
                 name.startsWith("aget") || name.startsWith("aput") -> array(name, a, b, c)

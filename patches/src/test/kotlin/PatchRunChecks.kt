@@ -10,8 +10,10 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.w3c.dom.Node
 import java.io.File
 import java.util.zip.ZipFile
+import javax.xml.parsers.DocumentBuilderFactory
 
 // Checks applyPatches makes after every patch run, so that every app has them without asking.
 
@@ -81,7 +83,7 @@ private val WITHOUT_MOUNT_HOST = mapOf(
 /**
  * A mount install keeps the stock manifest, so an activity a patch adds there does not exist for Android (#222, #289). It
  * needs a host: the component factory the stock manifest names asks one of our classes which screen to make for a stock
- * activity's name, and that class has to know this very screen.
+ * activity's name, and what it answers has to be this very screen.
  */
 internal fun assertAddedActivitiesHosted(apk: File, patchedApk: File, patched: List<ClassDef>) {
     fun manifest(file: File) = ZipFile(file).use { zip ->
@@ -97,7 +99,7 @@ internal fun assertAddedActivitiesHosted(apk: File, patchedApk: File, patched: L
     val factory = patched.firstOrNull { it.type == "L${factoryName?.replace('.', '/')};" }
     val asked = factory?.methods?.filter { it.name == "instantiateActivity" }.orEmpty().flatMap { it.instructions() }
         .mapNotNull { it.methodRef() }.filter { it.definingClass.startsWith(EXTENSION) && it.name == "className" }.map { it.definingClass }.toSet()
-    val known = patched.filter { it.type in asked }.flatMap { it.methods }.flatMap { it.instructions() }
+    val known = patched.filter { it.type in asked }.flatMap { host -> host.methods.filter { it.name == "className" } + host.methods.filter { it.name == "<clinit>" } }.flatMap { it.instructions() }
         .mapNotNull { insn -> insn.stringRef() ?: insn.typeRef()?.removeSurrounding("L", ";")?.replace('/', '.') }.toSet()
     val unhosted = added - known
     assertTrue(
@@ -105,11 +107,6 @@ internal fun assertAddedActivitiesHosted(apk: File, patchedApk: File, patched: L
         "$unhosted are only in the manifest: a Root Mount install cannot open them. Give them a mount host (addMountHostFactory).",
     )
 }
-
-/** Patches that have nothing to change in today's version of their app, with the reason. */
-private val MAY_BE_IDLE = mapOf(
-    "Always use GIPHY" to "Samsung Keyboard 5.9.50.48 asks only GIPHY; its smoke test checks that there is no choice to change",
-)
 
 /** Counts every edit of a method or an instruction in this process: the patcher's own counter, which it does not offer. */
 private fun codeEdits(): Long {
@@ -121,31 +118,45 @@ private fun Any.hidden(field: String): Any? = javaClass.getDeclaredField(field).
 
 /**
  * The classes of the app that patches opened and whose own properties (flags, parent, interfaces, fields, the flags of the
- * methods) are not the stock ones, with what they are now. [codeEdits] does not count those. What nobody read yet stays unread.
+ * methods) are not the stock ones, with what they are now. [codeEdits] does not count those. What nobody read yet stays unread
+ * and counts as stock, so that reading it later changes nothing here.
  */
 private fun reshapedClasses(patcher: Patcher, stock: Map<String, ClassDef>): Map<String, String> {
     val context = patcher.context.javaClass.getMethod("getBytecodeContext\$morphe_patcher").invoke(patcher.context)
     val opened = (context.hidden("classes") ?: return emptyMap()).hidden("mutableWrappers") as Collection<*>
-    fun shape(c: ClassDef, interfaces: Boolean, fields: Boolean, methods: Boolean) = listOf(
-        c.accessFlags, c.superclass,
-        if (interfaces) c.interfaces.toList() else null,
-        if (fields) c.fields.map { "${it.accessFlags} ${it.name} ${it.type}" }.sorted() else null,
-        if (methods) c.methods.map { "${it.accessFlags} ${it.name} ${it.parameterTypes.joinToString("")} ${it.returnType}" }.sorted() else null,
+    fun shape(c: ClassDef, interfaces: ClassDef, fields: ClassDef, methods: ClassDef) = listOf(
+        c.accessFlags, c.superclass, interfaces.interfaces.toList(),
+        fields.fields.map { "${it.accessFlags} ${it.name} ${it.type}" }.sorted(),
+        methods.methods.map { "${it.accessFlags} ${it.name} ${it.parameterTypes.joinToString("")} ${it.returnType}" }.sorted(),
     ).toString()
     return opened.mapNotNull { wrapper ->
         val now = wrapper!!.javaClass.getMethod("getClassDef").invoke(wrapper) as? MutableClass ?: return@mapNotNull null
         val before = stock[now.type] ?: return@mapNotNull null
-        fun read(part: String) = (now.hidden(part) as Lazy<*>).isInitialized()
-        val (interfaces, fields, methods) = listOf("_interfaces\$delegate", "_fields\$delegate", "methodsDelegate").map(::read)
-        shape(now, interfaces, fields, methods).takeIf { it != shape(before, interfaces, fields, methods) }?.let { now.type to it }
+        fun source(part: String) = if ((now.hidden(part) as Lazy<*>).isInitialized()) now else before
+        shape(now, source("_interfaces\$delegate"), source("_fields\$delegate"), source("methodsDelegate"))
+            .takeIf { it != shape(before, before, before, before) }?.let { now.type to it }
     }.toMap()
+}
+
+/** Whether two manifests say the same; the patcher writes the file again whenever a patch only opened it. */
+private fun sameManifest(a: ByteArray, b: ByteArray): Boolean {
+    if (a.contentEquals(b)) return true
+    fun parse(bytes: ByteArray) = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(bytes.inputStream()).documentElement.apply { dropBlanks() }
+    return parse(a).isEqualNode(parse(b))
+}
+
+private fun Node.dropBlanks() {
+    generateSequence(firstChild) { it.nextSibling }.toList().forEach { child ->
+        if (child.nodeType == Node.TEXT_NODE && child.nodeValue.isBlank()) removeChild(child) else child.dropBlanks()
+    }
 }
 
 /**
  * Which patches ran without doing anything: a patch that looks for its place and shrugs when it is gone is "applied" all the
  * same. Give [starts] to [Patcher.invoke], which calls it before every patch, before the unnamed ones too and once more before
  * a patch's finalize block; what happens until the next call is that patch's work. One silent step beside others that work is
- * not seen: that needs an assertion of its own (Listonic's ad start-up, 24 November).
+ * not seen: that needs an assertion of its own (Listonic's ad start-up, 24 November). Nor is a patch that opens another file
+ * than the manifest and writes it back as it was.
  */
 internal class IdlePatches(private val patcher: Patcher, private val workDir: File, stock: List<ClassDef>) {
     private val stock = stock.associateBy { it.type }
@@ -154,6 +165,7 @@ internal class IdlePatches(private val patcher: Patcher, private val workDir: Fi
     private var edits = 0L
     private var shapes = emptyMap<String, String>()
     private var began = 0L
+    private var manifests = emptyMap<File, ByteArray>()
 
     fun starts(patch: Patch) {
         note()
@@ -164,9 +176,13 @@ internal class IdlePatches(private val patcher: Patcher, private val workDir: Fi
     private fun note() {
         val editsNow = codeEdits()
         val shapesNow = reshapedClasses(patcher, stock)
+        val written = workDir.walkTopDown().filter { it.isFile && it.extension != "dex" && it.lastModified() >= began }.toList()
+        val manifestsNow = manifests + written.filter { it.name == "AndroidManifest.xml" }.associateWith { it.readBytes() }
         running?.let { patch ->
-            if (editsNow != edits || shapesNow != shapes || workDir.walkTopDown().any { it.isFile && it.extension != "dex" && it.lastModified() >= began }) worked += patch
+            val changed = written.any { file -> manifests[file]?.let { !sameManifest(it, manifestsNow.getValue(file)) } ?: true }
+            if (editsNow != edits || shapesNow != shapes || changed) worked += patch
         }
+        manifests = manifestsNow
         edits = editsNow
         shapes = shapesNow
         began = System.currentTimeMillis()
@@ -183,7 +199,7 @@ internal class IdlePatches(private val patcher: Patcher, private val workDir: Fi
     }
 
     fun assertNoneAmong(patches: Iterable<Patch>) {
-        val idle = among(patches) - MAY_BE_IDLE.keys
+        val idle = among(patches)
         assertTrue(idle.isEmpty(), "$idle ran without changing any code or file: they no longer find their place")
     }
 }

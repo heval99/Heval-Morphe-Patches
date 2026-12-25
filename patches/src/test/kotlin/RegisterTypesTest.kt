@@ -135,6 +135,22 @@ class RegisterTypesTest {
     }
 
     @Test
+    fun `finds a constructor that hands itself on before super`() {
+        fun constructor(smali: String) = types.problems(
+            MutableMethod(
+                ImmutableMethod(
+                    "Lprobe/Row;", "<init>", emptyList(), "V", AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value, null, null,
+                    ImmutableMethodImplementation(2, emptyList(), null, null),
+                ),
+            ).apply { addInstructionsWithLabels(0, smali.trimIndent()) },
+        )
+        val parent = "invoke-direct {p0}, Landroid/view/View;-><init>()V"
+        val show = "invoke-static {p0}, Lprobe/App;->show(Landroid/view/View;)V"
+        assertTrue(constructor("$show\n$parent\nreturn-void").any { "whose constructor has not run" in it })
+        assertEquals(emptyList<String>(), constructor("const/4 v0, 0x1\niput v0, p0, Lprobe/Row;->count:I\n$parent\n$show\nreturn-void"))
+    }
+
+    @Test
     fun `finds code between a call and its result`() = assertProblem(
         "does not follow a call",
         "invoke-static {p1}, Lprobe/App;->rows(Ljava/lang/String;)Lprobe/Wide;\nconst/4 v1, 0x0\nmove-result-object v0\nreturn-void",
