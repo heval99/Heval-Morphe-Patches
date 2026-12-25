@@ -1693,7 +1693,13 @@ class SofascoreSmokeTest {
     }
 
     /** `aapt2 dump resources`: the color and string entries by resource id, each with its value per configuration. */
-    private fun resourceEntries(apk: File): Map<String, ResEntry> {
+    private fun resourceEntries(apk: File): Map<String, ResEntry> =
+        if (apk.name == "base.apk") stockEntries ?: readResourceEntries(apk).also { stockEntries = it } else readResourceEntries(apk)
+
+    // The stock app's, which several checks compare with.
+    private var stockEntries: Map<String, ResEntry>? = null
+
+    private fun readResourceEntries(apk: File): Map<String, ResEntry> {
         val proc = ProcessBuilder(aapt2().path, "dump", "resources", apk.path).redirectErrorStream(true).start()
         val lines = proc.inputStream.bufferedReader().readLines()
         proc.waitFor()

@@ -1423,7 +1423,7 @@ class TruecallerSmokeTest {
         isForced: (Instruction, Int) -> Boolean,
     ): Int {
         var forced = 0
-        for ((cls, method) in classes.methodsWhere { cls, m -> (skipPrefix == null || !cls.type.startsWith(skipPrefix)) && key in m.strings() }) {
+        for ((cls, method) in classes.methodsWithString(key).filter { (cls, _) -> skipPrefix == null || !cls.type.startsWith(skipPrefix) }) {
             val insns = method.instructions()
             for (index in insns.indices.filter { insns[it].stringOrNull() == key }) {
                 val register = (insns[index] as OneRegisterInstruction).registerA
@@ -2270,7 +2270,7 @@ class TruecallerSmokeTest {
     /** Some method loads [key] with const-string vK and the next instruction that touches vK is a resolver call taking vK as the key. */
     private fun assertPassesKeyToResolver(classes: List<ClassDef>, resolvers: List<Pair<ClassDef, Method>>, key: String) {
         val targets = resolvers.map { (cls, m) -> cls.type to m.name }.toSet()
-        val passes = classes.methodsWhere { _, m -> m.implementation != null && key in m.strings() }.any { (_, m) ->
+        val passes = classes.methodsWithString(key).any { (_, m) ->
             val insns = m.instructions()
             insns.indices.filter { insns[it].stringOrNull() == key }.any { load ->
                 val register = (insns[load] as OneRegisterInstruction).registerA

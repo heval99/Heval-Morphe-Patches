@@ -444,6 +444,18 @@ class FlashscoreSmokeTest {
         )
     }
 
+    /**
+     * Nothing writes the holder in p0 before SpoilerFree.headerView's last field read. The 2026-12-15 defect loaded each
+     * index into v0, which is p0, and passed a check that every instruction names p0 or p1.
+     */
+    private fun assertHeaderHolderKept(code: List<Instruction>, holder: Int) {
+        val overwritten = code.take(code.indexOfLast { it.opcode == Opcode.IGET_OBJECT }).filter {
+            it.opcode.setsRegister() && it.opcode != Opcode.CHECK_CAST && it.opcode != Opcode.IGET_OBJECT &&
+                (it as OneRegisterInstruction).registerA == holder
+        }
+        assertTrue(overwritten.isEmpty(), "SpoilerFree.headerView overwrites the holder before its last field read: ${overwritten.map { it.opcode }}")
+    }
+
     @Test
     fun `all Flashscore patches apply and mutate the expected bytecode`() {
         val root = repoRoot()
@@ -1760,6 +1772,7 @@ class FlashscoreSmokeTest {
                 assertEquals(headerP0, (insn as TwoRegisterInstruction).registerB, "SpoilerFree.headerView field read source")
             }
         }
+        assertHeaderHolderKept(headerInsns, headerP0)
         // The rules use the stage: rows hide via SpoilerMarks.hides and keep the record current.
         val maskRow = spoiler.method("maskRow", listOf("Ljava/lang/Object;", "Ljava/lang/Object;"))
         assertTrue(maskRow.calls(SPOILER_FREE, "remember") && maskRow.calls("Lapp/template/extension/flashscore/SpoilerMarks;", "hides"), "SpoilerFree.maskRow does not use the stage rule")

@@ -81,12 +81,23 @@ tasks.test {
     inputs.files(rootProject.fileTree("apks") { include("*/base.apk") })
         .withPropertyName("apkFixtures")
         .withPathSensitivity(PathSensitivity.RELATIVE)
-    // The smoke tests load the full APK (up to ~390 MB, multidex) and parse every emitted
-    // dex in memory.
-    maxHeapSize = "4g"
+    // The smoke tests load the full APK (up to ~390 MB, multidex) and keep every dex they read in memory. The largest
+    // take the same time with 2g, 3g and 4g (2026-12-25); less memory leaves room for a second and third test JVM.
+    maxHeapSize = "3g"
     // Fingerprints are top-level vals, so one instance is shared by every test in the JVM and
     // the patcher caches its match on it. In one JVM a later test's app (different R8 names)
     // then reuses the earlier app's cached class (Niagara/Sofascore failed on FotMob's Ljrg).
     // Manager and the CLI run one session per process; give each test class its own JVM too.
     forkEvery = 1
+    // Gradle also starts a JVM for every class file without a test (FooSmokeTestKt and the like, 180 of 380 on
+    // 2026-12-25). TestClassFilesTest fails when a test sits in a class with another name.
+    include("**/*Test.class", "tools/*.class")
+    // -Pheval.testOrder=<file with one class name per line>: these classes first, in this order, then the others. With
+    // several test JVMs Gradle deals the classes out in turn, whatever they take (prepush.py writes the file from the last times).
+    providers.gradleProperty("heval.testOrder").orNull?.let { list ->
+        val paths = providers.fileContents(layout.projectDirectory.file(list)).asText.get()
+            .lines().map(String::trim).filter(String::isNotEmpty).distinct().map { it.replace('.', '/') + ".class" }
+        val compiled = sourceSets["test"].output.classesDirs.asFileTree
+        testClassesDirs = files(paths.map { path -> compiled.matching { include(path) } }, compiled.matching { exclude(paths) })
+    }
 }
