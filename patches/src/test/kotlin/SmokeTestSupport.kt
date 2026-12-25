@@ -21,6 +21,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.reandroid.apk.ApkModule
+import com.reandroid.archive.block.LocalFileHeader
 import com.reandroid.archive.io.ArchiveFileEntrySource
 import com.reandroid.archive.writer.ZipAligner
 import kotlinx.coroutines.flow.toList
@@ -577,7 +578,7 @@ internal fun copyAligned(apk: File, target: File) {
     val written = ApkModule.loadApkFile(apk).use { module ->
         val withDescriptor = module.entriesWithDescriptor()
         // Sizes in a zip64 field and a descriptor: the writer would never end. No APK held had that on 2026-12-25.
-        if (withDescriptor.any { hasZip64Field(it.extra) }) return@use false
+        if (withDescriptor.any(::isZip64)) return@use false
         withDescriptor.forEach { it.setHasDataDescriptor(false) }
         module.zipEntryMap.toArray(true).sortedBy { entry -> layoutOrder.indexOfFirst { it.containsMatchIn(entry.alias) } }
             .forEachIndexed { i, entry -> entry.sort = i }
@@ -598,15 +599,11 @@ internal fun copyAligned(apk: File, target: File) {
 // From never replaced by a run without a resource APK, and many, to replaced by almost every run.
 private val layoutOrder = listOf("^res/", "^(?!lib/|META-INF/|assets/dexopt/|assets/art-profile/|classes\\d*\\.dex$)", "^lib/", "").map(::Regex)
 
-/** Whether the extra field of a zip entry (records of id, length, data) has a zip64 record. */
-private fun hasZip64Field(extra: ByteArray?): Boolean {
-    fun short(at: Int) = (extra!![at].toInt() and 0xff) or ((extra[at + 1].toInt() and 0xff) shl 8)
-    var at = 0
-    while (extra != null && at + 4 <= extra.size) {
-        if (short(at) == 1) return true
-        at += 4 + short(at + 2)
-    }
-    return false
+/** What ARSCLib takes for zip64, whatever the extra field really holds: 0xFFFFFFFF as a size and at least 20 bytes of extra. */
+private fun isZip64(header: LocalFileHeader): Boolean {
+    val bytes = header.bytes
+    fun unknown(at: Int) = (at until at + 4).all { bytes[it] == 0xff.toByte() }
+    return header.extraLength >= 20 && (unknown(18) || unknown(22))
 }
 
 private fun ApkModule.entriesWithDescriptor() = zipEntryMap.toArray().filterIsInstance<ArchiveFileEntrySource>()

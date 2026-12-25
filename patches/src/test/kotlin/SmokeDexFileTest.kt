@@ -102,12 +102,21 @@ class SmokeDexFileTest {
 
     @Test
     fun `an entry with a zip64 field and a data descriptor gets a plain copy, soon`() {
-        // assets/a.txt = "hello", written by Python's zipfile to a stream with force_zip64
-        val zip = "UEsDBC0ACAAAAAAAIQAAAAAA//////////8MABQAYXNzZXRzL2EudHh0AQAQAAAAAAAAAAAAAAAAAAAAAABoZWxsb1BLBwiGphA2BQAAAAAAAAAFAAAAAAAAAFBLAQItAC0ACAAAAAAAIQCGphA2BQAAAAUAAAAMAAAAAAAAAAAAAACAAQAAAABhc3NldHMvYS50eHRQSwUGAAAAAAEAAQA6AAAAWwAAAAAA"
-        val apk = File(dir, "zip64.apk").apply { writeBytes(java.util.Base64.getDecoder().decode(zip)) }
-        val copy = File(dir, "zip64-copy.apk")
-        assertTimeoutPreemptively(java.time.Duration.ofSeconds(20)) { copyAligned(apk, copy) }
-        assertTrue(apk.readBytes().contentEquals(copy.readBytes()))
+        // Three deflated texts, written by Python's zipfile to a stream with force_zip64. A short stored one does not do it:
+        // ARSCLib drops its descriptor when it reads the file.
+        val zip = "UEsDBC0ACAAIAAAAIQAAAAAA//////////8MABQAYXNzZXRzL2EudHh0AQAQAAAAAAAAAAAAAAAAAAAAAABLTBypAABQSwcIgttngAYAAAAAAAAA+gAAAAAAAABQSwMELQAIAAgAAAAhAAAAAAD//////////wwAFABhc3NldHMvYi50eHQBABAAAAAAAAAAAAAAAAAAAAAAAO3BgQAAAADDINf5QxzhAlUBAAAAAAAAAAAAAAAAAEDXAFBLBwhi1K+iIQAAAAAAAACYOgAAAAAAAFBLAwQtAAgACAAAACEAAAAAAP//////////DAAUAGFzc2V0cy9jLnR4dAEAEAAAAAAAAAAAAAAAAAAAAAAAAwBQSwcIAAAAAAIAAAAAAAAAAAAAAAAAAABQSwECLQAtAAgACAAAACEAgttngAYAAAD6AAAADAAAAAAAAAAAAAAAgAEAAAAAYXNzZXRzL2EudHh0UEsBAi0ALQAIAAgAAAAhAGLUr6IhAAAAmDoAAAwAAAAAAAAAAAAAAIABXAAAAGFzc2V0cy9iLnR4dFBLAQItAC0ACAAIAAAAIQAAAAAAAgAAAAAAAAAMAAAAAAAAAAAAAACAAdMAAABhc3NldHMvYy50eHRQSwUGAAAAAAMAAwCuAAAAKwEAAAAA"
+        val bytes = java.util.Base64.getDecoder().decode(zip)
+        // The library looks at the sizes and the length of the field, not at its id: 1, and one that means nothing.
+        for (id in listOf(1, 0x77)) {
+            val apk = File(dir, "zip64-$id.apk").apply {
+                writeBytes(bytes.copyOf().also { b ->
+                    for (i in 0..b.size - 4) if (b[i] == 1.toByte() && b[i + 1] == 0.toByte() && b[i + 2] == 16.toByte() && b[i + 3] == 0.toByte()) b[i] = id.toByte()
+                })
+            }
+            val copy = File(dir, "zip64-$id-copy.apk")
+            assertTimeoutPreemptively(java.time.Duration.ofSeconds(20)) { copyAligned(apk, copy) }
+            assertTrue(apk.readBytes().contentEquals(copy.readBytes()), "id $id")
+        }
     }
 
     @Test
