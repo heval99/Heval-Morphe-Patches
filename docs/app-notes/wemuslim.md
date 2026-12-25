@@ -151,4 +151,4 @@ other WeMuslim patch depends on it, so none of them counts as verified on this v
 The other eleven patches no longer depend on it and are unchanged. CONSEQUENCE: a re-signed WeMuslim does not start. Seen on the emulator
 the same day for stock re-signed and for the default patches alike: UnsatisfiedLinkError, JNI_OnLoad of libagora-ey.so.
 Only an install that keeps the developer's signature (Root Mount) can be expected to work; that is NOT tested. WeMuslimSmokeTest
-now ends as passed and checks that the app's own check is left as it is. That is static evidence only.
+now ends as passed and checks that the Java side of the app's own check is left as it is. That is static evidence only.
