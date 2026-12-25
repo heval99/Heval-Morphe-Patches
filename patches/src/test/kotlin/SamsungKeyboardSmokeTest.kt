@@ -46,7 +46,6 @@ private val ALL_PATCHES = setOf(
     "No GIF tracking",
     "Remove internet permission",
     "Show GIFs in every region",
-    "Always use GIPHY",
     "Bigger clipboard history",
     "Bigger emoji history",
     "Clipboard columns",
@@ -320,7 +319,6 @@ class SamsungKeyboardSmokeTest {
                 description = "Stops GIPHY view and share pings.",
                 category = "Privacy", default = true, icon = "shield",
             ),
-            // 5.9.50.48 has no GIPHY/Tenor provider choice, so Always use GIPHY is not registered.
             HevalFeature(
                 id = "samsungkeyboard.gifs_every_region", name = "Show GIFs in every region",
                 description = "Shows the GIF board where the phone's region turns it off.",
@@ -444,8 +442,8 @@ class SamsungKeyboardSmokeTest {
                 m.instructions().any { it.methodRef()?.returnType == "Z" }
         }
         assertTrue(flagTests, "the incognito check no longer reads the no-personalized-learning flag or a boolean test")
-        // --- Always use GIPHY: 5.9.50.48 has no GIPHY/Tenor provider choice (GIPHY is the only
-        //     provider), so the patch is a no-op and the switch is not registered ---
+        // --- GIPHY is the only provider in 5.9.50.48. When a choice of providers comes back, German and other languages may
+        //     get Tenor alone again, which no longer answers: then "Always use GIPHY" (removed 2026-12-25) is worth restoring ---
         assertTrue(app.none { c -> c.methods.any { m -> "getGifCp " in m.strings() } },
             "the old GIF provider-choice log reappeared")
 

@@ -1083,7 +1083,6 @@ gets its own switch `samsungkeyboard.clipboard_size_<n>` sorted in with the pres
 | `samsungkeyboard.autofill_any_field` | Autofill in any field | on | no | the `CharSequence.length()` result before its `if-lez` (`(I)I` helper `morpheHevalAutofillLength`, returns 0 while on) |
 | `samsungkeyboard.always_incognito` | Always incognito (row "Always use incognito mode") | on | no | index 0 of the keyboard's incognito check (`hevalReturnEarly(id, true)`) |
 | `samsungkeyboard.no_gif_tracking` | No GIF tracking | on | no | index 0 of the GIPHY pingback sender and of the Tenor register (gate, then return nothing) |
-| `samsungkeyboard.always_giphy` | Always use GIPHY | on | no | every int return of the provider choice (`Gifs.giphyFirst`) and the language of the notices (`Gifs.noticeLanguage`) |
 | `samsungkeyboard.gifs_every_region` | Show GIFs in every region | on | yes | the CSC `SemCscFeature.getString` answer for the GIF board (`Gifs.gifRegion`) |
 | `samsungkeyboard.clipboard_size_<100\|200\|500\|1000>` | Bigger clipboard history | the Manager option (200) | yes | the cap's `sput` in its `<clinit>` (a `(I)I` helper in the cap's class passes the Manager's non-preset size to `Choices.clipboardCap(II)I`; 0 for a preset) |
 | `samsungkeyboard.clipboard_columns_<1..6>` | Clipboard columns | the Manager option (3) | no | start of `ClipboardViewModel.getColCount` (`Choices.clipboardColumns`, -1 means stock) |

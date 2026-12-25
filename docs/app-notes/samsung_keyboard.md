@@ -159,3 +159,6 @@ One UI device).
 
 2026-12-25 (5.9.50.48): Always use GIPHY has nothing to change in this version, which only asks GIPHY. It writes a log line
 and registers no switch.
+
+2026-12-25 (5.9.50.48): Always use GIPHY REMOVED, with its extension code and switch: nothing to change in this version. The smoke test
+fails when a choice of GIF providers comes back ("getGifCp "); the old patch is in the Git history before this date.
