@@ -1,6 +1,7 @@
 package app.template.patches.wemuslim.misc.encryption
 
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -12,7 +13,6 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import app.template.patches.shared.addInstructionsChecked
 
 private const val ATHAN_ENCRYPTION = "Lcom/common/support/encryption/AthanEncryption;"
 
@@ -139,8 +139,9 @@ private fun BytecodePatchContext.patchNativeKeyCalls() {
             }
 
             replacements.asReversed().forEach { (instructionIndex, code) ->
-                method.removeInstructions(instructionIndex, 2)
-                method.addInstructionsChecked(instructionIndex, code)
+                // In place, so that a jump to the call lands on the value and not behind it.
+                method.replaceInstruction(instructionIndex, code)
+                method.removeInstruction(instructionIndex + 1)
             }
             replaced += replacements.size
         }
