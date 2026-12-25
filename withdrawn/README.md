@@ -20,8 +20,9 @@ is the control. If only Root Mount works, the owner decides whether that is enou
 | `wemuslim/extension/` | `extensions/wemuslim/` |
 
 To restore: `git mv` the three back; put the entry below into `Constants.kt`, the package into
-`.github/scripts/app-categories.json` and `:extensions:wemuslim:testDebugUnitTest` into the Test step of `release.yml`; then the
-usual checks for the then newest version. All of it last compiled and passed its tests at commit `092a5f82` (3.6.0).
+"Tools & utilities" in `.github/scripts/app-categories.json` and `:extensions:wemuslim:testDebugUnitTest` into the Test step of
+`release.yml`. Take back the WeMuslim line under "Good to know" in the README, and update its entries in `docs/patch-blocklist.md`,
+`docs/patch-candidates.md` and `docs/app-notes/wemuslim.md`. Then the usual checks for the then newest version. All of it last compiled and passed its tests at commit `092a5f82` (3.6.0).
 
 ```kotlin
     val COMPATIBILITY_WEMUSLIM = Compatibility(

@@ -1,4 +1,6 @@
 {
   "known_issues": [],
-  "commits": {}
+  "commits": {
+    "9aaab972": {"action": "WeMuslim is no longer patched for now: the app closes at start unless it is signed by its developer. It can come back when a patched install is shown to work."}
+  }
 }
