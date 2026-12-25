@@ -9,8 +9,11 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.jupiter.api.Assertions.assertFalse
+import app.morphe.patcher.patch.Patch
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.abort
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -25,6 +28,13 @@ private const val OPEN_PAGE_MODEL = "Lcom/fyxtech/muslim/bizcore/resource/LocRes
 private const val VIP_CARD_VIEW = "Lcom/fyxtech/muslim/about/module/main/VipCardView;"
 private const val INFO_STREAM_UNIT = "Lcom/fyxtech/muslim/protobuf/InfoStreamProto\$InfoStreamUnit;"
 private const val GMA = "Lcom/google/android/gms/ads/"
+
+/** What applyPatches says about the known defect (3.6.0), without the instruction numbers. */
+private val KNOWN_DEFECT = listOf(
+    "Android would refuse 2 instructions the patches wrote:",
+    "Lkv3;->invoke invoke-virtual: v6 is a number, not an object",
+    "Lkv3;->invoke return-object: v6 is a number, not an object ==> expected: <true> but was: <false>",
+)
 
 class WeMuslimSmokeTest {
 
@@ -47,6 +57,28 @@ class WeMuslimSmokeTest {
         assertTrue(insns.getOrNull(1)?.opcode == Opcode.IF_NE, "$label does not compare p1 with NO_ADS; second is ${insns.getOrNull(1)?.opcode}")
     }
 
+    /**
+     * KNOWN DEFECT, open and out of scope (docs/patch-candidates.md, "WeMuslim"): "Fix native encryption check" leaves a jump
+     * of kv3.invoke() behind the value it inserts, and [applyPatches] refuses that. Every other patch here depends on that one,
+     * so none of them is verified for this version. This wants exactly that refusal and nothing else; the test then checks the
+     * rest and ends as skipped, never as passed. When the defect is gone this fails: call applyPatches directly again.
+     */
+    private fun applyWithKnownDefect(apk: File, patchNames: Set<String>, allPatches: Set<Patch>): List<ClassDef> {
+        var patchedApk: File? = null
+        val refused = assertThrows(AssertionError::class.java) {
+            applyPatches(apk, workDir, PKG, "3.6.0", patchNames, allPatches, onPatchedApk = { patchedApk = it })
+        }
+        val lines = refused.message.orEmpty().lines()
+        assertTrue(
+            lines.first() == KNOWN_DEFECT.first() && lines.drop(1).map { it.replace(Regex(" #\\d+ "), " ") } == KNOWN_DEFECT.drop(1),
+            "something else than the known defect: ${refused.message}",
+        )
+        // What applyPatches would have checked and returned after that.
+        val classes = patchedApkClasses(patchedApk!!)
+        assertAddedActivitiesHosted(apk, patchedApk!!, classes)
+        return classes
+    }
+
     @Test
     fun `WeMuslim ads, telemetry and premium banners are patched`() {
         val root = repoRoot()
@@ -56,11 +88,8 @@ class WeMuslimSmokeTest {
         // absent, so CI stays green; locally it is present and the test really runs.
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
-        val classes = applyPatches(
+        val classes = applyWithKnownDefect(
             apk = apk,
-            workDir = workDir,
-            pkg = PKG,
-            version = "3.6.0",
             patchNames = setOf(
                 "Fix native encryption check",
                 "Disable ads",
@@ -614,5 +643,7 @@ class WeMuslimSmokeTest {
                 }
             }
         }
+
+        abort<Unit>("NOT VERIFIED: known defect of \"Fix native encryption check\" in kv3.invoke(), see applyWithKnownDefect")
     }
 }

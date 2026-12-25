@@ -3,9 +3,11 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableExceptionHandler
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.ImmutableTryBlock
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -87,8 +89,49 @@ class RegisterTypesTest {
     @Test
     fun `finds the wrong object`() {
         assertProblem("v6 is a Ljava/lang/String;, not a Landroid/view/View;", "invoke-static {p1}, Lprobe/App;->show(Landroid/view/View;)V\nreturn-void")
-        assertProblem("not a Lprobe/Wide;", "new-instance v0, Lprobe/Row;\ninvoke-static {v0}, Lprobe/App;->wide(Lprobe/Wide;)V\nreturn-void")
+        assertProblem("not a Lprobe/Wide;", "new-instance v0, Lprobe/Row;\ninvoke-direct {v0}, Lprobe/Row;-><init>()V\ninvoke-static {v0}, Lprobe/App;->wide(Lprobe/Wide;)V\nreturn-void")
         assertProblem("not a Ljava/lang/String;", "return-object p0", returns = "Ljava/lang/String;")
+    }
+
+    @Test
+    fun `finds a field or an array asked with the wrong instruction`() {
+        assertProblem("iget: asks a Z field", "iget v0, p0, Landroid/view/View;->on:Z\nreturn-void")
+        assertProblem("iget-object: asks a I field", "iget-object v0, p0, Landroid/view/View;->n:I\nreturn-void")
+        assertProblem("iget-wide: asks a I field", "iget-wide v0, p0, Landroid/view/View;->n:I\nreturn-void")
+        assertProblem("sget-boolean: asks a I field", "sget-boolean v0, Lprobe/App;->n:I\nreturn-void")
+        // A null constant is a number too: only the instruction itself is wrong.
+        assertProblem("iput-object: asks a I field", "const/4 v0, 0x0\niput-object v0, p0, Landroid/view/View;->n:I\nreturn-void")
+        val array = "const/4 v0, 0x1\nnew-array v1, v0, [I\n"
+        assertProblem("aget-boolean: asks a [I", "${array}aget-boolean v2, v1, v0\nreturn-void")
+        assertProblem("aget-object: asks a [I", "${array}aget-object v2, v1, v0\nreturn-void")
+        assertProblem("aput-byte: asks a [I", "${array}aput-byte v0, v1, v0\nreturn-void")
+        val fine = "${array}aget v2, v1, v0\niget-boolean v2, p0, Landroid/view/View;->on:Z\nsget v2, Lprobe/App;->x:F\n" +
+            "sget-wide v2, Lprobe/App;->d:D\nsget-object v2, Lprobe/App;->a:[Z\naget-boolean v2, v2, v0\nreturn-void"
+        assertEquals(emptyList<String>(), types.problems(method(fine)))
+    }
+
+    @Test
+    fun `finds a jump onto the result of a call and a move-exception outside a handler`() {
+        val call = "invoke-static {p1}, Lprobe/App;->rows(Ljava/lang/String;)Lprobe/Wide;\n:result\nmove-result-object v0\n"
+        assertProblem("if-nez: jumps onto a move-result", "${call}if-nez p2, :result\nreturn-void")
+        assertProblem("runs into a move-exception", "nop\nmove-exception v0\nreturn-void")
+        // The call is at 0, its result at 3, return-void at 4 and move-exception at 5.
+        val code = method("${call}return-void\nmove-exception v1\nthrow v1")
+        fun caughtAt(address: Int) = types.problems(
+            ImmutableMethod(
+                code.definingClass, code.name, code.parameters, code.returnType, code.accessFlags, null, null,
+                ImmutableMethodImplementation(8, code.implementation!!.instructions, listOf(ImmutableTryBlock(0, 3, listOf(ImmutableExceptionHandler("Ljava/lang/Exception;", address)))), null),
+            ),
+        )
+        assertEquals(emptyList<String>(), caughtAt(5))
+        assertTrue(caughtAt(3).any { "a handler that starts with a move-result" in it })
+    }
+
+    @Test
+    fun `finds an object used before its constructor ran`() {
+        assertProblem("whose constructor has not run", "new-instance v0, Lprobe/Row;\ninvoke-static {v0}, Lprobe/App;->show(Landroid/view/View;)V\nreturn-void")
+        val built = "new-instance v0, Lprobe/Row;\nmove-object v1, v0\ninvoke-direct {v0}, Lprobe/Row;-><init>()V\ninvoke-static {v1}, Lprobe/App;->show(Landroid/view/View;)V\nreturn-void"
+        assertEquals(emptyList<String>(), types.problems(method(built)))
     }
 
     @Test

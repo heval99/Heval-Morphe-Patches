@@ -26,6 +26,8 @@ class ReferencesTest {
     private val apk: Map<String, ClassDef> = listOf(
         type(screen, "Landroid/app/Activity;", methods = arrayOf(method(screen, "secret", private), method(screen, "load", public, "I"))),
         type("Lprobe/app/Hidden;", "Ljava/lang/Object;", flags = 0),
+        type("Laka;", "Ljava/lang/Object;", flags = 0, methods = arrayOf(method("Laka;", "near", static))),
+        type("Lakb;", "Ljava/lang/Object;"),
         type("Lprobe/app/Ads;", "Ljava/lang/Object;", flags = public or AccessFlags.INTERFACE.value, methods = arrayOf(method("Lprobe/app/Ads;", "stop", public))),
     ).associateBy { it.type }
 
@@ -51,6 +53,18 @@ class ReferencesTest {
         )) assertEquals(null, problem(smali), smali)
         assertEquals(null, problem("invoke-direct {v0}, $screen->secret()V", from = screen))
         assertEquals(null, problem("new-instance v0, Lprobe/app/Hidden;", from = screen))
+    }
+
+    @Test
+    fun `takes classes without a package for neighbours`() {
+        assertEquals(null, problem("invoke-static {}, Laka;->near()V", from = "Lakb;"))
+        assertProblem("not public", "invoke-static {}, Laka;->near()V", from = "Lprobe/app/Ads;")
+    }
+
+    @Test
+    fun `accepts java classes of Android that this JDK does not have`() {
+        for (type in listOf("Ljava/security/acl/Owner;", "Ljava/util/jar/Pack200;")) assertEquals(null, problem("const-class v0, $type"), type)
+        assertEquals(null, problem("invoke-interface {v0}, Ljava/security/acl/Group;->members()Ljava/util/Enumeration;"))
     }
 
     @Test

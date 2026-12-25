@@ -21,7 +21,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 private const val PKG = "easy.launcher"
 private const val ANALYTICS_SERVICE = "Lcom/eet/core/analytics/AnalyticsService;"
 private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
-private const val EMPTY_LIST_OWNER = "Lkotlin/collections/CollectionsKt;"
+private const val EMPTY_LIST_OWNER = "Ljava/util/Collections;"
 private val SEND_METHODS = setOf(
     "logEvent", "logException", "setUserId", "setUserProperties", "setUserProperty",
     "setCustomKey", "dropBreadcrumb", "sendScreenshot",

@@ -16,7 +16,8 @@ import java.io.File
 
 /**
  * What `validate = true` (applyPatches, and so every smoke test) proves about a fingerprint: that it matches one method of the
- * app and no second one. The final review relies on it instead of a second look at the same APK.
+ * app and no second one. The final review relies on it instead of a second look at the same APK. It proves nothing for
+ * matchAll, for a second place inside the method, for an ...OrNull that matches nothing, and outside the class for match(classDef).
  */
 class FingerprintValidationTest {
 
@@ -31,6 +32,7 @@ class FingerprintValidationTest {
         val shared = classes.flatMap { c -> c.methods.map { it to it.instructions().mapNotNull { i -> i.stringRef() }.toSet() } }
             .flatMap { it.second }.groupingBy { it }.eachCount().filter { it.value > 3 && it.key.length > 3 }.keys.first()
         val twice = classes.first { c -> c.methods.count { it.returnType == "V" && it.parameterTypes.isEmpty() && it.name != "<init>" && it.implementation != null } > 1 }
+        val printable = classes.first { c -> c.methods.count { it.name == "toString" && it.parameterTypes.isEmpty() } == 1 }
 
         // Each use runs in a patch of its own; the answer is the failure or what the use gave.
         val uses = linkedMapOf<String, BytecodePatchContext.() -> Any?>(
@@ -45,6 +47,11 @@ class FingerprintValidationTest {
             "methodOrNull" to { Fingerprint(name = "toString").methodOrNull },
             "matchOrNull" to { Fingerprint(name = "toString").matchOrNull() },
             "match in one class" to { Fingerprint(returnType = "V", parameters = listOf(), custom = { m, _ -> m.name != "<init>" }).match(twice) },
+            "matchOrNull without a match" to { Fingerprint(name = "noSuchName").matchOrNull() },
+            "methodOrNull without a match" to { Fingerprint(name = "noSuchName").methodOrNull },
+            "method without a match" to { Fingerprint(name = "noSuchName").method },
+            // Many classes have one; only this one is looked at.
+            "match in one class, not unique in the app" to { Fingerprint(name = "toString", parameters = listOf()).match(printable).method.definingClass },
             "matchAll" to { Fingerprint(name = "toString").matchAll().size },
             "matchAllOrNull" to { Fingerprint(name = "toString").matchAllOrNull()?.size },
             // A second place in the one matching method is not a second match.
@@ -66,7 +73,22 @@ class FingerprintValidationTest {
         }
         println(answers.entries.joinToString("\n") { "K2 ${it.key}: ${it.value}" })
         val accepted = answers.filterValues { it.startsWith("accepted") }.keys
-        assertEquals(setOf("matchAll", "matchAllOrNull", "two places in one method"), accepted, answers.toString())
+        assertEquals(
+            setOf(
+                "matchOrNull without a match", "methodOrNull without a match", "match in one class, not unique in the app",
+                "matchAll", "matchAllOrNull", "two places in one method",
+            ),
+            accepted, answers.toString(),
+        )
+        assertEquals("accepted: null", answers["matchOrNull without a match"])
+        assertEquals("accepted: null", answers["methodOrNull without a match"])
+        // Refused for the second match, not for something else that went wrong.
+        val ambiguous = Regex("but found (\\d+) matches")
+        for (name in uses.keys - accepted - "method without a match") {
+            val found = ambiguous.find(answers.getValue(name))?.groupValues?.get(1)?.toInt() ?: 0
+            assertTrue(found > 1, "$name: ${answers[name]}")
+        }
+        assertTrue(ambiguous !in answers.getValue("method without a match"), answers["method without a match"])
         assertTrue(answers.keys == uses.keys)
     }
 }

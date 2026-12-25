@@ -24,7 +24,6 @@ import com.reandroid.apk.ApkModule
 import com.reandroid.archive.block.LocalFileHeader
 import com.reandroid.archive.io.ArchiveFileEntrySource
 import com.reandroid.archive.writer.ZipAligner
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -524,13 +523,14 @@ fun applyPatches(
     // drops every class of an untouched dex, so "nothing calls X" scans would pass vacuously.
     // Build the patched APK the way Manager does (Session.kt: resourcesApk, else a copy of the
     // input, then applyTo) and read its classes*.dex instead.
+    var allDexesWritten = false
     val patchedApk = Patcher(config).use { patcher ->
         // The fixture store is shared (apks/<slug>/base.apk), so verify the APK really is the app and
         // version this test and the patches declare before anything is patched.
         assertFixtureMatches(apk, patcher.context.packageMetadata, pkg, version, versionCode, target)
         patcher += target.toSet()
-        val idle = IdlePatches(workDir)
-        val results = runBlocking { patcher.invoke().onEach { idle.ran(it.patch) }.toList() }
+        val idle = IdlePatches(patcher, workDir, StockApk.read(apk))
+        val results = runBlocking { patcher.invoke(idle::starts).toList() }
         val ours = results.filter { it.patch.name in patchNames }
         assertTrue(
             ours.size == patchNames.size,
@@ -546,6 +546,7 @@ fun applyPatches(
         }
         idle.assertNoneAmong(ours.map { it.patch })
         val result = patcher.get()
+        allDexesWritten = result.javaClass.getMethod("getDexFilesComplete\$morphe_patcher").invoke(result) as Boolean
         if (expectDex) assertTrue(result.dexFiles.isNotEmpty(), "patcher produced no patched dex files")
         val output = result.resources.resourcesApk?.also(::dropDataDescriptors)
             ?: workDir.resolve("patched-unsigned.apk").also { copyAligned(apk, it) }
@@ -566,7 +567,7 @@ fun applyPatches(
         "${missing.size} stock classes are missing from the patched APK, e.g. ${missing.take(5)}"
     )
     assertExtensionUsesAllowed(classes)
-    val changed = changedMethods(stock, classes)
+    val changed = changedMethods(stock, classes, allDexesWritten)
     assertAndroidAccepts(classes, changed)
     assertAddedActivitiesHosted(apk, patchedApk, classes)
     HookMutants.record { HookMutants.Run(apk, patchedApk, stock, classes, changed) }
