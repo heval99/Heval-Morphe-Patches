@@ -356,7 +356,7 @@ round below); motorsport stage standings stay open (a stage cannot be marked).
 
 ## Feature discovery round 5 (2026-12-20, current apps; built, unreleased)
 
-Static survey of 12 apps (Premium/licence work out of scope), then built in branch wip/feat-1220. Evidence per app in the dated Constants comments.
+Static survey of 12 apps (Premium/licence work out of scope), then built in branch wip/feat-1220. Evidence per app in the app notes (`docs/app-notes`).
 
 | App | Built | Parked / rejected (reason) |
 |---|---|---|
@@ -478,7 +478,8 @@ Limits (Chromium): Java hears of a download only after the transfer starts, and 
 
 Not changed: WeMuslim "Fix native encryption check" replaces the `k27()` read in `kv3.invoke()`, which opens a switch case. The
 case's label stays behind the inserted value, so the case skips it and uses the wrong register (the class may fail to verify).
-The patch works around the app's own integrity check, which the audit left out of scope; owner decision.
+The patch works around the app's own integrity check, which the audit left out of scope.
+**Known defect, owner decision 2026-12-25: not fixed, out of scope, not verified.** Details: `docs/app-notes/wemuslim.md`.
 
 ## Feature discovery: LiveScore, OneFootball, Forza Football (2026-12-23; built, unreleased)
 

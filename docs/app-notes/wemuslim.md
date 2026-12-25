@@ -140,6 +140,8 @@ ad seen, no crash; the re-signed stock build crashes in libagora-ey.so as expect
 
 ## Newer notes
 
-2026-12-25 (3.6.0 / 153): Fix native encryption check put its value behind the target of a switch case in kv3.invoke()
-(R8 merged about twenty lambdas there), so that case used an int as an object. The call is now replaced in place. The
-2026-12-22 emulator run did not crash there.
+2026-12-25 (3.6.0 / 153), KNOWN DEFECT, not fixed: Fix native encryption check puts its value behind the target of a switch
+case in kv3.invoke() (R8 merged about twenty lambdas there), so that case uses an int as an object and Android may refuse the
+class. The patch works around the app's own integrity check: out of scope, the owner decided on 25 December to leave it. Every
+other WeMuslim patch depends on it, so none of them counts as verified on this version, whatever older notes say. The
+2026-12-22 emulator run did not crash; WeMuslimSmokeTest ends as skipped, not as passed.
