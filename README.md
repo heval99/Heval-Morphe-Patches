@@ -2099,8 +2099,8 @@ they are **off by default**; enable them yourself and report anything odd.
   it needs no patch.
 - **Shazam: Spotify login does not work on Root Mount installs.** The browser cannot hand the login back to
   the app there. Normal installs do not have this limit.
-- **WeMuslim only starts with its original signature.** A normal patched install closes at start; Root Mount
-  keeps the signature but has not been tested.
+- **WeMuslim is not patched for now.** The app closes at start when it is not signed by its developer, as after
+  every normal patch. It comes back if we can show that it works.
 - **Use the APK type Morphe Manager suggests.** Some apps are only published as split bundles
   (APKM); patch the full bundle, not just the base APK.
 

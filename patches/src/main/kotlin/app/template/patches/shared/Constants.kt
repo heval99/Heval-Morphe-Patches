@@ -494,15 +494,6 @@ object Constants {
         targets = listOf(AppTarget(version = "4.2.32.1", versionCode = 541))
     )
 
-    val COMPATIBILITY_WEMUSLIM = Compatibility(
-        name = "WeMuslim",
-        packageName = "com.fyxtech.muslim",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x00A63B,
-        signatures = setOf("5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"), // CN=athan, O=yalla
-        targets = listOf(AppTarget(version = "3.6.0", versionCode = 153))
-    )
-
     val COMPATIBILITY_MONEYCONTROL = Compatibility(
         name = "Moneycontrol",
         packageName = "com.divum.MoneyControl",

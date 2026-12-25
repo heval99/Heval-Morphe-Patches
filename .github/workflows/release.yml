@@ -62,7 +62,7 @@ jobs:
         run: |
           ./gradlew -Pkotlin.daemon.jvmargs=-Xmx4g -Dorg.gradle.jvmargs=-Xmx3g -Pmorphe.testForks=3 --no-daemon \
             :patches:test :extensions:webviewads:testDebugUnitTest :extensions:fotmob:testDebugUnitTest \
-            :extensions:sofascore:testDebugUnitTest :extensions:wemuslim:testDebugUnitTest \
+            :extensions:sofascore:testDebugUnitTest \
             :extensions:bravemonkey:testDebugUnitTest :extensions:flashscore:testDebugUnitTest \
             :extensions:scores365:testDebugUnitTest :extensions:truecaller:testDebugUnitTest \
             :extensions:hevalcontrols:core:testDebugUnitTest :extensions:hevalcontrols:testDebugUnitTest \

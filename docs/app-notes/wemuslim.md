@@ -152,3 +152,6 @@ The other eleven patches no longer depend on it and are unchanged. CONSEQUENCE: 
 the same day for stock re-signed and for the default patches alike: UnsatisfiedLinkError, JNI_OnLoad of libagora-ey.so.
 Only an install that keeps the developer's signature (Root Mount) can be expected to work; that is NOT tested. WeMuslimSmokeTest
 now ends as passed and checks that the Java side of the app's own check is left as it is. That is static evidence only.
+
+2026-12-25, WITHDRAWN from the bundle until it is shown to work (owner decision). The source is in `withdrawn/wemuslim/`, not compiled;
+`withdrawn/README.md` says what would bring it back and how. The paths in the notes above are the old ones.
