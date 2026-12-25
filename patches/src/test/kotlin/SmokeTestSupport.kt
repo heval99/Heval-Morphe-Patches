@@ -574,8 +574,11 @@ fun applyPatches(
  */
 internal fun copyAligned(apk: File, target: File) {
     target.delete()
-    ApkModule.loadApkFile(apk).use { module ->
-        module.entriesWithDescriptor().forEach { it.setHasDataDescriptor(false) }
+    val written = ApkModule.loadApkFile(apk).use { module ->
+        val withDescriptor = module.entriesWithDescriptor()
+        // Sizes in a zip64 field and a descriptor: the writer would never end. No APK held had that on 2026-12-25.
+        if (withDescriptor.any { hasZip64Field(it.extra) }) return@use false
+        withDescriptor.forEach { it.setHasDataDescriptor(false) }
         module.zipEntryMap.toArray(true).sortedBy { entry -> layoutOrder.indexOfFirst { it.containsMatchIn(entry.alias) } }
             .forEachIndexed { i, entry -> entry.sort = i }
         module.createApkFileWriter(target).apply {
@@ -584,8 +587,9 @@ internal fun copyAligned(apk: File, target: File) {
                 setFileAlignment({ it.endsWith(".so") }, 16384)
             }
         }.write()
+        true
     }
-    if (zipContents(apk) != zipContents(target)) {
+    if (!written || zipContents(apk) != zipContents(target)) {
         println("copyAligned: ${apk.path} does not survive an aligned copy, using a plain one")
         Files.copy(apk.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
@@ -593,6 +597,17 @@ internal fun copyAligned(apk: File, target: File) {
 
 // From never replaced by a run without a resource APK, and many, to replaced by almost every run.
 private val layoutOrder = listOf("^res/", "^(?!lib/|META-INF/|assets/dexopt/|assets/art-profile/|classes\\d*\\.dex$)", "^lib/", "").map(::Regex)
+
+/** Whether the extra field of a zip entry (records of id, length, data) has a zip64 record. */
+private fun hasZip64Field(extra: ByteArray?): Boolean {
+    fun short(at: Int) = (extra!![at].toInt() and 0xff) or ((extra[at + 1].toInt() and 0xff) shl 8)
+    var at = 0
+    while (extra != null && at + 4 <= extra.size) {
+        if (short(at) == 1) return true
+        at += 4 + short(at + 2)
+    }
+    return false
+}
 
 private fun ApkModule.entriesWithDescriptor() = zipEntryMap.toArray().filterIsInstance<ArchiveFileEntrySource>()
     .map { it.archiveEntry.localFileHeader }.filter { it.hasDataDescriptor() }

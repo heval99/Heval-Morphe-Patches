@@ -20,6 +20,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.ArrayPayload
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -97,6 +98,16 @@ class SmokeDexFileTest {
             assertEquals(0, descriptors(copy), "$apk: entries with a data descriptor in the copy")
             println("${apk.parentFile.name}: ${descriptors(apk)} data descriptors dropped, ${zipContents(apk).size} entries equal, whole file ${if (Files.mismatch(apk.toPath(), copy.toPath()) < 0) "equal" else "differs in layout"}")
         }
+    }
+
+    @Test
+    fun `an entry with a zip64 field and a data descriptor gets a plain copy, soon`() {
+        // assets/a.txt = "hello", written by Python's zipfile to a stream with force_zip64
+        val zip = "UEsDBC0ACAAAAAAAIQAAAAAA//////////8MABQAYXNzZXRzL2EudHh0AQAQAAAAAAAAAAAAAAAAAAAAAABoZWxsb1BLBwiGphA2BQAAAAAAAAAFAAAAAAAAAFBLAQItAC0ACAAAAAAAIQCGphA2BQAAAAUAAAAMAAAAAAAAAAAAAACAAQAAAABhc3NldHMvYS50eHRQSwUGAAAAAAEAAQA6AAAAWwAAAAAA"
+        val apk = File(dir, "zip64.apk").apply { writeBytes(java.util.Base64.getDecoder().decode(zip)) }
+        val copy = File(dir, "zip64-copy.apk")
+        assertTimeoutPreemptively(java.time.Duration.ofSeconds(20)) { copyAligned(apk, copy) }
+        assertTrue(apk.readBytes().contentEquals(copy.readBytes()))
     }
 
     @Test
