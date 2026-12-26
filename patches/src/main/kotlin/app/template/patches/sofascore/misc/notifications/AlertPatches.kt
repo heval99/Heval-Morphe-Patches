@@ -56,7 +56,7 @@ internal object NotificationBuildFingerprint : Fingerprint(
 internal const val TTS_SETTING = "PREF_NOTIFICATION_TTS"
 internal const val NOTIFICATION_SETTING = "Lcom/sofascore/model/notifications/NotificationSetting;"
 
-private fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
+internal fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
 private fun MutableMethod.result(call: Int, opcode: Opcode): Int {
     val move = instructions[call + 1]

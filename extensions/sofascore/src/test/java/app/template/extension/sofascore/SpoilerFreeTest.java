@@ -168,6 +168,8 @@ public class SpoilerFreeTest {
         }
         assertTrue(SpoilerFree.blocksPush(push("highlights", 12436870, "highlights"), MARKED, false));
         assertTrue(SpoilerFree.blocksPush(push("lineups", "\"12436870\"", "lineups"), MARKED, false));
+        // A goal of a followed player opens that player in the match; its id is the match too.
+        assertTrue(SpoilerFree.blocksPush(push("event-player", 12436870, "football_current_score"), MARKED, false));
     }
 
     @Test

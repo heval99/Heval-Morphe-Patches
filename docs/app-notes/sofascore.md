@@ -832,3 +832,44 @@ set in the app's own activated config file. Stock shows the sheet. The old patch
 PromotionModal.onViewCreated), the corrected one closes it and the page stays usable; with the switch off the sheet shows.
 With the default patches nobody reached the crash: "Hide promo pop-ups" (switch "Promotion") drops this window before it
 is queued. It took that switch off, or a selection without that patch.
+
+2026-12-25 (26.12.14 / 261214003), "Delay alerts" (opt-in, one choice: 30 seconds, 1, 2, 3 or 5 minutes):
+- What waits: pushes whose "open" target is details, highlights, lineups or event-player, the four that carry a match id
+  (goals, cards, kick-off, line-ups, half time, full time, a followed player's events). News, teams, tournaments, offers
+  and data-only messages pass at once.
+- The whole push is held at the start of onMessageReceived and handed to that method again, instead of delaying the one
+  notify call. The receiver decides on settings, channel, stacking and reading aloud before notify, and a coroutine posts
+  the alert a second time with its picture, so a delayed notify would have leaked a match marked meanwhile and would have
+  missed the second post.
+- Wake-up: AlarmManager.setAndAllowWhileIdle and a main-thread timer, both sending FirebaseInstanceIdReceiver (manifest)
+  an empty message. No new permission: exact alarms need one the user grants on a special screen. Android may deliver an
+  inexact alarm up to 75 % of its distance late, so it is set at 4/7 of the wait and set again when it comes early. In
+  deep sleep Android limits such alarms, so an alert can be later than chosen; the description says so.
+- Held alerts are in a file in the no-backup folder. Every push and the app's start show what is due, so after a reboot or
+  a force stop they come when Sofascore starts next. Order of arrival is kept (updates share an id). If the file, the
+  alarm or the receiver fails, everything held is shown first and the new alert at once.
+- Read-aloud alerts: the app silences the notification and starts a foreground service, which Android refuses from the
+  background without a fresh push. The extension then reads the text itself.
+- Not covered: a match muted while its alert waits still shows that alert; the home screen widget's refresh by push waits
+  with the alert. The delay runs on the phone's clock.
+- Found on the way: Spoiler-free mode let the alerts of a followed player through for a marked match (target
+  event-player was missing). Fixed for every user of that switch.
+
+2026-12-25 (26.12.14 / 261214003), "Full standings details" (opt-in):
+- Stock on a phone: Short shows logo, name, played, difference, points. Full shows name, played, won, drawn, lost, goals
+  ("72:31"), points, without logo and difference. The difference is skipped for every sport but handball, rugby, water
+  polo, basketball and baseball; the logo needs the short table or 580 dp (the row layout's isWide, used for nothing else).
+- The switch adds the difference in football, futsal and minifootball, and the logos in Full for every sport. Short, Form
+  and tablets stay stock. So does the box on the match page: it has a column list of its own with the same skip.
+- Two methods make a StandingsRowLayout; the other one is always short and never wide, so the patch takes the one that
+  compares with 580 dp.
+- Room at 360 dp, calculated from the app's own formula: the name keeps the 108 dp the app reserves for it, and a column
+  goes from about 30 dp to about 20 dp, still above the app's minimum. A goals cell is then about 31 dp, too narrow for
+  "102:31" at 12 sp, so the cells use the shrinking text the app itself uses at a larger font scale.
+- Spoiler-free mode hides tables in StandingsResponse.getStandings, before any of this.
+- Neither feature was looked at on a device in this session.
+
+2026-12-26 (26.12.14, seen on the emulator, Android 15, every option on): starts and shows the floating bar with four tabs.
+"Full standings details": logo, name, P W D L GLS Diff PTS all readable at 411 and 360 dp, nothing cut off. "Delay alerts" with
+a made-up goal push: shown within 5 seconds when off, after 28 to 31 seconds at "30 seconds" with the app in the background.
+Not tried: the other delays, a reboot, deep sleep, and that a news push is not delayed (our test push never appeared).

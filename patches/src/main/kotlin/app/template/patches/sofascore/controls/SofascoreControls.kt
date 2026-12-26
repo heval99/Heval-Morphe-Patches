@@ -60,6 +60,12 @@ internal const val SOFASCORE_MATCH_FILTER = "Lapp/template/extension/sofascore/M
 /** The "Quiet hours" and "Separate red card and penalty alerts" hooks in extensions/sofascore. */
 internal const val SOFASCORE_ALERTS = "Lapp/template/extension/sofascore/Alerts;"
 
+/** The "Delay alerts" hooks (push receiver, app start, read-aloud start) in extensions/sofascore. */
+internal const val SOFASCORE_DELAYED_ALERTS = "Lapp/template/extension/sofascore/DelayedAlerts;"
+
+/** The "Full standings details" hooks (difference column, logos, cell text) in extensions/sofascore. */
+internal const val SOFASCORE_STANDINGS_DETAILS = "Lapp/template/extension/sofascore/StandingsDetails;"
+
 /** The "Copy match details" hooks (match page menu item) in extensions/sofascore. */
 internal const val SOFASCORE_COPY_MATCH = "Lapp/template/extension/sofascore/CopyMatch;"
 

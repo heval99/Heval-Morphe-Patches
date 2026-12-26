@@ -12,6 +12,7 @@ import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.Toast;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.lang.ref.WeakReference;
@@ -75,7 +76,7 @@ public final class SpoilerFree {
     private static final int ITEM_ORDER = 1000;
 
     /** Push targets ("open" -> "target") whose "id" is the event id. */
-    private static final String[] EVENT_TARGETS = {"details", "highlights", "lineups"};
+    private static final String[] EVENT_TARGETS = {"details", "highlights", "lineups", "event-player"};
 
     /** The widget row's score cells (layout widget_row_event); the patch checks the names exist. */
     private static final String[] WIDGET_SCORE_IDS = {
@@ -236,8 +237,30 @@ public final class SpoilerFree {
     }
 
     /**
+     * Whether the push's "notification" JSON opens a match: a goal, card, line-ups, kick-off, half-time or
+     * full-time alert, or one of a player in a match. News, transfers, tournaments and offers answer false, and so
+     * does JSON that cannot be read.
+     */
+    static boolean opensMatch(String json) {
+        if (json == null || json.isEmpty()) return false;
+        try {
+            JSONObject open = new JSONObject(json).optJSONObject("open");
+            return open != null && isEventTarget(open.optString("target"));
+        } catch (JSONException unreadable) {
+            return false;
+        }
+    }
+
+    private static boolean isEventTarget(String target) {
+        for (String candidate : EVENT_TARGETS) {
+            if (candidate.equals(target)) return true;
+        }
+        return false;
+    }
+
+    /**
      * The push rule, pure. {@code json} is the push's "notification" JSON: its "open" object names the
-     * target ("details", "highlights", "lineups") and the event "id", its "icon" the kind of alert
+     * target (one of {@link #EVENT_TARGETS}) and the event "id", its "icon" the kind of alert
      * ("finish" is the full-time result; goals, kick-off, half time, cards and the rest are live). A
      * push of a marked match is dropped, except the full-time result while {@code keepFinalHidden} is
      * off (the score shows again at full time, like every other surface). A push of a marked match
@@ -250,12 +273,7 @@ public final class SpoilerFree {
             JSONObject push = new JSONObject(json);
             JSONObject open = push.optJSONObject("open");
             if (open == null) return false;
-            String target = open.optString("target");
-            boolean eventTarget = false;
-            for (String candidate : EVENT_TARGETS) {
-                if (candidate.equals(target)) eventTarget = true;
-            }
-            if (!eventTarget || !marks.isMatchMarked(key(open.optInt("id")))) return false;
+            if (!isEventTarget(open.optString("target")) || !marks.isMatchMarked(key(open.optInt("id")))) return false;
             Object icon = push.opt("icon");
             boolean finalResult = icon instanceof String && FINISH_ICON.equals(icon);
             return keepFinalHidden || !finalResult;

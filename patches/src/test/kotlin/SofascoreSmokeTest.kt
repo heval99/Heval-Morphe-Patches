@@ -98,9 +98,16 @@ import app.template.patches.sofascore.matches.SHOWS_MATCH
 import app.template.patches.sofascore.matches.SHOWS_PINNED_MATCH
 import app.template.patches.sofascore.misc.notifications.ALERT_CHANNELS
 import app.template.patches.sofascore.misc.notifications.NOTIFICATION_SETTING
+import app.template.patches.sofascore.misc.notifications.DELAY_ALERTS_FEATURES
 import app.template.patches.sofascore.misc.notifications.QUIET_HOURS
 import app.template.patches.sofascore.misc.notifications.TTS_SETTING
 import app.template.patches.sofascore.controls.SOFASCORE_ALERTS
+import app.template.patches.sofascore.controls.SOFASCORE_DELAYED_ALERTS
+import app.template.patches.sofascore.controls.SOFASCORE_STANDINGS_DETAILS
+import app.template.patches.sofascore.layout.DIFFERENCE_COLUMN
+import app.template.patches.sofascore.layout.FULL_STANDINGS
+import app.template.patches.sofascore.layout.STANDINGS_COLUMNS
+import app.template.patches.flashscore.shared.findEnumConstantField
 import app.template.patches.sofascore.controls.SOFASCORE_COPY_MATCH
 import app.template.patches.sofascore.controls.SOFASCORE_LINEUPS
 import app.template.patches.sofascore.controls.SOFASCORE_MATCH_FILTER
@@ -261,6 +268,8 @@ private val SOFASCORE_PATCHES = setOf(
     "Hide competition types",
     "Quiet hours",
     "Separate red card and penalty alerts",
+    "Delay alerts",
+    "Full standings details",
     "Copy match details",
     "Hide in line-ups",
     "Hide player sheet sections",
@@ -339,6 +348,8 @@ private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     HIDE_COMPETITION_TYPES +
     QUIET_HOURS +
     ALERT_CHANNELS +
+    DELAY_ALERTS_FEATURES +
+    FULL_STANDINGS +
     COPY_MATCH +
     HIDE_IN_LINEUPS +
     SHEET_SECTIONS.map { it.feature }
@@ -879,6 +890,8 @@ class SofascoreSmokeTest {
         SpoilerFreeChecks(byType, stockClasses).assertAll()
         assertMatchFilter(classes, stockClasses)
         assertAlerts(classes, stockClasses)
+        assertDelayAlerts(classes, stockClasses)
+        assertFullStandings(classes, stockClasses)
         assertLineups(classes, stockClasses)
         assertPlayerSheetAndCalendar(classes, stockClasses)
 
@@ -2441,33 +2454,45 @@ class SofascoreSmokeTest {
         }
 
         fun assertPushesBlocked() {
-            // 1. Notifications: the message Bundle goes to blocksPush; a blocked push returns. Two gates sit
-            // at the start in either order (Spoiler-free's and Block promo alerts', 2026-11-29), each falling
-            // through into the next, then the stock code.
+            // 1. Notifications: three blocks sit at the start in any order, each falling through into the next and the
+            // last into the stock code: Spoiler-free's and Block promo alerts' gates (2026-11-29), which hand the message
+            // Bundle to blocksPush and return for a blocked push, and Delay alerts (2026-12-25), which returns for a held one.
             val (push, stockPush) = pair("Lcom/sofascore/results/firebase/push/FCMListenerService;") { it.name == "onMessageReceived" }
             val pushBody = listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID)
             val pushHelpers = mapOf(SPOILER_NOTIFICATIONS.id to SPOILER_FREE, BLOCK_PROMO_ALERTS.id to PROMO_ALERTS)
             val pushInsns = push.instructions()
-            val pushIds = listOf(0, 10).map { pushInsns.getOrNull(it)?.stringRef() }
+            fun Instruction.isMessageBundle() = fieldRef()?.let { it.definingClass == "Lcom/google/firebase/messaging/RemoteMessage;" && it.type == "Landroid/os/Bundle;" } == true
+
+            val held = pushInsns.indexOfFirst { it.callsAny(SOFASCORE_DELAYED_ALERTS) && it.methodRef()?.name == "holds" } - 3
+            check(held in listOf(0, 10, 20)) { "Delay alerts sits at $held of onMessageReceived" }
+            val hold = pushInsns.subList(held, held + 7)
+            check(hold.map { it.opcode } == listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16) + pushBody.drop(1)) { "the delay hook is ${hold.map { it.opcode }}" }
+            check(hold.take(2).map { it as TwoRegisterInstruction }.map { it.registerA to it.registerB } ==
+                listOf(0 to push.parameterRegister(0), 1 to push.parameterRegister(0) + 1) &&
+                (hold[2] as TwoRegisterInstruction).let { it.registerA == 1 && it.registerB == 1 } && hold[2].isMessageBundle() &&
+                hold[3].arguments() == listOf(0, 1) && hold[4].result() == 0 && hold[5].result() == 0 && pushInsns.branchTarget(held + 5) == held + 7
+            ) { "the delay hook does not ask holds(service, message bundle), or an alert that is not held does not go on" }
+
+            val gates = listOf(0, 10, 20).filter { it != held }.map { if (it > held) it - 3 else it }
+            val pushIds = gates.map { pushInsns.getOrNull(it)?.stringRef() }
             check(pushIds.toSet() == pushHelpers.keys) { "onMessageReceived gates are $pushIds, expected both ${pushHelpers.keys}" }
-            for ((n, at) in listOf(0, 10).withIndex()) {
+            for ((n, at) in gates.withIndex()) {
                 val id = pushIds[n]!!
                 val target = assertGate(push, id, "onMessageReceived", at)
                 check(target == at + 10) { "the push gate $id does not fall through into the next code" }
                 check(pushInsns.subList(at + 4, at + 10).map { it.opcode } == pushBody) { "the push gate $id has the wrong shape" }
                 val call = pushInsns[at + 6].methodRef()
                 check(call?.definingClass == pushHelpers.getValue(id) && call.name == "blocksPush") { "the push gate $id does not call blocksPush" }
-                check(pushInsns[at + 5].fieldRef()?.let { it.definingClass == "Lcom/google/firebase/messaging/RemoteMessage;" && it.type == "Landroid/os/Bundle;" } == true) {
-                    "the push gate $id does not read the RemoteMessage Bundle"
-                }
+                check(pushInsns[at + 5].isMessageBundle()) { "the push gate $id does not read the RemoteMessage Bundle" }
+                // The inner if-eqz lands on the next block or on the original first instruction.
+                check(pushInsns.branchTarget(at + 8) == at + 10) { "a push that $id does not block does not reach the next code" }
             }
-            // Each gate's inner if-eqz (at + 8) lands on the next gate (the one at 10) or on the original first instruction (20).
-            check(pushInsns.branchTarget(8) == 10 && pushInsns.branchTarget(18) == 20) { "a push that is not blocked does not reach the next gate or the stock code" }
-            // The rest is stock but for the two calls of Alerts (each with its move-result), checked in assertAlerts.
-            val pushRest = pushInsns.withIndex().drop(20).filterNot { (i, insn) ->
+            // The rest is stock but for the two calls of Alerts (each with its move-result, checked in assertAlerts) and the
+            // start of the read-aloud service, which goes through DelayedAlerts (assertDelayAlerts).
+            val pushRest = pushInsns.withIndex().drop(27).filterNot { (i, insn) ->
                 insn.callsAny(SOFASCORE_ALERTS) || pushInsns[i - 1].callsAny(SOFASCORE_ALERTS)
-            }.map { it.value }
-            check(pushRest.opcodesWithoutNops() == stockPush.instructions().opcodesWithoutNops()) { "the stock code after the push gates changed" }
+            }.map { (_, insn) -> if (insn.callsAny(SOFASCORE_DELAYED_ALERTS)) Opcode.INVOKE_VIRTUAL else insn.opcode }
+            check(pushRest.filter { it != Opcode.NOP } == stockPush.instructions().opcodesWithoutNops()) { "the stock code after the push gates changed" }
         }
 
         fun assertMenusAndSubjects() {
@@ -4150,6 +4175,110 @@ class SofascoreSmokeTest {
         check(!QUIET_HOURS.default && !ALERT_CHANNELS.default) { "an alert feature is on by default" }
     }
 
+    /** The indexes a branch of this code lands on. */
+    private fun List<Instruction>.jumpTargets(): Set<Int> =
+        indices.filter { this[it] is OffsetInstruction && !this[it].opcode.name.contains("switch") && this[it].opcode != Opcode.FILL_ARRAY_DATA }
+            .map { branchTarget(it) }.toSet()
+
+    /** Delay alerts (2026-12-25): the entry hook is checked in assertPushesBlocked; here the rest it needs. */
+    private fun assertDelayAlerts(classes: List<ClassDef>, stock: List<ClassDef>) {
+        fun List<ClassDef>.push() = single { it.type == "Lcom/sofascore/results/firebase/push/FCMListenerService;" }.methods.single { it.name == "onMessageReceived" }.instructions()
+        val insns = classes.push()
+        check(insns.filter { it.callsAny(SOFASCORE_DELAYED_ALERTS) }.map { it.methodRef()!!.name } == listOf("holds", "startSpeech")) { "the push receiver's calls of DelayedAlerts changed" }
+
+        // The read-aloud service is started through the extension, with the registers of the stock call and its Intent.
+        val speech = insns.single { it.callsAny(SOFASCORE_DELAYED_ALERTS) && it.methodRef()?.name == "startSpeech" }
+        val stockStart = stock.push().single { it.methodRef()?.name == "startForegroundService" }
+        check(speech.opcode == Opcode.INVOKE_STATIC && speech.arguments() == stockStart.arguments() && stockStart.arguments().size == 2 &&
+            speech.methodRef()!!.let { it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;", "Landroid/content/Intent;") }
+        ) { "the read-aloud service is not started with the stock context and intent" }
+        check(insns.none { it.methodRef()?.name == "startForegroundService" }) { "a service is still started directly" }
+
+        // The app's start asks again for held alerts: init(p0) among the calls onCreate starts with.
+        val onCreate = classes.single { it.type == RELEASE_APP }.methods.single { it.name == "onCreate" && it.params().isEmpty() }
+        val init = onCreate.instructions().takeWhile { it.opcode == Opcode.INVOKE_STATIC_RANGE }.single { it.callsAny(SOFASCORE_DELAYED_ALERTS) }
+        check(init.methodRef()?.name == "init" && init.arguments() == listOf(onCreate.parameterRegister(0))) { "ReleaseApp.onCreate does not call DelayedAlerts.init(p0) at its start" }
+
+        // What the extension looks up by name: the receiver, the action its service takes, and the message's constructor.
+        val helper = classes.filter { it.type.startsWith(SOFASCORE_DELAYED_ALERTS.removeSuffix(";")) }.flatMap { c -> c.methods.flatMap { it.strings() } }
+        val receiver = "com.google.firebase.iid.FirebaseInstanceIdReceiver"
+        val action = "com.google.firebase.messaging.RECEIVE_DIRECT_BOOT"
+        check(receiver in helper && action in helper) { "DelayedAlerts no longer sends $action to $receiver" }
+        check(stock.any { it.type == "L${receiver.replace('.', '/')};" } && stock.any { c -> c.methods.any { it.name == "handleIntent" && action in it.strings() } }) {
+            "the app has no $receiver, or its push service does not take $action"
+        }
+        check(stock.single { it.type == "Lcom/google/firebase/messaging/RemoteMessage;" }.methods.any { it.name == "<init>" && it.params() == listOf("Landroid/os/Bundle;") }) {
+            "RemoteMessage cannot be made from a Bundle"
+        }
+        check(DELAY_ALERTS_FEATURES.none { it.default } && DELAY_ALERTS_FEATURES.all { it.id in helper } && DELAY_ALERTS_FEATURES.map { it.choice }.distinct().size == 1) {
+            "the Delay alerts choice is on by default, or DelayedAlerts does not read every option"
+        }
+    }
+
+    /** Full standings details (2026-12-25): the difference column's sport test, the logo flag of the row layout and the cell text. */
+    private fun assertFullStandings(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val layout = stock.single { it.type == stock.dataClass("StandingsRowLayout(cardWidth=") }
+        val mode = layout.fields.single { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type.startsWith("L") }
+        val columns = stock.single { c -> c.superclass == "Ljava/lang/Enum;" && c.methods.any { it.name == "<clinit>" && it.strings().containsAll(STANDINGS_COLUMNS) } }
+        val difference = findEnumConstantField(columns.type, columns.methods.single { it.name == "<clinit>" }.instructions(), DIFFERENCE_COLUMN)
+
+        fun caller(name: String): Pair<Method, Int> {
+            val callers = classes.filterNot { it.type.startsWith("Lapp/template/extension/") }.flatMap { it.methods }
+                .filter { m -> m.instructions().any { it.callsAny(SOFASCORE_STANDINGS_DETAILS) && it.methodRef()?.name == name } }
+            val method = callers.singleOrNull() ?: error("${callers.size} methods call StandingsDetails.$name")
+            val sites = method.instructions().indices.filter { method.instructions()[it].callsAny(SOFASCORE_STANDINGS_DETAILS) }
+            return method to (sites.singleOrNull() ?: error("StandingsDetails.$name is called ${sites.size} times"))
+        }
+
+        // vX = sports.contains(sport); vX = showsDifference(vX, sport); if (vX == 0 && column == SCORE_DIFF) skip.
+        val (table, has) = caller("showsDifference")
+        table.instructions().let { insns ->
+            val answer = insns[has - 1].result()
+            check(insns[has - 1].opcode == Opcode.MOVE_RESULT && insns[has - 2].methodRef()?.let { it.definingClass == "Ljava/util/Set;" && it.name == "contains" } == true &&
+                insns[has].arguments() == listOf(answer, insns[has - 2].arguments()[1]) && insns[has + 1].opcode == Opcode.MOVE_RESULT && insns[has + 1].result() == answer &&
+                insns[has + 2].opcode == Opcode.IF_NEZ && insns[has + 2].result() == answer && insns[has + 3].opcode == Opcode.SGET_OBJECT &&
+                insns[has + 3].fieldRef() == difference && insns[has + 4].opcode == Opcode.IF_EQ
+            ) { "the difference column's sport test is not passed through showsDifference" }
+            check(insns.jumpTargets().none { it in has..has + 2 }) { "a jump skips the difference column hook" }
+            assertOnlyAdded(table, stock, setOf(has, has + 1))
+        }
+
+        // new StandingsRowLayout(width, mode, showsLogos(mode, isWide), ...): both ways to the constructor run the hook.
+        val (builder, logos) = caller("showsLogos")
+        builder.instructions().let { insns ->
+            val made = insns[logos + 2]
+            check(made.methodRef()?.let { it.definingClass == layout.type && it.name == "<init>" && it.parameterTypes.take(3).map(CharSequence::toString) == listOf("F", mode.type, "Z") } == true) {
+                "showsLogos is not followed by the row layout; got ${made.methodRef()}"
+            }
+            val (modeRegister, wide) = made.arguments().subList(2, 4)
+            check(insns[logos].arguments() == listOf(modeRegister, wide) && insns[logos + 1].opcode == Opcode.MOVE_RESULT && insns[logos + 1].result() == wide) {
+                "the row layout's isWide is not passed through showsLogos"
+            }
+            check(insns.jumpTargets().let { logos in it && logos + 1 !in it && logos + 2 !in it }) { "a jump skips the logo hook" }
+            assertOnlyAdded(builder, stock, setOf(logos, logos + 1))
+        }
+
+        // vS = getFontScale(); vS = cellScale(vS, layout.mode); if (vS > 1f). The mode borrows the register of the 1.0.
+        val (cells, scaled) = caller("cellScale")
+        cells.instructions().let { insns ->
+            val scale = insns[scaled - 3].result()
+            val borrowed = insns[scaled - 1].let { (it as TwoRegisterInstruction).registerA }
+            val one = insns[scaled + 2]
+            check(insns[scaled - 4].methodRef()?.name == "getFontScale" && insns[scaled - 3].opcode == Opcode.MOVE_RESULT &&
+                insns[scaled].arguments() == listOf(scale, borrowed) && insns[scaled + 1].opcode == Opcode.MOVE_RESULT && insns[scaled + 1].result() == scale &&
+                one is NarrowLiteralInstruction && one.narrowLiteral == 1f.toRawBits() && one.result() == borrowed && insns[scaled + 3].opcode == Opcode.CMPL_FLOAT
+            ) { "the standings cells' font scale is not passed through cellScale" }
+            val words = cells.params().map { if (it == "J" || it == "D") 2 else 1 }
+            val parameter = cells.implementation!!.registerCount - words.sum() + words.take(cells.params().indexOf(layout.type)).sum()
+            check(insns[scaled - 2].opcode == Opcode.MOVE_OBJECT_FROM16 && (insns[scaled - 2] as TwoRegisterInstruction).let { it.registerA == borrowed && it.registerB == parameter } &&
+                insns[scaled - 1].fieldRef()?.let { it.definingClass == layout.type && it.name == mode.name } == true && insns.take(scaled).none { it.opcode.setsRegister() && it.opcode != Opcode.CHECK_CAST && (it as? OneRegisterInstruction)?.registerA == parameter }
+            ) { "cellScale does not get the mode of the table's layout" }
+            check(insns.jumpTargets().none { it in scaled - 2..scaled + 2 }) { "a jump skips the cell text hook" }
+            assertOnlyAdded(cells, stock, setOf(scaled - 2, scaled - 1, scaled, scaled + 1))
+        }
+        check(!FULL_STANDINGS.default) { "Full standings details is on by default" }
+    }
+
     /** The class whose generated toString holds [prefix]. */
     private fun List<ClassDef>.dataClass(prefix: String) = single { c -> c.methods.any { it.name == "toString" && prefix in it.strings() } }.type
 
@@ -4276,12 +4405,13 @@ class SofascoreSmokeTest {
         assertForcedBoolean(fiam.single(), expected = false, label = "FIAM isAutomaticDataCollectionEnabled()", diagnostics)
         assertReturnsBooleanFalse(require(EMOJI_COMPAT_INITIALIZER).single("create", "Ljava/lang/Object;", listOf(CONTEXT)), "EmojiCompatInitializer.create(Context)")
 
-        // Animation speed: the extension is merged; ReleaseApp.onCreate starts with init(p0).
+        // Animation speed: the extension is merged; init(p0) is among the calls ReleaseApp.onCreate starts with
+        // (Delay alerts adds one, in either order).
         val speed = require(SOFASCORE_ANIMATION_SPEED)
         val onCreate = require(RELEASE_APP).single("onCreate", "V", emptyList())
         val p0 = onCreate.implementation!!.registerCount - 1
-        val init = onCreate.instructions().first()
-        check(init.opcode == Opcode.INVOKE_STATIC_RANGE && init.methodRef()?.definingClass == SOFASCORE_ANIMATION_SPEED &&
+        val init = onCreate.instructions().take(2).firstOrNull { it.methodRef()?.definingClass == SOFASCORE_ANIMATION_SPEED } ?: onCreate.instructions().first()
+        check(init.opcode == Opcode.INVOKE_STATIC_RANGE && onCreate.instructions().first().opcode == Opcode.INVOKE_STATIC_RANGE && init.methodRef()?.definingClass == SOFASCORE_ANIMATION_SPEED &&
             init.methodRef()?.name == "init" && (init as RegisterRangeInstruction).startRegister == p0 && init.registerCount == 1
         ) { "ReleaseApp.onCreate() does not call AnimationSpeed.init(p0) first; got ${init.opcode} ${init.methodRef()}" }
 
