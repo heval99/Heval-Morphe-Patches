@@ -95,9 +95,10 @@ private val glassWindowThemePatch = resourcePatch(
 val frostedGlassPatch = samsungKeyboardControls.featurePatch(
     switch(
         "samsungkeyboard.frosted_glass", "Frosted glass",
-        "Makes the keyboard background see-through and blurred.",
+        "Makes the keyboard background see-through and blurred. No blur while power saving or Reduce transparency and blur is on.",
         APPEARANCE, restartRequired = true,
     ),
+    description = "Makes the keyboard background see-through and blurred.",
     dependencies = setOf(glassWindowThemePatch),
 ) {
     val what = "Frosted glass"

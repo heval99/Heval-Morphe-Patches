@@ -31,7 +31,7 @@ import app.template.extension.hevalcontrols.HevalSettings;
  * "Text editing buttons": a row of cursor and clipboard buttons over the keyboard's toolbar, opened by the "Text
  * editing" toolbar item ({@link TextEditingBee}). The row is a pop-up that never takes the focus, so the text field
  * stays active; it closes with its own button or with the keyboard. Names and colours are the ones Samsung's removed
- * text editing panel left in the app.
+ * text editing panel left in the app. Which buttons there are, and in which order, is the user's {@link EditOrder}.
  */
 @SuppressWarnings("unused")
 public final class TextEditing {
@@ -102,35 +102,18 @@ public final class TextEditing {
         boolean dark = behind != null ? Color.luminance(behind) < 0.5f : phoneIsDark(context);
         int background = behind != null ? behind
                 : color(context, dark ? "text_edit_panel_background_color_dark" : "text_edit_panel_background_color_light",
-                        dark ? 0xFF17171A : 0xFFF2F2F5);
-        int ink = color(context, dark ? "text_edit_panel_text_dark" : "text_edit_panel_text_light", dark ? 0xFFFAFAFA : 0xFF252528);
+                        dark ? 0xFF17171A : 0xFFF6F6F8);
+        int ink = color(context, dark ? "text_edit_panel_text_dark" : "text_edit_panel_text_light", dark ? 0xFFFAFAFF : 0xFF252528);
 
         LinearLayout row = new LinearLayout(context);
         // The arrows move on screen, so left stays left whatever the direction of the phone's language.
         row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        row.addView(button(context, ink, EditGlyph.CLOSE, "accessibility_description_close", "Close", TextEditing::hide));
-        row.addView(repeating(button(context, ink, EditGlyph.START, "accessibility_description_text_edit_panel_move_cursor_to_start",
-                "Move cursor to start", () -> move(service, KeyEvent.KEYCODE_MOVE_HOME)), 0));
-        row.addView(repeating(button(context, ink, EditGlyph.LEFT, "accessibility_description_text_edit_panel_cursor_left",
-                "Cursor left", () -> move(service, KeyEvent.KEYCODE_DPAD_LEFT)), REPEAT_INTERVAL_MS));
-        row.addView(repeating(button(context, ink, EditGlyph.RIGHT, "accessibility_description_text_edit_panel_cursor_right",
-                "Cursor right", () -> move(service, KeyEvent.KEYCODE_DPAD_RIGHT)), REPEAT_INTERVAL_MS));
-        row.addView(repeating(button(context, ink, EditGlyph.END, "accessibility_description_text_edit_panel_move_cursor_to_end",
-                "Move cursor to end", () -> move(service, KeyEvent.KEYCODE_MOVE_END)), 0));
-
-        View select = button(context, ink, EditGlyph.SELECT, "control_popup_select", "Select", null);
-        select.setOnClickListener(view -> setSelecting(view, !selecting));
-        row.addView(select);
-        row.addView(button(context, ink, EditGlyph.SELECT_ALL, "text_edit_panel_popup_selectall", "Select all",
-                () -> action(service, android.R.id.selectAll)));
-        row.addView(button(context, ink, EditGlyph.COPY, "control_popup_copy", "Copy", () -> {
-            action(service, android.R.id.copy);
-            setSelecting(select, false);
-        }));
-        row.addView(button(context, ink, EditGlyph.PASTE, "control_popup_paste", "Paste", () -> {
-            action(service, android.R.id.paste);
-            setSelecting(select, false);
-        }));
+        ImageView[] select = new ImageView[1];
+        for (EditButton button : EditOrder.read(context).visible()) {
+            ImageView view = button(context, ink, button, () -> press(service, button, select[0]));
+            if (button == EditButton.SELECT) select[0] = view;
+            row.addView(view);
+        }
 
         // The buttons share the row's width; on a narrow (floating, one-handed) keyboard the row scrolls instead.
         HorizontalScrollView scroller = new HorizontalScrollView(context);
@@ -168,6 +151,41 @@ public final class TextEditing {
         shown = popup;
     }
 
+    /** What each button does. [select] is the Select button, null when it is hidden. */
+    private static void press(InputMethodService service, EditButton button, View select) {
+        switch (button) {
+            case CLOSE:
+                hide();
+                break;
+            case START:
+                move(service, KeyEvent.KEYCODE_MOVE_HOME);
+                break;
+            case LEFT:
+                move(service, KeyEvent.KEYCODE_DPAD_LEFT);
+                break;
+            case RIGHT:
+                move(service, KeyEvent.KEYCODE_DPAD_RIGHT);
+                break;
+            case END:
+                move(service, KeyEvent.KEYCODE_MOVE_END);
+                break;
+            case SELECT:
+                setSelecting(select, !selecting);
+                break;
+            case SELECT_ALL:
+                action(service, android.R.id.selectAll);
+                break;
+            case COPY:
+                action(service, android.R.id.copy);
+                setSelecting(select, false);
+                break;
+            case PASTE:
+                action(service, android.R.id.paste);
+                setSelecting(select, false);
+                break;
+        }
+    }
+
     private static void move(InputMethodService service, int key) {
         CursorKeys.send(service, key, selecting);
     }
@@ -177,31 +195,42 @@ public final class TextEditing {
         if (field != null) field.performContextMenuAction(id);
     }
 
+    /** Turns selecting on or off. [button] is the Select button, null when it is hidden. */
     private static void setSelecting(View button, boolean on) {
         selecting = on;
-        button.setSelected(on);
+        if (button != null) button.setSelected(on);
     }
 
-    /** One icon button. Every action is caught, so a button can never stop the keyboard. */
-    private static ImageView button(Context context, int ink, String glyph, String name, String english, Runnable action) {
-        ImageView button = new ImageView(context);
-        button.setImageDrawable(new EditGlyph(glyph, ink, dp(context, 22)));
-        button.setScaleType(ImageView.ScaleType.CENTER);
-        button.setBackground(buttonBackground(context, ink));
-        button.setMinimumWidth(dp(context, MIN_WIDTH_DP));
-        button.setMinimumHeight(dp(context, MIN_HEIGHT_DP));
-        button.setContentDescription(text(context, name, english));
-        // TalkBack reads the icon as a button.
-        button.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+    /**
+     * One icon button. Holding it shows its name, as the tabs of the keyboard's own panels do, and does nothing else;
+     * only a held arrow moves on instead ({@link EditButton#repeats}). Every action is caught, so a button can never stop
+     * the keyboard.
+     */
+    private static ImageView button(Context context, int ink, EditButton button, Runnable action) {
+        boolean rightToLeft = context.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        String label = button.label(context);
+        ImageView view = new ImageView(context);
+        view.setImageDrawable(new EditGlyph(button.glyph, ink, dp(context, EditGlyph.SIZE_DP), rightToLeft && button.mirrors()));
+        view.setScaleType(ImageView.ScaleType.CENTER);
+        view.setBackground(buttonBackground(context, ink));
+        view.setMinimumWidth(dp(context, MIN_WIDTH_DP));
+        view.setMinimumHeight(dp(context, MIN_HEIGHT_DP));
+        view.setContentDescription(label);
+        // Android's own label: on a long press, or under a mouse or S Pen (there also for the arrows).
+        view.setTooltipText(label);
+        // TalkBack reads the icon as a button, and its name once.
+        view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override
             public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
                 super.onInitializeAccessibilityNodeInfo(host, info);
                 info.setClassName(Button.class.getName());
+                info.setTooltipText(null);
             }
         });
-        if (action != null) button.setOnClickListener(view -> run(action));
-        button.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        return button;
+        view.setOnClickListener(clicked -> run(action));
+        if (button.repeats()) repeatWhileHeld(view);
+        view.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        return view;
     }
 
     private static void run(Runnable action) {
@@ -213,17 +242,17 @@ public final class TextEditing {
     }
 
     /**
-     * Acts as soon as [button] is touched, like a key, and with an [interval] again and again while it is held. The
-     * click listener stays for TalkBack, which sends no touches.
+     * Acts as soon as [button] is touched, like a key, and again and again while it is held. It takes every touch, so
+     * there is no long press left to show the name. The click listener stays for TalkBack, which sends no touches.
      */
     @SuppressLint("ClickableViewAccessibility")
-    private static View repeating(View button, int interval) {
+    private static void repeatWhileHeld(View button) {
         Runnable repeat = new Runnable() {
             @Override
             public void run() {
                 if (!button.isPressed() || !button.isAttachedToWindow()) return;
                 button.callOnClick();
-                button.postDelayed(this, interval);
+                button.postDelayed(this, REPEAT_INTERVAL_MS);
             }
         };
         button.setOnTouchListener((view, event) -> {
@@ -231,7 +260,7 @@ public final class TextEditing {
                 case MotionEvent.ACTION_DOWN:
                     view.setPressed(true);
                     view.callOnClick();
-                    if (interval > 0) view.postDelayed(repeat, REPEAT_DELAY_MS);
+                    view.postDelayed(repeat, REPEAT_DELAY_MS);
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
@@ -242,7 +271,6 @@ public final class TextEditing {
                     return true;
             }
         });
-        return button;
     }
 
     /** A ripple, and a tinted rounded square while the button is on (Select). */
@@ -297,12 +325,6 @@ public final class TextEditing {
     private static boolean phoneIsDark(Context context) {
         int night = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
         return night == Configuration.UI_MODE_NIGHT_YES;
-    }
-
-    /** One of the app's own texts in the phone's language, or the [english] one when the app no longer has it. */
-    private static String text(Context context, String name, String english) {
-        int id = context.getResources().getIdentifier(name, "string", context.getPackageName());
-        return id == 0 ? english : context.getString(id);
     }
 
     private static int color(Context context, String name, int fallback) {

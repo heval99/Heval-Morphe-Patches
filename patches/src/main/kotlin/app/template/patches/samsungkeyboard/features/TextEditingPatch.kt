@@ -13,6 +13,7 @@ import app.template.patches.samsungkeyboard.controls.samsungKeyboardControls
 import app.template.patches.samsungkeyboard.hide.ADD_BUTTON_LOG
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.HevalPageFeature
 import app.template.patches.shared.hevalcontrols.featurePatch
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -36,6 +37,19 @@ private val log = java.util.logging.Logger.getLogger("SamsungKeyboard")
 
 /** The Patch settings id; `controls/TextEditing.java` reads the same one. */
 internal const val TEXT_EDITING = "samsungkeyboard.text_editing"
+
+/** The page where the user picks the buttons and their order; it keeps its own value (`controls/EditOrder.java`). */
+internal const val TEXT_EDITING_PAGE_CLASS = "app.template.extension.samsungkeyboard.controls.TextEditingPage"
+
+internal val TEXT_EDITING_PAGE = HevalPageFeature(
+    id = "samsungkeyboard.text_editing_page",
+    name = "Buttons and their order",
+    description = "Choose which text editing buttons are shown, and in which order.",
+    category = SamsungKeyboardControlsCategory.TOOLBAR,
+    page = TEXT_EDITING_PAGE_CLASS,
+    dependencies = listOf(TEXT_EDITING),
+    icon = "list",
+)
 
 /** Our toolbar item, written in Java and finished here. */
 internal const val TEXT_EDITING_BEE = "${SAMSUNG_CONTROLS_PACKAGE}TextEditingBee;"
@@ -162,6 +176,7 @@ val textEditingButtonsPatch = samsungKeyboardControls.featurePatch(
     // 1. The item's base class and the way an item gets its icon and name.
     val parts = beeParts(what)
     val bee = mutableClassDefBy(TEXT_EDITING_BEE)
+    classDefBy("L${TEXT_EDITING_PAGE_CLASS.replace('.', '/')};")
     val written = listOf("getBeeId()$STRING", "execute()V", "finish()V", "updateBeeVisibility()V")
     val missing = written - bee.methods.map { it.shape() }.toSet()
     if (missing.isNotEmpty()) throw PatchException("$what: $TEXT_EDITING_BEE has no $missing")
@@ -278,5 +293,6 @@ val textEditingButtonsPatch = samsungKeyboardControls.featurePatch(
     )
     // The buttons go away with the keyboard.
     hidden.addInstructionsChecked(0, "invoke-static {}, $TEXT_EDITING_POPUP->hide()V")
+    samsungKeyboardControls.register(TEXT_EDITING_PAGE)
     log.info("$what: item added in ${toolbar.sig()}, accepted in ${layout.sig()} (base ${parts.base.type}, info $info)")
 }

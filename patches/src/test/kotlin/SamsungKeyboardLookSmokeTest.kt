@@ -115,6 +115,7 @@ class SamsungKeyboardLookSmokeTest {
         val registry = byType["Lapp/template/extension/hevalcontrols/Registry;"] ?: error("Patch settings registry missing")
         val registryText = registry.methods.flatMap { it.instructions() }.mapNotNull { it.stringRef() }.joinToString("\n")
         for (id in LOOK_SWITCHES) assertTrue(id in registryText, "switch $id is not in the Patch settings registry")
+        assertTrue("No blur while power saving or Reduce transparency and blur is on." in registryText, "Frosted glass does not say when Android turns the blur off")
 
         val aapt2 = aapt2()
         val stockDump = run(aapt2.path, "dump", "resources", apk.path)

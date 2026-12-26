@@ -162,3 +162,26 @@ and registers no switch.
 
 2026-12-25 (5.9.50.48): Always use GIPHY REMOVED, with its extension code and switch: nothing to change in this version. The smoke test
 fails when a choice of GIF providers comes back ("getGifCp "); the old patch is in the Git history before this date.
+
+2026-12-25 (5.9.50.48, #281): Text editing buttons got thinner icons, names, and a page to order and hide the buttons.
+  - Icons: Samsung's outline toolbar icons (ic_toolbar_clipboard, _translate, _resize) are 22 x 22 vectors at 22 dp with
+    1.5 wide lines, round ends and 1.2 for details, tinted with rp_toolbar_enable_icon_color_light/dark. EditGlyph uses the
+    same numbers (before: 1.8 on a 24 grid, about 1.65 dp, with square corners). The text_edit_panel_text_light/dark colours
+    it already used have the same values (252528, FAFAFF). Select all is now a dashed frame around a box; it was a page with
+    lines. Only the icons that show text (Select, Paste) are mirrored in a right-to-left language.
+  - The icon of the toolbar item itself is still the app's textinput_qwerty_ic_select_all, a filled icon between outlined
+    ones. No fitting outline icon was found in the app by name; our own one needs a resource patch or the item builder's
+    constructor with an android.graphics.drawable.Icon.
+  - Names: View.setTooltipText, which the app itself uses on the category tabs of its panels, with the app's own
+    translated texts. Holding a button shows the name and does not run it. The two arrows act on touch and repeat while
+    held, so they have no name on a long press (a mouse or S Pen hovering over them shows it). Start and end used to act on
+    touch too; they now act on release like the others, so holding them can show the name.
+  - Order: no order list exists in Patch settings, so this is a page row with its own preferences. The settings screen and the
+    keyboard run in the same process (only the writing toolkit has its own). Close can be moved, not hidden.
+  - Frosted glass: the switch now says that power saving and Reduce transparency and blur turn the blur off. Not bypassed: it is
+    an accessibility choice, and Android itself then reports no blur (isCrossWindowBlurEnabled).
+  - Not checked: how the names and the new icons look on a device, and any of it on One UI.
+
+2026-12-26 (5.9.50.48, seen on the emulator): "Text editing buttons" opens a row of nine named buttons; select all, copy, paste,
+start, end, left and right each do their thing, a long press shows the name, and an own order with a button hidden is what the
+row shows. "Select" and Reset were not tried.

@@ -1,3 +1,5 @@
+import app.template.patches.samsungkeyboard.features.TEXT_EDITING
+import app.template.patches.samsungkeyboard.features.TEXT_EDITING_PAGE
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -302,7 +304,7 @@ class SamsungKeyboardEditingSmokeTest {
             "textinput_qwerty_ic_select_all", "text_editing", "accessibility_description_close",
             "accessibility_description_text_edit_panel_cursor_left", "accessibility_description_text_edit_panel_cursor_right",
             "accessibility_description_text_edit_panel_move_cursor_to_start", "accessibility_description_text_edit_panel_move_cursor_to_end",
-            "control_popup_select", "text_edit_panel_popup_selectall", "control_popup_copy", "control_popup_paste",
+            "control_popup_select", "control_popup_selectall", "control_popup_copy", "control_popup_paste",
             "text_edit_panel_background_color_dark", "text_edit_panel_background_color_light", "text_edit_panel_text_dark", "text_edit_panel_text_light",
         )) assertTrue("$name\u0000" in resources, "the app has no resource named $name")
 
@@ -310,6 +312,20 @@ class SamsungKeyboardEditingSmokeTest {
         val registry = byType.getValue("Lapp/template/extension/hevalcontrols/Registry;").methods.single { it.name == "encoded" }.instructions()[0].stringRef()!!
         for (id in listOf("samsungkeyboard.volume_cursor", "samsungkeyboard.pinned_clips_50", "samsungkeyboard.pinned_clips_100", "samsungkeyboard.text_editing")) {
             assertTrue(id in registry, "$id is not registered in Patch settings")
+        }
+
+        // --- The page with the buttons and their order ---
+        assertEquals(listOf(TEXT_EDITING), TEXT_EDITING_PAGE.dependencies)
+        assertTrue(encodeRegistry(listOf(TEXT_EDITING_PAGE)).lines().last { it.isNotEmpty() } in registry.lines(), "the page row is not registered: $registry")
+        // Found by reflection (HevalControlsActivity.buildPage): the class and its factory keep their names.
+        val page = byType["L" + TEXT_EDITING_PAGE.page.replace('.', '/') + ";"] ?: error("${TEXT_EDITING_PAGE.page} is missing")
+        assertTrue(AccessFlags.PUBLIC.isSet(page.accessFlags), "the page class is not public")
+        val factory = page.methods.single { it.name == "create" }
+        assertEquals("create(Landroid/app/Activity;Ljava/lang/Runnable;Ljava/lang/Runnable;[I)Landroid/view/View;", factory.shape())
+        assertTrue(AccessFlags.PUBLIC.isSet(factory.accessFlags) && AccessFlags.STATIC.isSet(factory.accessFlags), "the page's factory is not public static")
+        // The row and the page read the same saved order.
+        for (method in listOf(java("TextEditing", "open"), page.methods.single { it.name == "build" })) {
+            assertTrue(method.instructions().any { it.refText()?.startsWith("${EDITING_CONTROLS}EditOrder;->read(") == true }, "${method.key()} does not read the saved order")
         }
     }
 }
