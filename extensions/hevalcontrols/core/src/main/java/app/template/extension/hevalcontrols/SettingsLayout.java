@@ -17,6 +17,8 @@ import java.util.Set;
  * <p>Rules:
  * <ul>
  *   <li>Switches of one section that share a choice title become one {@link Item#CHOICE} item.</li>
+ *   <li>Switches of one section that share a checklist title become one {@link Item#CHECKLIST} item; a title with
+ *       only one switch stays a plain switch.</li>
  *   <li>Patch-time features ({@link Feature#buildTimeOnly}) are not mixed with runtime settings: each
  *       group lists them last, in a section of their own ({@link #FIXED_SECTION}).</li>
  *   <li>A group without items is not shown. An app with few items ({@link #isFlat}) gets one page.</li>
@@ -30,13 +32,13 @@ public final class SettingsLayout {
 
     /** One row of the screen. */
     public static final class Item {
-        public static final int SWITCH = 0, CHOICE = 1, LIST = 2, PAGE = 3, FIXED = 4;
+        public static final int SWITCH = 0, CHOICE = 1, LIST = 2, PAGE = 3, FIXED = 4, CHECKLIST = 5;
         public final int type;
-        /** The row's feature; for a choice, the first option. */
+        /** The row's feature; for a choice or a checklist, the first option. */
         public final Feature feature;
-        /** Choice options in registration order; just {@link #feature} for other types. */
+        /** Choice or checklist options in registration order; just {@link #feature} for other types. */
         public final List<Feature> options;
-        /** Row title: the feature's name, or the choice title. */
+        /** Row title: the feature's name, or the choice or checklist title. */
         public final String title;
         public final String section;
         public final Groups.Group group;
@@ -59,6 +61,50 @@ public final class SettingsLayout {
         public boolean restartRequired() {
             for (Feature option : options) if (option.restartRequired) return true;
             return false;
+        }
+
+        /**
+         * Whether the row changes the app: its switch or one of its options is on, or something is picked, and
+         * what it needs is on too. The pause and safe mode do not count. False for pages and patch-time rows.
+         */
+        public boolean isOn() {
+            if (type == PAGE || type == FIXED) return false;
+            for (Feature option : options) {
+                if (HevalSettings.isChosen(option.id) && Requirements.met(option)) return true;
+            }
+            return false;
+        }
+
+        /**
+         * Whether the options' descriptions are one sentence that ends in each name ("Starts the app on Tennis."),
+         * so a list of the names says as much. One that goes on ("... when the match has it") is kept.
+         */
+        public boolean onlyRepeatsNames() {
+            String sentence = null;
+            for (Feature option : options) {
+                if (!option.description.contains(option.name)) return false;
+                String rest = option.description.replace(option.name, "");
+                String end = option.description.substring(option.description.lastIndexOf(option.name) + option.name.length());
+                if (!end.equals(".") && !end.equals(" tab.")) return false;
+                if (sentence != null && !sentence.equals(rest)) return false;
+                sentence = rest;
+            }
+            return options.size() > 1;
+        }
+
+        /** For a checklist: what is hidden, by short name in list order. */
+        public String hidden() {
+            List<String> names = new ArrayList<>();
+            for (Feature option : options) if (HevalSettings.isChosen(option.id)) names.add(option.label);
+            return hidden(names, options.size());
+        }
+
+        static String hidden(List<String> names, int of) {
+            if (names.isEmpty()) return "Nothing hidden";
+            if (names.size() == of) return "All hidden";
+            StringBuilder text = new StringBuilder();
+            for (String name : names) text.append(text.length() == 0 ? "" : ", ").append(name);
+            return text.toString();
         }
     }
 
@@ -86,6 +132,13 @@ public final class SettingsLayout {
         public int itemCount() {
             int n = 0;
             for (Section section : sections) n += section.items.size();
+            return n;
+        }
+
+        /** How many of the page's rows are on ({@link Item#isOn()}). */
+        public int onCount() {
+            int n = 0;
+            for (Section section : sections) for (Item item : section.items) if (item.isOn()) n++;
             return n;
         }
     }
@@ -178,10 +231,17 @@ public final class SettingsLayout {
         return new SettingsLayout(pages);
     }
 
-    /** A section's rows: one per feature, except switches sharing a choice title, which form one row. */
+    /** A section's rows: one per feature, except switches sharing a choice or checklist title, which form one row. */
     private static List<Item> items(String section, List<Feature> features, Groups.Group group) {
         List<Item> items = new ArrayList<>();
         Map<String, List<Feature>> choices = new LinkedHashMap<>();
+        Map<String, List<Feature>> checklists = new LinkedHashMap<>();
+        for (Feature feature : features) {
+            if (!feature.isSwitch() || feature.checklist.isEmpty()) continue;
+            List<Feature> options = checklists.get(feature.checklist);
+            if (options == null) checklists.put(feature.checklist, options = new ArrayList<>());
+            options.add(feature);
+        }
         for (Feature feature : dependenciesFirst(features)) {
             if (feature.isSwitch() && !feature.choice.isEmpty()) {
                 List<Feature> options = choices.get(feature.choice);
@@ -191,6 +251,10 @@ public final class SettingsLayout {
                     items.add(new Item(Item.CHOICE, feature, options, feature.choice, section, group));
                 }
                 options.add(feature);
+            } else if (feature.isSwitch() && !feature.checklist.isEmpty() && checklists.get(feature.checklist).size() > 1) {
+                List<Feature> options = checklists.get(feature.checklist);
+                // The row takes the place of its first option.
+                if (options.get(0) == feature) items.add(new Item(Item.CHECKLIST, feature, options, feature.checklist, section, group));
             } else if (feature.isList()) {
                 items.add(new Item(Item.LIST, feature, Collections.singletonList(feature), feature.name, section, group));
             } else if (feature.isPage()) {

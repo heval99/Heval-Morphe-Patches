@@ -14,8 +14,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 private const val PKG = "com.intsig.camscanner"
-private const val VERSION = "7.31.0.2612020000"
-private const val VERSION_CODE = 73101
+private const val VERSION = "7.31.5.2612090000"
+private const val VERSION_CODE = 73151
 
 private val PATCHES = setOf(
     "Disable ads",
@@ -169,7 +169,7 @@ class CamScannerSmokeTest {
         // with const/4 v0, 0 + return v0, and the sync entry O00 still calls it unchanged.
         val syncThread = klass("Lcom/intsig/camscanner/tsapp/sync/SyncThread;")
         val guard = syncThread.methods.single {
-            it.returnType == "Z" && it.parameterTypes.isEmpty() && it.instructions().any { i -> i.stringOrNull() == "some_entrance_hide" }
+            it.returnType == "Z" && it.parameterTypes.isEmpty() && it.instructions().any { i -> i.stringRef() == "some_entrance_hide" }
         }
         assertForcedBoolean(guard, expected = false, label = "SyncThread signature guard", diagnostics = diagnostics)
         val stockSync = patchedApkClasses(apk).first { it.type == syncThread.type }
@@ -199,11 +199,11 @@ class CamScannerSmokeTest {
             "MainActivity.onCreate does not start with checkGmsCore(p0); got ${first.opcode} $call\n$diagnostics",
         )
         // The sign-in client's start-service action and the sign-in screen's action name MicroG RE.
-        val microG = { value: String -> value.replace("com.google", "app.revanced") }
+        val microG = { value: String -> value.replace("com.google", "app.morphe") }
         for (action in listOf(SIGN_IN_START, GOOGLE_SIGN_IN)) {
-            val holders = classes.flatMap { c -> c.methods.filter { m -> m.instructions().any { it.stringOrNull() == microG(action) } } }
+            val holders = classes.flatMap { c -> c.methods.filter { m -> m.instructions().any { it.stringRef() == microG(action) } } }
             assertTrue(holders.isNotEmpty(), "no method reads ${microG(action)}\n$diagnostics")
-            val stale = classes.flatMap { c -> c.methods.filter { m -> m.instructions().any { it.stringOrNull() == action } } }
+            val stale = classes.flatMap { c -> c.methods.filter { m -> m.instructions().any { it.stringRef() == action } } }
             assertTrue(stale.isEmpty(), "$action still names Google Play services in ${stale.map { it.name }}\n$diagnostics")
         }
 
@@ -213,7 +213,7 @@ class CamScannerSmokeTest {
     }
 }
 
-private fun assertInstallSourceSpoofed(classes: List<ClassDef>, installer: String) {
+internal fun assertInstallSourceSpoofed(classes: List<ClassDef>, installer: String) {
     fun MethodReference.isNameGetter(): Boolean {
         val params = parameterTypes.map { it.toString() }
         return (definingClass == "Landroid/content/pm/PackageManager;" &&

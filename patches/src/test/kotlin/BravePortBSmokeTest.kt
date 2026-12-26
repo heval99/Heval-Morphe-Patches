@@ -7,7 +7,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -17,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 private const val EXT_PREFIX = "Lapp/template/extension/brave/"
-private const val HOOKS = "Lapp/template/extension/brave/ShareHooks;"
+private const val HOOKS = "Lapp/template/extension/cleanlinks/ShareHooks;"
 private const val SCRIPTS = "Lapp/template/extension/brave/PageScripts;"
 private const val DISPLAY = "Lapp/template/extension/brave/DisplayHelper;"
 private const val AMOLED = "Lapp/template/extension/brave/AmoledColors;"
@@ -27,7 +26,6 @@ class BravePortBSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
     private fun Instruction.hasString(value: String) =
         ((this as? ReferenceInstruction)?.reference as? StringReference)?.string == value
     private fun Instruction.callsHook(owner: String, name: String) =
@@ -45,7 +43,7 @@ class BravePortBSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.brave.browser",
-            version = "1.101.67",
+            version = "1.101.68",
             patchNames = setOf(
                 "Strip tracking parameters",
                 "Force copy and paste",

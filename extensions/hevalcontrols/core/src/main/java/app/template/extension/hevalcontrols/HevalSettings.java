@@ -12,6 +12,7 @@ import android.os.UserManager;
 import android.util.Log;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -62,8 +63,15 @@ public final class HevalSettings {
      * {@code key TAB label} entries): {@code o.<featureId>}.
      */
     public static final String OPTIONS_PREFIX = "o.";
-    /** At most this many persisted options per list; later new keys are dropped. */
-    public static final int MAX_OPTIONS = 500;
+    /**
+     * Preference key prefix of the groups of a list feature's seen options (a string set of
+     * {@code key TAB group} entries): {@code g.<featureId>}. See {@link #reportOptionGroup}.
+     */
+    public static final String GROUPS_PREFIX = "g.";
+    /** What the key of a picked whole group starts with, see {@link #groupKey}. */
+    public static final String GROUP_KEY = "@";
+    /** At most this many persisted options per list; later new keys are dropped, unless the user picked them. */
+    public static final int MAX_OPTIONS = 2000;
     /** At most this many picked keys per list. */
     public static final int MAX_HIDDEN = 500;
     /** Longest accepted key; longer keys are ignored. */
@@ -98,12 +106,14 @@ public final class HevalSettings {
     private static final Map<String, Map<String, String>> seeds = new ConcurrentHashMap<>();
     /** Option icons per list, from {@link #setOptionIconProvider}. In memory only. */
     private static final Map<String, OptionIconProvider> iconProviders = new ConcurrentHashMap<>();
+    /** Names of option groups per list, from {@link #setOptionGroupProvider}. In memory only. */
+    private static final Map<String, OptionGroupProvider> groupProviders = new ConcurrentHashMap<>();
     /** The longest icon {@link #optionIcon} passes on (a tag-sequence flag is 14 chars). */
     public static final int MAX_ICON_LENGTH = 32;
     /** The longest image URL {@link #optionImageUrl} passes on. */
     public static final int MAX_IMAGE_URL_LENGTH = 512;
     private static final String HTTPS = "https://";
-    /** Seen options not yet persisted, per list. */
+    /** Seen options and groups not yet persisted, per preference key ({@code o.<id>}, {@code g.<id>}). */
     private static final Map<String, ConcurrentHashMap<String, String>> pendingOptions = new ConcurrentHashMap<>();
     private static final AtomicBoolean flushScheduled = new AtomicBoolean();
     /** Tests: flush seen options on the calling thread. */
@@ -390,7 +400,9 @@ public final class HevalSettings {
      * switch's id to its choice; {@code lists} maps a list's id to its picked keys, where an empty
      * set removes the choice (stock). Unknown ids, build-time-only features, a switch id in
      * {@code lists} or the other way round, invalid keys and lists over {@value #MAX_HIDDEN} keys are
-     * skipped. False when nothing valid was given or the write failed.
+     * skipped. Of the switches that form one choice ({@link Feature#choice}) only one ends up on: an older
+     * profile turns its option on without knowing the option that was added and picked since. False when
+     * nothing valid was given or the write failed.
      */
     public static boolean applyChoices(Map<String, Boolean> switches, Map<String, Set<String>> lists) {
         Registry registry = Registry.get();
@@ -402,6 +414,7 @@ public final class HevalSettings {
                 if (feature == null || feature.buildTimeOnly || !feature.isSwitch() || entry.getValue() == null) continue;
                 puts.put(FEATURE_PREFIX + feature.id, entry.getValue());
             }
+            keepOnePerChoice(registry, puts);
         }
         if (lists != null) {
             for (Map.Entry<String, Set<String>> entry : lists.entrySet()) {
@@ -420,6 +433,22 @@ public final class HevalSettings {
         return write(puts, removes);
     }
 
+    /** For every choice that {@code puts} turns an option on of, turns its other options off. */
+    private static void keepOnePerChoice(Registry registry, Map<String, Object> puts) {
+        Set<String> decided = new HashSet<>();
+        for (Feature picked : registry.features()) {
+            if (!picked.isSwitch() || picked.choice.isEmpty()) continue;
+            if (!Boolean.TRUE.equals(puts.get(FEATURE_PREFIX + picked.id))) continue;
+            // The same key as SettingsLayout: one choice row per section and title.
+            if (!decided.add(Groups.of(picked).key + '\n' + picked.category + '\n' + picked.choice)) continue;
+            for (Feature other : registry.features()) {
+                if (other.id.equals(picked.id) || !other.isSwitch() || !other.choice.equals(picked.choice)
+                        || !other.category.equals(picked.category) || !Groups.of(other).key.equals(Groups.of(picked).key)) continue;
+                if (puts.containsKey(FEATURE_PREFIX + other.id) || isChosen(other.id)) puts.put(FEATURE_PREFIX + other.id, false);
+            }
+        }
+    }
+
     /** Every feature back to its default and the pause off. Safe mode and theme are kept. */
     public static boolean resetAll() {
         synchronized (LOCK) {
@@ -429,15 +458,68 @@ public final class HevalSettings {
             try {
                 for (String key : current.readAll().keySet()) {
                     // Picked list keys go too; seen options are not a choice and stay.
-                    if (key.startsWith(FEATURE_PREFIX) || key.startsWith(LIST_PREFIX) || KEY_PAUSED.equals(key)) {
-                        removes.add(key);
-                    }
+                    if (isChoiceKey(key)) removes.add(key);
                 }
             } catch (Throwable failure) {
                 return false;
             }
             return write(null, removes);
         }
+    }
+
+    /** The settings {@code featureIds} back to their defaults, in one write; the pause and every other choice stay. */
+    public static boolean reset(Collection<String> featureIds) {
+        List<String> removes = new ArrayList<>();
+        for (String id : featureIds) {
+            removes.add(FEATURE_PREFIX + id);
+            removes.add(LIST_PREFIX + id);
+        }
+        return !removes.isEmpty() && write(null, removes);
+    }
+
+    /** Whether {@code feature} is on its default: an untouched switch or an empty list. Always true for pages and patch-time rows. */
+    public static boolean isOnDefault(Feature feature) {
+        if (feature.isList()) return pickedHidden(feature.id).isEmpty();
+        return !feature.isSwitch() || feature.buildTimeOnly || isChosen(feature.id) == feature.defaultEnabled;
+    }
+
+    /**
+     * The saved choices and the pause exactly as stored, for {@link #restoreChoices}; null when they can't be
+     * read. A setting the user never touched is not in it, so an undo leaves it on its default.
+     */
+    public static Map<String, Object> savedChoices() {
+        synchronized (LOCK) {
+            Store current = store;
+            if (current == null) return null;
+            try {
+                Map<String, Object> saved = new HashMap<>();
+                for (Map.Entry<String, ?> entry : current.readAll().entrySet()) {
+                    if (!isChoiceKey(entry.getKey())) continue;
+                    Object value = entry.getValue();
+                    // The store may hand out its own set, which must not change with it.
+                    saved.put(entry.getKey(), value instanceof Set ? new HashSet<>((Set<?>) value) : value);
+                }
+                return saved;
+            } catch (Throwable failure) {
+                return null;
+            }
+        }
+    }
+
+    /** Puts back what {@link #savedChoices()} returned, in one write; choices made since are dropped. */
+    public static boolean restoreChoices(Map<String, Object> saved) {
+        if (saved == null) return false;
+        synchronized (LOCK) {
+            Map<String, Object> now = savedChoices();
+            if (now == null) return false;
+            List<String> removes = new ArrayList<>();
+            for (String key : now.keySet()) if (!saved.containsKey(key)) removes.add(key);
+            return write(new HashMap<>(saved), removes);
+        }
+    }
+
+    private static boolean isChoiceKey(String key) {
+        return key.startsWith(FEATURE_PREFIX) || key.startsWith(LIST_PREFIX) || KEY_PAUSED.equals(key);
     }
 
     private static boolean write(Map<String, Object> puts, List<String> removes) {
@@ -492,28 +574,70 @@ public final class HevalSettings {
      * label: two map lookups, no IO. Unknown and switch ids are ignored. Never throws.
      */
     public static void reportOptionsSeen(String listId, String key, String label) {
+        report(OPTIONS_PREFIX, listId, key, label);
+    }
+
+    /**
+     * Records the group of option {@code key}: one or two levels, {@code "football"} or
+     * {@code "football/women"}. A list with a group for any option is shown as a tree. Persisted and
+     * as cheap as {@link #reportOptionsSeen(String, String, String)}. Never throws.
+     */
+    public static void reportOptionGroup(String listId, String key, String group) {
+        if (group == null || group.isEmpty() || group.length() >= MAX_KEY_LENGTH) return;
+        report(GROUPS_PREFIX, listId, key, group);
+    }
+
+    /** The group of option {@code key} for the picker: the reported one, else what the app's provider says. Never throws. */
+    public static String optionGroup(String listId, String key, String label) {
+        String group = optionGroup(listId, key);
+        if (group != null || key == null) return group;
+        try {
+            return optionGroupProvider(listId).groupOf(key, label);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** The key that picks everything in {@code group}, seen or not: {@code "@football/women"}. */
+    public static String groupKey(String group) {
+        return GROUP_KEY + group;
+    }
+
+    /** The last reported group of option {@code key}, or null. */
+    public static String optionGroup(String listId, String key) {
+        if (listId == null || key == null) return null;
+        Map<String, String> pending = pendingOptions.get(GROUPS_PREFIX + listId);
+        String group = pending == null ? null : pending.get(key);
+        if (group != null) return group;
+        Snapshot current = snapshot;
+        Map<String, String> saved = current == null ? null : current.groups.get(listId);
+        return saved == null ? null : saved.get(key);
+    }
+
+    private static void report(String prefix, String listId, String key, String label) {
         try {
             if (listId == null || !isValidKey(key)) return;
             String clean = cleanLabel(label, key);
+            String prefKey = prefix + listId;
             Snapshot current = snapshot;
             if (current != null) {
-                Map<String, String> saved = current.options.get(listId);
+                Map<String, String> saved = (GROUPS_PREFIX.equals(prefix) ? current.groups : current.options).get(listId);
                 if (saved != null) {
                     String known = saved.get(key);
                     if (clean.equals(known)) return;
-                    if (known == null && saved.size() >= MAX_OPTIONS) return;
+                    if (known == null && saved.size() >= MAX_OPTIONS && !pickedHidden(listId).contains(key)) return;
                 }
             }
-            ConcurrentHashMap<String, String> pending = pendingOptions.get(listId);
+            ConcurrentHashMap<String, String> pending = pendingOptions.get(prefKey);
             if (pending != null && clean.equals(pending.get(key))) return;
             Feature feature = Registry.get().feature(listId);
             if (feature == null || !feature.isList()) return;
             if (pending == null) {
                 synchronized (pendingOptions) {
-                    pending = pendingOptions.get(listId);
+                    pending = pendingOptions.get(prefKey);
                     if (pending == null) {
                         pending = new ConcurrentHashMap<>();
-                        pendingOptions.put(listId, pending);
+                        pendingOptions.put(prefKey, pending);
                     }
                 }
             }
@@ -540,7 +664,8 @@ public final class HevalSettings {
     /**
      * Every option of list feature {@code listId}, key to label, unsorted: the static seeds, the
      * persisted and pending seen options (their labels win), and every picked key (labelled by its
-     * key when no option names it), so a picked key can always be unpicked.
+     * key when no option names it), so a picked key can always be unpicked. A picked group is named
+     * by its levels ("Football · Women").
      */
     public static Map<String, String> options(String listId) {
         Map<String, String> all = new HashMap<>();
@@ -552,12 +677,86 @@ public final class HevalSettings {
             Map<String, String> saved = current.options.get(listId);
             if (saved != null) all.putAll(saved);
         }
-        Map<String, String> pending = pendingOptions.get(listId);
+        Map<String, String> pending = pendingOptions.get(OPTIONS_PREFIX + listId);
         if (pending != null) all.putAll(pending);
         for (String key : pickedHidden(listId)) {
-            if (!all.containsKey(key)) all.put(key, key);
+            if (!all.containsKey(key)) all.put(key, key.startsWith(GROUP_KEY) ? groupTitle(listId, key.substring(1)) : key);
         }
         return all;
+    }
+
+    /**
+     * Names the groups of a list's options for the picker. Called by the picker while it loads, never
+     * by a hook. A group is {@code "football"} or {@code "football/women"}; the names are of its last level.
+     */
+    public interface OptionGroupProvider {
+        /** The group of an option no list reported one for, or null. */
+        String groupOf(String key, String label);
+
+        /** "Women" for {@code "football/women"}, or null to show the group's own text. */
+        String groupLabel(String group);
+
+        /** The name of the row that picks the whole group ("All women's football"), or null to offer none. */
+        String wholeGroupLabel(String group);
+
+        /** An {@code app:<drawable>} icon, or null for none. */
+        String groupIcon(String group);
+
+        /** Smaller comes first; equal ones are sorted by name. */
+        int groupOrder(String group);
+    }
+
+    /** Whether the patch that brings feature {@code id} is in. */
+    public static boolean isPatchedIn(String id) {
+        try {
+            return id != null && Registry.get().feature(id) != null;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** What the id of the switch that turns a list around ends with, after the list's own id. */
+    public static final String ONLY_SUFFIX = "_only";
+
+    /** Whether list {@code listId} is turned around: its picks are what stays. */
+    public static boolean isOnly(String listId) {
+        return listId != null && isEnabled(listId + ONLY_SUFFIX);
+    }
+
+    /** Sets the group names of list feature {@code listId} (null removes them), in memory like the icons. Never throws. */
+    public static void setOptionGroupProvider(String listId, OptionGroupProvider provider) {
+        try {
+            if (listId == null) return;
+            if (provider == null) groupProviders.remove(listId);
+            else groupProviders.put(listId, provider);
+        } catch (Throwable ignored) {
+            // Names are cosmetic.
+        }
+    }
+
+    /** The group provider of {@code listId}; the plain names of {@link CompetitionKinds} until the app set its own. */
+    public static OptionGroupProvider optionGroupProvider(String listId) {
+        OptionGroupProvider provider = listId == null ? null : groupProviders.get(listId);
+        return provider == null ? CompetitionKinds.PLAIN : provider;
+    }
+
+    /** The name of the last level of {@code group}; its own text when nothing names it. Never throws. */
+    public static String groupLabel(String listId, String group) {
+        try {
+            OptionGroupProvider provider = optionGroupProvider(listId);
+            String label = provider.groupLabel(group);
+            if (label != null && !label.trim().isEmpty()) return cleanLabel(label, group);
+        } catch (Throwable ignored) {
+            // The group's own text below.
+        }
+        return group.substring(group.lastIndexOf('/') + 1);
+    }
+
+    /** "Football · Women" for {@code "football/women"}. */
+    public static String groupTitle(String listId, String group) {
+        int slash = group.indexOf('/');
+        String last = groupLabel(listId, group);
+        return slash <= 0 ? last : groupLabel(listId, group.substring(0, slash)) + " \u00b7 " + last;
     }
 
     /**
@@ -688,20 +887,20 @@ public final class HevalSettings {
                 Map<String, Object> puts = new HashMap<>();
                 Map<String, Map<String, String>> batch = new HashMap<>();
                 for (Map.Entry<String, ConcurrentHashMap<String, String>> entry : pendingOptions.entrySet()) {
-                    String listId = entry.getKey();
+                    String prefKey = entry.getKey();
                     Map<String, String> taken = new HashMap<>(entry.getValue());
                     if (taken.isEmpty()) continue;
-                    batch.put(listId, taken);
-                    Map<String, String> merged = new LinkedHashMap<>(readOptions(values.get(OPTIONS_PREFIX + listId)));
+                    batch.put(prefKey, taken);
+                    Map<String, String> merged = new LinkedHashMap<>(readOptions(values.get(prefKey)));
                     boolean changed = false;
                     for (Map.Entry<String, String> option : taken.entrySet()) {
                         String key = option.getKey(), label = option.getValue();
                         if (label.equals(merged.get(key))) continue;
-                        if (!merged.containsKey(key) && merged.size() >= MAX_OPTIONS) continue;
+                        if (!merged.containsKey(key) && merged.size() >= MAX_OPTIONS && !pickedHidden(prefKey.substring(2)).contains(key)) continue;
                         merged.put(key, label);
                         changed = true;
                     }
-                    if (changed) puts.put(OPTIONS_PREFIX + listId, encodeOptions(merged));
+                    if (changed) puts.put(prefKey, encodeOptions(merged));
                 }
                 if (!puts.isEmpty() && !write(puts, null)) return;
                 // Persisted (or already known, or over the cap): no longer pending. An entry whose
@@ -757,7 +956,7 @@ public final class HevalSettings {
         if (!(value instanceof Set)) return Collections.emptyMap();
         Map<String, String> options = new HashMap<>();
         for (Object entry : (Set<?>) value) {
-            if (!(entry instanceof String) || options.size() >= MAX_OPTIONS) continue;
+            if (!(entry instanceof String) || options.size() >= MAX_OPTIONS + MAX_HIDDEN) continue;
             String text = (String) entry;
             int tab = text.indexOf('\t');
             if (tab <= 0) continue;
@@ -863,16 +1062,6 @@ public final class HevalSettings {
         return chosen != null && chosen;
     }
 
-    /**
-     * Whether the Patch settings screen marks a feature as on (its row marker and its section's "N on"
-     * count): a chosen switch, a list with at least one pick, or a patch-time change. Like
-     * {@link #isChosen}, it ignores pause, safe mode, dependencies and pending restarts.
-     */
-    public static boolean showsOn(Feature feature) {
-        if (feature == null) return false;
-        return feature.buildTimeOnly || isChosen(feature.id);
-    }
-
     /** The picked keys of a list feature, ignoring pause, safe mode and dependencies. Never null. */
     public static Set<String> pickedHidden(String listId) {
         Snapshot current = snapshot;
@@ -884,6 +1073,13 @@ public final class HevalSettings {
     /** The last hook failure of a feature in this process, or null. */
     public static String failureOf(String featureId) {
         return featureId == null ? null : failures.get(featureId);
+    }
+
+    /** Failures of hooks that serve several settings (e.g. "sofascore.hide_main_tab"), by the id they reported. */
+    public static Map<String, String> sharedFailures() {
+        Map<String, String> shared = new java.util.TreeMap<>(failures);
+        for (Feature feature : Registry.get().features()) shared.remove(feature.id);
+        return shared;
     }
 
     /** The first dependency of a feature that this APK does not have, or null. */
@@ -936,11 +1132,13 @@ public final class HevalSettings {
         final Map<String, Set<String>> hidden;
         /** Persisted seen options per list feature that has any. */
         final Map<String, Map<String, String>> options;
+        /** Persisted option groups per list feature that has any. */
+        final Map<String, Map<String, String>> groups;
 
         private Snapshot(boolean paused, boolean safeMode, boolean failed, String theme,
                          Map<String, Boolean> chosen, Map<String, Boolean> effective,
                          Map<String, Set<String>> picked, Map<String, Set<String>> hidden,
-                         Map<String, Map<String, String>> options) {
+                         Map<String, Map<String, String>> options, Map<String, Map<String, String>> groups) {
             this.paused = paused;
             this.safeMode = safeMode;
             this.failed = failed;
@@ -950,13 +1148,14 @@ public final class HevalSettings {
             this.picked = picked;
             this.hidden = hidden;
             this.options = options;
+            this.groups = groups;
         }
 
         static Snapshot failed() {
             return new Snapshot(false, false, true, THEME_SYSTEM,
                     Collections.<String, Boolean>emptyMap(), Collections.<String, Boolean>emptyMap(),
                     Collections.<String, Set<String>>emptyMap(), Collections.<String, Set<String>>emptyMap(),
-                    Collections.<String, Map<String, String>>emptyMap());
+                    Collections.<String, Map<String, String>>emptyMap(), Collections.<String, Map<String, String>>emptyMap());
         }
 
         static Snapshot from(Registry registry, Map<String, ?> values) {
@@ -968,6 +1167,7 @@ public final class HevalSettings {
             Map<String, Boolean> chosen = new HashMap<>();
             Map<String, Set<String>> picked = new HashMap<>();
             Map<String, Map<String, String>> options = new HashMap<>();
+            Map<String, Map<String, String>> groups = new HashMap<>();
             for (Feature feature : registry.features()) {
                 if (feature.isList()) {
                     // A wrong type reads as nothing picked (stock).
@@ -976,6 +1176,8 @@ public final class HevalSettings {
                     chosen.put(feature.id, !keys.isEmpty());
                     Map<String, String> seen = readOptions(values.get(OPTIONS_PREFIX + feature.id));
                     if (!seen.isEmpty()) options.put(feature.id, seen);
+                    Map<String, String> grouped = readOptions(values.get(GROUPS_PREFIX + feature.id));
+                    if (!grouped.isEmpty()) groups.put(feature.id, grouped);
                     continue;
                 }
                 // A page row is never on and has no saved choice.
@@ -997,7 +1199,7 @@ public final class HevalSettings {
             return new Snapshot(paused, safeMode, false, theme,
                     Collections.unmodifiableMap(chosen), Collections.unmodifiableMap(effective),
                     Collections.unmodifiableMap(picked), Collections.unmodifiableMap(hidden),
-                    Collections.unmodifiableMap(options));
+                    Collections.unmodifiableMap(options), Collections.unmodifiableMap(groups));
         }
 
         /** On when chosen and every dependency resolves on; a missing or cyclic dependency is off. */
@@ -1041,6 +1243,7 @@ public final class HevalSettings {
             failures.clear();
             seeds.clear();
             iconProviders.clear();
+            groupProviders.clear();
             pendingOptions.clear();
             flushScheduled.set(false);
             synchronousOptionsFlush = false;

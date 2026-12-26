@@ -8,7 +8,7 @@ import app.template.patches.listonic.shared.dropAddsOfConstant
 import app.template.patches.listonic.shared.profileCardEnum
 import app.template.patches.shared.Constants.COMPATIBILITY_LISTONIC
 import app.template.patches.shared.addInstructionsWithLabelsChecked
-import app.template.patches.shared.findFreeRegisterChecked
+import app.morphe.patcher.util.findFreeRegister
 
 // The name the rating prompt's trigger sequence is registered under.
 internal const val REVIEW_TRAP = "ReviewTrap"
@@ -33,7 +33,7 @@ val disableRatingPromptsPatch = bytecodePatch(
         // 1. The automatic rating prompt is the "ReviewTrap" trigger sequence (app opens, items added,
         // items checked). It is never registered, so it never fires; other sequences register as before.
         TriggerRegisterFingerprint.method.apply {
-            val scratch = findFreeRegisterChecked(0)
+            val scratch = findFreeRegister(0)
             if (scratch > 15) throw PatchException("Disable rating prompts: no low scratch register in $definingClass->$name")
             addInstructionsWithLabelsChecked(
                 0,

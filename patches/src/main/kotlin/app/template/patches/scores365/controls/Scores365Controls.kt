@@ -36,7 +36,12 @@ internal object Scores365ControlsCategory {
     const val LEAGUES = "Leagues"
     const val DISPLAY = "Display"
     const val MAIN_TABS = "Bottom tabs"
+    const val MATCH_PAGE = "Match page"
+    const val COMPETITION_PAGES = "Competition pages"
 }
+
+/** The "Keep screen on during matches" hooks in extensions/scores365. */
+internal const val SCORES365_SCREEN_ON = "Lapp/template/extension/scores365/ScreenOn;"
 
 /** A stable string of the Settings page's list builder, so the "Change Server" match is that page's. */
 private const val DEV_ROW_TITLE = "Change Server"

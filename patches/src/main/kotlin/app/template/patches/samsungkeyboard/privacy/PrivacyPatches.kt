@@ -112,6 +112,7 @@ val disableTelemetryPatch = bytecodePatch(
         classDefByOrNull(GSIM_LOGGER)?.let { cls ->
             mutableClassDefBy(cls.type).methods.singleOrNull { it.name == "insertLogData" }
                 ?.returnFirst("return-void")
+                ?: throw PatchException("$GSIM_LOGGER.insertLogData not found")
         }
 
         // Galaxy AI's consent upload (not in every build).

@@ -43,7 +43,7 @@ class PiMusicPlayerSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "3.2.3.0_release_1",
+            version = "3.2.4.0_release_1",
             patchNames = patchNames,
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

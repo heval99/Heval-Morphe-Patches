@@ -46,6 +46,8 @@ internal val MATCH_TAB_FEATURES: List<HevalFeature> = HIDEABLE_TABS.map { tab ->
         id = tab.featureId,
         name = "Hide ${tab.label} tab",
         description = "Hides the ${tab.label} tab on match pages.",
+        checklist = "Hide match page tabs",
+        label = tab.label,
         category = FotMobControlsCategory.MATCH_PAGE,
         default = false,
     )

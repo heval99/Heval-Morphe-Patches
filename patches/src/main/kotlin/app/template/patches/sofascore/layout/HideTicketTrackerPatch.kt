@@ -17,7 +17,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-private const val FAVORITES_ROOT = "Lcom/sofascore/results/main/favorites/FavoritesRootFragment;"
+internal const val FAVORITES_ROOT = "Lcom/sofascore/results/main/favorites/FavoritesRootFragment;"
 private val FAVORITE_TAB_NAMES = listOf("EVENTS", "TICKET_TRACKER", "TEAMS", "COMPETITIONS", "ATHLETES")
 
 /**
@@ -25,7 +25,7 @@ private val FAVORITE_TAB_NAMES = listOf("EVENTS", "TICKET_TRACKER", "TEAMS", "CO
  * dedicated switch would be pointless if the enum itself changed. The class is not obfuscated
  * today (FavoritesRootFragment is kept), but the enum and the adapter call are located by shape.
  */
-private fun ClassDef.isFavoritesTabEnum() = superclass == "Ljava/lang/Enum;" && methods.any { method ->
+internal fun ClassDef.isFavoritesTabEnum() = superclass == "Ljava/lang/Enum;" && methods.any { method ->
     method.name == "<clinit>" && method.implementation?.instructions?.mapNotNull {
         ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
     }?.toSet()?.containsAll(FAVORITE_TAB_NAMES) == true

@@ -70,6 +70,7 @@
       "name": "Music, podcasts & radio",
       "emoji": "🎵",
       "packages": [
+        "app.simple.felicity",
         "fm.castbox.audiobook.radio.podcast",
         "com.jetappfactory.jetaudio",
         "com.Project100Pi.themusicplayer",
@@ -180,7 +181,6 @@
         "com.rawcam.app",
         "com.gkfriend.gpsmapcameraeditor",
         "com.pocketcolorwheel.PCW",
-        "com.fyxtech.muslim",
         "com.dev47apps.obsdroidcam",
         "com.soosu.notialarm",
         "com.ace.ex.file.manager",

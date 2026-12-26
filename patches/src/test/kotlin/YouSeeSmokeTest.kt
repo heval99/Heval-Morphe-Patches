@@ -6,7 +6,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -65,7 +64,6 @@ class YouSeeSmokeTest {
 
         // 3. Mixpanel hasOptedOutTracking(), found like the patch does (the only ()Z caller of the
         // opt-out flag reader), answers true.
-        fun Method.strings() = instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
         fun Method.calls(owner: String, name: String) = instructions().any {
             val call = (it as? ReferenceInstruction)?.reference as? MethodReference
             call?.definingClass == owner && call.name == name

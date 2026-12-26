@@ -3,6 +3,7 @@ package app.template.patches.camscanner.watermark
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
 import app.template.patches.camscanner.WatermarkHiddenFingerprint
+import app.template.patches.camscanner.misc.signature.resignedBuildPatch
 import app.template.patches.shared.Constants.COMPATIBILITY_CAMSCANNER
 
 /**
@@ -16,6 +17,7 @@ val removeWatermarkPatch = bytecodePatch(
     description = "Stops the Scanned with CamScanner watermark from being drawn into PDFs.",
 ) {
     compatibleWith(COMPATIBILITY_CAMSCANNER)
+    dependsOn(resignedBuildPatch)
 
     execute {
         WatermarkHiddenFingerprint.method.returnEarly(true)

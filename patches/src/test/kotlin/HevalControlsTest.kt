@@ -186,6 +186,39 @@ class HevalControlsTest {
     }
 
     @Test
+    fun namedAppIconsExist() {
+        val icons = mapOf(
+            "sofascore" to app.template.patches.sofascore.sports.SPORT_FEATURES.map { it.second } +
+                app.template.patches.sofascore.sports.START_SPORT_FEATURES.map { it.second } + MAIN_TAB_FEATURES,
+            "fotmob" to app.template.patches.fotmob.tabs.MAIN_TAB_FEATURES + app.template.patches.fotmob.tabs.START_TAB_FEATURES,
+            "365scores" to app.template.patches.scores365.tabs.MAIN_TAB_FEATURES,
+            "truecaller" to listOf(
+                "assistant_tab", "blocking_tab", "messages_tab", "premium_tab", "you_tab", "scam_feed", "profile_premium_banner",
+                "profile_fraud_insurance", "profile_watch", "profile_invite", "profile_help",
+            ).map { HevalFeature("truecaller.hide_$it", "x", "", "Tabs").inItsList() },
+            "samsungkeyboard" to listOf("galaxy_ai", "translate", "store_links")
+                .map { HevalFeature("samsungkeyboard.hide_$it", "x", "", "Toolbar").inItsList() },
+        ).mapKeys { (slug, _) -> File(repoRoot(), "apks/$slug/base.apk") }.filterKeys { it.exists() }
+        org.junit.jupiter.api.Assumptions.assumeTrue(icons.isNotEmpty(), "skipping: no base.apk present")
+        icons.forEach { (apk, features) -> assertAppIcons(apk, features) }
+    }
+
+    @Test
+    fun checklistsMatchFixture() {
+        fun tab(id: String, title: String) = HevalFeature(
+            "demo.hide_$id", "Hide $title on team pages", "", "Pages", default = false, checklist = "Hide team page tabs", label = title,
+        )
+        val features = listOf(tab("media", "Media"), tab("squad", "Squad"), tab("news", "News"), HevalFeature("demo.plain", "Plain", "Stock.", "Pages"))
+        val fixture = File(repoRoot(), "extensions/hevalcontrols/core/src/test/resources/registry-v1-checklists.txt")
+        assertTrue(fixture.isFile, "missing ${fixture.path}")
+        assertEquals(fixture.readText(Charsets.UTF_8).replace("\r\n", "\n"), HevalRegistryCodec.encode(features))
+        assertThrows<IllegalArgumentException> { HevalFeature("demo.a", "A", "", "X", checklist = "Hide tabs") }
+        assertThrows<IllegalArgumentException> { HevalFeature("demo.a", "A", "", "X", label = "A") }
+        assertThrows<IllegalArgumentException> { HevalFeature("demo.a", "A", "", "X", checklist = "Tabs", label = "A") }
+        assertThrows<IllegalArgumentException> { HevalFeature("demo.a", "A", "", "X", checklist = "Hide tabs", label = "A", choice = "B") }
+    }
+
+    @Test
     fun everySectionTitleHasAHomeGroup() {
         // Every section constant of the apps with Patch settings is in HevalGroup.BY_CATEGORY, so the patch never meets an
         // unfiled row (it refuses one) and the screen never falls back to its word guess. A literal category or a seventh
@@ -214,6 +247,13 @@ class HevalControlsTest {
         val unknown = HevalFeature("demo.unknown", "Unknown", "", "Somewhere new")
         assertEquals(listOf(HevalGroup.CONTENT, HevalGroup.CONTENT, ""), HevalGroup.filed(listOf(own, table, unknown)).map { it.group })
         assertEquals("", HevalGroup.of(unknown))
+    }
+
+    @Test
+    fun rowsOfAListFollowIt() {
+        fun row(id: String) = HevalFeature(id = id, name = "Row", description = "Does it.", category = "Unheard of")
+        val filed = HevalGroup.filed(listOf("app.list_only", "app.first", "app.list_sport", "app.list", "app.last", "app.lone_only", "app.list_only_sport").map(::row))
+        assertEquals(listOf("app.first", "app.list", "app.list_only", "app.list_only_sport", "app.list_sport", "app.last", "app.lone_only"), filed.map { it.id })
     }
 
     @Test
@@ -264,6 +304,12 @@ class HevalControlsTest {
     fun listFeatureValidation() {
         val list = HevalListFeature("demo.countries", "Hidden countries", "", "Leagues")
         assertEquals(HevalFeatureKind.LIST, list.kind)
+        // Hours and words are lists that only name another kind (HoursAndWordsTest reads the same records).
+        for ((kind, field) in listOf(HevalFeatureKind.HOURS to "hours", HevalFeatureKind.WORDS to "words")) {
+            val feature = HevalListFeature("demo.kind", "Kind", "", "X", kind = kind)
+            assertEquals("demo.kind\tKind\t\tX\t0\t0\t0\t\t$field", HevalRegistryCodec.encode(listOf(feature)).lines()[1])
+        }
+        assertThrows<IllegalArgumentException> { HevalListFeature("demo.kind", "Kind", "", "X", kind = HevalFeatureKind.PAGE) }
         assertEquals(false, list.default)
         assertEquals(false, list.buildTimeOnly)
         assertEquals(HevalFeatureKind.SWITCH, HevalFeature("demo.a", "A", "", "X").kind)

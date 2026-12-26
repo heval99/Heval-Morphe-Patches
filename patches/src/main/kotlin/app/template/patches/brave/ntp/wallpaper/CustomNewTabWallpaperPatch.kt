@@ -7,7 +7,7 @@ import app.morphe.patcher.patch.filePathOption
 import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_BRAVE_EXPERIMENTAL
 import app.template.patches.shared.addInstructionsChecked
-import app.template.patches.shared.findFreeRegisterChecked
+import app.morphe.patcher.util.findFreeRegister
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -139,7 +139,7 @@ val customNewTabWallpaperPatch = bytecodePatch(
         if (returns.isEmpty()) throw PatchException("catalog getter has no return-object")
         for (index in returns.sortedDescending()) {
             val image = (catalog.implementation!!.instructions.elementAt(index) as OneRegisterInstruction).registerA
-            val scratch = catalog.findFreeRegisterChecked(index, image)
+            val scratch = catalog.findFreeRegister(index, image)
             catalog.requireNoBranchTargetAt(index, "catalog return")
             catalog.addInstructionsChecked(
                 index,

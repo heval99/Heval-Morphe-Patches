@@ -19,7 +19,7 @@ val disableAdsPatch = bytecodePatch(
 
         // 2. The ad SDK's launch provider only attaches itself: no app-id check and no
         // app-measurement thread at process start. MobileAds.initialize is untouched (its only
-        // caller, MrAd.loadAds, sits behind the gate of step 1).
+        // caller, in the ad manager, sits behind the gate of step 1).
         MobileAdsInitProviderAttachInfoFingerprint.method.addInstructionsChecked(
             0,
             """

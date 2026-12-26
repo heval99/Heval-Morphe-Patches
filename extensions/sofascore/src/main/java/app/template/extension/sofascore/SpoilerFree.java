@@ -12,6 +12,7 @@ import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.Toast;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.lang.ref.WeakReference;
@@ -75,7 +76,7 @@ public final class SpoilerFree {
     private static final int ITEM_ORDER = 1000;
 
     /** Push targets ("open" -> "target") whose "id" is the event id. */
-    private static final String[] EVENT_TARGETS = {"details", "highlights", "lineups"};
+    private static final String[] EVENT_TARGETS = {"details", "highlights", "lineups", "event-player"};
 
     /** The widget row's score cells (layout widget_row_event); the patch checks the names exist. */
     private static final String[] WIDGET_SCORE_IDS = {
@@ -236,8 +237,30 @@ public final class SpoilerFree {
     }
 
     /**
+     * Whether the push's "notification" JSON opens a match: a goal, card, line-ups, kick-off, half-time or
+     * full-time alert, or one of a player in a match. News, transfers, tournaments and offers answer false, and so
+     * does JSON that cannot be read.
+     */
+    static boolean opensMatch(String json) {
+        if (json == null || json.isEmpty()) return false;
+        try {
+            JSONObject open = new JSONObject(json).optJSONObject("open");
+            return open != null && isEventTarget(open.optString("target"));
+        } catch (JSONException unreadable) {
+            return false;
+        }
+    }
+
+    private static boolean isEventTarget(String target) {
+        for (String candidate : EVENT_TARGETS) {
+            if (candidate.equals(target)) return true;
+        }
+        return false;
+    }
+
+    /**
      * The push rule, pure. {@code json} is the push's "notification" JSON: its "open" object names the
-     * target ("details", "highlights", "lineups") and the event "id", its "icon" the kind of alert
+     * target (one of {@link #EVENT_TARGETS}) and the event "id", its "icon" the kind of alert
      * ("finish" is the full-time result; goals, kick-off, half time, cards and the rest are live). A
      * push of a marked match is dropped, except the full-time result while {@code keepFinalHidden} is
      * off (the score shows again at full time, like every other surface). A push of a marked match
@@ -250,12 +273,7 @@ public final class SpoilerFree {
             JSONObject push = new JSONObject(json);
             JSONObject open = push.optJSONObject("open");
             if (open == null) return false;
-            String target = open.optString("target");
-            boolean eventTarget = false;
-            for (String candidate : EVENT_TARGETS) {
-                if (candidate.equals(target)) eventTarget = true;
-            }
-            if (!eventTarget || !marks.isMatchMarked(key(open.optInt("id")))) return false;
+            if (!isEventTarget(open.optString("target")) || !marks.isMatchMarked(key(open.optInt("id")))) return false;
             Object icon = push.opt("icon");
             boolean finalResult = icon instanceof String && FINISH_ICON.equals(icon);
             return keepFinalHidden || !finalResult;
@@ -860,6 +878,36 @@ public final class SpoilerFree {
         }
     }
 
+    /**
+     * Patched into the Details tab's esports block (2026-12-21) with the match, right after the app's own
+     * best-of check: true takes the app's "skip the series block" branch, so the best-of strip (which
+     * fills in the series score), the games title and every game row (map score and winner) are not
+     * added, while the match page rule of {@link #matchPageHides} (master switch on) hides the score.
+     */
+    public static boolean hidesEsportsSeries(Object event) {
+        try {
+            return event != null && HevalSettings.isEnabled(FEATURE_ID) && matchPageHides(event);
+        } catch (Throwable failure) {
+            SpoilerFailures.report("hidesEsportsSeries", MATCH_PAGE, failure);
+            return false;
+        }
+    }
+
+    /**
+     * Patched into the Details tab's point-by-point loader (2026-12-24) with the list the response holds
+     * and the match: a new empty list (the loader's own answer when there is none, so the tennis card with
+     * the games of each set is not built) while {@link #matchPageHides} (master switch on) hides the score,
+     * else {@code points} unchanged. The stock list is never changed.
+     */
+    public static List<?> pointByPoint(List<?> points, Object event) {
+        try {
+            return incidentsFor(points, event != null && HevalSettings.isEnabled(FEATURE_ID) && matchPageHides(event));
+        } catch (Throwable failure) {
+            SpoilerFailures.report("pointByPoint", MATCH_PAGE, failure);
+            return points;
+        }
+    }
+
     private static final String EVENT_CLASS = "com.sofascore.model.mvvm.model.Event";
 
     /** Whether {@code subject} is Sofascore's Event (or a subclass such as FootballEvent), by class name. */
@@ -1078,7 +1126,8 @@ public final class SpoilerFree {
         // The standings rule's match data (teams, competition, kickoff) next to the mark.
         if (match && mark) SpoilerStandings.seen(key, subject);
         if (match && !mark) SpoilerStandings.forget(key);
-        toast(activity, mark ? "Spoiler-free on: scores and alerts are hidden" : "Spoiler-free off");
+        toast(activity, !mark ? "Spoiler-free off" : match ? "Spoiler-free on: scores and alerts are hidden"
+                : "Spoiler-free on: scores are hidden. Mark a match to block its alerts too");
     }
 
     /** "Home - Away", else "Match <id>". */

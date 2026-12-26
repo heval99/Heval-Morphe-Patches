@@ -2,13 +2,11 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -30,10 +28,6 @@ class FirefoxFocusSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
-    private fun Instruction.fieldRef(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
-    private fun Instruction.stringRef(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-    private fun Method.params(): List<String> = parameterTypes.map(CharSequence::toString)
     private fun Method.label(): String = "$definingClass->$name(${params().joinToString("")})"
 
     /**
@@ -80,7 +74,7 @@ class FirefoxFocusSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "162.0.1",
+            version = "162.0.2",
             patchNames = setOf(
                 "Enable about:config", "Disable telemetry", "Disable rating prompts", "Hide promotional prompts",
                 "Move address bar to the bottom", DNS_FILTER,
@@ -202,7 +196,7 @@ class FirefoxFocusSmokeTest {
         // DNS filter: GeckoView is pinned to the default resolver in TRR-only mode (3), and with
         // the other options to the chosen resolver in TRR-first mode (2).
         assertGeckoViewDnsForced(classes, DEFAULT_DOH_URL, trrMode = 3)
-        assertGeckoViewDnsForced(applyDnsFilterFallback(apk, workDir, PKG, "162.0.1"), OTHER_DOH_URL, trrMode = 2)
+        assertGeckoViewDnsForced(applyDnsFilterFallback(apk, workDir, PKG, "162.0.2"), OTHER_DOH_URL, trrMode = 2)
 
         // Move address bar to the bottom: the browser toolbar's gravity is bottom in the decoded
         // layout.

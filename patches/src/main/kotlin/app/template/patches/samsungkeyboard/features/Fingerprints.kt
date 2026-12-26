@@ -1,11 +1,9 @@
 package app.template.patches.samsungkeyboard.features
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.Opcode
 
 internal const val SKIP_SUGGESTIONS_LOG = "Cursor is not at first position, skipping suggestions"
 internal const val FLOATING_CURSOR_KEY = "SEC_FLOATING_FEATURE_SIP_SUPPORT_CURSOR_CONTROL"
@@ -46,37 +44,21 @@ internal object FeaturesClinitFingerprint : Fingerprint(
 )
 
 /**
- * The toolbar item cap as the toolbar view model sees it (bl.c.i() in 5.9.50.48, an R8 name re-anchored
- * per release): it delegates i()I to the active uk.e preset.
+ * A method of the toolbar view model's preset (it names its lateinit `currentSetting` in every delegate). The
+ * preset implements the same interface as the loader's one, so its cap has the same name as the loader's.
  */
-internal object ToolbarCapFingerprint : Fingerprint(
-    definingClass = "Lbl/c;",
-    name = "i",
-    returnType = "I",
-    parameters = listOf(),
-    filters = listOf(
-        methodCall(name = "i", parameters = listOf(), returnType = "I"),
-    ),
+internal object ToolbarPresetFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Ljava/util/List;", "I", "I"),
+    strings = listOf("currentSetting"),
 )
 
-/** The same cap as the saved-toolbar loader sees it (uk.g.i(), inherited by uk.b). */
-internal object ToolbarUserSetCapFingerprint : Fingerprint(
-    definingClass = "Luk/g;",
-    name = "i",
-    returnType = "I",
-    parameters = listOf(),
-    filters = listOf(
-        methodCall(name = "i", parameters = listOf(), returnType = "I"),
-    ),
-)
-
-/** Loads the user's saved toolbar order and clamps it with the same i() cap; the Math.min is the cross-check. */
+/** Loads the user's saved toolbar order and clamps it with the cap its base class delegates to the active preset. */
 internal object ToolbarUserSetLoaderFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(),
     strings = listOf("loadUserSet"),
     filters = listOf(
-        methodCall(name = "i", parameters = listOf(), returnType = "I"),
         methodCall(definingClass = "Ljava/lang/Math;", name = "min", parameters = listOf("I", "I"), returnType = "I"),
     ),
 )
@@ -91,12 +73,9 @@ internal object InlineSuggestionsResponseFingerprint : Fingerprint(
     ),
 )
 
-/** The key-vibration gate: qj.i.o() reads zh.j.p6 (haptic support) and the system vibration state. */
-internal object KeyVibrationGateFingerprint : Fingerprint(
-    returnType = "Z",
-    parameters = listOf(),
-    filters = listOf(
-        fieldAccess(opcode = Opcode.SGET_BOOLEAN, definingClass = "Lzh/j;", name = "p6", type = "Z"),
-        methodCall(definingClass = "Lem/f;", name = "Q", parameters = listOf(), returnType = "Z"),
-    ),
+/** Vibrates for a key and logs when it may not; its first call is the key-vibration gate. */
+internal object KeyVibrationLogFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("I"),
+    strings = listOf("vib is off"),
 )

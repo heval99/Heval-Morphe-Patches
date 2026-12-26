@@ -5,7 +5,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -15,10 +14,6 @@ import java.io.File
 
 private const val PKG = "com.futbin"
 private const val GMA = "Lcom/google/android/gms/ads/"
-
-private fun Method.strings(): List<String> = instructions().mapNotNull {
-    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-}
 
 class FutbinSmokeTest {
 
@@ -39,9 +34,10 @@ class FutbinSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "27.20",
-            patchNames = setOf("Disable ads", "Disable telemetry"),
+            patchNames = setOf("Disable ads", "Disable telemetry", "Themed icon"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
+        assertThemedIcon(workDir, "@drawable/ic_launcher_foreground", "ic_launcher.xml")
 
         fun klass(type: String) = classes.firstOrNull { it.type == type }
             ?: error("$type not found in emitted dexes")
