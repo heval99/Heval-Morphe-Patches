@@ -163,3 +163,91 @@ matches: Patch settings switch (patch on, switch off) hooking GameCenterBaseActi
 (ScreenOn adds/clears FLAG_KEEP_SCREEN_ON). Smoke test (Scores365SmokeTest + Clone) passes; runtime NOT_RUN.
 
 ## Newer notes
+
+2026-12-25 (15.0.4): Spoiler-free mode covers the whole app instead of lists and the header, and follows the rule of
+Sofascore and FotMob: a marked match hides from kickoff to full time (the app's IsFinished status, so extra time and
+penalties count as playing) and then shows its result by itself, unless the new "Keep final scores hidden" is on.
+Before this a mark hid the result for good. An unreadable or unknown status of a marked match hides. An abnormal status
+goes by the app's own names (AbnormalGameStatusTexts), asked in the app's order (StatusExtKt.a: ToFinish, finished,
+active, abnormal): Postponed, Cancelled and Delayed count as not started, so the app's own text shows; Abandoned,
+Awarded, WalkOver, Player1Ret and Player2Ret count as finished; Suspended, Interrupted and ToFinish stay hidden. The
+marks moved to two Patch settings lists ("Marked matches", "Marked competitions"), which gives removing, export and
+reset; old marks are moved over once (an old mark is named by its number there). Another thread that asks for the marks
+during the move waits for it. If saving fails, the old marks stay in their file and are tried again at the next app
+start; until then those matches are not hidden.
+
+Screens that can show a score or the events of a match. "Covered" means the hook is in the patch and the code was
+read; NOT RUN: written without a build, so no smoke test, matcher, CLI apply or device yet (the extension's unit tests
+ran with plain javac only).
+
+| Screen | State | Where / evidence (15.0.4) |
+|---|---|---|
+| Match lists (All Scores, My Scores, team and competition pages) | covered | row formatter and binder (2026-11-08); bold winner and red cards now too, through GameObj.getWinner / getMajorEvents and its fallback getRedCardsCount (t9b.f); the flashing last goal, card or VAR check (w1b.b) through getLatestNotification / getActiveVarEvents |
+| Tennis, volleyball and set rows | partly | main score and set columns through getScores, getSingleScore, getSingleStringScore; a set's tie-break points through the field extraScore (oy7.b) |
+| Match page header | covered | not ScoreBoxView (that is a box in cards and pop-ups): q28 with one presenter per state, c2b while playing. Score text, aggregate, qualified and win text through the getters; status, clock, fouls and the like since 2026-12-26, see below |
+| Match page tabs | covered | lineups, box score, stats, standings, both play-by-plays, highlights, news, social, chat are dropped; odds, props, trends, head to head and Details stay |
+| Details tab | covered | takes the branch of a match that has not started (m08.s2), without news (X2), league position (T2), winning chances and, since 2026-12-26, player cards (t08.j) |
+| Live tracker | covered | GameObj.shouldShowLiveMatchTracker |
+| Match page summary pop-up and stories button | covered | getGameSummaryPopupUrl; the field stories (GameCenterBaseActivity.U0) |
+| Standings (page, cards, match page) | covered | TableObj.getCompetitionTable is the only reader of the rows; a hidden table is an empty table with its header (a table with groups only since 2026-12-26) |
+| Brackets, series, head to head, form chips, team page cards, tips, trends, bet of the day | covered | about 50 methods outside GameObj read the score through its getters; all are redirected; a bracket's shoot-out score through tournamentPenaltyScore |
+| Video highlights lists | covered | the card (gee; made in jx8.r0, jx8.b1 and w28.r0) shows a match's video, picture and score; the card of a hidden match is left out. A list that is already open when a match gets marked keeps its card, with a dash for the score, until it is loaded again |
+| Series score ("leads 2-1"), qualified marks read from the field | not covered | GameObj.getSeriesScore, field toQualify (m88, onf, oy7, qy7, uik, kfa); they change at full time, so only "Keep final scores hidden" misses them |
+| Notifications | covered | every push of a marked match is dropped, the full-time one too: the push object has no known field that names it |
+| News lists, news videos, social posts | not covered | server text; not tied to a match id outside the match page |
+| Odds that move during the match | not covered | on purpose, as on Sofascore |
+| Share card | not checked | the share link has no score; the image was not looked at |
+| Cricket innings | not covered | GameObj.getInningScore reads the score field itself |
+| Home screen widgets | none | no widget receiver in the manifest |
+| Wear OS | not covered | out of scope |
+
+How the tabs follow: the page rebuilds its tabs when GameObj.availabilitySignature() changes, asked after every live
+update and on resume. The hidden state is mixed into that number, so the tabs come back at the first update after
+full time without reopening the page. Tapping the eye runs the same update at once; un-marking in Patch settings
+works at the next one. The app keeps the selected group and tab when they still exist and picks the first otherwise.
+In landscape the app skips the update until the phone is turned back.
+
+A missing score is -1 to the app. Most screens then show the kickoff time or a dash; the shared "a - b" text is
+patched to show only the dash. Screens that write the number into a text themselves (the video highlight card gee, box
+score cells aia and vha, rfg.c, bpk.d, u68, the tip rows) get a dash for it: the patch follows every ScoreObj.getScore()
+answer to String.valueOf or StringBuilder.append and sends that call through SpoilerScores. A standings page that is open at full time shows its rows again when the app reads the table again.
+
+Standings rule: a table hides while one of its rows is playing a marked match (liveGameId) or, for a marked
+competition, any match; also when the app last saw the marked match playing (at most 6 hours after kickoff). With
+"Keep final scores hidden" the table of a marked match stays hidden from kickoff, a marked competition's always. The
+teams, competition and kickoff of a marked match are kept in morphe_spoiler_free for this.
+
+The manifest has no android:process at all and no widget receiver, so pushes are handled in the app's own process and
+always see the current marks.
+
+2026-12-26 (15.0.4): first emulator run of Spoiler-free mode, with a live NBA match. PASS: marking hides the score in the
+list, the header, the collapsed header and the share sheet; the box score, stats, standings and Buzz tabs go; all of it
+survives a cold start; a finished match shows its result and has no eye; the patch works without the others. FAIL, and
+what was changed:
+
+- Details showed "season leaders" with the live numbers of the match. The branch of a match that has not started calls
+  t08.j, whose cards (k) draw GameObj.topPerformers; live updates replace that list and only the title depends on the
+  branch. t08.j answers an empty list for a hidden match: pitchers, goalies, leaders and the box score button go too.
+- The header showed "Q3, 00:08", the fouls and "BONUS". Status: GameExtensionsKt's two status texts (f, and c with
+  baseball's inning) answer a no-break space, the app's own blank; c2b.a (every second) and fgh.w (other match rows)
+  write a clock themselves and stop first; the row with set scores (oy7.b, tennis and volleyball) writes the status name
+  itself and now asks too. All follow "Hide match status". Fouls, hockey's power play and shots follow
+  "Hide scores on match pages"; possession (also tennis' serve) and baseball's bases, balls and outs are drawn in rows
+  too and hide with that switch or the one for lists. So do red cards, last goal and VAR, which only asked the lists'.
+- No eye on a competition page: "entityTypeTag" holds the app's page enum wg0 (LEAGUE 1, TEAM 2, GAME 3, ATHLETE 5), not
+  eDashboardEntityType (SportType 1, Competition 3). The patch reads LEAGUE's number from the activity's own default.
+- The standings page of the match's league was blank. zzi.a leaves out every group without a row, so a hidden table with
+  groups had no card at all; one without groups (zzi.c) keeps its header. zzi.a now gets the real rows, of which it reads
+  only the group number, and the rows of each group (zzi.d) stay hidden: the page shows the groups with empty tables, and
+  below them the group's matches where the stage lists those.
+
+Not covered: the serve mark of the scoreboard card (e58.B, not in the Details of a hidden match), the header text of a
+suspended match (p7d.j), and baseball's inning when only "Hide match status" is on (rn1.a draws it with the bases).
+
+The fixes on the emulator (same day, NBA and volleyball matches): PASS. No clock, fouls, BONUS or leaders card over 36 seconds;
+each switch brings back only its own part; the eye on a competition page hides, survives a restart and un-marks; standings show
+the groups with empty tables; volleyball rows show no score or set; a finished match stays hidden with "Keep final scores
+hidden" and shows its result without. Not seen: a live tennis match, matches listed below the standings.
+Known gaps, not fixed: a finished match has no eye on its page, so it cannot be un-marked there; its header says that the match is
+over although "Hide match status" is on; the win-loss record under the team names goes up after the match, which gives the winner
+away; the live spread chip hints at who leads.

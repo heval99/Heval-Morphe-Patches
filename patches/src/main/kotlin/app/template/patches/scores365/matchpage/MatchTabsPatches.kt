@@ -131,12 +131,59 @@ internal fun BytecodePatchContext.fillStub(extension: String, name: String, smal
 }
 
 /** The tab enum: the type of the builder's first parameter, checked for the names the switches use. */
-private fun BytecodePatchContext.tabEnum(): String {
+internal fun BytecodePatchContext.tabEnum(): String {
     val type = MatchTabsBuilderFingerprint.method.parameterTypes[0].toString()
     val names = classDefBy(type).methods.single { it.name == "<clinit>" }.implementation!!.instructions.mapNotNull { it.stringRef() }.toSet()
     val missing = (MATCH_TABS.map { it.first } + "DETAILS").filter { it !in names }
     if (missing.isNotEmpty()) throw PatchException("the match tab enum $type has no $missing")
     return type
+}
+
+/** Where the match page's tab groups are complete: before instruction [index] of [builder] register [groups] holds the map. */
+internal class MatchTabFilter(val builder: MutableMethod, val index: Int, val groups: Int, private val entryTab: FieldReference) {
+    /** The body of an extension stub that reads the tab of a group's entry. */
+    val tabOf
+        get() = """
+            check-cast p0, ${entryTab.definingClass}
+            iget-object p0, p0, ${entryTab.smali}
+            return-object p0
+        """.trimIndent()
+}
+
+/** Finds the [MatchTabFilter] for the tab enum [tab]; look it up right before the edit, as it holds an index. */
+internal fun BytecodePatchContext.matchTabFilter(tab: String): MatchTabFilter {
+    val builder = MatchTabsBuilderFingerprint.method
+    val code = builder.instructions.toList()
+    val entrySet = code.indices.filter { index ->
+        code[index].opcode == Opcode.INVOKE_VIRTUAL && code[index].methodRef()?.let { it.definingClass == "Ljava/util/LinkedHashMap;" && it.name == "entrySet" } == true
+    }.only("reads of the tab groups in ${builder.definingClass}->${builder.name}")
+    val groups = (code[entrySet] as FiveRegisterInstruction).registerC
+    val entry = code.mapNotNull { it.methodRef()?.takeIf { ref -> ref.name == "<init>" && ref.parameters == listOf(tab, "Ljava/lang/String;") } }
+        .map { it.definingClass }.distinct().only("tab entry classes")
+    val entryTab = classDefBy(entry).fields.filter { it.type == tab }.only("tab fields in $entry")
+    builder.fourBit(groups)
+    builder.requireNoBranchTargetAt(entrySet, "match tab filter")
+    return MatchTabFilter(builder, entrySet, groups, entryTab)
+}
+
+/** Links to a tab [refuses] names (an extension method taking [arguments] and answering a boolean) do nothing. */
+internal fun BytecodePatchContext.refuseTabLinks(tab: String, arguments: String, refuses: String) {
+    val link = MatchTabLinkFingerprint.method
+    if (link.parameterTypes[0].toString() != tab) link.fail("its first parameter is not the tab")
+    val scratch = link.findFreeRegister(0)
+    val asked = link.implementation!!.registerCount - link.parameterTypes.size
+    link.fourBit(scratch, asked)
+    link.requireNoBranchTargetAt(0, "link to a hidden tab")
+    link.addInstructionsWithLabelsChecked(
+        0,
+        """
+            invoke-static { $arguments }, $refuses
+            move-result v$scratch
+            if-eqz v$scratch, :stock
+            return-void
+        """.trimIndent(),
+        ExternalLabel("stock", link.getInstruction(0)),
+    )
 }
 
 // The groups are filtered in the builder right before it turns them into pages, so a hidden tab looks like
@@ -157,44 +204,10 @@ val hideMatchTabs365Patch = bytecodePatch(
 
     execute {
         val tab = tabEnum()
-        val builder = MatchTabsBuilderFingerprint.method
-        val code = builder.instructions.toList()
-        val entrySet = code.indices.filter { index ->
-            code[index].opcode == Opcode.INVOKE_VIRTUAL && code[index].methodRef()?.let { it.definingClass == "Ljava/util/LinkedHashMap;" && it.name == "entrySet" } == true
-        }.only("reads of the tab groups in ${builder.definingClass}->${builder.name}")
-        val groups = (code[entrySet] as FiveRegisterInstruction).registerC
-        val entry = code.mapNotNull { it.methodRef()?.takeIf { ref -> ref.name == "<init>" && ref.parameters == listOf(tab, "Ljava/lang/String;") } }
-            .map { it.definingClass }.distinct().only("tab entry classes")
-        val entryTab = classDefBy(entry).fields.filter { it.type == tab }.only("tab fields in $entry")
-        builder.fourBit(groups)
-        builder.requireNoBranchTargetAt(entrySet, "match tab filter")
-
-        val link = MatchTabLinkFingerprint.method
-        if (link.parameterTypes[0].toString() != tab) link.fail("its first parameter is not the tab")
-        val scratch = link.findFreeRegister(0)
-        val asked = link.implementation!!.registerCount - link.parameterTypes.size
-        link.fourBit(scratch, asked)
-        link.requireNoBranchTargetAt(0, "link to a hidden tab")
-
-        fillStub(
-            SCORES365_MATCH_TABS, "tabOf",
-            """
-                check-cast p0, $entry
-                iget-object p0, p0, ${entryTab.smali}
-                return-object p0
-            """.trimIndent(),
-        )
-        builder.addInstructionsChecked(entrySet, "invoke-static { v$groups }, $SCORES365_MATCH_TABS->hide(Ljava/util/Map;)V")
-        link.addInstructionsWithLabelsChecked(
-            0,
-            """
-                invoke-static { p1 }, $SCORES365_MATCH_TABS->isHidden(Ljava/lang/Enum;)Z
-                move-result v$scratch
-                if-eqz v$scratch, :stock
-                return-void
-            """.trimIndent(),
-            ExternalLabel("stock", link.getInstruction(0)),
-        )
+        val filter = matchTabFilter(tab)
+        fillStub(SCORES365_MATCH_TABS, "tabOf", filter.tabOf)
+        filter.builder.addInstructionsChecked(filter.index, "invoke-static { v${filter.groups} }, $SCORES365_MATCH_TABS->hide(Ljava/util/Map;)V")
+        refuseTabLinks(tab, "p1", "$SCORES365_MATCH_TABS->isHidden(Ljava/lang/Enum;)Z")
 
         HIDE_MATCH_TAB_FEATURES.forEach { scores365Controls.register(it) }
     }
