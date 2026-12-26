@@ -1,3 +1,8 @@
+// Based on bearinmindcat/morphe-patches (GPL-3.0), https://github.com/bearinmindcat/morphe-patches:
+// extensions/samsungkeyboard/src/main/java/org/ungoogled/samsungkeyboard/SBoard.java.
+// Modified for Heval's Morphe Patches on 2026-12-20: package renamed, only the size range part taken, other
+// look settings added.
+
 package app.template.extension.samsungkeyboard.look;
 
 import app.template.extension.hevalcontrols.HevalSettings;

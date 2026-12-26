@@ -1,3 +1,8 @@
+// Based on beepboopmachine/brave-patches (GPL-3.0), https://github.com/beepboopmachine/brave-patches:
+// extensions/brave/src/main/java/dev/brave/extension/privacy/UrlStripper.java.
+// Modified for Heval's Morphe Patches on 2026-11-27: rewritten around the raw query string, more parameters,
+// unit tests; moved out of the Brave extension on 2026-12-24.
+
 package app.template.extension.cleanlinks;
 
 import java.io.ByteArrayOutputStream;

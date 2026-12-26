@@ -1,3 +1,9 @@
+// Based on bearinmindcat/morphe-patches (GPL-3.0), https://github.com/bearinmindcat/morphe-patches:
+// patches/src/main/kotlin/org/ungoogled/patches/samsungkeyboard/sboard/VoiceInputPatch.kt,
+// patches/src/main/kotlin/org/ungoogled/patches/samsungkeyboard/sboard/FrostedGlassPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: switches in Patch settings, own anchors and further
+// patches added.
+
 package app.template.patches.samsungkeyboard.look
 
 import app.morphe.patcher.patch.BytecodePatchContext

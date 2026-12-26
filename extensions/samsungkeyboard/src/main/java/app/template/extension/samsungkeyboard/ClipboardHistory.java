@@ -1,3 +1,8 @@
+// Based on bearinmindcat/morphe-patches (GPL-3.0), https://github.com/bearinmindcat/morphe-patches:
+// extensions/samsungkeyboard/src/main/java/org/ungoogled/samsungkeyboard/LocalClipboard.java.
+// Modified for Heval's Morphe Patches on 2026-11-30: package renamed, used only when the keyboard runs under a
+// renamed package.
+
 // Split out of LocalClipboard.java on 2026-11-30: the clipboard feed and the self checks moved into this class, which
 // does not extend One UI's SemClipboardManager, and the feed also starts for a renamed keyboard on One UI.
 

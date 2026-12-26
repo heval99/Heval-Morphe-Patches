@@ -1,3 +1,8 @@
+// Based on beepboopmachine/brave-patches (GPL-3.0), https://github.com/beepboopmachine/brave-patches:
+// patches/src/main/kotlin/dev/brave/patches/privacy/AllowIncognitoScreenshotsPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: new anchors and design; sync, wallet and password screens
+// stay protected.
+
 package app.template.patches.brave.privacy.screenshots
 
 import app.morphe.patcher.Fingerprint

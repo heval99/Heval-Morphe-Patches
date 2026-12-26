@@ -1,3 +1,8 @@
+// Based on bearinmindcat/morphe-patches (GPL-3.0), https://github.com/bearinmindcat/morphe-patches:
+// extensions/samsungkeyboard/src/main/java/org/ungoogled/samsungkeyboard/Glass.java.
+// Modified for Heval's Morphe Patches on 2026-12-20: package renamed and wired to the "Frosted glass" switch in
+// Patch settings.
+
 package app.template.extension.samsungkeyboard.look;
 
 import android.app.Dialog;

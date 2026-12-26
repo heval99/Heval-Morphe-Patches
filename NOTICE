@@ -43,6 +43,10 @@ extension (extensions/samsungkeyboard). It was modified for Heval's Morphe Patch
 2026-11-13 (packages and extension prefix renamed, defaults changed, call redirectors skip
 every Heval extension class, checked instruction helpers, the app-name patch decodes
 strings.xml). Each ported file starts with a header naming its upstream path and what was changed.
+On 2026-11-30 its clipboard helper (LocalClipboard.java) and on 2026-12-20 its frosted glass background, size
+range, language download, hide and voice input parts (Glass.java, SBoard.java, Languages.java and the
+patches in .../samsungkeyboard/sboard) were ported as well. The One UI stand-in classes in
+extensions/samsungkeyboard/src/main/java/android and .../com/samsung come from there too.
 
 Smart Launcher (patches/src/main/kotlin/app/template/patches/smartlauncher and
 extensions/smartlauncher) contains code based on MrCool-888/mrcool-patches
@@ -84,6 +88,41 @@ additional term:
     Additional term under GPLv3 Section 7(b): When conveying this material
     or modified versions, preserve this notice and credit hxreborn for this
     material in any Appropriate Legal Notices displayed by works containing it.
+
+Brave (patches/src/main/kotlin/app/template/patches/brave and extensions/brave, extensions/cleanlinks) and
+Aqua Mail's link cleaner (extensions/aquamail/.../LinkCleaner.java) contain code based on:
+- dh6k/morphe-patches (https://github.com/dh6k/morphe-patches), GPL-3.0: Brave Origin (2026-08-19), Four-column
+  new tab tiles and Custom new tab wallpaper (2026-12-20).
+- beepboopmachine/brave-patches (https://github.com/beepboopmachine/brave-patches), GPL-3.0: Strip tracking
+  parameters, Force copy and paste, Force picture-in-picture, Force max refresh rate, Strip menu and settings
+  bloat, AMOLED black theme (2026-11-27) and Allow incognito screenshots (2026-12-20).
+- zimza1abim/kanye-morphe-patches (https://github.com/zimza1abim/kanye-morphe-patches), GPL-3.0: Auto-hide
+  toolbar with accessibility services (2026-12-20).
+
+Niagara Launcher (patches/src/main/kotlin/app/template/patches/niagara and extensions/niagara) contains code
+based on d0nj/morphe-patches (https://github.com/d0nj/morphe-patches), GPL-3.0: Fix home screen numbers tile
+(2026-11-05), Custom weather provider and Open Breezy Weather (2026-12-20).
+
+Listonic (patches/src/main/kotlin/app/template/patches/listonic) contains code based on JoFSlash/morphe-patches
+(https://github.com/JoFSlash/morphe-patches), GPL-3.0: the rating, update and in-app message prompts, the partner,
+Premium, coins and Assistant hiding and the permission patches (2026-12-20).
+
+The Wall Street Journal (patches/src/main/kotlin/app/template/patches/wsj) contains code based on
+semicoloncolonel/mobile-morphe-patches (https://github.com/semicoloncolonel/mobile-morphe-patches), GPL-3.0:
+Disable nags, Hide prediction markets and Incognito reading (2026-12-20).
+
+Business Calendar 2 (patches/src/main/kotlin/app/template/patches/bizcal) contains code based on
+o0b/morphe-patches (https://github.com/o0b/morphe-patches), GPL-3.0: Disable ads, Disable telemetry and Unlock
+Pro (2026-10-11 to 2026-10-14).
+
+Hevy (patches/src/main/kotlin/app/template/patches/hevy) contains code based on kveld9/kveld-morphe-patches,
+GPL-3.0: the telemetry patch.
+
+All of these were modified for Heval's Morphe Patches on the dates given. The files with ported or adapted code
+start with a header naming their source and what was changed.
+
+Ideas, without code: 0xtalos/365score-patches (365Scores GmsCore support and update prompt) and
+the Paresh and bufferk/morphe-patches Truecaller patches.
 
 Violentmonkey license (MIT):
 

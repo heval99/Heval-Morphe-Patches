@@ -1,3 +1,8 @@
+// Based on dh6k/morphe-patches (GPL-3.0), https://github.com/dh6k/morphe-patches:
+// patches/src/main/kotlin/app/morphe/patches/brave/MockBraveOriginPremiumPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-08-19: the preference defaults, switch list and gate changes,
+// reworked since for newer versions with checked instruction helpers.
+
 package app.template.patches.brave
 
 import app.morphe.patcher.Fingerprint

@@ -1,3 +1,8 @@
+// Based on bearinmindcat/morphe-patches (GPL-3.0), https://github.com/bearinmindcat/morphe-patches:
+// patches/src/main/kotlin/org/ungoogled/patches/samsungkeyboard/sboard/FeaturePatches.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: switches in Patch settings instead of one build, own
+// anchors and further patches added.
+
 package app.template.patches.samsungkeyboard.hide
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
