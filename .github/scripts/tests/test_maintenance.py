@@ -291,6 +291,23 @@ class VerifyRetryTest(unittest.TestCase):
             self.assertEqual(len(matrix()), 1)  # a new version is verified again
 
 
+class PatchNamesTest(unittest.TestCase):
+    def test_a_patch_that_needs_a_file_of_the_user_is_left_out_and_named(self):
+        # Brave 1.101.68: the wallpaper patch had no image, failed, and the update looked like a regression.
+        def patch(name, package="x", **option):
+            return {"name": name, "compatiblePackages": [{"packageName": package}],
+                    "options": [option] if option else []}
+        doc = {"patches": [patch("Wallpaper", key="wallpaperFile", required=True, default=""),
+                           patch("Font", key="fontFile", required=True, default=None),
+                           patch("Accent", key="colour", required=True, default="#FFFFFF"),
+                           patch("Label", key="label", required=False, default=""),
+                           patch("Plain"), patch("Other app", package="y")]}
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "patches-list.json"
+            path.write_text(json.dumps(doc), encoding="utf-8")
+            self.assertEqual(V.patch_names("x", path), (["Accent", "Label", "Plain"], ["Font", "Wallpaper"]))
+
+
 class BumpConstantsTest(unittest.TestCase):
     def test_version_only_target_and_comments(self):
         from maintenance import verify_public
@@ -713,6 +730,28 @@ class VerifyFlowTest(unittest.TestCase):
             self.assertNotIn("verify", st["apps"]["A"])  # result is for an older candidate
             self.assertEqual(st["apps"]["B"]["verify"]["status"], "APPLIES_CLEAN")
 
+    def test_patches_left_out_reach_the_dashboard(self):
+        with tempfile.TemporaryDirectory() as d:
+            st = {"apps": {"A": {"version": "1.2"}}}
+            Path(d, "verify-p-x.json").write_text(json.dumps(
+                {"constants": ["A"], "version": "1.2", "status": "APPLIES_CLEAN", "not_run": ["Wallpaper"]}), encoding="utf-8")
+            R.merge_verifications(st, d)
+            self.assertEqual(st["apps"]["A"]["verify"]["not_run"], ["Wallpaper"])
+            self.assertIn("not run: Wallpaper", dashboard._verify_text(st["apps"]["A"]))
+
+    def test_app_whose_patches_all_need_the_user_says_so(self):
+        with tempfile.TemporaryDirectory() as d:
+            prep = {"status": C.ACQUIRED_VERIFIED, "package": "com.foo", "apk_path": "x.apk", "version": "2"}
+            Path(d, "prep.json").write_text(json.dumps(prep), encoding="utf-8")
+            Path(d, "pl.json").write_text(json.dumps({"patches": [
+                {"name": "Wallpaper", "compatiblePackages": [{"packageName": "com.foo"}],
+                 "options": [{"key": "image", "required": True, "default": None}]}]}), encoding="utf-8")
+            args = SimpleNamespace(prepared=str(Path(d, "prep.json")), patches_list=str(Path(d, "pl.json")),
+                                   bundle=str(Path(d, "missing.mpp")), cli="cli.jar", work=d)
+            res = V.apply(args)
+            self.assertEqual((res["status"], res["not_run"]), (C.INCOMPLETE, ["Wallpaper"]))
+            self.assertIn("from the user", res["reason"])
+
     def test_apply_without_bundle_is_incomplete_and_never_runs_cli(self):
         with tempfile.TemporaryDirectory() as d:
             prep = {"status": C.ACQUIRED_VERIFIED, "package": "com.foo", "apk_path": "x.apk", "constants": ["F"],
@@ -722,7 +761,7 @@ class VerifyFlowTest(unittest.TestCase):
                 {"name": "Disable ads", "compatiblePackages": [{"packageName": "com.foo"}]},
                 {"name": "Other", "compatiblePackages": [{"packageName": "com.bar"}]},
                 {"name": "Universal", "compatiblePackages": None}]}), encoding="utf-8")
-            self.assertEqual(V.patch_names("com.foo", Path(d, "pl.json")), ["Disable ads"])
+            self.assertEqual(V.patch_names("com.foo", Path(d, "pl.json")), (["Disable ads"], []))
 
             def boom(*a, **k):
                 raise AssertionError("CLI must not run")

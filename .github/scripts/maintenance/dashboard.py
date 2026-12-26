@@ -23,6 +23,8 @@ def _verify_text(app):
     passed = [label.get(k, k) for k in C.EVIDENCE_LEVELS if levels.get(k) == "PASS"]
     if passed:
         text += " (" + ", ".join(passed) + ")"
+    if v.get("not_run"):
+        text += ", not run: " + ", ".join(v["not_run"])
     return text
 
 

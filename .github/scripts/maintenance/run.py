@@ -310,7 +310,7 @@ def merge_verifications(state, out):
                 old = app.get("verify") or {}
                 attempts = (old.get("attempts") or 1) + 1 if old.get("version") == res.get("version") else 1
                 app["verify"] = {k: res.get(k) for k in ("status", "version", "versionCode", "evidence", "reason",
-                                                         "applied", "failed", "signer", "at")}
+                                                         "applied", "failed", "not_run", "signer", "at")}
                 app["verify"]["attempts"] = attempts
         statuses.append(res.get("status"))
     return statuses
