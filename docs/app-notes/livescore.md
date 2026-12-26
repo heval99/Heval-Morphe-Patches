@@ -84,3 +84,12 @@ defaults: 58 methods in 28 classes, manifest unchanged. Opened on the emulator w
 features were not tried there.
 
 ## Newer notes
+
+2026-12-26 (10.7, no AppTarget change): opt-in "Hide match tabs" for football (Line-ups, Stats, Timeline, Table, Draw,
+Highlights). PillsMapper fills two lists, the row on the match page (needs two tabs) and the pages behind it; the chosen tabs
+leave both right before its isEmpty() check, so no tab left is the app's own EmptyPills. SevOverviewFragment opens a tab by name in
+two places, the tap handler and navigateByNavArgs; both skip a hidden tab. The reason this was parked in 10.6 (selected index
+-1) does not hold in 10.7: the selected tab is only ever set to a tab of the list. The line-ups and timeline cards load their own
+data and stay, their tap does nothing. Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the stock
+comparison pass. On the emulator the chosen tabs go, the row goes with one tab left, and a tap on a card of a hidden tab
+does nothing.

@@ -63,3 +63,11 @@ smoke test, real matcher
 and CLI apply pass; runtime NOT_RUN.
 
 ## Newer notes
+
+2026-12-26 (6.8.0, no AppTarget change): opt-in "Hide news tabs" by page id (6 My News, 1 Featured, 3 Most viewed, 5 Latest,
+9 Others Sports). NewsPagerFragment.onCreate stores the server's page list or its built-in one in one place; the list is
+filtered right before that. The start page was index 1, which can be another page or none now, so it is the place of
+"Featured", else the first. When the server sends only hidden pages, all of them stay. Unit and smoke tests, CLI apply
+without -f (defaults and all opt-ins) and the stock comparison pass. On the emulator the chosen tabs go, the start page
+and swiping stay right with two tabs and one tab left. The server also sends a "Transfers" page now; its id is not in the
+APK, so there is no option for it.
