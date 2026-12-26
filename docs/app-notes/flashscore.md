@@ -173,7 +173,7 @@ dialog model before its null check, HandlerInfo.process checks the switch, App.o
 calls AnimationSpeed.init. Runtime not tested. Known gap (found by a later disassembly check, not
 caused by this update): Force edge-to-edge's helper for Android 8.0-8.1 has one branch that jumps
 past the inserted transparent-colour instruction, so only one of its two paths is forced; it only
-affects the navigation-bar colour on those versions. The other two helpers are fully forced.
+affects the navigation-bar colour on those versions. The other two helpers are fully forced. (Fixed 2026-12-22, see below.)
 
 2026-11-14 (#128): the app has a static (Activity)V helper (re.a in 26.11.6) that, on SDK 31+,
 reads Configuration.fontWeightAdjustment and writes 1 into the shared live Configuration when
@@ -371,3 +371,6 @@ is read directly.
 2026-12-25 (26.12.2 / 532), on the emulator with the system scale at 1: the read that Compose follows answers 1 with both
 switches off, 0.5 with Faster animations and 0 with Turn off animations. Seen as the returned value during start-up (one
 read), not judged by eye on a moving screen.
+
+2026-12-26 (26.12.2, seen on the emulator): starts, no crash. "Animation speed" works: the sport picker drew 61 to 94 frames,
+34 to 49 with faster and 9 to 12 with off.

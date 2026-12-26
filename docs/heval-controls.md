@@ -41,6 +41,7 @@ HushMessenger analysis, is kept outside the repo; this page is the developer gui
 - [FotMob features](#fotmob-features)
 - [Flashscore features](#flashscore-features)
 - [Samsung Keyboard features](#samsung-keyboard-features)
+- [Smart Launcher features](#smart-launcher-features)
 - [App-specific Java helpers](#app-specific-java-helpers)
 - [List settings (pickers)](#list-settings-pickers)
 - [What cannot be toggled at runtime](#what-cannot-be-toggled-at-runtime)
@@ -336,7 +337,7 @@ with no saved choice for that switch; "Reset all to defaults" applies it, and a 
 | `truecaller.restore_classic_call_log` | Restore classic call log | yes | toggle override, swipe guard (value helper) |
 | `truecaller.hide_call_log_filters` | Hide call log filters | yes | filter row composable and filter setter (index 0) |
 | `truecaller.hide_frequent_contacts` | Hide frequently called contacts | no | LazyColumn item skip |
-| `truecaller.floating_navigation_bar` | Floating navigation bar | yes | one `install` call right after the bottom bar is created; off by default, needs Android 12+ |
+| `truecaller.floating_navigation_bar` | Floating navigation bar | yes | one `install` call right after the bottom bar is created; off by default; drawn solid, without blur, before Android 12 |
 | `truecaller.hide_inbox_categories` | Hide inbox categories | no | the Messages tab list builder skips the Categories tiles while Recents is not empty; off by default |
 | `truecaller.hide_important_senders` | Hide important senders | no | LazyColumn item skip |
 | `truecaller.hide_surveys` | Hide surveys | no | survey eligibility check at index 0 (answers false; covers details view, block and after-call surveys, 2026-11-18) |
@@ -495,6 +496,8 @@ switches: each switch is registered only when its anchor exists in the app. Swit
 | `sofascore.hide_{women, youth, friendlies, lower}` (4, "Hide competition types") | Hide competition types | off | yes | the same calls but the pinned leagues' on every date, plus the sportLiveEvents request return (`MatchFilter.filterLive`). Women: gender tag (F without M or X), else competition gender, else team genders, else name. Youth: level tag or an age in the competition name, else that name, else two teams with an age (U19); college is not youth. Friendlies: tournament type FRIENDLY or a whole word in the name or slug. Lower leagues: by name, see "Sports and kinds". Mixed stays. Decided per match, no list of competitions. Favourites, search, team and league pages are stock (2026-12-24) |
 | `sofascore.quiet_hours` (hours) | Quiet hours | empty | no | NotificationCompat.Builder.build start (`Alerts.quiet` sets the builder's own silent flag, so every notification of the app still arrives, without sound, vibration or pop-up) and the push receiver's `PREF_NOTIFICATION_TTS` read (`Alerts.speaks`) (2026-12-24) |
 | `sofascore.alert_channels` | Separate red card and penalty alerts | off | no | the push receiver's one `NotificationSetting.getChannelId()` (`Alerts.channelFor`): "redcard" and "penalty" get a channel of their own, created on the first alert with the importance and sound of the stock one. The channels stay in Android's settings after the switch is turned off (2026-12-24) |
+| `sofascore.delay_alerts_{30s, 1m, 2m, 3m, 5m}` (5, one "Delay alerts" choice) | Delay alerts | off (Normal) | no | the start of the push receiver's `onMessageReceived` (`DelayedAlerts.holds`): a push that opens a match is held as a whole and handed to the same method again later, so spoilers, quiet hours, channel, reading aloud and the update of an earlier alert are decided when it is shown. An inexact while-idle alarm plus a timer wake Firebase's own manifest receiver; `ReleaseApp.onCreate` asks again after a reboot (`init`), and the read-aloud service is started through `startSpeech`. Not exact: later than chosen while the phone sleeps (2026-12-25) |
+| `sofascore.full_standings` | Full standings details | off | no | the Compose standings: the "is the difference in this sport's full table" test (`StandingsDetails.showsDifference`, football, futsal and minifootball), the row layout's isWide (`showsLogos`, full table only) and the cells' font scale check (`cellScale`, lets the text shrink to a narrow cell). Read when the table is built: reopen the page (2026-12-25) |
 | `sofascore.copy_match` | Copy match details | off | no | EventActivity onCreateOptionsMenu and its (Event)V method (index 0 gates, chained with Spoiler-free's: `CopyMatch.addItem`, `onMatch`); no score before kick-off or while Spoiler-free hides it (2026-12-24) |
 | `sofascore.lineup_hide_{ratings, events}` (2, "Hide in line-ups") | Hide in line-ups | off | no | football only: the arguments of the constructor calls that build a player on the pitch, a player in the list and his rating chip (`Lineups.rating`, `event`, `icons`). The age, value, height and rating breakdown overlays the user can pick stay (2026-12-24) |
 | `sofascore.sheet_hide_{heatmap, rating, shotmap, compare}` (4, "Hide player sheet sections") | Hide player sheet sections | off | no | the constructor of the player sheet's state (`PlayerSheet.keep` on its section list; one lazy item per section, no separators). The class names are read from the generated toString texts at patch time. A sheet that would be empty stays whole (2026-12-24) |
@@ -997,10 +1000,14 @@ overwritten before the hook.
 |---|---|---|---|---|
 | `scores365.spoiler_free` | Spoiler-free mode | on | no | master; the match and competition toggles (`addMatchToggle`, `addCompetitionToggle`) are shown only while it is on |
 | `scores365.spoiler_notifications` | Spoiler-free mode | on | no | the notification handler (`blocksNotification`, surface 0) |
-| `scores365.spoiler_lists` | Spoiler-free mode | on | no | the row score formatter (`rowScoreText`, surface 1) |
-| `scores365.spoiler_match_header` | Spoiler-free mode | on | no | the ScoreBoxView header (`afterScoreBox`, surface 2) |
+| `scores365.spoiler_lists` | Spoiler-free mode | on | no | the row score formatter (`rowScoreText`, surface 1); since 2026-12-25 also a row's red cards and its flashing last goal, card or VAR check (`SpoilerScores`) |
+| `scores365.spoiler_match_header` | Spoiler-free mode | on | no | the match page: the ScoreBoxView header (`afterScoreBox`, surface 2) and, since 2026-12-25, the tabs, the Details cards and the live tracker (`SpoilerTabs`), the summary pop-up and the stories button |
 | `scores365.spoiler_status` | Spoiler-free mode | on | no | the status text of rows and the header (surface 3) |
-| `scores365.spoiler_winner` | Spoiler-free mode | on | no | winner hints of rows and the header (surface 4) |
+| `scores365.spoiler_winner` | Spoiler-free mode | on | no | winner hints of rows and the header (surface 4); since 2026-12-25 every read of the winner, the qualified team and the result line (`SpoilerScores`) |
+| `scores365.spoiler_other` | Spoiler-free mode | on | no | every read of GameObj's score getters outside GameObj, the row formatter and ScoreBoxView, and the video highlight cards (`SpoilerScores`, surface 5; 2026-12-25) |
+| `scores365.spoiler_standings` | Spoiler-free mode | on | no | TableObj.getCompetitionTable() (`SpoilerTables.rows`, surface 6; 2026-12-25) |
+| `scores365.spoiler_keep_final` | Spoiler-free mode | off | no | read by SpoilerFree only: finished marked matches stay hidden too (2026-12-25) |
+| `scores365.spoiler_events`, `scores365.spoiler_competitions` | Spoiler-free mode | empty lists | no | the marked game and competition ids; remove one to show its scores again (2026-12-25) |
 
 | `scores365.hidden_competitions` (list) | Hide competitions | off | no | `GamesObj.getGames()` and `getCompetitions()` (`ListFilters.filterGames` / `filterCompetitions`) |
 | `scores365.hidden_countries` (list) | Hide countries | off | no | the same two getters and `getCountries()` |
@@ -1045,9 +1052,9 @@ code and again after the bell was added (adding it empties the group). The score
 while Spoiler-free mode hides the match; the button does not need Spoiler-free mode.
 
 `SpoilerFree.isSurfaceOn(surface)` reads the surface's switch through `HevalSettings.isEnabled`, which
-is off while the master is off. The marked matches and competitions are still kept in the
-extension's own preference file (`morphe_spoiler_free`), so 365Scores has no "Marked matches" list
-picker yet. AMOLED black (`scores365.amoled_black`, build-time only) is shown as a read-only row for the same
+is off while the master is off. Since 2026-12-25 the marks are the two Patch settings lists; older marks in the
+extension's own preference file (`morphe_spoiler_free`) are moved over once, and that file now only keeps the
+teams, competition and kickoff of marked matches for the standings rule. AMOLED black (`scores365.amoled_black`, build-time only) is shown as a read-only row for the same
 reason as on Sofascore: the app picks its dark colors by name in code and layouts and its themes have only three
 attributes. Not converted: Disable ads, Enable Premium, Disable update prompts, GmsCore support and
 Spoof signature.
@@ -1090,6 +1097,7 @@ gets its own switch `samsungkeyboard.clipboard_size_<n>` sorted in with the pres
 | `samsungkeyboard.volume_cursor` | Volume keys move the cursor (opt-in) | on | no | index 0 of `HoneyBoardService.onKeyDown` / `onKeyUp` (`VolumeCursor.down` / `up`; true for a volume key press that moved the cursor or was at an edge of the text, its repeats and its release; in an empty field the keys change the volume) |
 | `samsungkeyboard.pinned_clips_<50\|100>` | More pinned clips (opt-in) | the Manager option (50) | no | the constant 20 in the clipboard panel's two pin actions and in `restoreClipList` (`(I)I` helper `morpheHevalPinLimit` in the class with the history size), and the finished message (`morpheHevalPinMessage`) |
 | `samsungkeyboard.text_editing` | Text editing buttons (opt-in) | on | yes | the toolbar's item list, in the constructor that fills it (`TextEditingBee.add`), the shortcut item test of the toolbar's layout (`TextEditingBee.accepted`), index 0 of `HoneyBoardService.onWindowHidden` (`TextEditing.hide`) |
+| `samsungkeyboard.text_editing_page` | (page row of Text editing buttons) | - | no | "Buttons and their order" (`TextEditingPage`); `EditOrder` is read each time the row opens |
 
 **Number choices.** The registry has only on/off switches, so a number is a choice group (see
 [Settings screen](#settings-screen)): one switch per value, all in one category and sharing a `choice` title
@@ -1126,7 +1134,11 @@ the keyboard's own base class for toolbar items (the one of the item `kbd_adjust
 toolbar's list directly, because the registration method drops ids that are not in Samsung's default order. Its action
 opens a pop-up over the toolbar (`TextEditing`): close, start, left, right, end, select (holds Shift for the arrows), select
 all, copy, paste. The pop-up is never focusable and closes with the keyboard. While the switch is off the item is neither
-added nor accepted.
+added nor accepted. The [page row](#page-rows) "Buttons and their order" ticks and moves the buttons. It keeps its own value
+(preferences `heval_text_editing`, key `buttons`: the ids in order, a hidden one with `-` in front), so it is not part of
+profiles or the backup. `EditOrder.parse` skips what it does not know, puts a missing button back at its usual place and never
+hides Close. A held button shows its name (Android's tooltip, as on the keyboard's own category tabs); only the two arrows
+repeat instead (`EditButton.repeats`).
 
 **Re-patching.** A choice the user saved on the Patch settings screen wins over a different Manager option: the option
 only sets the registered default, and the saved choice is kept.
@@ -1137,6 +1149,23 @@ keyboard's own incognito check answers yes.
 Build time only, not shown on the screen (nothing to switch): Disable telemetry, Stop remote updates, Remove internet
 permission, Change package name, Change app name and Enable non-One UI ROM support (manifest, resource and
 wholesale-return edits; see [What cannot be toggled at runtime](#what-cannot-be-toggled-at-runtime)). Not run on a device.
+
+## Smart Launcher features
+
+Smart Launcher 6.6 build 031 (2026-12-25, runtime NOT_RUN). The entry point is a "Patch settings" row after "Version
+info", the last row of the main settings list (`smartlauncher/controls/SmartLauncherControls.kt`). The list builder is the
+only void method that loads `string/version_info`; the new row uses the same row constructor, position field and list, with
+the id 0x5EE7. `PrefMenuActivity`'s click handler asks `SettingsEntry.handles(activity, id)` first. The mount host is
+`TeamInfoActivity`.
+
+| Feature id | Patch | Default | Restart | Gated sites |
+|---|---|---|---|---|
+| `smartlauncher.menu_while_locked` | App menu while locked | off | no | `LockedMenu.staysLocked` in the home and drawer long press handlers, `LockedMenu.keep` in the app menu's two list setters |
+| `smartlauncher.lock_on_screen_off` | Lock home screen editing again | off | no | `HomeLock`, started from `App.onCreate`: a screen-off receiver that exists only while the switch is on |
+| `smartlauncher.lock_after_*` (`1`, `5`, `15`, `30` minutes) | Lock home screen editing again | off | no | the same class; one choice, "Lock editing again after" |
+
+`HomeLock` writes the app's own lock setting (`PreventChanges`) and nothing else. The gates, the drag checks that stay stock
+and the limits are in `docs/app-notes/smartlauncher.md`.
 
 ## App-specific Java helpers
 
@@ -1580,7 +1609,7 @@ on (checked against the code 2026-11-23):
   `spoiler_match_page`, `hide_betting_content`, `disable_rating_prompts`, `block_marketing_notifications` and the
   six `hide_modal_*` pop-up switches. Not `spoiler_keep_final`.
 - 365Scores (6): `spoiler_free`, `spoiler_notifications`, `spoiler_lists`, `spoiler_match_header`,
-  `spoiler_status`, `spoiler_winner`.
+  `spoiler_status`, `spoiler_winner`; plus `spoiler_other` and `spoiler_standings` since 2026-12-25. Not `spoiler_keep_final`.
 - Flashscore (5, plus `spoiler_match_page` and `spoiler_standings` since 2026-12-15): `hide_betting`, `spoiler_free`, `spoiler_notifications`, `spoiler_lists` and, since 2026-11-23,
   `block_marketing_notifications` (a promotional push is noise, like Sofascore's).
 
