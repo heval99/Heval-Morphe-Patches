@@ -111,3 +111,32 @@ preferences keep the stock call. Found by the Android calls and kept packages. B
 seen on the emulator. Firefox focuses a page only at its first touch, so the scroll keys focus it themselves.
 
 ## Newer notes
+
+2026-12-25 (162.0.2, versionCode 2016202823): "Enable OLED theme" (on by default, the look stays stock until chosen) and
+"Hide built-in VPN" (opt-in) added, "Hide promotional prompts" extended. All facts below are static reads of the APK;
+smoke test, real matcher, CLI apply and runtime had not been run when this was written, so the anchors are provisional.
+
+- OLED: Firefox has its own black theme, the row "Darkest" (`pref_key_oled_theme`) in Settings > Customize. The row is hidden
+  unless `Settings.getEnableOledTheme()`: stored value of the Secret Settings switch, else the Nimbus feature `oled-theme` (off).
+  So "Unlock secret settings" already gave a way to it; the patch only turns that default to true, and the Secret Settings
+  switch still works. Every reader of `getShouldUseOledTheme` honours it in 162.0.2: `ThemeManagerKt.getTheme` (Compose),
+  `HomeActivity` (`OledTheme` for views and system bars), web content (dark color scheme). A Compose fix, which 161.0.1
+  still needed, is not needed any more.
+- OLED, two greys made black: the engine's clear colour (`Core`, `R.color.fx_mobile_surface`, read once when the engine
+  starts, so it follows the theme after an app restart) and GeckoEngineView's page cover before the first paint (#2A2A2E).
+- OLED, not black: private mode (Firefox's own purple theme); views and bars of normal custom tabs; dialogs with the
+  component default palette (add-on install and permissions, login selection bar, email mask bar); autofill unlock and search;
+  the home screen search widget; the system splash screen; Gecko's own about:, error and reader pages, and pages that set
+  no background. Cards and menus are #121114 / #171519 by Firefox's own design.
+- VPN: normal users do see it. The Nimbus feature `ip-protection` is on in the built-in defaults, for a list of 208
+  home regions (DK, DE, GB and US are in it; CN, IN, RU and TR are not), and no account is needed ("Try it free").
+- VPN, how: the main menu, the Settings row and the site panel each compare the state's eligibility with Eligible. They now
+  get it through a helper that answers null until the status is Activating or later, so a VPN that is on keeps its
+  entries and can be switched off. The eligibility itself, the toolbar icon and the data limit message are untouched: changing
+  eligibility could stop a running VPN. The introduction sheet (`canShowIPProtectionPrompt`) is off.
+- Promos: the menu's "set as default browser" banner and its dot (`getShouldShowMenuBanner`, on in stock) are now off. Left alone:
+  the Sync card in Settings (it is the sign-in button itself), the email mask hint (`getShouldShowEmailMaskCfr`), the open-in-app
+  banner (`getShouldShowOpenInAppBanner`); the uninstall survey and the home setup checklist are off in Nimbus's built-in defaults.
+
+2026-12-26 (162.0.2, seen on the emulator): "Darkest" is pure black and stays after a restart. The stock app has a VPN row in the
+page menu and in Settings, the patched one in neither. The site panel was not opened.
