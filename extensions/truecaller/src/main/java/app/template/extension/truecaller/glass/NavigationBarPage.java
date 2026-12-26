@@ -33,6 +33,8 @@
  * 2026-12-19: slider rows offset by the setting's smallest position.
  * 2026-12-23: takes the colours of the Patch settings screen (create with a colour array) and draws its
  * switches, sliders and rows like that screen; without them it keeps the app theme's colours.
+ * 2026-12-25: where the bar is drawn solid (GlassUnits.drawsSolid, #278) Style is greyed out on Tinted and the
+ * Preset dialog lists only the presets that work without blur.
  */
 package app.template.extension.truecaller.glass;
 
@@ -232,7 +234,11 @@ public final class NavigationBarPage {
         this.settingsColumn.addView(look);
 
         final LinearLayout glass = card();
-        addChoice(glass, GlassChoice.STYLE);
+        if (GlassUnits.drawsSolid()) {
+            solidStyleRow(glass);
+        } else {
+            addChoice(glass, GlassChoice.STYLE);
+        }
         addChoice(glass, GlassChoice.TINT);
         for (GlassSetting slider : Arrays.asList(GlassSetting.BLUR_RADIUS, GlassSetting.OPACITY,
                 GlassSetting.REFRACTION)) {
@@ -409,6 +415,16 @@ public final class NavigationBarPage {
                 }));
     }
 
+    /** The Style row where Android has no blur: always Tinted, greyed out, with the reason. */
+    private void solidStyleRow(LinearLayout group) {
+        final TextView value = choiceRow(group, GlassChoice.STYLE.title(), GlassChoice.SOLID_REQUIREMENT,
+                GlassChoice.STYLE.label(GlassChoice.TINTED), null);
+        final View row = (View) value.getParent();
+        row.setClickable(false);
+        row.setEnabled(false);
+        row.setAlpha(0.5f);
+    }
+
     /** A single-choice dialog; picking an entry saves it through the listener and updates the preview. */
     private void pick(String title, String[] entries, int checked, ChoiceListener listener) {
         new AlertDialog.Builder(this.activity)
@@ -428,6 +444,7 @@ public final class NavigationBarPage {
     private void showPresets() {
         final Map<String, String> mine = GlassPreset.myPreset(this.activity);
         final String current = GlassPreset.summary(this.activity);
+        final List<GlassPreset> offered = GlassPreset.offered();
         final List<String> titles = GlassPreset.titles();
         if (mine != null) {
             titles.add(GlassPreset.MY_PRESET_TITLE);
@@ -437,8 +454,8 @@ public final class NavigationBarPage {
                 .setTitle("Preset")
                 .setSingleChoiceItems(titles.toArray(new String[0]), titles.indexOf(current), (shown, which) -> {
                     shown.dismiss();
-                    if (which < GlassPreset.values().length) {
-                        GlassPreset.values()[which].apply(this.activity);
+                    if (which < offered.size()) {
+                        offered.get(which).apply(this.activity);
                     } else if (mine != null) {
                         GlassPreset.apply(this.activity, mine);
                     }

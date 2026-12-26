@@ -112,10 +112,9 @@ class TruecallerFloatingNavigationBarSmokeTest {
         assertEquals("${FNB_GLASS_PACKAGE}FloatingNavigationBar;", FLOATING_NAVIGATION_BAR_CLASS)
         val install = byType.getValue(FLOATING_NAVIGATION_BAR_CLASS).method("install", listOf("Landroid/view/View;"))
         assertEquals("V", install.returnType, "install returns void")
-        // The bar starts on Android 12 (#260): install compares SDK_INT with 31 before anything else (minSdk stays low, #278).
-        val sdkRead = install.instructions().indexOfFirst { it.fieldRef()?.name == "SDK_INT" }
-        val minSdk = install.instructions().drop(sdkRead).firstNotNullOfOrNull { (it as? NarrowLiteralInstruction)?.narrowLiteral }
-        assertTrue(sdkRead >= 0 && minSdk == 31, "install does not stop below API 31 (reads $minSdk)")
+        // The bar runs on every Android version, solid where there is no blur (#278): no version check in install.
+        assertTrue(install.instructions().none { it.fieldRef()?.name == "SDK_INT" }, "install still checks the Android version")
+        assertVersionChecks(byType)
         assertTrue(AccessFlags.STATIC.isSet(install.accessFlags) && AccessFlags.PUBLIC.isSet(install.accessFlags), "install is public static")
         // FloatingNavigationBar.FEATURE (a compile-time constant, inlined into install) is the registered id.
         assertTrue(FLOATING_NAVIGATION_BAR.id in install.strings(), "install does not read the ${FLOATING_NAVIGATION_BAR.id} switch")
@@ -142,6 +141,54 @@ class TruecallerFloatingNavigationBarSmokeTest {
         while (installInsns[offPath].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)) offPath = targets.getValue(offPath).single()
         assertEquals(Opcode.RETURN_VOID, installInsns[offPath].opcode, "install's switch-off path does not return at once")
     }
+
+    /**
+     * The newer calls stay behind their version checks in the built extension. With too high a minSdk D8 drops the
+     * checks without a word, and the bar then failed on Android 11 (#278).
+     */
+    private fun assertVersionChecks(byType: Map<String, ClassDef>) {
+        fun code(name: String, method: String) = byType.getValue("$FNB_GLASS_PACKAGE$name;").methods.single { it.name == method }.instructions()
+        fun List<Instruction>.literals() = mapNotNull { (it as? NarrowLiteralInstruction)?.narrowLiteral }
+        fun List<Instruction>.readsSdk() = any { it.fieldRef()?.name == "SDK_INT" }
+
+        val canBlur = code("GlassBackdrop", "isSupported")
+        assertTrue(canBlur.readsSdk() && 31 in canBlur.literals(), "GlassBackdrop.isSupported does not compare SDK_INT with 31")
+        assertTrue(code("GlassUnits", "drawsSolid").readsSdk(), "GlassUnits.drawsSolid does not read SDK_INT")
+        assertTrue(31 in code("GlassConfig", "drawsSolid").literals(), "the solid bar does not end at API 31")
+
+        // The blur (GlassBackdrop, API 31) is created in one place, after asking for Android 12.
+        val creators = byType.values.filter { it.type.startsWith(FNB_GLASS_PACKAGE) }.flatMap { cls ->
+            cls.methods.filter { m -> m.instructions().any { it.isCreating("GlassBackdrop") } }.map { "${cls.type}->${it.name}" }
+        }
+        assertEquals(listOf("${FNB_GLASS_PACKAGE}GlassSurface;->setBlurStrengthDp"), creators, "who creates the blur")
+        val blur = code("GlassSurface", "setBlurStrengthDp")
+        val beforeBlur = blur.take(blur.indexOfFirst { it.isCreating("GlassBackdrop") })
+        val sdk = beforeBlur.first { it.fieldRef()?.name == "SDK_INT" } as OneRegisterInstruction
+        val twelve = beforeBlur.first { (it as? NarrowLiteralInstruction)?.narrowLiteral == 31 } as OneRegisterInstruction
+        val compared = beforeBlur.indexOfFirst {
+            it.opcode == Opcode.IF_LT && (it as TwoRegisterInstruction).registerA == sdk.registerA && it.registerB == twelve.registerA
+        }
+        assertTrue(compared >= 0, "the blur is created without asking for Android 12")
+        assertTrue(branchTargets(blur).getValue(compared).single() > beforeBlur.size, "before Android 12 the blur is still created")
+
+        // Insets by type (API 30) and WindowInsets.inset (29), with the older calls beside them.
+        val insets = code("FloatingNavigationBar", "placeAboveSystemBars")
+        assertTrue(insets.readsSdk() && insets.literals().containsAll(listOf(29, 30)), "placeAboveSystemBars does not check API 29 and 30")
+        // D8 moves the newer calls into a class of its own ("...ApiModelOutline..."), so follow one step into it.
+        val insetCalls = insets.mapNotNull { it.methodRef() }.flatMap { ref ->
+            val outline = byType[ref.definingClass]?.takeIf { "ApiModelOutline" in it.type }
+            outline?.methods?.single { m ->
+                m.name == ref.name && m.returnType == ref.returnType && m.parameterTypes.map(CharSequence::toString) == ref.parameterTypes.map(CharSequence::toString)
+            }?.instructions()?.mapNotNull { it.methodRef()?.name } ?: listOf(ref.name)
+        }
+        assertTrue(
+            insetCalls.containsAll(listOf("getInsets", "getStableInsetBottom", "inset", "replaceSystemWindowInsets")),
+            "placeAboveSystemBars calls $insetCalls",
+        )
+    }
+
+    private fun Instruction.isCreating(name: String) =
+        opcode == Opcode.NEW_INSTANCE && (this as ReferenceInstruction).reference.toString() == "$FNB_GLASS_PACKAGE$name;"
 
     private fun assertRegistered(byType: Map<String, ClassDef>, patchDefault: Boolean?, patchDescription: String?) {
         assertEquals("truecaller.floating_navigation_bar", FLOATING_NAVIGATION_BAR.id)

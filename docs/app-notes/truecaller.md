@@ -865,3 +865,35 @@ morphe-test: both switches show under Patch settings > Privacy and toggle; the c
 NOT_RUN (needs two signed-in Truecaller accounts).
 
 ## Newer notes
+
+2026-12-25 (#278, 26.49.9; extension only, no AppTarget change; smoke test, CLI apply and comparison PASS on 2026-12-26; runtime NOT_RUN, it needs a phone
+with an account on Android 10 or 11): the floating bar also runs before Android 12, drawn solid because there is no blur (GlassConfig.drawsSolid, below API 31).
+The version check in install() is gone; MIN_SDK is the extension's own minSdk (23). Truecaller's own minimum is not
+known here: Play gave no listing data, and the held file says 32, which belongs to the device it was fetched for.
+- Newer calls, read from the compiled classes against api-versions.xml: RenderEffect, RenderNode and RuntimeShader only
+  in GlassBackdrop, GlassLens, LensLayer and GlassRim, created only after a check for Android 12 in the same method. Without a check of their own
+  were the insets by type (30) and WindowInsets.inset (29) in placeAboveSystemBars and Canvas.clipOutRect (26); each
+  now has the older call beside it.
+- Navigation bar page before Android 12: Style is greyed out on Tinted, Blur radius and Refraction stay greyed out, the
+  Preset dialog lists Default and Material only, and Bar opacity starts at 100% and still works. A saved Frosted style or
+  blur is kept but not used.
+- From Android 12 on the values and drawing paths are the same. FotMob has the same shared glass files, its
+  GlassConfig.drawsSolid is always false and its bar still starts on 12L.
+
+2026-12-25 (#268, 26.49.9, read-only in the dex, runtime NOT_RUN): the forced toggle covers the whole backup path. Its one
+reader (fcm.u) is asked by the worker, the settings and both sign-in flows, and with it off all of them get the GoogleSignIn
+class (eiq). That one asks for a token on each Drive request (yo40.m), and on a 401 clears it and tries once more. The only
+other way to a Drive client (olm.h) is the Credential Manager class behind the toggle.
+- The scope is drive.appdata, not drive.file: drive.file needs the QA setting backupForceRootFolder. Look for
+  drive.appdata in a MicroG log.
+- What still switches backup off (backupSignInRequired on, backup_enabled off): a second 401, any 403 that is not a
+  storage quota, or a token refusal other than a network error. The next sign-in signs out of Google first.
+- No fix without the reporter's log: DriveBackupLog ("Morphe-DriveBackup") names the refusal, is in 4.0.0-dev.2 and
+  newer, and the reporter was on 3.6.0-dev.7. If the refusal comes from Google's servers it is out of scope.
+
+2026-12-25 (#304): 411f88c1 (4.0.0-dev.3 and newer) is the fix. The two views we add to the main screen with an id, the
+placeholder and the glass view, both drop a saved state. The other ids we set are in the page preview, on Patch settings' own
+screen, where only plain Android views save a state.
+
+2026-12-26 (26.49.9): not run on the emulator. It holds a copy signed with another key, and installing ours would delete that
+copy and its data.

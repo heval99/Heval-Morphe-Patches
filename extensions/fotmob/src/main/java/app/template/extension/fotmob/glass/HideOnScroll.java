@@ -7,7 +7,6 @@ import java.util.WeakHashMap;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
-import android.annotation.TargetApi;
 import android.graphics.Rect;
 import android.os.SystemClock;
 import android.view.MotionEvent;
@@ -32,7 +31,6 @@ import android.webkit.WebView;
  * so no child view moves and no window scroll event is sent. There the bar follows the finger instead
  * (TouchWatch, FingerScroll), and the page is asked whether it is scrolled at all before the bar goes.
  */
-@TargetApi(31) // only the glass bar uses it, and FloatingNavigationBar.install returns below MIN_SDK
 final class HideOnScroll {
 
     private static final long SLIDE_MS = 300;

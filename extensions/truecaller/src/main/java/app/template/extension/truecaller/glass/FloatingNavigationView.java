@@ -45,6 +45,7 @@
  * finger holds the lens; while the pill only slides to a picked tab they keep their own colours (#260).
  * 2026-12-24: Hide on scroll also follows the finger on Compose pages, which move no views and send no
  * scroll events (#260): the window's touches are watched while the switch is on (TouchWatch).
+ * 2026-12-25: the tabs on a chosen tint are also clipped before Android 8 (#278).
  */
 package app.template.extension.truecaller.glass;
 
@@ -64,6 +65,7 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Region;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -535,6 +537,14 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     /** How far below its place the bar is drawn; 0 when the whole view is moved instead. */
     private float barSlide() {
         return this.slidWhole ? 0f : this.slide;
+    }
+
+    @Override
+    public WindowInsets dispatchApplyWindowInsets(WindowInsets insets) {
+        final WindowInsets reduced = super.dispatchApplyWindowInsets(insets);
+        // Before Android 11 the answer also goes to the views after this one, and the page is one of them: only the
+        // bar inside gets the insets without the system bars.
+        return (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) ? insets : reduced;
     }
 
     /** While the bar is out beside the search button, touches on its empty place belong to the page. */
@@ -1187,8 +1197,10 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         if (selected != null) {
             if (inside) {
                 canvas.clipRect(selected);
-            } else {
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 canvas.clipOutRect(selected);
+            } else {
+                canvas.clipRect(selected, Region.Op.DIFFERENCE);
             }
         }
         if (ink != null) {
