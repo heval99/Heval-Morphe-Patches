@@ -25,7 +25,8 @@
         "lequipe.fr",
         "de.transfermarkt.v2",
         "com.bleacherreport.android.teamstream",
-        "se.footballaddicts.livescore"
+        "se.footballaddicts.livescore",
+        "dk.bold"
       ]
     },
     {
@@ -47,11 +48,7 @@
         "dk.jydskevestkystenmain.areader",
         "dk.aasmain.areader",
         "dk.fyensstifts.areader",
-        "dk.tv2.nyhedscenter",
-        "dk.tv2.tv2play",
-        "dk.tdc.blockbuster.nordic",
-        "com.nordiskfilmplus.android",
-        "com.canaldigital.go"
+        "dk.tv2.nyhedscenter"
       ]
     },
     {
@@ -92,7 +89,11 @@
         "yiuo.mobile.tv",
         "kgs.com.addmusictovideos",
         "com.camerasideas.trimmer",
-        "com.meitu.wink"
+        "com.meitu.wink",
+        "dk.tv2.tv2play",
+        "dk.tdc.blockbuster.nordic",
+        "com.nordiskfilmplus.android",
+        "com.canaldigital.go"
       ]
     },
     {
@@ -110,8 +111,7 @@
         "com.hevy",
         "com.myfitnesspal.android",
         "cc.dreamspark.intervaltimer",
-        "net.smartwod.timer",
-        "dk.bold"
+        "net.smartwod.timer"
       ]
     },
     {

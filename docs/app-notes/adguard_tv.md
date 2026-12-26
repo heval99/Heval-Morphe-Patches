@@ -8,3 +8,5 @@ The Android TV build of the same release (issue #221). Same package and signer, 
 versionCode; both AdGuard patches are compatible with both entries.
 
 ## Newer notes
+
+2026-12-26: the notes on the TV build, 4.16.3 (42423002) included, are in [adguard.md](adguard.md).

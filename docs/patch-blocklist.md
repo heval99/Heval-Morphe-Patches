@@ -112,6 +112,7 @@ Open app and patch requests from the Morphe request board, checked on Play build
 
 | App | Package | Why |
 |---|---|---|
+| TuneIn Radio | `tunein.player` | 42.5, checked 2026-10-05 (before this sweep): full PairIP. Skipped. |
 | Radio Garden | `com.jonathanpuckey.radiogarden` | 5.1.1 (6194397): PairIP (`libpairipcore.so`) plus DexGuard. Skipped per owner rule for this sweep. |
 | KMPlayer | `com.kmplayer` | 36.04.235 (3604235): PairIP (`Lcom/pairip/` classes). Skipped. |
 | Notewise | `com.yygg.note.app` | Never patched (4.2.13, 42018, was skipped: PairIP). Left out for good at the developer's request (issue #306, 2026-12-23). Not to be re-added. |
@@ -129,7 +130,7 @@ Open app and patch requests from the Morphe request board, checked on Play build
 | App | Package | Why |
 |---|---|---|
 | Saphe Link | `my.saphelink` | Removed 2026-10-07 at the owner's request. Last verified 6.6.0. |
-| LinkedIn | `com.linkedin.android` | Removed 2026-10-15 at the owner's request: the logged-in test account was banned while patched builds were being tested. Last verified 4.1.1261 (Heval Controls with a nav panel entry and Hide Puzzle Games, shipped in v1.15.0-dev.10). The unreleased work (Hide promoted posts, Hide suggested people, Hide Premium upsells, Open links externally, Disable telemetry, debug probe) is archived on the local branch `wip/linkedin-final`. Do not restart without the owner; account bans are a risk for users too. |
+| LinkedIn | `com.linkedin.android` | Removed 2026-10-15 at the owner's request: the logged-in test account was banned while patched builds were being tested. Last verified 4.1.1261 (Heval Controls with a nav panel entry and Hide Puzzle Games, shipped in v1.15.0-dev.10). The unreleased work (Hide promoted posts, Hide suggested people, Hide Premium upsells, Open links externally, Disable telemetry, debug probe) was on the local branch `wip/linkedin-final`; that branch and its commit (ee3ecf9) no longer exist in the main checkout (checked 2026-12-26). Do not restart without the owner; account bans are a risk for users too. |
 | KakaoTalk | `com.kakao.talk` | Removed by the owner 2026-10-19; patches were on dev since v1.14.0 (KakaoTalk 26.8.3, 11 patches). The code is in git history at `edf5481`. Not to be re-added unless the owner asks. |
 | LINE | `jp.naver.line.android` | Removed by the owner 2026-10-19; patches were on dev since v1.14.0 (LINE 26.15.1, 17 patches). The code is in git history at `edf5481`; the local branch `wip/line` is obsolete. Not to be re-added unless the owner asks. |
 | IPTV (free; Pro is the separate `ru.iptvremote.android.iptv.pro`) | `ru.iptvremote.android.iptv` | Removed by the owner 2026-10-23. Patches were Disable ads (delegates the in-app ad mediation provider to the built-in no-ads provider) and Enable Premium (unlocks the access-control/parental PIN settings shipped in the free app), both verified on 9.1.25 (versionCode 5010). No developer signing certificate was ever recorded: APKPure's 9.1.25 is signed CN=Alexander Sofronov, cert SHA-256 `516c01f1…a915ad`, and no second mirror (Uptodown, APKCombo, APKMirror) could confirm it. The code is in git history up to dev commit `2fba58a`. Not to be re-added unless the owner asks. |
@@ -158,7 +159,7 @@ The owner asked to drop any Danish app that is not worth it; the rule applied to
 
 ## Known fingerprint drift (re-anchor later, app stays supported)
 
-- OsmAnd (`net.osmand`) 5.5.2 deferred, stays on 5.4.11 (2026-11-27): the Google Play build is heavily R8-shrunk (no `net.osmand.plus.inapp` package, 3 dex). No unobfuscated 5.5.2 build is available yet (APKPure's newest is 5.4.11). Re-checked 2026-11-29: unchanged, still deferred on 5.4.11. 2026-12-03: 5.5.3 (Play) is fully R8-obfuscated and every Enable Premium anchor is gone; owner decision: OsmAnd is ignored from future updates (kept on 5.4.11, left out of the update scout via `ignored_packages` in `.claude/tools/update_sources.json`).
+- OsmAnd (`net.osmand`) 5.5.2 deferred, stays on 5.4.11 (2026-11-27): the Google Play build is heavily R8-shrunk (no `net.osmand.plus.inapp` package, 3 dex). No unobfuscated 5.5.2 build is available yet (APKPure's newest is 5.4.11). Re-checked 2026-11-29: unchanged, still deferred on 5.4.11. 2026-12-03: 5.5.3 (Play) is fully R8-obfuscated and every Enable Premium anchor is gone; owner decision: OsmAnd is ignored from future updates (kept on 5.4.11, left out of the update scout via `excluded` in `.github/scripts/maintenance/config.json`).
 
 ## Package-name traps (avoid downloading the wrong app)
 

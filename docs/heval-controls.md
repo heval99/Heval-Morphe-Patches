@@ -298,7 +298,7 @@ move-result v1
 if-nez v1, :cond_43
 ```
 
-The usual rules still apply (AGENTS.md):
+The usual rules still apply:
 
 - Gate only concrete methods (`implementation != null`).
 - Use `.method`, not `methodOrNull`, for mandatory anchors.
@@ -1166,7 +1166,7 @@ wholesale-return edits; see [What cannot be toggled at runtime](#what-cannot-be-
 
 ## Smart Launcher features
 
-Smart Launcher 6.6 build 031 (2026-12-25, runtime NOT_RUN). The entry point is a "Patch settings" row after "Version
+Smart Launcher 6.6 build 031 (2026-12-25; seen on the emulator 2026-12-26, see the app note). The entry point is a "Patch settings" row after "Version
 info", the last row of the main settings list (`smartlauncher/controls/SmartLauncherControls.kt`). The list builder is the
 only void method that loads `string/version_info`; the new row uses the same row constructor, position field and list, with
 the id 0x5EE7. `PrefMenuActivity`'s click handler asks `SettingsEntry.handles(activity, id)` first. The mount host is
@@ -1684,7 +1684,7 @@ test both read them.
 | What | Command | What it covers |
 |---|---|---|
 | Core JVM unit tests | `.\gradlew :extensions:hevalcontrols:core:testDebugUnitTest` | Registry decode and versioning, defaults, toggle and persistence on a fake store, pause, safe mode, fail-open, dependencies, restart-pending, unknown ids, crash-guard counting and resume. `HevalSettingsListTest`: list picks, pause, safe mode, dependencies, reset, seen options (persistence, bounds, background batch) and seeds. |
-| Patch-side tests | `.claude\tools\run.ps1 resource_guard.py gradle -- :patches:buildAndroid :patches:test --tests "HevalControls*"` | `HevalControlsTest` covers the encoder against both fixtures, that switch records keep eight fields, feature and list validation, the manifest components, the gate helpers and that the Truecaller host is available on every installer (Root Mount included). `HevalControlsPatcherTest` runs a test-only host, a switch and a list feature through the real patcher on `apks/nativecamera/base.apk` (skipped without it); the six app smoke tests assert the factory override and the per-app mount host. |
+| Patch-side tests | `.\gradlew :patches:buildAndroid :patches:test --tests "HevalControls*"` | `HevalControlsTest` covers the encoder against both fixtures, that switch records keep eight fields, feature and list validation, the manifest components, the gate helpers and that the Truecaller host is available on every installer (Root Mount included). `HevalControlsPatcherTest` runs a test-only host, a switch and a list feature through the real patcher on `apks/nativecamera/base.apk` (skipped without it); the six app smoke tests assert the factory override and the per-app mount host. |
 | UI JVM unit tests | `.\gradlew :extensions:hevalcontrols:testDebugUnitTest` | `CalmModeTest`: Calm is not applied when the profile store is full or the backup fails, and a repeated tap keeps the first baseline. `ImageRefreshTest`: a failing refresh keeps the stale image, redirects only to https. |
 | Lint | `.\gradlew :extensions:hevalcontrols:core:lintRelease :extensions:hevalcontrols:lintRelease` | Checks API levels against minSdk 23. |
 

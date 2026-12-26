@@ -119,7 +119,7 @@ jobs:
           lines += ['', f'Skipped smoke test classes (patches not applied to a real app here): {len(skipped_classes)}']
           if skipped_classes:
               lines += ['', '<details><summary>Names</summary>', '', ', '.join(sorted(skipped_classes)), '', '</details>']
-          lines += ['', 'Smoke tests that need APK fixtures are skipped in CI; run them locally before a release (see AGENTS.md).']
+          lines += ['', 'Smoke tests that need APK fixtures are skipped in CI; run them locally before a release (see CONTRIBUTING.md).']
           out = '\n'.join(lines) + '\n'
           print(out)
           path = os.environ.get('GITHUB_STEP_SUMMARY')

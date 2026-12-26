@@ -2,13 +2,14 @@
 
 Shortlist of apps worth patching next, re-checked 2026-10-06 against the 926-package /
 215-bundle community aggregate (`community_coverage.json`, rebuilt from
-morphe-patches.software's `data/bundles.json`). None of the open candidates below are
-on `docs/patch-blocklist.md`. Community coverage is informational only (owner decision
+morphe-patches.software's `data/bundles.json`). The blocklist (`docs/patch-blocklist.md`)
+wins over a row here: check it first, some old rows have a newer verdict there. Community coverage is informational only (owner decision
 2026-10-07): an app covered by another bundle is still fair game.
 
 "Unreleased" in an entry means on the day it was written. Whether it is out by now: `git log origin/dev` and `CHANGELOG.md`.
+Every patch described here as built up to 2026-12-26 is in v4.0.0-dev.9 or older, unless the row says it was dropped or withdrawn.
 
-Before starting one, follow the normal workflow in `AGENTS.md`: download the latest APK,
+Before starting one, follow the normal workflow: download the latest APK,
 triage for PairIP/shields/server-side gates, find a stable anchor, then patch + smoke
 test + decompile-verify.
 
@@ -34,12 +35,12 @@ test + decompile-verify.
 | Castbox | `fm.castbox.audiobook.radio.podcast` | 11.26.1 | **Shipped 2026-10-05** - "Disable ads" (GMA init/loads, MAX load/show, Meta AN + InMobi init). No premium gate: vip lists are server-synced, purchases RSA-verified |
 | Smart AudioBook Player | `ak.alizandro.smartaudiobookplayer` | 11.8.2 | Full-version unlock is a single local `Billings$LicenseType` getter (two other bundles force it). Known caveat: re-signing breaks Google sign-in. Package corrected 2026-10-07 (was `a.a.smartplayer.app`). **Next to attempt** |
 | Cube ACR | `com.catalinagroup.callrecorder` | 2.4.281 | Local Play Billing purchase state + rewarded-video premium timers; ~7 methods on obfuscated classes. Package corrected 2026-10-07 (was `com.cubil.msgs.callrecorder`) |
-| Today Weather | `mobi.lockdown.weather` | 2.5.0 | Ads + premium upgrade; local purchase flags. Re-signing breaks the Google Maps key (needs a resource step). Package corrected 2026-10-07 (was `com.todayweather.dev`) |
+| Today Weather | `mobi.lockdown.weather` | 2.5.0 | Ads + premium upgrade; local purchase flags. Re-signing breaks the Google Maps key (needs a resource step). Package corrected 2026-10-07 (was `com.todayweather.dev`). Requested in issue #230 (open, labelled LATER) |
 | Alarm Clock Xtreme | `com.alarmclock.xtreme.free`? | ? | Ads + PRO via Play Billing; not covered by any bundle. Package from secondary sources only - verify before starting |
-| Radio Garden | `com.jonathanpuckey.radiogarden`? | ? | Fits the Simple Radio / Podcast Republic cluster; IAP removes marketing messages. Package from secondary sources only (`radio.garden` looks wrong) - verify before starting |
+| Radio Garden | `com.jonathanpuckey.radiogarden`? | ? | Fits the Simple Radio / Podcast Republic cluster; IAP removes marketing messages. **Skipped 2026-12-20: PairIP plus DexGuard on 5.1.1, see blocklist.** |
 | UEFA Champions League app | `com.uefa.ucl` | ? | Football-adjacent (Sofascore/FotMob/Livescore cluster); needs a triage for ad SDK vs sponsor content. Uncovered 2026-10-06 |
 | The Guardian | `com.guardian` | 6.238.23405 | **Shipped 2026-10-16** (pending push) - "Disable ads" (GMA load short-circuit, ShouldLoadAds false), "Disable article limit" (no meter request, offline wall becomes None; the free sign-in gate is kept), "Disable telemetry" (SDK manager gate off, Ophan uploader, Firebase Analytics/Crashlytics, push received-beacon, FA manifest flag). Stable 6.238.23405 (versionCode 23405). Decompile-verified; emulator-verified for stability, consent and telemetry log lines. Ads and the article limit are bytecode-only, because the emulator gets no ads and no meter wall |
-| TV Smarters Player Expert | `app.expert.player` | 11.6.3 | **Delisted 2026-12-01** - reported delisted from Google Play by the owner; the update scout's Play lookup also returned "App not found". Verified target stays 11.6.3 (versionCode 318, Play app signing key; the last Play arm64 build we fetched, 2026-11-20). No new versions from Play. APKPure only offers an armeabi-v7a bundle (not acceptable: arm64 is the primary ABI), so future updates need another arm64 source or a user-supplied APK. Existing patches and `base.apk` are kept as they are |
+| TV Smarters Player Expert | `app.expert.player` | 11.6.3 | **Delisted 2026-12-01** - reported delisted from Google Play by the owner; the update scout's Play lookup also returned "App not found". **Updated 2026-12-10: the target is 11.9.0 (323), from the developer's own download page (iptv-expert.app); see the app note. Until then:** verified target stays 11.6.3 (versionCode 318, Play app signing key; the last Play arm64 build we fetched, 2026-11-20). No new versions from Play. APKPure only offers an armeabi-v7a bundle (not acceptable: arm64 is the primary ABI), so future updates need another arm64 source or a user-supplied APK. Existing patches and `base.apk` are kept as they are |
 
 ## Tier 3 - simple Pro unlocks
 
@@ -142,7 +143,7 @@ Status per row. Shipped rows are committed locally and not yet released.
 | FotMob ideas 2026-12-24 | `com.mobilefootie.wc2010` | 245.18750.20261204 (18750) | **Built 2026-12-24**, all opt-in, seen on the emulator except real alerts: "Hide competition types" (women's, youth, reserves, friendlies), "Hide competitions by name", "Hide finished matches", "Quiet hours", "Copy match details", "Hide in line-ups" (ratings, event icons). Details: `docs/heval-controls.md`, FotMob features. **Rejected** (see `docs/patch-blocklist.md`): own date format, exporting many matches to the calendar, sounds per event, collapsed leagues, notification categories. 246.18986: anchors compared with dexindex only (same shapes; Quiet hours reads the setting through a getter there and handles both forms) |
 | Oto Music | `com.piyush.music` | 5.1.8 (280050108) | **Parked 2026-11-29** - APK kept. No ads or analytics SDK and no protection; the only surface is Play Billing premium (`otoMusicPremium`). Next: check whether the entitlement is client-side (where `otoMusicPremium` is read, and whether a server check feeds it); a client-side gate qualifies under the premium rule |
 | Glassify | `com.mahmoudzadah.glassifywidgets` | 1.6.1 (316) | **Parked 2026-11-29** - APK kept. Google Mobile Ads and Firebase; the names `isPro`, `isPremium`, `pro_is_subscriber` and `ad_free_pass`. PairIP licence wrapper classes are present, but no `libpairipcore.so` or `VMRunner`. Next: check whether the wrapper gates the app, starting from the readers of those four names |
-| Brave speed dial with bookmark folders (GitHub issue #201) | `com.brave.browser` | 1.100.59 | **Parked 2026-11-29**, waiting for the owner's go-ahead. Static evidence says feasible: hook `BraveNewTabPageLayout.onFinishInflate` and wrap the site-section view, which is re-parented into the NTP RecyclerView. Bookmark and favicon bridges need shape-resolved trampolines. The standard folder getters are not shape-unique, so the user picks the start folder. Framework views only. MVP estimated at 2-3 agent days |
+| Brave speed dial with bookmark folders (GitHub issue #201) | `com.brave.browser` | 1.100.59 | **Built: "Bookmark speed dial", in v3.3.0-dev.6 (2026-11-30); issue closed 2026-12-12.** Before that: parked 2026-11-29, waiting for the owner's go-ahead. Static evidence says feasible: hook `BraveNewTabPageLayout.onFinishInflate` and wrap the site-section view, which is re-parented into the NTP RecyclerView. Bookmark and favicon bridges need shape-resolved trampolines. The standard folder getters are not shape-unique, so the user picks the start folder. Framework views only. MVP estimated at 2-3 agent days |
 | Brave fullscreen browsing (GitHub issue #237) | `com.brave.browser` | 1.101.63 | **Built 2026-12-13 (unreleased)**: opt-in "Keep toolbar visible". TabBrowserControlsConstraintsHelper.getConstraints (`k5j.a()I`, found from its update method: kept `cc.input.OffsetTag` / `BrowserControlsOffsetTagModifications` plus the `J.N.VIIOOZ` JNI call) maps BOTH (hide on scroll) to SHOWN before its return; HIDDEN (HTML5 video fullscreen) passes through. The raw constraints supplier still reaches Chromium's ConstraintsChecker (`rn4`), which only schedules toolbar snapshots, so stock capture behaviour is unchanged. Smoke, FingerprintProbe, CLI without -f, full comparison and semantic review pass; runtime NOT_RUN. **Built 2026-12-17 (unreleased)**: opt-in "Fullscreen mode" (step 2, owner approved 2026-12-13). Both patches now share one hook at the same getter (`BrowserControls.mapConstraints(I)I` before every return, inserted once by a shared dependency; Keep toolbar visible switches its BOTH→SHOWN mapping on at app start, Fullscreen's BOTH→HIDDEN wins while it is on). A page-menu row (cloned from the Exit row with the shared `addPageMenuRow`, id 0x0b3a1002, title "Fullscreen mode"/"Exit fullscreen mode") toggles a saved switch, default off. The switch takes effect at once through the helper's static `update(Tab, current, animate)` for the tab of CompositorViewHolder's BrowserControlsManager (field found by its restoreControlsPositions shape), filled into an extension stub. A two-finger swipe down (observe-only hook at the head of `CompositorViewHolder.dispatchTouchEvent`) shows the toolbars for 3 s. Immersive system bars come from ActivityLifecycleCallbacks on ChromeTabbedActivity (swipe-transient bars, focus and layout listeners added, never replaced). Smoke (GitHub Universal and Play build of 1.101.63), FingerprintProbe on both, CLI without -f; runtime NOT_RUN (needs an emulator check: bars hide/show, peek, video fullscreen exit, NTP, rotation). |
 
 ## Recommended first batch
@@ -168,44 +169,46 @@ Tier 1 progress, all checked against the latest APKMirror builds:
 ## Requested by users (v1.14.0-dev.5 release, 2026-10-14)
 
 From user comments on the v1.14.0-dev.5 release.
-In queue order. Verdicts are first impressions; nothing has been triaged yet.
+In queue order. The first verdicts were first impressions; the later status is in each row.
 
 **Bug report (fix first)**
 
 | App | Package | Notes |
 |---|---|---|
-| AiScore | `com.onesports.score` | **Bug, 3 reports:** goal alerts never arrive on the patched app, even with every notification permission granted (FotMob works for the same users). Likely Firebase push rejecting the re-signed app, as with 365Scores/Sofascore (fixed there with Spoof signature / GmsCore support) |
+| AiScore | `com.onesports.score` | **Bug, 3 reports:** goal alerts never arrive on the patched app, even with every notification permission granted (FotMob works for the same users). Likely Firebase push rejecting the re-signed app, as with 365Scores/Sofascore (fixed there with Spoof signature / GmsCore support). **Fixed 2026-10-14** with "Spoof signature", on by default; seen on the emulator, see the app note |
 
 **App requests**
 
 | # | App | Package | Requested | Notes |
 |---|---|---|---|---|
-| 1 | Brevent | `me.piebridge.brevent` | Unlock all features / premium | Most upvoted request (7); owner replied "i will try" |
+| 1 | Brevent | `me.piebridge.brevent` | Unlock all features / premium | Most upvoted request (7); owner replied "i will try". **Shipped**: "Enable Premium", see the app note |
 | 2 | WeMuslim (Athan & Qibla) | `com.fyxtech.muslim` | Ads + analytics, premium, hide Premium tab and upgrade banners | **Withdrawn for now 2026-12-25**: a re-signed app does not start (`withdrawn/README.md`). Earlier: **Triaged 2026-10-14 (3.5.0, vc 141, APKMirror, developer signer CN=athan O=yalla):** premium is server-side (membership comes from the server over protobuf; purchases confirmed server-side). Ads-only is possible but large: Pangle, AppLovin MAX, Unity, GMA, Meta AN, Amazon behind obfuscated gating. No Premium bottom tab in 3.5.0 (nav: Home, Prayer, Discover, Messages, Me); upgrade banners are anchorable by layout id. **Blocked 2026-10-14** on 3.5.4 (vc 149): ads/telemetry/banner patches built and green (smoke + CLI) but the native `libagora-ey.so` JNI_OnLoad rejects re-signed builds (runtime-tested, differential control); see blocklist. Parked on `wip/wemuslim`. **2026-12-22 (3.6.0):** coroutine classes are now renamed, so Disable ads finds them by shape; Hide Messages tab also covers the new Ramadan tab bar (that bar itself not seen at runtime). |
 | 3 | Interval Timer | `cc.dreamspark.intervaltimer` | Remove ads ("ads mess with the UI") | **Shipped 2026-10-14 (2.3.30)** - Disable ads + Disable telemetry; emulator: no ads or gaps, workouts run |
 | 4 | Camera (Ocean Galaxy, "Timemark") | `com.oceangalaxy.camera.new` | Not specified | **Blocked 2026-10-14** (v10.0.270) - SecNeo packer plus libInnoSecure native protection |
 | 5 | Tennis app ("TNNS Live") | `com.tennisrn` | Not specified | **Not now (2026-10-14, 8.4.1)** - React Native; ad-free decided in JS from RevenueCat (server); blocking ads would mean ~12 ad networks |
-| 6 | VesselFinder | `com.astrapaging.vff` | Not specified | **In progress 2026-10-14 (6.7.8)** - ads-only (Capacitor AdvertPlugin + GMA); premium is server-side (account roles); PairIP licence check only |
-| 7 | Textpand | unknown | Not specified | Find the package first |
-| 8 | Moneycontrol | `com.divum.MoneyControl` | Not specified | **In progress 2026-10-14 (14.6.2)** - ads-only; Pro content and entitlements are server-side; bundles Akamai bot protection (runtime check needed) |
+| 6 | VesselFinder | `com.astrapaging.vff` | Not specified | **Shipped** ("Disable ads", "Disable license check", "Disable telemetry"). First triage 2026-10-14 (6.7.8): ads-only (Capacitor AdvertPlugin + GMA); premium is server-side (account roles); PairIP licence check only |
+| 7 | Textpand | `com.isaiasmatewos.texpand` | Not specified | **Blocked 2026-10-14**: it is Texpand, full PairIP; see blocklist |
+| 8 | Moneycontrol | `com.divum.MoneyControl` | Not specified | **Shipped** ("Disable ads"; no Disable telemetry yet, see blocklist). First triage 2026-10-14 (14.6.2): ads-only; Pro content and entitlements are server-side; bundles Akamai bot protection (runtime check needed) |
 | 9 | A Better Routeplanner | `com.iternio.abrpapp` | Not specified | **Server-side (2026-10-14, 7.1.8)** - no ads; purchases verified server-side; premium data is server-backed |
-| 10 | The Wall Street Journal (+ NYT, Washington Post, Financial Times, Guardian) | `wsj.reader_sp`, ... | Paywall / ads | Subscriptions are server-side; ad removal at most |
+| 10 | The Wall Street Journal (+ NYT, Washington Post, Financial Times, Guardian) | `wsj.reader_sp`, ... | Paywall / ads | Subscriptions are server-side; ad removal at most. **WSJ and The Guardian shipped** (ads, telemetry), the others were not started |
 | 11 | Ultimate Guitar, WiFi Map Pro, The Pioneer | various | Not specified | **2026-10-14:** Ultimate Guitar blocked (full PairIP VM); WiFi Map blocked (DexProtector) and premium via Adapty server-side; The Pioneer (`de.gstmb.podcasts`) server-side (RevenueCat membership, no ads) |
-| 12 | Backdrops | `com.backdrops.wallpapers` | Newer patch | Already in another Morphe bundle, and wallpapers update regardless; low priority |
+| 12 | Backdrops | `com.backdrops.wallpapers` | Newer patch | Already in another Morphe bundle, and wallpapers update regardless; low priority. **Blocked 2026-10-14**: a re-signed build crashes (PairIP); see blocklist |
 | 13 | X-VPN | unknown | Premium | **Skipped 2026-10-14** (owner decision) |
 | 14 | Twitch | `tv.twitch.android.app` | Remove ads | **Skipped 2026-10-14** (owner decision; ads are mostly server-inserted, Xtra covers it) |
-| 15 | Cronometer | `com.cronometer.android` | Not specified | Already on the blocklist (APKMirror 403, likely server-side) |
+| 15 | Cronometer | `com.cronometer.android` | Not specified | On the blocklist: Flutter with full PairIP (2026-11-13) |
 | 16 | UniTV | not on Google Play | Full version | Off-Play IPTV service from a download site; skip |
 
 | 17 | LuckyClick (auto clicker) | `com.peter890331.luckyclick.app` | Remove ads ("really long and unskippable") | **Triaged 2026-10-14 (3.28, vc 68):** **Dropped by the owner 2026-11-12 (quality focus)** (shipped 2026-10-14; last verified 3.28, vc 68) - Disable ads (app's own AD_FREE_PERMANENT flag + GMA backstop) and Disable license check (PairIP licence check only). Emulator: no ads, Start goes straight to capture |
 | 18 | Car Scanner ELM OBD2 | `com.ovz.carscanner` | Unlock premium | Already parked (fully obfuscated, billing path not located; see "Also covered" list). Genuine APK in apks/carscanner |
 | 19 | Cherrygram (Telegram fork) | github.com/arslan4k1390/Cherrygram | Premium | Open source; "premium" is Telegram Premium, which is server-side. Likely skip |
-| 20 | Lovora | unknown | Not specified | Find the package first |
+| 20 | Lovora | `com.lovoracards.couplequestion` | Not specified | **Nothing to patch (2026-10-14)**; see blocklist |
 | 21 | VidMate | not on Google Play | Not specified | Off-Play downloader from download sites (repack risk); skip |
 
 **Community note (resolved 2026-10-19):** a Korean user worried about patching KakaoTalk, which handles payments and certificates in Korea (a re-signed build may break Kakao Pay and certificate features). KakaoTalk support was removed on 2026-10-19 (see the blocklist), so no warning is needed.
 
-## Open GitHub issues (2026-10-14)
+## GitHub issues that were open on 2026-10-14
+
+Of the first five, all are closed since 16 October 2026 (#50 and #55 on the 14th). The current state is on GitHub.
 
 From [the issue tracker](https://github.com/heval99/Heval-Morphe-Patches/issues). Truecaller (shipped 2026-10-13) has four of the five, so it goes first.
 
@@ -259,7 +262,7 @@ and a full stock-vs-patched comparison passed; runtime NOT_RUN.
 
 | App | Package | Notes |
 |---|---|---|
-| Moon+ Reader | `com.flyersoft.moonreader` | **Built 2026-12-15 on 10.8 (unreleased)**: "Enable Premium" forces the free app's only Pro gate `A.isPro()` (the 2026-10-06 note "no in-app premium gate" was wrong). No telemetry SDK, so no Disable telemetry. Fixture switched to the Play arm64 build. **2026-12-22 (11.0):** the app is now obfuscated; both gates are found by shape. Idea, not built: hide the "Remove Ads" menu row (`removeAdTv`), which Enable Premium leaves visible. |
+| Moon+ Reader | `com.flyersoft.moonreader` | **Built 2026-12-15 on 10.8 (unreleased)**: "Enable Premium" forces the free app's only Pro gate `A.isPro()` (the 2026-10-06 note "no in-app premium gate" was wrong). No telemetry SDK, so no Disable telemetry. Fixture switched to the Play arm64 build. **2026-12-22 (11.0):** the app is now obfuscated; both gates are found by shape. The "Remove Ads" menu row, which Enable Premium leaves visible: hidden by Disable ads since 2026-12-26. |
 | The Wall Street Journal | `wsj.reader_sp` | **Built 2026-12-15 on 15.14.0.44975 (unreleased)**: "Disable telemetry" makes 13 analytics/crash reporters take their own consent-declined path (the consent UI keeps the user's choice) plus the Firebase switches. Piano (paywall), Airship, OpenWeb, Statsig and Braze untouched. Clearing the Adobe ECID also reaches Statsig's experiment user (same as a user who declines). Paywall out of scope. |
 | SoundHound | `com.melodis.midomiMusicIdentifier.freemium` | **Built 2026-12-15 on 10.5.8 (unreleased)**: "Disable telemetry" (first-party logger and uploader, LoggerMgr's Localytics profile helpers, the installed-partner-apps check and upload, Firebase, Facebook auto events). Localytics itself stays because it delivers push; its sessions, customer id and two other profile writers still report. Premium = ads only (already covered). |
 | Weather Underground | `com.wunderground.android.weather` | **Built 2026-12-15 on 6.20.1 (unreleased)**: "Disable telemetry" (AppsFlyer, mParticle never started by the app incl. location, Firebase, BeaconKit). Weather alert push untouched; mParticle marketing push no longer registers. Longer premium forecasts probably already come with Remove ads (unverified). |
@@ -354,7 +357,7 @@ e1f7831d (winner name, bracket score, shared goal text and league tables); 365Sc
 (SPOILER_WINNER), its standings are not; Sofascore esports game rows on the Details tab built 2026-12-21 (see the
 round below); motorsport stage standings stay open (a stage cannot be marked).
 
-## Feature discovery round 5 (2026-12-20, current apps; built, unreleased)
+## Feature discovery round 5 (2026-12-20, current apps; built; released in v3.6.0-dev.6)
 
 Static survey of 12 apps (Premium/licence work out of scope), then built in branch wip/feat-1220. Evidence per app in the app notes (`docs/app-notes`).
 
@@ -363,13 +366,13 @@ Static survey of 12 apps (Premium/licence work out of scope), then built in bran
 | OneFootball 15.155.0 | Disable rating prompts; Hide main tabs (build-time); Default match tab (build-time); Clean shared links | Start tab: built 2026-12-24, see that section (`getBottomNavigationActiveTab` only sets the highlighted tab on detail pages; the first screen comes from `com.onefootball.android.activity.FastLaunchSplashScreenActivity.goHome()`). Keep screen on in match pages: maybe later. 24-hour time: already native. |
 | Livescore 10.6 | Disable nags (feedback, sign-in prompt, automatic What's new, education sheet, Play review); Disable update prompts (optional only) | Left stock: Language sheet, Settings What's new, sync-app popup (user-opened), ecosystem dialog (deep-link state machine waits on it). Later: FavoritesEducationPopupUseCase, cricket favourite sheet, DayOne onboarding. Refresh rate, default sport, 24-hour time: already native. |
 | 365Scores 15.0.4 | Disable nags (rate-us, tournament promotion, onboarding wizard, sorting A/B popup); Hide main tabs (Patch settings switches) | Play in-app update branch left to the store; athlete promotion branch not covered. |
-| Weather Underground 6.20.1 | Disable rating prompts | News card: maybe later. Premium header: already gone with Remove ads. |
-| Castbox 11.27.0 | Disable rating prompts | Remote Config promo keys (server-sent), player keep-screen-on: maybe later. Start page: premium-only, rejected. |
+| Weather Underground 6.20.1 | Disable rating prompts | News card: built 2026-12-23. Premium header: already gone with Remove ads. |
+| Castbox 11.27.0 | Disable rating prompts | Remote Config promo keys (server-sent), player keep-screen-on: built 2026-12-24. Start page: premium-only, rejected. |
 | Podcast Republic 9.17.0 | Disable rating prompts (incl. automatic share prompt); Skip launch splash screen | Battery prompt: maybe later. Playback speeds, themes: already native. |
 | The Guardian 6.244.23717 | Disable nags (6 build-time categories, notification prompts off by default) | Horizontal swipe lock: merged lambda, fragile. |
-| Not built | AiScore update prompts (gate not found); Forza Exact times (obfuscated Compose); Shazam prompts/survey card (R8, pref keys only); MyFitnessPal review (low value); Moon+ Reader (nothing worth building) | |
+| Not built | AiScore update prompts (gate not found; built 2026-12-23 in Disable nags); Forza Exact times (obfuscated Compose); Shazam prompts/survey card (R8, pref keys only; built 2026-12-23 as Disable nags); MyFitnessPal review (low value); Moon+ Reader (nothing worth building) | |
 
-## Feature discovery round 6 (2026-12-20, creative round across media, launchers, productivity, news/utilities; built, unreleased)
+## Feature discovery round 6 (2026-12-20, creative round across media, launchers, productivity, news/utilities; built; released in v3.6.0-dev.6)
 
 | App | Built | Parked / rejected (reason) |
 |---|---|---|
@@ -384,7 +387,7 @@ Static survey of 12 apps (Premium/licence work out of scope), then built in bran
 | Parked | Pi Music Player extended speeds (three index-based tables; a removed patch would leave a saved speed that crashes the dialog); Castbox subscription limit (overlaps Premium, server-synced, needs an owner decision); Minimalist Launcher review/survey prompts (built 2026-12-26: they are wired in 2.0.2v243); Pro Launcher ExperimentalScreen (2026-12-26: reachable, but it only holds a blur option); BeSoccer staff tools (staging API selector, low user value); mail.com clean links (body link handler not found) | |
 | Already in stock (do not port) | Eurosport spoiler mode, BeSoccer odds toggle/start tab/theme, Bleacher Report spoiler notifications, EX/FX hidden files, Smart Launcher wide grid/icon ranges, Castbox skip intervals, Pi landing tab/screen on/crossfade, TimeTune and Interval Timer keep-screen-on, mail.com screenshots, UpNote FLAG_SECURE (user setting) | |
 
-## Brave ports round (2026-12-20, ideas from other GPL-3.0 bundles, re-anchored on 1.101.67; built, unreleased)
+## Brave ports round (2026-12-20, ideas from other GPL-3.0 bundles, re-anchored on 1.101.67; built; released in v3.6.0-dev.7)
 
 | Patch | Idea source | Our design |
 |---|---|---|
@@ -394,7 +397,7 @@ Static survey of 12 apps (Premium/licence work out of scope), then built in bran
 | Custom new tab wallpaper (opt-in, build-time image) | dh6k morphe-patches | No new named resource (names are obfuscated): image stored as an asset, the bundled catalog image's decode is redirected to it, native image callbacks fall back to the catalog, credit hidden. Brave's own "Show background images" switch still works. |
 | Not taken | | Undo bar (stock setting), dark theme colours, fonts, child processes, search engine icons: see the blocklist Brave row. |
 
-## Peer-gap round (2026-12-20, ideas from other GPL-3.0 bundles' patch lists, re-anchored on our fixtures; built, unreleased)
+## Peer-gap round (2026-12-20, ideas from other GPL-3.0 bundles' patch lists, re-anchored on our fixtures; built; released in v3.6.0-dev.7)
 
 | App | Built | Not built (reason) |
 |---|---|---|
@@ -405,7 +408,7 @@ Static survey of 12 apps (Premium/licence work out of scope), then built in bran
 | Truecaller 26.49.9 | Plain caller announcement (Patch settings switch, off by default; uses the app's own "Call from %s" in all 55 locales) | |
 | Niagara Launcher 1.16.41 | Custom weather provider (opt-in, Open-Meteo, no account or key; falls back to Niagara's service on error); Open Breezy Weather (opt-in) | MET Norway (terms require an identifying User-Agent with contact details). |
 
-## Samsung Keyboard round (2026-12-20, 5.9.50.48; ports from the bundle our support came from plus our own finds; built, unreleased)
+## Samsung Keyboard round (2026-12-20, 5.9.50.48; ports from the bundle our support came from plus our own finds; built; released in v3.6.0-dev.7)
 
 | Group | Built | Not built (reason) |
 |---|---|---|
@@ -413,7 +416,7 @@ Static survey of 12 apps (Premium/licence work out of scope), then built in bran
 | Look and feel | Frosted glass, Faster backspace, Bigger size range, Faster suggestion animations, Voice input without navigation bar button (switches); Pure black theme, Key vibration length (build-time) | |
 | Our own | Keyboard Lab (Samsung's hidden developer options; QA server item hidden) | Split keyboard on phones (device-class flag inside the mode logic, would mean faking a tablet); minimized keyboard (flag never read); direct writing (S Pen and system handwriting service); emoji shortcut (hardware keyboard only, behaviour unclear: parked); region override (privacy, China mode). |
 
-## Smart Launcher and Samsung Keyboard round (2026-12-20; built, unreleased)
+## Smart Launcher and Samsung Keyboard round (2026-12-20; built; released in v3.6.0-dev.8)
 
 | App | Built | Not built (reason) |
 |---|---|---|
@@ -422,7 +425,7 @@ Static survey of 12 apps (Premium/licence work out of scope), then built in bran
 
 Runtime (morphe-test): calendar slider and widget, wallpaper period dialog and emoji history PASS; the Beaky banner and the space bar label could not be shown on the emulator (feed conditions; one language, no language pack downloads).
 
-## Morphe request board round (2026-12-20; built, unreleased)
+## Morphe request board round (2026-12-20; built; released in v3.6.0-dev.9)
 
 | App | Built | Not built (reason) |
 |---|---|---|
@@ -431,7 +434,7 @@ Runtime (morphe-test): calendar slider and widget, wallpaper period dialog and e
 
 Rejected and skipped requests from the same sweep are in `docs/patch-blocklist.md` ("Morphe request board sweep"). Runtime: Lemur NOT_RUN (arm64 Chromium crashes under ARM translation, stock too); Truecaller switches shown and toggled, chat behaviour NOT_RUN (needs two signed-in accounts).
 
-## External download manager for browsers (#288, 2026-12-20; built, unreleased)
+## External download manager for browsers (#288, 2026-12-20; built; released in v3.7.0-dev.1)
 
 | App | Outcome |
 |---|---|
@@ -441,14 +444,14 @@ Rejected and skipped requests from the same sweep are in `docs/patch-blocklist.m
 
 Limits (Chromium): Java hears of a download only after the transfer starts, and cookies and the request method never reach Java. Downloads behind a login or from a form can fail in the other app, so the chooser keeps the browser as the first entry. A download that finishes before the user picks closes the chooser.
 
-## Morphe request board round 2 (2026-12-20; built, unreleased)
+## Morphe request board round 2 (2026-12-20; built; released in v3.7.0-dev.2)
 
 | App | Outcome |
 |---|---|
 | BlueMail 2.2.456 | Built: "Clean tracking links" (board patch request "clean-links"), the Aqua Mail `LinkCleaner` reused through a new `clean(String)`: React Native's `Linking.openURL` and react-native-inappbrowser's `open()` clean the link before opening it. Runtime NOT_RUN (needs a signed-in account); a `target=_blank` link the message WebView opens without telling the JS side would bypass both hooks (unchecked). |
 | Felicity 0.0.37_alpha-play (new app, board request, 86 votes) | Built: "Enable Premium". The full version is a local encrypted-prefs flag read only through `getBoolean("is_full_version_", false)`; the hook makes the library's `getDecryptedObject` return `Boolean.TRUE` for that key. No PairIP, no ad or analytics SDK, so no Disable ads / Disable telemetry. Runtime PASS: 20 days after install stock shows "Trial Expired", the patched build opens to the library. The app reads its signing certificate in a few places (no effect after re-signing; recheck on updates). |
 
-## Sports apps round (2026-12-21; built, unreleased)
+## Sports apps round (2026-12-21; built; released in v3.7.0-dev.3)
 
 | App | Outcome |
 |---|---|
@@ -459,7 +462,7 @@ Limits (Chromium): Java hears of a download only after the transfer starts, and 
 | Flashscore 26.12.1 | Nothing built. Leads needing a check first: forcing PREVIEW_LOGIN_REQUIRED / AUDIO_COMMENT_LOGIN_REQUIRED off (the server may still need a login; logged-out emulator check), and AUDIO_COMMENT_HEADER_BUTTON_ENABLED off (consumer untraced, may be a no-op). GAMBLING_WARNING_OVERLAY_ENABLED has no field in 26.12.1 (R8 dropped it): do not force it. |
 | Not built | Sofascore phone landscape (`bool/lock_portrait`; layouts not designed for it), more Skip tips keys (one-time hints), the Analyst promo modal (unchecked whether an existing patch blocks it); 365Scores standings spoiler gap (closed in code on 2026-12-25 through the table's row getter, see the app note). Rejected: 365Scores "Hide betting" (the stock Odds settings switch already feeds the central betting gate), clean shared links for FotMob/365Scores (no tracking parameters), Flashscore onboarding/notification prompt (one-off), OneTrust consent prompt (consent choice). |
 
-## Portfolio audit (2026-12-22; built, unreleased)
+## Portfolio audit (2026-12-22; built; released by v4.0.0-dev.8)
 
 | App | Outcome |
 |---|---|
@@ -480,14 +483,14 @@ Removed 2026-12-25 (owner decision): WeMuslim "Fix native encryption check" (fau
 check, which is out of scope; without it a re-signed WeMuslim does not start) and Samsung Keyboard "Always use GIPHY" (nothing to
 change in 5.9.50.48). Details: `docs/app-notes/wemuslim.md`, `docs/app-notes/samsung_keyboard.md`.
 
-**Runtime check outstanding** (static checks pass, not seen on a device or emulator): FotMob "Animation speed" (the listener for a
-changed system setting), Easy Launcher "Hide sponsored content" (sponsored links and news).
+**Runtime check done 2026-12-26** (outstanding until then): FotMob "Animation speed" works on the emulator; Easy Launcher "Hide
+sponsored content" no longer crashes and also removes the Shopping folder. Details are in the app notes.
 
 **Roadmap 1, not solved: a missed second screen or sport** (about 16 past fixes, the kind users see most). A patch can cover one of two
 places that show the same thing and still count as working. Idea: a test that lists every place a hidden value is read, for the
 spoiler and hide functions; FotMob first, then Sofascore.
 
-## Feature discovery: LiveScore, OneFootball, Forza Football (2026-12-23; built, unreleased)
+## Feature discovery: LiveScore, OneFootball, Forza Football (2026-12-23; built; released in v4.0.0-dev.2)
 
 Static research on the held versions. All new patches are opt-in with build-time options (none of these apps has Heval Controls).
 
@@ -498,7 +501,7 @@ Static research on the held versions. All new patches are opt-in with build-time
 | Forza Football 7.0.1 | Hide match and tournament tabs | Default match tab rejected: the page always shows the tab it was asked for, so a match without line-ups would open on an empty page. Default team/tournament tab: built 2026-12-24. |
 | Flashscore | - | Skipped: already has about 30 patches. |
 
-## Flashscore customisation (2026-12-24; built, unreleased)
+## Flashscore customisation (2026-12-24; built; released in v4.0.0-dev.6 and dev.7)
 
 Flashscore EU 26.12.2 (532). Everything is off or empty by default (Heval Controls) and opt-in in Manager; details in
 `docs/heval-controls.md`. The USA edition stays parked.
@@ -516,7 +519,7 @@ Flashscore EU 26.12.2 (532). Everything is off or empty by default (Heval Contro
 | Export many matches to the calendar | Rejected: the lists have no multi-select, and a list-wide export would need its own screen. |
 | Simplified line-up view | Rejected: Compose screen, and stock already has a plain list next to the pitch. |
 
-## Feature discovery: BeSoccer, Transfermarkt, Bleacher Report (2026-12-23; built, unreleased)
+## Feature discovery: BeSoccer, Transfermarkt, Bleacher Report (2026-12-23; built; released in v4.0.0-dev.2)
 
 Static research on the held versions. Interface patches are opt-in with build-time options. Smoke, matcher and CLI apply pass; runtime NOT_RUN unless a row says so.
 
@@ -526,7 +529,7 @@ Static research on the held versions. Interface patches are opt-in with build-ti
 | Transfermarkt 4.4.2 | AMOLED black; Hide main tabs (Competitions, Statistics, Rumours, Compare); Default start tab; Disable update prompts (optional only) | Forum button: has no `tab` attribute, no safe selector found. World Cup teaser: expired 2026-07-24. Default home section (My club): maybe later. |
 | Bleacher Report 11.16.0.40 | Hide main tabs (all but Home; covers the server's menu and the default one); Disable update prompts (optional only) | Spoiler-free notifications, video autoplay: already stock settings. |
 
-## Feature discovery: Yahoo Sports, Eurosport, Shazam (2026-12-23; built, unreleased)
+## Feature discovery: Yahoo Sports, Eurosport, Shazam (2026-12-23; built; released in v4.0.0-dev.2)
 
 Static research on the held versions. Smoke, matcher and CLI apply pass; runtime NOT_RUN unless a row says so.
 
@@ -538,7 +541,7 @@ Static research on the held versions. Smoke, matcher and CLI apply pass; runtime
 | BBC News 2026.12.0 | - | The interface is in the React Native bundle, which was not looked at. |
 | L'Equipe 10.73.0 | - | Skipped: stock crashes on the emulator, so nothing visible could be checked. |
 
-## Feature discovery: Yahoo Sports telemetry, AiScore, SoundHound (2026-12-23; built, unreleased)
+## Feature discovery: Yahoo Sports telemetry, AiScore, SoundHound (2026-12-23; built; released in v4.0.0-dev.2)
 
 Static research on the held versions. Smoke, matcher and CLI apply pass; runtime NOT_RUN unless a row says so.
 
@@ -550,7 +553,7 @@ Static research on the held versions. Smoke, matcher and CLI apply pass; runtime
 | MyFitnessPal | - | The bottom bar list was not found; `BottomNavTypes` is the "+" log menu (barcode, meal scan, water, ...): a possible "Hide log menu items". Streak popups (`pending_streak_celebration_*`) and the coach survey: later. |
 | Castbox | - | Only generic hits (Play review call in BaseActivity, `rate_us_enable` row); not looked at further. |
 
-## Feature discovery: 14 supported apps (2026-12-23; built, unreleased)
+## Feature discovery: 14 supported apps (2026-12-23; built; released in v4.0.0-dev.2)
 
 Static research on the held versions; tab and menu patches are opt-in. Smoke, matcher and CLI apply pass; runtime NOT_RUN unless a row says so.
 
@@ -574,7 +577,7 @@ Static research on the held versions; tab and menu patches are opt-in. Smoke, ma
 | Podcast Republic | - | Side menu: a stock setting. Battery prompts (`showBatteryDialog`, `showPlayStopToast`): later. |
 | Monefy, Listonic, VesselFinder | - | Nothing worth building found in this round (Monefy: see 2026-12-24). |
 
-## Small layout and start page patches (2026-12-24; built, unreleased)
+## Small layout and start page patches (2026-12-24; built; released in v4.0.0-dev.6)
 
 All opt-in, chosen while patching (these apps have no in-app Patch settings). OneFootball, Transfermarkt, Weather Underground, Monefy and Forza seen on the emulator; MyFitnessPal needs an account (NOT_RUN).
 
@@ -588,7 +591,7 @@ All opt-in, chosen while patching (these apps have no in-app Patch settings). On
 | MyFitnessPal 26.50.0 | Compact food diary | Customizable dashboard cards: rejected, the app has its own (paid) editor. |
 | Listonic | - | Keep screen on: rejected, a stock setting. Compact rows: rejected, the sizes are constants inside Compose code. |
 
-## 365Scores and LiveScore filters and shortcuts (2026-12-24; built, unreleased)
+## 365Scores and LiveScore filters and shortcuts (2026-12-24; built; released in v4.0.0-dev.6)
 
 All opt-in, seen on the emulator. The number beside a country in 365Scores still counts hidden matches (server count).
 
@@ -597,7 +600,7 @@ All opt-in, seen on the emulator. The number beside a country in 365Scores still
 | 365Scores 15.0.4 | Hide competition types (women's, youth, reserves, friendlies); Hide competitions by name; Hide finished matches (All Scores only, My Scores lists followed teams); Copy match details | Stock already has notification quiet hours, a 24-hour clock, sounds per event and adding a single match to the calendar. Date order follows the phone's language. |
 | LiveScore 10.6 | Open on Favourites (Scores stays below it, links skip it) | Hide finished matches: built and dropped the same day. The day loads in parts while you scroll, and the next part is chosen from the first league on screen (`PagingSupportRecyclerView`, `Mev3MatchesPagination`), so a list that got too short to scroll never shows the later games. Spoiler-free mode: the scores are bound in many separate mappers, so it is large, and a version for the lists only would leak scores elsewhere. |
 
-## Small options without Patch settings (2026-12-24; built, unreleased)
+## Small options without Patch settings (2026-12-24; built; released in v4.0.0-dev.6)
 
 Static research on the held versions, chosen while patching. Smoke, matcher, CLI apply and stock comparison PASS. Seen on the emulator, except Aqua Mail (needs an account), Castbox (does not run there), Podcast Republic's second player and Shazam's Concerts and Announcement (not in the song that was opened).
 
@@ -613,7 +616,7 @@ Static research on the held versions, chosen while patching. Smoke, matcher, CLI
 
 Rejected. Stock already: WeNote compact list and text size, TimeTune focus, screen and font, Business Calendar font sizes, jetAudio, Pi Music screen on, Podcast Republic speeds and skips, Taskito font size. Not worth it: Hevy timer step, BlueMail actions, SoundHound result page, Interval Timer digits, Smart Launcher label and icon ranges (already wide).
 
-## Samsung Keyboard editing round (2026-12-24, 5.9.50.48; built, unreleased)
+## Samsung Keyboard editing round (2026-12-24, 5.9.50.48; built; released in v4.0.0-dev.6)
 
 All three are opt-in and switchable in Patch settings. All seen working on the emulator.
 
@@ -623,7 +626,7 @@ All three are opt-in and switchable in Patch settings. All seen working on the e
 | More pinned clips (50 or 100; stock 20) | Settles the "pin limit" lead of 2026-12-20: three places compare with 20 (two pin actions, restore). 20 history places always stay free. |
 | Text editing buttons (#281) | New toolbar item with cursor, select, select all, copy and paste buttons; since 2026-12-25 with names on a long press and a page to order and hide them. One Device mode refuses items outside Samsung's list, so the item is missing there. |
 
-## Feature discovery: browsers and news apps (2026-12-24; built, unreleased)
+## Feature discovery: browsers and news apps (2026-12-24; built; released in v4.0.0-dev.6)
 
 Static research on the held versions. The built ones were seen on the emulator, except Lemur (does not run there).
 
@@ -632,17 +635,17 @@ Static research on the held versions. The built ones were seen on the emulator, 
 | Brave 1.101.67, Lemur 2.7.6.049, Firefox 162.0.2 | Scroll with volume keys (opt-in): Page Down/Up, normal volume keys while sound plays, in a call, while typing or with nothing focused | Custom tabs and web apps use other activities: not covered. |
 | Firefox 162.0.2, Firefox Focus 162.0.1, Via 7.6.1, Lemur 2.7.6.049 | Strip tracking parameters (opt-in, the cleaner from Brave's patch, now in `extensions/cleanlinks`) | Via's hand-over to a download manager stays stock: a download link must arrive whole. |
 | Firefox 162.0.2 | - | Full profile backup and restore (#309): later. The app can read its own profile, but a restore has to swap it while Gecko is not running, and the file holds logins and cookies, so it needs encryption. Bypassing the paywalls of websites (#310): refused, out of scope. |
-| Berlingske 4.5.8 | Follow system text size (on by default, no change at the normal size) | B.T. is the same binary: could be added. |
+| Berlingske 4.5.8 | Follow system text size (on by default, no change at the normal size) | B.T. is the same binary: added 2026-12-25. |
 | WSJ 15.15.0.46456 | - | Hide main tabs: built and dropped the same day. Only Crosswords and Print Edition can go without the bar getting lost on their pages (it shows only on its own tabs and those two), and the bar the server picks today (Today, MyWSJ, Market Data, Media, More) has neither. |
 | Guardian, WSJ, Nordjyske | - | Exact times: rejected. Guardian shows full dates after 12 hours, WSJ's only call is for reader comments, Nordjyske's only one is a web bridge. |
 
 Already stock, do not build: Brave, Lemur and Firefox toolbar position, bottom bar, gestures and pull to refresh; Via gestures; Guardian condensed layout and home editing; notification types in the Danish news apps.
 
-## Smart Launcher home screen lock (2026-12-25; written, not built)
+## Smart Launcher home screen lock (2026-12-25; built; released in v4.0.0-dev.8)
 
 | App | Written | Notes |
 |---|---|---|
-| Smart Launcher 6.6 build 031 | App menu while locked, Lock home screen editing again (screen off, or after 1/5/15/30 minutes), Patch settings (#311) | Switches off by default. Build, matcher and runtime NOT_RUN. |
+| Smart Launcher 6.6 build 031 | App menu while locked, Lock home screen editing again (screen off, or after 1/5/15/30 minutes), Patch settings (#311) | Switches off by default. Smoke test and CLI apply pass; seen on the emulator 2026-12-26 (not tried: 5/15/30 minutes, a reboot). See the app note. |
 | Smart Launcher | - | Keeping the accessibility service on after updates (#312): Android decides that (Restricted Settings); no patch. See the app note. |
 
 ## Owner's idea lists (2026-12-26): built
@@ -729,7 +732,7 @@ Static reading only (dexindex on the held APKs), no build and no emulator. What 
 | Castbox 11.27.0 | Rewind after a long pause, hide the battery warning | Deferred: places are known (`d8/d.play`, `CastboxNewPlayerAudioView.z()`), but the held 32-bit file cannot run on the emulator. |
 | B.T. 4.5.8, Berlingske | Hide headlines by keyword | Rejected: the front page is a website in the app; a script tied to its markup, empty boxes could stay. |
 | TV 2 Nyheder 2026.12.1 | Article line spacing | Rejected: native articles, no style sheet to change. |
-| Danish news apps | Reading width | Rejected: depends on each site's markup and gains little on a phone. |
+| Danish news apps (Berlingske, B.T., Ekstra Bladet, Jyllands-Posten, Nordjyske, Fyens, Stiften, JydskeVestkysten, TV 2 Nyheder) | Reading width | Rejected: depends on each site's markup and gains little on a phone. |
 | L'Equipe 10.74.0 | Still pictures instead of preview videos | Deferred: the app crashes on the emulator without our patches, so it cannot be tested. |
 | YouSee Play 13.13.0 | Picture-in-picture | Deferred, medium to large: manifest changes and hidden controls, needs a sign-in to test. |
 | jetAudio 13.2.0, Allente 6.3.0.0, BBC News 2026.12.0, Mango 1.79, Bookly 2.4.7, MyFitnessPal 26.50.0 | Anything new | Nothing worth building found. |

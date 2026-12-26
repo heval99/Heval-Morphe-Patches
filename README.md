@@ -2104,8 +2104,8 @@ Verified on: `47`
 ### 🧪 Experimental patches
 
 Some patches are marked **experimental** in Morphe Manager (for example Brave's *Disable
-telemetry*, *Disable ads* and *Hide promotional prompts*). They are tested but newer, so
-they are **off by default**; enable them yourself and report anything odd.
+telemetry*, *Disable ads* and *Hide promotional prompts*). They are tested but newer.
+Most are **off by default**, so check the Default column, and report anything odd.
 
 ## ⚠️ Good to know
 
