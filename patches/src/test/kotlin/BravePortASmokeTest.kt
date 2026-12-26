@@ -36,7 +36,7 @@ class BravePortASmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.brave.browser",
-            version = "1.101.67",
+            version = "1.101.68",
             patchNames = setOf(
                 "Stop promo notifications",
                 "Turn off Brave News",

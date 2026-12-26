@@ -103,7 +103,7 @@ object Constants {
         signatures = setOf("9c2db70513515fdbfbbc585b3edf3d7123d4dc67c94ffd306361c1d79bbf18ac"), // CN=Chris Lacy, O=Digital Ashes
         // No versionCode: Brave's arm64 and x86_64 builds of one version have different ones.
         targets = listOf(
-            AppTarget(version = "1.101.67"),
+            AppTarget(version = "1.101.68"),
         )
     )
 
@@ -116,7 +116,7 @@ object Constants {
         signatures = setOf("9c2db70513515fdbfbbc585b3edf3d7123d4dc67c94ffd306361c1d79bbf18ac"), // CN=Chris Lacy, O=Digital Ashes
         targets = listOf(
             AppTarget(
-                version = "1.101.67",
+                version = "1.101.68",
                 isExperimental = true,
             ),
         )

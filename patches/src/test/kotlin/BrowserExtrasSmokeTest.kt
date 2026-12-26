@@ -92,7 +92,7 @@ class BrowserExtrasSmokeTest {
 
     @Test
     fun `Brave scrolls with the volume keys`() {
-        val classes = patched("brave", "com.brave.browser", "1.101.67", scroll)
+        val classes = patched("brave", "com.brave.browser", "1.101.68", scroll)
         assertVolumeKeysScroll(classes, "Lorg/chromium/chrome/browser/ChromeTabbedActivity;")
     }
 

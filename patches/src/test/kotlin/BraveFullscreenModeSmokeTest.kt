@@ -83,7 +83,7 @@ class BraveFullscreenModeSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.brave.browser",
-            version = "1.101.67",
+            version = "1.101.68",
             patchNames = setOf("Fullscreen mode", "Keep toolbar visible", "Userscripts"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
             onPatchedApk = { patchedApk = File(workDir, "kept.apk").also { copy -> it.copyTo(copy, overwrite = true) } },

@@ -76,7 +76,7 @@ class BraveToolbarScreenshotSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.brave.browser",
-            version = "1.101.67",
+            version = "1.101.68",
             patchNames = setOf(
                 "Auto-hide toolbar with accessibility services",
                 "Allow incognito screenshots",
@@ -182,7 +182,7 @@ class BraveToolbarScreenshotSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.brave.browser",
-            version = "1.101.67",
+            version = "1.101.68",
             patchNames = setOf("Allow incognito screenshots", "Remove screenshot restriction"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
             filterByCompatibility = false,

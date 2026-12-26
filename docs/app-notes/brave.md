@@ -163,3 +163,33 @@ manifest, so they start as a stock activity that is not exported and the AppComp
 ours for our private actions only (same as Patch settings). They also keep clear of the system bars.
 
 ## Newer notes
+
+2026-12-25 (1.101.68, #314): updated to version 1.101.68 (versionCode 430106804, GitHub release
+Bravearm64Universal.apk, sha256 622c5d62, same signer). Compared with the 1.101.67 file, every zip entry is the same
+except the version in the manifest, the signature files, one .pak, libchrome.so and the dex files, and the dex files
+differ only in their checksums, the version strings and the versionCode constant. So the class names and numbers in the
+notes for 1.101.67 still hold, and no patch code changed. The maintenance dashboard called this version a REGRESSION:
+its run switches every Brave patch on without options, and "Custom new tab wallpaper" (the only Brave patch with a
+required option) stops when no image is chosen. The run ended there with six patches applied, so it says nothing about
+the patches after it. Smoke tests, FingerprintProbe, CLI and runtime on 1.101.68: not run when this was written.
+
+2026-12-25 (1.101.68, #315): Brave already has edge to edge, so no patch was made. Read in the dex and in Chromium's
+source at 159.0.8154.113; not tried on a device. EdgeToEdgeBottomChin, EdgeToEdgeEverywhere and EdgeToEdgeTablet are on
+by default. The bottom part (EdgeToEdgeUtils, qo6 here) needs Android 11 (Oppo and Xiaomi: 14; EdgeToEdgeEverywhere on
+Realme: 15), gesture navigation and, on tablets, a wide enough screen. A web page is drawn under the gesture bar when it
+asks for it (viewport-fit=cover). The top part (under the status bar) is EdgeToEdgeTopInset, off by default:
+brave://flags/#edge-to-edge-top-inset, "Refactor and new top inset" (param enable_top_edge_to_edge), again only for
+pages that opt in. A patch would only switch that flag on for everybody. Chromium calls it a prototype, and the same
+insets are used by the bottom toolbar, the keyboard and web fullscreen, next to our toolbar and Fullscreen patches.
+
+2026-12-25 (1.101.68, #288): asking for the download manager before Brave starts was looked into and not built.
+There is one earlier point: native calls WebContentsDelegateAndroid.canDownload(GURL, String method)Z (JNI name kept)
+before a download item exists. It gives only the link and the method: no file name, type, referrer or cookies. The
+answer is a plain boolean on the UI thread, so it cannot wait for the user. Asking first means answering false, which
+drops the server's reply, and asking the server again when the user picks Brave. That breaks downloads made by a form
+(POST), links that work once, blob: links and the name from <a download>. It also runs for PDFs that Brave opens itself,
+and the type is not known there. Today's hook keeps all of these working in Brave, so it stays.
+Smaller idea, not built: hold Brave's "Downloading" message only while our chooser is pending. The message controller
+has one (OfflineItem, Z, Z, Z)V method with "Download.Progress.InfoBar.Shown" (de6.d here, one match in Lemur too).
+Open: whether the item's id is the guid we already keep, whether onDownloadItemCreated comes before the message, and
+how to show the message again when Brave is picked. The transfer would still run meanwhile.

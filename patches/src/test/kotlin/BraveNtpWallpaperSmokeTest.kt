@@ -99,7 +99,7 @@ class BraveNtpWallpaperSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.brave.browser",
-            version = "1.101.67",
+            version = "1.101.68",
             // With Disable ads, which also changes the NTP image path (sponsored factory returns null): no overlap.
             patchNames = setOf("Custom new tab wallpaper", "Disable ads"),
             options = mapOf("Custom new tab wallpaper" to mapOf("wallpaperFile" to image.absolutePath)),

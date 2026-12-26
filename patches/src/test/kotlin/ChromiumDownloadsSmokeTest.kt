@@ -20,7 +20,7 @@ private const val DOWNLOAD_SERVICE = "Lorg/chromium/chrome/browser/download/Down
 private const val CHROME_APP = "Lorg/chromium/chrome/browser/base/SplitChromeApplication;"
 
 /**
- * "External download manager" on Brave 1.101.67 and Lemur Browser 2.7.6.049: the application records the resumed
+ * "External download manager" on Brave 1.101.68 and Lemur Browser 2.7.6.049: the application records the resumed
  * activity, createDownloadInfo hands all 23 arguments (27 registers) to the extension, onDownloadItemCreated and
  * onDownloadItemUpdated tell the extension, the extension's spec getter names the method the factory itself uses for
  * the URL, and each stock body follows unchanged.
@@ -106,7 +106,7 @@ class ChromiumDownloadsSmokeTest {
     }
 
     @Test
-    fun `Brave hands new downloads to the chooser`() = check("apks/brave/base.apk", "com.brave.browser", "1.101.67")
+    fun `Brave hands new downloads to the chooser`() = check("apks/brave/base.apk", "com.brave.browser", "1.101.68")
 
     @Test
     fun `Lemur hands new downloads to the chooser`() = check("apks/lemurbrowser/base.apk", "com.lemurbrowser.exts", "2.7.6.049")

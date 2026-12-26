@@ -196,3 +196,5 @@ builds; runtime NOT_RUN.
 2026-12-19: updated to 1.101.67 together with the stable entry (see there).
 
 ## Newer notes
+
+2026-12-25 (1.101.68): updated to version 1.101.68 together with the stable entry (see brave.md).
