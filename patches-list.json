@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "4.0.0-dev.7",
+  "version": "4.0.0-dev.8",
   "patches": [
     {
       "name": "12-hour time",
@@ -345,7 +345,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -695,7 +695,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -709,42 +709,6 @@
     {
       "name": "Always incognito",
       "description": "Never learns from what you type.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.samsung.android.honeyboard",
-          "name": "Samsung Keyboard",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#3E91FF",
-          "signatures": [
-            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "5.9.50.48",
-              "versionCodes": {
-                "ARM64_V8A": 595048400,
-                "ARMEABI_V7A": 595048400,
-                "X86_64": 595048400,
-                "X86": 595048400
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Always use GIPHY",
-      "description": "Shows GIPHY GIFs in every language.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -851,6 +815,42 @@
       "options": []
     },
     {
+      "name": "App menu while locked",
+      "description": "Opens an app's menu with a long press while home screen editing is locked.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "ginlemon.flowerfree",
+          "name": "Smart Launcher",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2196F3",
+          "signatures": [
+            "dbc3effb13da2f7447a07f29b9e9c605e301d001196301897a1656c75b22de60"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.6 build 031",
+              "versionCodes": {
+                "ARM64_V8A": 660310,
+                "ARMEABI_V7A": 660310,
+                "X86_64": 660310,
+                "X86": 660310
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Auto skip intro",
       "description": "Skips intros and recaps automatically.",
       "default": true,
@@ -902,7 +902,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -1245,7 +1245,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -1344,7 +1344,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -1375,7 +1375,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2068,7 +2068,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -2141,7 +2141,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3023,6 +3023,42 @@
       "options": []
     },
     {
+      "name": "Delay alerts",
+      "description": "Adds a setting that shows match alerts later, so a goal alert does not beat your TV stream.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.14",
+              "versionCodes": {
+                "ARM64_V8A": 261214003,
+                "ARMEABI_V7A": 261214003,
+                "X86_64": 261214003,
+                "X86": 261214003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable Facebook SDK",
       "description": "Disables Facebook tracking.",
       "default": true,
@@ -3217,12 +3253,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.3.3",
+              "version": "4.3.5",
               "versionCodes": {
-                "ARM64_V8A": 298,
-                "ARMEABI_V7A": 298,
-                "X86_64": 298,
-                "X86": 298
+                "ARM64_V8A": 301,
+                "ARMEABI_V7A": 301,
+                "X86_64": 301,
+                "X86": 301
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3720,7 +3756,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -5748,42 +5784,6 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads. Opt-in rewarded ads keep working.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Disable ads",
       "description": "Removes all ads.",
       "default": true,
       "dependencies": [],
@@ -6348,12 +6348,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.75",
+              "version": "1.79",
               "versionCodes": {
-                "ARM64_V8A": 75,
-                "ARMEABI_V7A": 75,
-                "X86_64": 75,
-                "X86": 75
+                "ARM64_V8A": 79,
+                "ARMEABI_V7A": 79,
+                "X86_64": 79,
+                "X86": 79
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6450,12 +6450,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.1.2",
+              "version": "4.1.3",
               "versionCodes": {
-                "ARM64_V8A": 41044,
-                "ARMEABI_V7A": 41044,
-                "X86_64": 41044,
-                "X86": 41044
+                "ARM64_V8A": 41046,
+                "ARMEABI_V7A": 41046,
+                "X86_64": 41046,
+                "X86": 41046
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6589,12 +6589,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.3.3",
+              "version": "4.3.5",
               "versionCodes": {
-                "ARM64_V8A": 298,
-                "ARMEABI_V7A": 298,
-                "X86_64": 298,
-                "X86": 298
+                "ARM64_V8A": 301,
+                "ARMEABI_V7A": 301,
+                "X86_64": 301,
+                "X86": 301
               },
               "isExperimental": false,
               "minSdk": null,
@@ -8020,12 +8020,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.3.3",
+              "version": "4.3.5",
               "versionCodes": {
-                "ARM64_V8A": 298,
-                "ARMEABI_V7A": 298,
-                "X86_64": 298,
-                "X86": 298
+                "ARM64_V8A": 301,
+                "ARMEABI_V7A": 301,
+                "X86_64": 301,
+                "X86": 301
               },
               "isExperimental": false,
               "minSdk": null,
@@ -8495,7 +8495,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -9627,12 +9627,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.75",
+              "version": "1.79",
               "versionCodes": {
-                "ARM64_V8A": 75,
-                "ARMEABI_V7A": 75,
-                "X86_64": 75,
-                "X86": 75
+                "ARM64_V8A": 79,
+                "ARMEABI_V7A": 79,
+                "X86_64": 79,
+                "X86": 79
               },
               "isExperimental": false,
               "minSdk": null,
@@ -10525,12 +10525,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.1.2",
+              "version": "4.1.3",
               "versionCodes": {
-                "ARM64_V8A": 41044,
-                "ARMEABI_V7A": 41044,
-                "X86_64": 41044,
-                "X86": 41044
+                "ARM64_V8A": 41046,
+                "ARMEABI_V7A": 41046,
+                "X86_64": 41046,
+                "X86": 41046
               },
               "isExperimental": false,
               "minSdk": null,
@@ -10877,43 +10877,6 @@
                 "ARMEABI_V7A": 2650000,
                 "X86_64": 2650000,
                 "X86": 2650000
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Disable telemetry",
-      "description": "Disables analytics and crash reporting.",
-      "default": true,
-      "dependencies": [
-        "ResourcePatch",
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
               },
               "isExperimental": false,
               "minSdk": null,
@@ -11806,6 +11769,37 @@
       "options": []
     },
     {
+      "name": "Enable OLED theme",
+      "description": "Adds the app's own pure black theme, Darkest, to Settings > Customize.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF7139",
+          "signatures": [
+            "a78b62a5165b4494b2fead9e76a280d22d937fee6251aece599446b2ea319b04"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "162.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016202823
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Enable Premium",
       "description": "Unlocks the Plus features.",
       "default": true,
@@ -11950,12 +11944,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.3.3",
+              "version": "4.3.5",
               "versionCodes": {
-                "ARM64_V8A": 298,
-                "ARMEABI_V7A": 298,
-                "X86_64": 298,
-                "X86": 298
+                "ARM64_V8A": 301,
+                "ARMEABI_V7A": 301,
+                "X86_64": 301,
+                "X86": 301
               },
               "isExperimental": false,
               "minSdk": null,
@@ -12703,12 +12697,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.75",
+              "version": "1.79",
               "versionCodes": {
-                "ARM64_V8A": 75,
-                "ARMEABI_V7A": 75,
-                "X86_64": 75,
-                "X86": 75
+                "ARM64_V8A": 79,
+                "ARMEABI_V7A": 79,
+                "X86_64": 79,
+                "X86": 79
               },
               "isExperimental": false,
               "minSdk": null,
@@ -13217,12 +13211,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.1.2",
+              "version": "4.1.3",
               "versionCodes": {
-                "ARM64_V8A": 41044,
-                "ARMEABI_V7A": 41044,
-                "X86_64": 41044,
-                "X86": 41044
+                "ARM64_V8A": 41046,
+                "ARMEABI_V7A": 41046,
+                "X86_64": 41046,
+                "X86": 41046
               },
               "isExperimental": false,
               "minSdk": null,
@@ -13837,7 +13831,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -14160,40 +14154,6 @@
       "options": []
     },
     {
-      "name": "Fix native encryption check",
-      "description": "Fixes the app not starting after patching.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Floating navigation bar",
       "description": "Turns the bottom bar into a floating glass bar.",
       "default": false,
@@ -14295,6 +14255,31 @@
               "description": null
             }
           ]
+        },
+        {
+          "packageName": "com.mecom.bt",
+          "name": "B.T.",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "80d91716e88298892a4d34076ae3562ac9e2212e08048d09dbfeca2c26a6ed92"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.5.8",
+              "versionCodes": {
+                "ARM64_V8A": 117085,
+                "ARMEABI_V7A": 117085,
+                "X86_64": 117085,
+                "X86": 117085
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
         }
       ],
       "options": []
@@ -14319,7 +14304,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -14382,7 +14367,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -14413,7 +14398,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -14442,7 +14427,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -14559,6 +14544,42 @@
       "options": []
     },
     {
+      "name": "Full standings details",
+      "description": "Adds a switch for team logos and the goal difference in the full standings on a phone.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.14",
+              "versionCodes": {
+                "ARM64_V8A": 261214003,
+                "ARMEABI_V7A": 261214003,
+                "X86_64": 261214003,
+                "X86": 261214003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fullscreen mode",
       "description": "Adds a menu switch that hides the toolbars and system bars while you browse.",
       "default": false,
@@ -14579,7 +14600,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -15027,42 +15048,6 @@
       "options": []
     },
     {
-      "name": "Hide Ad-Free button",
-      "description": "Hides the Ad-Free button at the top of the Home and Prayer screens.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Hide Assistant suggestions",
       "description": "Hides the Assistant suggestions below your lists.",
       "default": false,
@@ -15348,79 +15333,6 @@
       "options": []
     },
     {
-      "name": "Hide Me tab extras",
-      "description": "Hides the friends, badge and shortcut cards on the Me tab.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide Me tab rows",
-      "description": "Hides the Me tab's rows, profile header and login prompt, leaving only Settings.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch",
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Hide Messages tab",
       "description": "Hides the Messages tab from the bottom navigation bar.",
       "default": true,
@@ -15446,42 +15358,6 @@
                 "ARMEABI_V7A": 2649009,
                 "X86_64": 2649009,
                 "X86": 2649009
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide Messages tab",
-      "description": "Hides the Messages tab from the bottom bar.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
               },
               "isExperimental": false,
               "minSdk": null,
@@ -16064,42 +15940,6 @@
       "options": []
     },
     {
-      "name": "Hide Ummah tab",
-      "description": "Hides the Ummah tab.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Hide Verify on LinkedIn",
       "description": "Hides the Verify on LinkedIn promo on your profile.",
       "default": true,
@@ -16195,42 +16035,6 @@
                 "ARMEABI_V7A": 2649009,
                 "X86_64": 2649009,
                 "X86": 2649009
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide activity banners",
-      "description": "Hides event banners, the home pop-up and the floating event icon.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
               },
               "isExperimental": false,
               "minSdk": null,
@@ -16685,6 +16489,37 @@
                 "ARMEABI_V7A": 11168802,
                 "X86_64": 11168802,
                 "X86": 11168802
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide built-in VPN",
+      "description": "Hides the built-in VPN and its promo while the VPN is off.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF7139",
+          "signatures": [
+            "a78b62a5165b4494b2fead9e76a280d22d937fee6251aece599446b2ea319b04"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "162.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016202823
               },
               "isExperimental": false,
               "minSdk": null,
@@ -17540,42 +17375,6 @@
       "options": []
     },
     {
-      "name": "Hide feed clutter",
-      "description": "Hides the login, Nearby, Feeds, theme store, recharge and watch-ad reward units.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Hide finished matches",
       "description": "Adds a switch to hide today's finished matches.",
       "default": false,
@@ -18228,12 +18027,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.3.3",
+              "version": "4.3.5",
               "versionCodes": {
-                "ARM64_V8A": 298,
-                "ARMEABI_V7A": 298,
-                "X86_64": 298,
-                "X86": 298
+                "ARM64_V8A": 301,
+                "ARMEABI_V7A": 301,
+                "X86_64": 301,
+                "X86": 301
               },
               "isExperimental": false,
               "minSdk": null,
@@ -20118,42 +19917,6 @@
       "options": []
     },
     {
-      "name": "Hide premium banners",
-      "description": "Hides the membership banners and pop-ups.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Hide profile menu items",
       "description": "Adds switches to hide items in the profile menu.",
       "default": true,
@@ -20316,7 +20079,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -20522,42 +20285,6 @@
                 "ARMEABI_V7A": 2649009,
                 "X86_64": 2649009,
                 "X86": 2649009
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide shortcut promotions",
-      "description": "Hides the Egg and Rebates shortcuts.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
               },
               "isExperimental": false,
               "minSdk": null,
@@ -20793,7 +20520,7 @@
     },
     {
       "name": "Hide sponsored content",
-      "description": "Hides sponsored links and articles. The news feed may show few posts.",
+      "description": "Hides sponsored links, sponsored articles and the Shopping folder, so the news feed may show few posts.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -21639,7 +21366,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -21848,6 +21575,42 @@
                 "ARMEABI_V7A": 260909124,
                 "X86_64": 260909124,
                 "X86": 260909124
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Lock home screen editing again",
+      "description": "Adds settings that lock home screen editing again when the screen turns off or after a while.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "ginlemon.flowerfree",
+          "name": "Smart Launcher",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2196F3",
+          "signatures": [
+            "dbc3effb13da2f7447a07f29b9e9c605e301d001196301897a1656c75b22de60"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.6 build 031",
+              "versionCodes": {
+                "ARM64_V8A": 660310,
+                "ARMEABI_V7A": 660310,
+                "X86_64": 660310,
+                "X86": 660310
               },
               "isExperimental": false,
               "minSdk": null,
@@ -22648,6 +22411,43 @@
       ],
       "compatiblePackages": [
         {
+          "packageName": "ginlemon.flowerfree",
+          "name": "Smart Launcher",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2196F3",
+          "signatures": [
+            "dbc3effb13da2f7447a07f29b9e9c605e301d001196301897a1656c75b22de60"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.6 build 031",
+              "versionCodes": {
+                "ARM64_V8A": 660310,
+                "ARMEABI_V7A": 660310,
+                "X86_64": 660310,
+                "X86": 660310
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Patch settings",
+      "description": "Adds a screen to turn supported features on or off.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
           "packageName": "com.sofascore.results",
           "name": "Sofascore",
           "description": null,
@@ -22766,7 +22566,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -23392,7 +23192,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -23744,6 +23544,40 @@
       "dependencies": [],
       "compatiblePackages": [
         {
+          "packageName": "com.twodoor.bookly",
+          "name": "Bookly",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2E7D5B",
+          "signatures": [
+            "abe821f2d1f04d226fe1e994f68e13929c2b75745a8c0ed08fffa7bd1a362255"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.7",
+              "versionCodes": {
+                "ARM64_V8A": 511,
+                "ARMEABI_V7A": 511,
+                "X86_64": 511,
+                "X86": 511
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip ad consent form",
+      "description": "Skips the ad consent form.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
           "packageName": "ro.rcsrds.digisport",
           "name": "Digi Sport",
           "description": null,
@@ -23761,6 +23595,78 @@
                 "ARMEABI_V7A": 77,
                 "X86_64": 77,
                 "X86": 77
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip ad consent form",
+      "description": "Skips the ad consent form.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilefootie.wc2010",
+          "name": "FotMob",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00985F",
+          "signatures": [
+            "99eb36651caf7752dc34770ee1afbf5b5f4e07a906243904104eb5acc9ffbaf4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "246.18986.20261214",
+              "versionCodes": {
+                "ARM64_V8A": 18986,
+                "ARMEABI_V7A": 18986,
+                "X86_64": 18986,
+                "X86": 18986
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip ad consent form",
+      "description": "Skips the ad consent form.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.melodis.midomiMusicIdentifier.freemium",
+          "name": "SoundHound",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": [
+            "56d8b2577bea4cb34487e6c60225f1e3f0abc39e24fd34e45769876ebb062a3c"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.5.8",
+              "versionCodes": {
+                "ARM64_V8A": 21134,
+                "ARMEABI_V7A": 21134,
+                "X86_64": 21134,
+                "X86": 21134
               },
               "isExperimental": false,
               "minSdk": null,
@@ -24057,7 +23963,7 @@
     },
     {
       "name": "Spoiler-free mode",
-      "description": "Hides scores and goal alerts of matches and competitions you mark on their page. Standings and news still show results.",
+      "description": "Hides the scores and alerts of matches and competitions you mark, until full time.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -24195,12 +24101,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.3.3",
+              "version": "4.3.5",
               "versionCodes": {
-                "ARM64_V8A": 298,
-                "ARMEABI_V7A": 298,
-                "X86_64": 298,
-                "X86": 298
+                "ARM64_V8A": 301,
+                "ARMEABI_V7A": 301,
+                "X86_64": 301,
+                "X86": 301
               },
               "isExperimental": false,
               "minSdk": null,
@@ -24519,7 +24425,7 @@
     },
     {
       "name": "Spoof signature",
-      "description": "Fixes sign-in, Google features and the Spotify connection.",
+      "description": "Fixes sign-in, Google features and, except on Root Mount installs, the Spotify login.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -24829,7 +24735,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -24858,7 +24764,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -24921,7 +24827,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -24950,7 +24856,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -25544,7 +25450,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -26167,7 +26073,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,

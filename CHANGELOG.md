@@ -1,3 +1,97 @@
+## 4.0.0-dev.8 (2026-12-26)
+
+> Pre-release on the dev channel. Changes since v4.0.0-dev.7. Stable users get these changes with the next stable release.
+
+In this release: 11 new patches and changes to 16 of the 118 supported apps (13 with patch changes, 4 with a new supported version). Removed: 13 patches and 1 app.
+
+Needs Morphe Manager 2.11.0 or newer.
+
+### Important
+- WeMuslim is no longer patched for now: the app closes at start unless it is signed by its developer. It can come back when a patched install is shown to work
+
+### Highlights
+- **New in 3 apps:** Skip ad consent form (Bookly, FotMob and SoundHound)
+- **Most new patches:** Smart Launcher (3)
+
+### 365Scores · 15.0.4
+
+- **365Scores - Improved:** Spoiler-free mode covers the match page and other screens, and shows the result after full time
+
+### B.T. · 4.5.8
+
+- **B.T. - New patch:** Follow system text size — Shows articles in the text size set on your phone
+
+### Bookly · 2.4.7
+
+- **Bookly - New patch:** Skip ad consent form — Skips the ad consent form
+
+### Brave Browser · 1.101.68
+
+**Supported version:** `1.101.67` → `1.101.68`
+
+- **Brave Browser - Fixed:** Fullscreen mode keeps the toolbars away while you type, and the two-finger swipe works in the middle of a page
+
+### Easy Homescreen · 1.10.37
+
+- **Easy Homescreen - Fixed:** Hide sponsored content no longer crashes the launcher, and also removes the Shopping folder
+
+### Firefox · 162.0.2
+
+- **Firefox - New patch:** Enable OLED theme — Adds the app's own pure black theme, Darkest, to Settings > Customize
+- **Firefox - New patch:** Hide built-in VPN — Hides the built-in VPN and its promo while the VPN is off
+
+### Flashscore · 26.12.2
+
+- **Flashscore - Fixed:** Faster and disabled animations also reach Compose and progress indicators
+- **Flashscore - Fixed:** Country names stay readable on a phone set to Turkish
+
+### FotMob · 246.18986.20261214
+
+- **FotMob - New patch:** Skip ad consent form — Skips the ad consent form
+
+### Samsung Keyboard · 5.9.50.48
+
+- **Samsung Keyboard - Improved:** Text editing buttons: thinner icons, optional names, and your own order
+- **Samsung Keyboard - Fixed:** Removed Always use GIPHY, which had no effect in this version: the keyboard only uses GIPHY now
+- **Samsung Keyboard - Removed:** Always use GIPHY
+
+### Smart Launcher · 6.6 build 031
+
+- **Smart Launcher - New patch:** App menu while locked — Opens an app's menu with a long press while home screen editing is locked
+- **Smart Launcher - New patch:** Lock home screen editing again — Adds settings that lock home screen editing again when the screen turns off or after a while
+- **Smart Launcher - New patch:** Patch settings — Adds a screen to turn supported features on or off
+
+### Sofascore · 26.12.14
+
+- **Sofascore - New patch:** Delay alerts — Adds a setting that shows match alerts later, so a goal alert does not beat your TV stream
+- **Sofascore - New patch:** Full standings details — Adds a switch for team logos and the goal difference in the full standings on a phone
+- **Sofascore - Fixed:** Hide promo pop-ups closes the promo sheet in the current version again
+
+### SoundHound · 10.5.8
+
+- **SoundHound - New patch:** Skip ad consent form — Skips the ad consent form
+
+### Truecaller · 26.49.9
+
+- **Truecaller - Improved:** Show the floating navigation bar on Android 11 and older, without blur
+
+### Compatibility updates
+- **AiScore:** `4.3.3` → `4.3.5`
+- **Mango Launcher:** `1.75` → `1.79`
+- **Structured:** `4.1.2` → `4.1.3`
+
+### Removed apps
+- WeMuslim
+
+### Other changes
+- Improved: Skip the ad consent form in FotMob, Bookly and SoundHound; B.T. follows the system text size
+
+### Download and verify
+
+[patches-4.0.0-dev.8.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.8/patches-4.0.0-dev.8.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.8/SHA256SUMS.txt) · [All changes since v4.0.0-dev.7](https://github.com/heval99/Heval-Morphe-Patches/compare/v4.0.0-dev.7...v4.0.0-dev.8)
+
+Build provenance: `gh attestation verify patches-4.0.0-dev.8.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 4.0.0-dev.7 (2026-12-25)
 
 > Pre-release on the dev channel. Changes since v4.0.0-dev.6. Stable users get these changes with the next stable release.
