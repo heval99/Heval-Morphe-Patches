@@ -59,7 +59,8 @@ def ok(source, version, developer=False, **kw):
 class NotificationTest(unittest.TestCase):
     def test_a_reached_version_is_no_news(self):
         old = {"version": "2", "verify": {"version": "2", "status": C.REGRESSION}}
-        self.assertIsNone(C.notification_fingerprint(dict(old, status=C.CURRENT)))
+        for status in (C.CURRENT, C.SOURCE_BEHIND):
+            self.assertIsNone(C.notification_fingerprint(dict(old, status=status)))
         self.assertIn(C.REGRESSION, C.notification_fingerprint(dict(old, status=C.NEWER_CONFIRMED)))
 
 
