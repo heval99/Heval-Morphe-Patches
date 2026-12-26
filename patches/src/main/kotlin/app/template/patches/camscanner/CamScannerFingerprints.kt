@@ -127,3 +127,19 @@ internal object PirateToastFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("Landroid/content/Context;"),
 )
+
+/** MainDialogAction: adds one start-up dialog to the main screen's queue. */
+internal object AddMainDialogFingerprint : Fingerprint(
+    definingClass = "Lcom/intsig/camscanner/mainmenu/common/newdialogs/mainpage/MainDialogAction;",
+    returnType = "V",
+    parameters = listOf("Lcom/intsig/camscanner/mainmenu/common/newdialogs/AbsDialogControl;"),
+    strings = listOf("Not In Main Home, Don't add "),
+)
+
+/** GpGuideMarkControl: whether the "rate us" dialog is due. True also counts it as shown. */
+internal object CheckRatingDialogFingerprint : Fingerprint(
+    definingClass = "Lcom/intsig/camscanner/guide/markguide/GpGuideMarkControl;",
+    returnType = "Z",
+    parameters = emptyList(),
+    strings = listOf("checkShowGpGuideMarkDialog isIllegal app"),
+)

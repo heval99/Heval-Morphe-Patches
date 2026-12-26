@@ -897,3 +897,25 @@ screen, where only plain Android views save a state.
 
 2026-12-26 (26.49.9): not run on the emulator. It holds a copy signed with another key, and installing ours would delete that
 copy and its data.
+
+2026-12-26 (26.49.9; unit and smoke tests, CLI apply without -f and the stock comparison pass; runtime NOT_RUN, it needs
+an account): "Group calls" (off by default),
+one choice for the new call log: per person, per person and day, or no grouping.
+- Stock has two groupers. The day one joins neighbouring calls with the same number, direction, video flag, SIM and day; the
+  person one joins every loaded call of a number. Assistant, voicemail and recorded calls stay single in both. An experiment
+  picks one at first use (VariantB: day, everything else: person). The app's own "Group calls" setting is left out while the
+  new call log is on (isGroupCallsVisible), so there is no stock choice.
+- Hooks: before the last test of the factory that returns a grouper, and the one call to the grouper in the method that logs
+  "Merged into ". No grouping makes each row with the static method the day grouper starts a row with, so a row is a stock
+  row with one call. The coroutine class with both groupings (b46) is shared by unrelated code and is not touched.
+- Read with single rows: the counter shows only above 1, delete uses the ids in the row (so only that call goes), selection
+  and tap look a row up by its first call id, paging counts loaded calls. The "save contact" hint needs two calls in a row,
+  so it shows less often without grouping. The query joins contacts and could return a call twice; the helper keeps the first.
+- "Restore classic call log" shows the classic list, which has its own setting; these choices then do nothing.
+- The list needs a registered account, so the emulator only shows start-up and the setting.
+
+2026-12-26 (26.49.9; unit and smoke tests, CLI apply without -f and the stock comparison pass; runtime NOT_RUN, it needs
+an account): "Hide in recent apps" (off by
+default). Truecaller never calls setRecentsScreenshotEnabled. RecentsPreview is registered first in TruecallerApp.onCreate,
+only on Android 13 and newer, and tells the system on create, resume and pause, only when the answer changes. No FLAG_SECURE,
+so screenshots still work.

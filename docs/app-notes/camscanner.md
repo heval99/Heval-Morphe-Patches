@@ -95,3 +95,24 @@ matcher pass; CLI without -f applied the default patches. Stock comparison of th
 165 classes, manifest unchanged. Runtime NOT_RUN.
 
 ## Newer notes
+
+2026-12-26 (7.31.5): "Disable nags" (off by
+default). MainDialogAction gets every start-up dialog and queues it or leaves it out ("Not In Main Home, Don't add"); the
+listed ones are now left out before that, and the queue shows the rest.
+- Left out: CheckNpsControl (survey), EduBenefitControl and EduGroupControl (education), PdfDefGuideControl (default PDF
+  app), CheckShowDiscountPurchaseV2Control (discount), CheckExpiredVipActivityControl and CancelRenewRecallControl (win-back
+  offers). None sets anything another dialog waits for. CheckExpiredVipActivityControl also asks the server for its gift
+  when it shows, so that offer is not taken up; the other places that show it are stock.
+- Kept on purpose: GpFirstPremiumGiftControl and GpWebPurchaseGiftControl. Both hand a paying user a gift that comes with the
+  purchase, and the first one claims it from the server when it opens. PremiumPerceptionControl and VipLevelUpgradeControl
+  set state even when they are not shown. Consent, security, frozen account, permissions, failed subscription and login stay.
+- Rating dialog: GpGuideMarkControl's check answers no. Its two callers go on as on any other day: after sharing the normal
+  steps follow, and the "rate us" link of a web page opens the store.
+- Not covered: the survey after sharing an exam paper for the second time (ShareHelper, QuestionDialogUtil).
+- Needs both spoof patches like the others (#287).
+- Unit and smoke tests, CLI apply without -f and the stock comparison pass. Emulator, with prepared app data: the education
+  offer comes in 5 of 5 starts without the patch and in none of 2 with it; the rating dialog after sharing comes without it
+  and not with it. Notification, camera and photo requests still come, scan and import work. The survey, default PDF app,
+  discount, win-back and education group dialogs could not be made to appear (NOT_RUN), nor the GDPR, security and frozen
+  account ones.
+- "Hide piracy warning" alone already stops the rating dialog: its check of `PirateAppControl.O8` comes first.

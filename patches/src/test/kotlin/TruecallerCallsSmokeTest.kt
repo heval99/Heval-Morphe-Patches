@@ -1,11 +1,23 @@
 import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import app.template.patches.truecaller.layout.CALL_LOG_TIME
 import app.template.patches.truecaller.layout.CALL_LOG_TIME_HELPER
+import app.template.patches.truecaller.layout.CALL_TO_STRING
+import app.template.patches.truecaller.layout.GROUP_CALLS_FEATURES
+import app.template.patches.truecaller.layout.GROUP_CALLS_HELPER
+import app.template.patches.truecaller.layout.GROUP_CALLS_NONE
+import app.template.patches.truecaller.layout.GROUP_CALLS_PERSON
+import app.template.patches.truecaller.layout.GROUP_CALLS_PERSON_DAY
+import app.template.patches.truecaller.layout.MERGED_INTO
+import app.template.patches.truecaller.layout.MERGED_ROW_TO_STRING
 import app.template.patches.truecaller.misc.blocking.BLOCKING_MODEL
 import app.template.patches.truecaller.misc.blocking.BLOCK_PATTERNS
 import app.template.patches.truecaller.misc.blocking.BLOCK_PATTERNS_HELPER
+import app.template.patches.truecaller.misc.privacy.RECENTS_PREVIEW
+import app.template.patches.truecaller.misc.privacy.TRUECALLER_APPLICATION
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -30,7 +42,8 @@ private const val CONTEXT = "Landroid/content/Context;"
  * Focused test of "Block number patterns" and "Show the time on older calls" on Truecaller 26.49.9. The number series step
  * of the blocking engine passes its result through a helper that only adds a match to an empty result, and both callers
  * still leave before that step when the caller is a contact. The call log row builder asks a helper for its time text, which
- * passes the stock text through the extension.
+ * passes the stock text through the extension. "Group calls" picks the grouper where the app does and makes one row per
+ * call in a helper, and "Hide in recent apps" starts with the application.
  */
 class TruecallerCallsSmokeTest {
 
@@ -46,7 +59,7 @@ class TruecallerCallsSmokeTest {
     }
 
     private fun Instruction.shape(): String = buildString {
-        append(opcode.name)
+        append(opcode.name.removeSuffix("/jumbo")) // a larger string table can need the wide form
         if (this@shape is ReferenceInstruction) append(' ').append(reference.toString())
         if (this@shape is NarrowLiteralInstruction) append(' ').append(narrowLiteral)
         if (this@shape is OneRegisterInstruction) append(" v").append(registerA)
@@ -74,14 +87,16 @@ class TruecallerCallsSmokeTest {
             workDir = workDir,
             pkg = "com.truecaller",
             version = "26.49.9",
-            patchNames = setOf("Block number patterns", "Show the time on older calls"),
+            patchNames = setOf("Block number patterns", "Show the time on older calls", "Group calls", "Hide in recent apps"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
-        for (type in listOf(BLOCK_PATTERNS, CALL_LOG_TIME, HEVAL_SETTINGS_CLASS)) {
+        for (type in listOf(BLOCK_PATTERNS, CALL_LOG_TIME, RECENTS_PREVIEW, HEVAL_SETTINGS_CLASS)) {
             assertEquals(1, classes.count { it.type == type }, "$type in the patched APK")
         }
         assertBlockPatterns(classes)
         assertCallLogTime(classes)
+        assertGroupCalls(classes)
+        assertHideInRecents(classes)
     }
 
     private fun assertBlockPatterns(classes: List<ClassDef>) {
@@ -209,5 +224,107 @@ class TruecallerCallsSmokeTest {
         // 3. The stock formatter's other caller is untouched.
         val others = classes.flatMap { it.methods }.filter { m -> m.name != CALL_LOG_TIME_HELPER && m.instructions().any { it.methodRef()?.toString() == stockCall.toString() } }
         assertEquals(1, others.size, "other callers of the stock time text: ${others.map { "${it.definingClass}->${it.name}" }}")
+    }
+
+    private fun assertGroupCalls(classes: List<ClassDef>) {
+        // 1. One choice in Patch settings, all off.
+        assertEquals(listOf(GROUP_CALLS_PERSON, GROUP_CALLS_PERSON_DAY, GROUP_CALLS_NONE), GROUP_CALLS_FEATURES.map { it.id }, "choices")
+        assertTrue(GROUP_CALLS_FEATURES.all { !it.default && it.choice == "Group calls" }, "a choice is on by default")
+
+        // 2. The loader asks the helper instead of the grouper, with the same registers. The rest is stock.
+        fun printing(prefix: String) = classes.single { cls ->
+            cls.methods.any { m -> m.name == "toString" && m.instructions().any { it.stringRef()?.startsWith(prefix) == true } }
+        }.type
+        val call = printing(CALL_TO_STRING)
+        val row = printing(MERGED_ROW_TO_STRING)
+        val loader = classes.flatMap { it.methods }.single { m -> m.instructions().any { it.stringRef() == MERGED_INTO } }
+        val stock = (StockMethods.find(loader) ?: error("stock call log loader not found")).instructions()
+        val patched = loader.instructions()
+        assertEquals(stock.size, patched.size, "loader size")
+        val at = stock.indices.single { stock[it].shape() != patched[it].shape() }
+        val group = stock[at].methodRef()!!
+        val grouper = group.definingClass
+        assertEquals(Opcode.INVOKE_INTERFACE, stock[at].opcode, "grouper call")
+        assertEquals(Opcode.INVOKE_STATIC, patched[at].opcode, "helper call")
+        assertEquals(stock[at].arguments(), patched[at].arguments(), "helper arguments")
+        assertEquals(
+            "${loader.definingClass}->$GROUP_CALLS_HELPER($grouper${group.parameterTypes.joinToString("")})Ljava/lang/Object;",
+            patched[at].methodRef().toString(), "helper",
+        )
+
+        // 3. The factory: two choices in front of its test, each jumping to a stock return.
+        val factory = classes.flatMap { it.methods }.single { it.returnType == grouper && it.parameterTypes.isEmpty() && it.implementation != null }
+        val before = (StockMethods.find(factory) ?: error("stock grouper factory not found")).instructions()
+        val after = factory.instructions()
+        val test = before.lastIndex - 2
+        assertEquals(before.size + 8, after.size, "factory size")
+        assertEquals(before.map { it.shape() }, (after.take(test) + after.drop(test + 8)).map { it.shape() }, "the stock factory changed")
+        val free = after[test].register()
+        val used = (test..before.lastIndex).flatMap { listOfNotNull(before[it].register(), (before[it] as? TwoRegisterInstruction)?.registerB) }
+        assertTrue(free !in used, "v$free is read after the choices")
+        fun created(index: Int): ClassDef {
+            val register = before[index].register()
+            val type = before.take(test).last { it.opcode == Opcode.NEW_INSTANCE && it.register() == register }.typeRef()
+            return classes.single { it.type == type }
+        }
+        fun converters(cls: ClassDef): List<Method> = cls.methods.filter {
+            AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == row && it.params() == listOf(call)
+        }
+        for ((offset, id) in listOf(0 to GROUP_CALLS_PERSON, 4 to GROUP_CALLS_PERSON_DAY)) {
+            val start = test + offset
+            assertEquals(id, after[start].stringRef(), "choice")
+            assertEquals("$HEVAL_SETTINGS_CLASS->isEnabled($STRING)Z", after[start + 1].methodRef().toString(), "$id check")
+            assertEquals(listOf(free), after[start + 1].arguments(), "$id argument")
+            assertEquals(listOf(Opcode.CONST_STRING, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_NEZ), after.subList(start, start + 4).map { it.opcode }
+                .map { if (it == Opcode.CONST_STRING_JUMBO) Opcode.CONST_STRING else it }, id)
+            assertEquals(listOf(free, free, free), listOf(0, 2, 3).map { after[start + it].register() }, "$id registers")
+            val target = after.branchTarget(start + 3)
+            assertEquals(Opcode.RETURN_OBJECT, after[target].opcode, "$id target")
+            assertEquals(if (id == GROUP_CALLS_PERSON_DAY) 1 else 0, converters(created(target - 8)).size, "$id returns the wrong grouper")
+        }
+
+        // 4. The helper: the stock grouper while "no grouping" is off, else one stock-made row for each different call.
+        val helper = classes.single { it.type == loader.definingClass }.methods.single { it.name == GROUP_CALLS_HELPER }
+        val h = helper.instructions()
+        assertEquals(9, helper.implementation!!.registerCount, "helper registers")
+        assertEquals(GROUP_CALLS_NONE, h[0].stringRef(), "helper choice")
+        assertEquals("$HEVAL_SETTINGS_CLASS->isEnabled($STRING)Z", h[1].methodRef().toString(), "helper check")
+        assertEquals(Opcode.IF_NEZ, h[3].opcode, "helper branch")
+        assertEquals(group.toString(), h[4].methodRef().toString(), "the helper does not ask the stock grouper")
+        assertEquals(Opcode.INVOKE_INTERFACE to listOf(6, 7, 8), h[4].opcode to h[4].arguments(), "grouper arguments")
+        assertEquals(listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), h.subList(5, 7).map { it.opcode }, "the stock answer")
+        assertEquals(h[5].register(), h[6].register(), "the stock answer")
+        assertEquals(7, h.branchTarget(3), "no grouping")
+        assertEquals(listOf(7), h.single { it.methodRef()?.name == "iterator" }.arguments(), "the loaded calls")
+        val id = h.indices.single { h[it].opcode == Opcode.IGET_WIDE }
+        assertEquals(call to "J", h[id].fieldRef()!!.let { it.definingClass to it.type }, "call id")
+        val seen = h.indices.single { h[it].methodRef()?.toString() == "Ljava/util/HashSet;->add(Ljava/lang/Object;)Z" }
+        val next = h.indices.single { h[it].methodRef()?.name == "hasNext" }
+        assertTrue(h[seen + 2].opcode == Opcode.IF_EQZ && h.branchTarget(seen + 2) == next, "a call seen before is not left out")
+        val convert = h.indices.single { h[it].methodRef()?.returnType == row }
+        val toRow = h[convert].methodRef()!!
+        assertTrue(convert > seen + 2, "the row is made before the check")
+        assertEquals(1, converters(classes.single { it.type == toRow.definingClass }).count { it.name == toRow.name }, "row method")
+        val add = h.indices.single { h[it].methodRef()?.toString() == "$ARRAY_LIST->add(Ljava/lang/Object;)Z" }
+        assertEquals(listOf(h.last().register(), h[convert + 1].register()), h[add].arguments(), "the row goes to another list")
+        assertEquals(next, h.branchTarget(add + 1), "the loop does not go on")
+        assertEquals(h.lastIndex, h.branchTarget(next + 2), "the end of the loop")
+        assertEquals(Opcode.RETURN_OBJECT, h.last().opcode, "the helper returns no list")
+    }
+
+    private fun assertHideInRecents(classes: List<ClassDef>) {
+        val onCreate = classes.single { it.type == TRUECALLER_APPLICATION }.methods.single { it.name == "onCreate" && it.parameterTypes.isEmpty() }
+        val stock = (StockMethods.find(onCreate) ?: error("stock TruecallerApp.onCreate not found")).instructions()
+        val patched = onCreate.instructions()
+        assertEquals(stock.map { it.shape() }, patched.drop(1).map { it.shape() }, "the stock onCreate changed")
+        assertEquals("$RECENTS_PREVIEW->install(Landroid/app/Application;)V", patched[0].methodRef().toString(), "extension call")
+        assertEquals(listOf(onCreate.implementation!!.registerCount - 1), patched[0].arguments(), "the application is not passed")
+        // D8 moves the API 33 call into a method of its own ("...ApiModelOutline..."), which only our class calls.
+        val makers = classes.flatMap { it.methods }.filter { m -> m.instructions().any { it.methodRef()?.name == "setRecentsScreenshotEnabled" } }
+        val (outlines, direct) = makers.partition { "ApiModelOutline" in it.definingClass }
+        val moved = outlines.map { it.toString() }.toSet()
+        val told = (direct + classes.flatMap { it.methods }.filter { m -> m.instructions().any { it.methodRef()?.toString() in moved } })
+            .map { it.definingClass }.distinct()
+        assertEquals(listOf(RECENTS_PREVIEW), told, "Android is told somewhere else")
     }
 }

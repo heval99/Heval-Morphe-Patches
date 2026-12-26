@@ -1,8 +1,14 @@
+import app.template.patches.camscanner.misc.signature.resignedBuildPatch
+import app.template.patches.camscanner.nags.NAG_DIALOGS
+import app.template.patches.camscanner.nags.disableNagsPatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -27,6 +33,7 @@ private val PATCHES = setOf(
     "Fix cloud sync",
     "Spoof signature",
     "Spoof install source",
+    "Disable nags",
 )
 
 // SHA-1 of the original IntSig signing certificate.
@@ -207,9 +214,55 @@ class CamScannerSmokeTest {
             assertTrue(stale.isEmpty(), "$action still names Google Play services in ${stale.map { it.name }}\n$diagnostics")
         }
 
+        assertNagsLeftOut(classes)
+
         // Issue #228: signature and install-source spoofs.
         assertSpoofSignature(classes, PKG, SIGNATURE_SHA1, APPLICATION)
         assertInstallSourceSpoofed(classes, "com.android.vending")
+    }
+
+    /** Disable nags: the queue of start-up dialogs refuses exactly the listed ones, and the rating check answers no. */
+    private fun assertNagsLeftOut(classes: List<ClassDef>) {
+        assertTrue(!disableNagsPatch.default, "Disable nags must be off by default")
+        assertTrue(resignedBuildPatch in disableNagsPatch.dependencies, "Disable nags must bring both spoofs along (#287)")
+        val dialogs = "Lcom/intsig/camscanner/mainmenu/common/newdialogs"
+        val add = classes.single { it.type == "$dialogs/mainpage/MainDialogAction;" }.methods.single { m ->
+            m.params() == listOf("$dialogs/AbsDialogControl;") && m.instructions().any { it.stringRef() == "Not In Main Home, Don't add " }
+        }
+        val stock = (StockMethods.find(add) ?: error("stock MainDialogAction not found")).instructions()
+        val patched = add.instructions()
+        val inserted = NAG_DIALOGS.size * 2 + 2
+        assertEquals(stock.size + inserted, patched.size, "dialog queue size")
+        assertEquals(stock.map { it.opcode }, patched.drop(inserted).map { it.opcode }, "the stock dialog queue changed")
+
+        val starts = patched.runningFold(0) { offset, instruction -> offset + instruction.codeUnits }
+        fun target(from: Int) = starts.indexOf(starts[from] + (patched[from] as OffsetInstruction).codeOffset)
+        val dialog = add.implementation!!.registerCount - 1
+        NAG_DIALOGS.forEachIndexed { index, type ->
+            val test = patched[index * 2]
+            assertEquals(Opcode.INSTANCE_OF to type, test.opcode to test.typeRef(), "dialog $index")
+            assertEquals(0 to dialog, (test as TwoRegisterInstruction).let { it.registerA to it.registerB }, "$type registers")
+            val branch = patched[index * 2 + 1]
+            assertEquals(Opcode.IF_NEZ to 0, branch.opcode to (branch as OneRegisterInstruction).registerA, "$type branch")
+            assertEquals(inserted - 1, target(index * 2 + 1), "$type is not left out")
+        }
+        assertEquals(inserted, target(inserted - 2), "other dialogs do not reach the stock queue")
+        assertEquals(Opcode.RETURN_VOID, patched[inserted - 1].opcode, "a listed dialog is not left out")
+
+        // What must never be on the list: consent, security, account, payment and permission dialogs, and paid gifts.
+        val kept = listOf(
+            "GoogleGdprControl", "CheckEUAuthControl", "CheckSecurityControl", "CheckAccountFreezeControl", "AndroidRPermissionErrorControl",
+            "CheckNotificationPermissionControl", "SubscribeFailControl", "LoginGuideControl", "GpFirstPremiumGiftControl", "GpWebPurchaseGiftControl",
+        ).map { "$dialogs/mainpage/dialogcontrols/$it;" }
+        assertEquals(emptyList<String>(), kept.filter { it in NAG_DIALOGS }, "dialogs that must stay")
+        assertEquals(emptyList<String>(), kept.filter { type -> classes.none { it.type == type } }, "renamed dialogs that must stay")
+
+        val rating = classes.single { it.type == "Lcom/intsig/camscanner/guide/markguide/GpGuideMarkControl;" }
+        assertForcedBoolean(
+            methodWithString(rating, "checkShowGpGuideMarkDialog isIllegal app", "Z", emptyList()),
+            expected = false,
+            label = "rating dialog check",
+        )
     }
 }
 
