@@ -10,3 +10,8 @@ app-signing key c0fc4e51...f459). PugPig Bolt reader, same platform as Nordjyske
 three patches apply. Smoke-tested; not run on a device.
 
 ## Newer notes
+
+2026-12-26: "Article line spacing" (off by default), same patch and same code as in Nordjyske; see nordjyske.md.
+Not in stock: the dex has the app's font size key and no string with "linespac", "line_spac" or "line_height".
+Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the stock comparison pass. On the emulator 1.4
+is applied and is closer than stock, which has 1.5 itself.

@@ -116,4 +116,22 @@ class JydskevestkystenSmokeTest {
         }
         assertForcedBoolean(isEntitled, expected = true, label = "Story.isEntitled")
     }
+
+    @Test
+    fun `Article line spacing adds a paragraph style behind the app's font size`() {
+        val root = repoRoot()
+        val apk = File(root, "apks/jydskevestkysten/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+
+        val classes = applyPatches(
+            apk = apk,
+            workDir = workDir,
+            pkg = PKG,
+            version = VERSION,
+            patchNames = setOf("Article line spacing"),
+            allPatches = loadAllPatches(newestPatchBundle(root)),
+            options = mapOf("Article line spacing" to mapOf("lineSpacing" to "2.2")),
+        )
+        assertArticleLineSpacing(classes, "2.2")
+    }
 }

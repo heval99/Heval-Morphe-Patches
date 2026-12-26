@@ -39,3 +39,13 @@ play, progress, stop, end) return at once. The tracker hub itself (bookmark resu
 YouSeeSmokeTest, FingerprintProbe (2 OK-unique), CLI without -f and the full stock-vs-patched comparison (14 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
 
 ## Newer notes
+
+2026-12-26, "Turn off next episode autoplay" (off by default; the app has no such setting). Followed in the dex of 13.13.0:
+ExoPlayer's STATE_ENDED reaches the reducer of `BingeViewState(auto=` as one action, which sets `cancelled` (dismissed, or
+no next episode) and `auto = !cancelled`. `auto` starts the next episode, `cancelled` closes the player. The patch makes `auto`
+false there. The banner's Start button is another action and still starts the next episode; without a next episode, or after
+Dismiss, the player still closes. The banner still counts down, and stays on the last picture at the end.
+Not in stock: none of the Settings strings (channels, PIN, rentals, home device, subscription, account, log out) is about the
+next episode; "autoplay" is only in the Cast library, and the unused label "Automatisk fortsættelse" has no user in the code.
+Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the stock comparison pass. Emulator: starts and
+shows the same login page as stock. The feature itself is NOT_RUN, it needs a signed-in account: let an episode end, see that nothing starts, then tap Start.

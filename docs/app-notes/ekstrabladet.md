@@ -17,3 +17,16 @@ tracker's single emit method return at once; Pushwoosh's Firebase Messaging serv
 untouched. Smoke test and CLI without -f pass; not run on a device.
 
 ## Newer notes
+
+2026-12-26, two patches in the one method that sets up every WebView (found by "SnowplowWebInterfaceV2" and its calls to
+setTextZoom and setMediaPlaybackRequiresUserGesture; one match in 2026.09.20). The app has no setting for either.
+- "Follow system text size" (on, as in Berlingske and B.T.): the text zoom was a fixed 100; it is now the system font scale.
+- "Mute video autoplay" (off by default; first called Turn off video autoplay): the app turned Android's "a tap is needed" off; it is on again. The app's
+  `false` is used by later calls too, so `true` has a register of its own. Podcasts play in the app's own player (media3),
+  so they need no extra tap. Sound or video inside a page does. Chromium still lets a silent
+  video start by itself: on the emulator the picture starts and the sound waits for a tap.
+Not in stock: the app's own resource strings have no text size or video setting (its menu text is about logging in and out);
+"font_size", "text_size" and "autoplay" occur in the dex only in SVG, ad and Cast code; each of the two web settings has one caller
+outside the ad SDKs, with a fixed value. A choice on the web pages themselves cannot be seen from the APK.
+Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the stock comparison pass. On the emulator the
+article text follows the system size, videos start without sound until a tap and a podcast plays after one tap.

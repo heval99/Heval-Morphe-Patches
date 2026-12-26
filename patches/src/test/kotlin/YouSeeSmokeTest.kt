@@ -3,9 +3,11 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -108,5 +110,43 @@ class YouSeeSmokeTest {
         }
         assertTrue(readers.size >= 5, "expected at least five AppSdk users in ${wrapper.type}, found ${readers.map { it.name }}")
         readers.forEach { assertReturnsEarlyVoid(it, label = "${wrapper.type}->${it.name}(${it.parameterTypes.joinToString()})") }
+    }
+
+    @Test
+    fun `Turn off next episode autoplay keeps the banner instead of starting the next episode`() {
+        assertEquals(false, app.template.patches.yousee.player.turnOffNextEpisodeAutoplayPatch.default, "Manager default")
+        val root = repoRoot()
+        val apk = File(root, "apks/yousee/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+
+        val classes = applyPatches(
+            apk = apk,
+            workDir = workDir,
+            pkg = PKG,
+            version = VERSION,
+            patchNames = setOf("Turn off next episode autoplay"),
+            allPatches = loadAllPatches(newestPatchBundle(root)),
+        )
+
+        // The banner's state: auto is its first value and cancelled its fourth.
+        val toString = classes.theMethod("banner state") { m -> m.name == "toString" && m.strings().any { it.startsWith("BingeViewState(auto=") } }
+        val state = toString.definingClass
+        assertEquals("BingeViewState(auto=", toString.strings().first(), "the first value")
+
+        // Where a video ends, stock makes auto = !cancelled; now auto is false and cancelled stays what it was.
+        val reducer = classes.theMethod("reducer") { m ->
+            StockMethods.find(m)?.instructions()?.any { it.opcode == Opcode.INVOKE_STATIC_RANGE && it.methodRef()?.definingClass == state } == true &&
+                stockOf(m).instructions().any { it.opcode == Opcode.XOR_INT_LIT8 }
+        }
+        val stock = stockOf(reducer).instructions()
+        val xor = stock.indices.single { stock[it].opcode == Opcode.XOR_INT_LIT8 && stock[it].code().endsWith(" #1") }
+        val (auto, cancelled) = (stock[xor] as TwoRegisterInstruction).let { it.registerA to it.registerB }
+        val copy = (xor until stock.size).first { stock[it].opcode == Opcode.INVOKE_STATIC_RANGE }
+        val start = (stock[copy] as RegisterRangeInstruction).startRegister
+        assertEquals(listOf(start + 1, start + 4), listOf(auto, cancelled), "copy(state, auto, _, _, cancelled, ...)")
+        // The bits of the values that are left as they were: 1 is auto, 8 is cancelled.
+        val kept = (xor until copy).map { stock[it].code() }.single { it.startsWith("const/16 v${start + 9} ") }.substringAfter('#').toInt()
+        assertEquals(0, kept and 9, "stock sets auto and cancelled here")
+        assertInserted("reducer", reducer, mapOf(xor + 1 to listOf("const/4 v$auto #0")), takesJumps = false)
     }
 }

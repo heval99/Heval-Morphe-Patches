@@ -35,3 +35,12 @@ Gigya untouched. RteNewsSmokeTest asserts every hook and the stock init path; Fi
 (2 OK-unique), CLI without -f and the full stock-vs-patched comparison (9 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
 
 ## Newer notes
+
+2026-12-26, "Disable update prompts" (on): hides "Update RTÉ News App?" ("No Thanks"). One use case compares the versions and
+answers which dialog to show, or null. It reads the server's `AppUpdateInfo(isForced=`; when that is not forced the patch treats it
+as no update, a way the check already has. With isForced the check is stock, so "Update Required" still shows.
+Not in stock: no settings string about updates (the four `app_update_alert_*` texts are the dialog itself), and the check reads
+only the installed version and the server's answer, no stored choice.
+Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the stock comparison pass. Emulator: test copies that call
+themselves 00.0.5 are below the server's minimum version; stock asks in 3 of 3 starts, patched in none of 3. An article opens.
+"Update Required" NOT_RUN: the server sends no forced update.

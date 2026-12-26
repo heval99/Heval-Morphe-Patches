@@ -120,3 +120,27 @@ dex; smoke test, real matcher
 and CLI apply pass; runtime NOT_RUN.
 
 ## Newer notes
+
+2026-12-26, "Hide headlines with chosen words" (off by default, words as a patch option, empty hides nothing). The app can hide
+whole home sections but has no word filter. The kept wire models (`com.gu.mobile.mapi.models.v0`) are each built in one
+place, from the server's answer, inside out. Their constructors pass the list through `HideHeadlines` (new extension
+`guardian`) right before they copy it: Column drops hidden cards, Card hidden related articles, Row emptied columns, Collection and
+List emptied rows. This covers both callers of the row builder without touching its loops.
+- An emptied collection would keep its heading. `GetMapiCollectionsLinear` turns it into what a collection that failed to load
+  is; the front leaves those out by itself, and nothing reads their exception.
+- Layout and paging: the front and list code walks the columns and rows without fixed positions. A list page can be left with no
+  rows; the next page key comes from the answer, not from the rows. With ads on, ad places are row numbers and may shift.
+- Only what the filter itself emptied goes: a column, row or collection that loses its whole list is marked in a field the patch adds
+  (`hevalEmptied`), and the next model out looks at the mark. What the server sends empty stays. A row with a web block (`thrasher`)
+  is left as it is, and a title piece is never hidden: the app makes it from the collection, not from the cards.
+- Offline download and the pre-cache read the same models, so a hidden article is not saved for offline either.
+- A hidden collection can take a container that the app itself puts after it along; stock does the same for a collection that failed.
+- Not covered: search, saved and related articles (other models), and cards without an article (web-only cards, puzzles, podcasts).
+- The matcher ignores capitals, takes accented letters as letters, accepts both apostrophes and skips HTML tags. HTML entities are not
+  decoded: the app draws title and trail text as they come, without an HTML step, so the feed has plain text.
+- Not in stock: the settings strings cover notifications, offline reading, article screen, My Guardian and crosswords; "Hidden" is only the
+  list of home sections, the "filter" strings are read or unread in saved and history, and the "keyword" strings are database, ad and tracking fields.
+- An empty word list hides nothing and logs a warning while patching.
+The 17 JUnit tests of the extension pass (plain javac). Unit and smoke tests, CLI apply without -f (defaults and all
+opt-ins) and the stock comparison pass. On the emulator a card, a related article, a section with its heading and entries
+of a topic list with a chosen word are gone and the others stay.

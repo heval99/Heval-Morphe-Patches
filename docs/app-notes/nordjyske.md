@@ -34,3 +34,17 @@ Smoke-tested on all four APKs only; no CLI run or device run since.
 and the full stock-vs-patched comparison verified; runtime NOT_RUN.
 
 ## Newer notes
+
+2026-12-26, "Article line spacing" (off by default; 1.4, 1.6, 1.8, 2.0 or 2.2; all four PugPig papers): the app has a font size
+setting but none for line spacing. `WebViewHelper.injectFontSize` sets the root font size with a script; the article page's
+client (`ContentWebLayout$ContentWebViewClient`) calls it in `onPageCommitVisible` and `onPageFinished`. The patch adds
+`hevalLineSpacing` beside it, with the same `isBridgeSafeUrl` check, and calls it right behind both: one style element
+(`p{line-height:N!important}`), added once per page. The number has no unit, so it grows with the app's font size. Front pages
+and other lists have clients of their own and are not touched. Same code in Nordjyske 8.0.21 and Fyens, Stiften and
+JydskeVestkysten 15.32. Assumed, not seen: the article text is in `<p>` elements whose inner elements set no line height.
+Not in stock: the settings screen has text size (`settings_textsize_accessibility`), dark mode, timelines and account rows; no
+resource or dex string of the app names line spacing or line height, and it has no other script that sets one.
+Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the stock comparison pass. Emulator (8.0.21,
+same article): 66 px between lines at 1.4, 95 px at 2.0 and 90 px without the patch, text size the same. So Nordjyske's own
+spacing is about 1.9 (the other three papers: 1.5), and the first default, 1.8, made it tighter. The default is 2.0 since
+then, 2.2 was added and the options have no names like "Wide" any more. 1.6, 1.8 and 2.2 were not looked at on screen.
