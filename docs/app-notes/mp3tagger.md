@@ -45,3 +45,6 @@ method shapes only (next-generation Google Mobile Ads SDK).
 2026-12-16: issue #261: tag saving failed with errorCode 24 from lib/arm64-v8a/libtaglib.so's own signer-certificate gate (FUN_001f37e4, file offset 0xf37e4). "Disable signature check" now also applies the dependent arm64 native patch, rewriting the gate entry to return true; Mp3TaggerSmokeTest and CLI without -f verified; runtime NOT_RUN.
 
 ## Newer notes
+
+2026-12-26 (2.4.8): What's new after an update is left alone. Only the start-up code creates that dialog, so without it
+the changelog could not be opened from anywhere.

@@ -381,7 +381,7 @@ Static survey of 12 apps (Premium/licence work out of scope), then built in bran
 | TimeTune 5.6.3 | Disable nags (support heart and dialog) | Cross-promo rows: no clean hide (layout surgery). NewFeatureDialog: one-time. |
 | Bold 6.5.2 | Hide betting content; Keep screen on (opt-in) | Spoiler-free: many databinding score sites, high effort. |
 | TV 2 Nyheder 2026.12.1 | Turn off video autoplay | Text size: server-sent. Open in browser: no Custom Tabs path. |
-| Parked | Pi Music Player extended speeds (three index-based tables; a removed patch would leave a saved speed that crashes the dialog); Castbox subscription limit (overlaps Premium, server-synced, needs an owner decision); Minimalist Launcher review/survey prompts (liveness unconfirmed); Pro Launcher ExperimentalScreen (reachability unconfirmed); BeSoccer staff tools (staging API selector, low user value); mail.com clean links (body link handler not found) | |
+| Parked | Pi Music Player extended speeds (three index-based tables; a removed patch would leave a saved speed that crashes the dialog); Castbox subscription limit (overlaps Premium, server-synced, needs an owner decision); Minimalist Launcher review/survey prompts (built 2026-12-26: they are wired in 2.0.2v243); Pro Launcher ExperimentalScreen (2026-12-26: reachable, but it only holds a blur option); BeSoccer staff tools (staging API selector, low user value); mail.com clean links (body link handler not found) | |
 | Already in stock (do not port) | Eurosport spoiler mode, BeSoccer odds toggle/start tab/theme, Bleacher Report spoiler notifications, EX/FX hidden files, Smart Launcher wide grid/icon ranges, Castbox skip intervals, Pi landing tab/screen on/crossfade, TimeTune and Interval Timer keep-screen-on, mail.com screenshots, UpNote FLAG_SECURE (user setting) | |
 
 ## Brave ports round (2026-12-20, ideas from other GPL-3.0 bundles, re-anchored on 1.101.67; built, unreleased)
@@ -494,7 +494,7 @@ Static research on the held versions. All new patches are opt-in with build-time
 | App | Built | Parked / rejected (reason) |
 |---|---|---|
 | OneFootball 15.155.0 | Hide team and competition tabs (incl. the team Shop tab); Default team and competition tabs (page default and links that name no tab) | AppSettings flags with no reader found outside their own classes: article video autoplay, profile quiz, match video tab, prediction label. Match page tabs: Flutter, not looked at. |
-| LiveScore 10.6 | Default team and competition tabs | **Hide match tabs parked**: `PillsMapper.invoke` builds the tabs, but the match summary's widgets can still open a hidden one, `SevDetailsNavigationData.getSelectedIndex` is then -1 and goes to the tab row; needs an emulator check. Polls: already hidden by Hide betting content. |
+| LiveScore 10.6 | Default team and competition tabs | **Hide match tabs parked**: `PillsMapper.invoke` builds the tabs, but the match summary's widgets can still open a hidden one, `SevDetailsNavigationData.getSelectedIndex` is then -1 and goes to the tab row; needs an emulator check. Built 2026-12-26 for 10.7 (opt-in), see that section. Polls: already hidden by Hide betting content. |
 | Forza Football 7.0.1 | Hide match and tournament tabs | Default match tab rejected: the page always shows the tab it was asked for, so a match without line-ups would open on an empty page. Default team/tournament tab: built 2026-12-24. |
 | Flashscore | - | Skipped: already has about 30 patches. |
 
@@ -522,7 +522,7 @@ Static research on the held versions. Interface patches are opt-in with build-ti
 
 | App | Built | Parked / rejected (reason) |
 |---|---|---|
-| BeSoccer 6.8.0 | Disable nags (features, subscription, rating, survey popups); Hide main tabs (all but Matches) | Gambling notice and age question stay (legal notices). News page tabs (Favourites, Front page, Most read, Latest, BeCrowd): maybe later. Match page tabs: server-driven. Odds, start tab, theme: already stock. |
+| BeSoccer 6.8.0 | Disable nags (features, subscription, rating, survey popups); Hide main tabs (all but Matches) | Gambling notice and age question stay (legal notices). News page tabs (Favourites, Front page, Most read, Latest, BeCrowd): built 2026-12-26 (opt-in). Match page tabs: server-driven. Odds, start tab, theme: already stock. |
 | Transfermarkt 4.4.2 | AMOLED black; Hide main tabs (Competitions, Statistics, Rumours, Compare); Default start tab; Disable update prompts (optional only) | Forum button: has no `tab` attribute, no safe selector found. World Cup teaser: expired 2026-07-24. Default home section (My club): maybe later. |
 | Bleacher Report 11.16.0.40 | Hide main tabs (all but Home; covers the server's menu and the default one); Disable update prompts (optional only) | Spoiler-free notifications, video autoplay: already stock settings. |
 
@@ -644,3 +644,92 @@ Already stock, do not build: Brave, Lemur and Firefox toolbar position, bottom b
 |---|---|---|
 | Smart Launcher 6.6 build 031 | App menu while locked, Lock home screen editing again (screen off, or after 1/5/15/30 minutes), Patch settings (#311) | Switches off by default. Build, matcher and runtime NOT_RUN. |
 | Smart Launcher | - | Keeping the accessibility service on after updates (#312): Android decides that (Restricted Settings); no patch. See the app note. |
+
+## Owner's idea lists (2026-12-26): built
+
+Unit and smoke tests, CLI apply without -f and the stock comparison pass for all of them (separate FingerprintProbe runs: NOT_RUN); what the emulator showed is in the notes of each app. Not tried there, as they need an account or a phone: Truecaller, Hevy, the features of Aqua Mail and mail.com, YouSee's next episode. "Off" means the patch is not selected by default.
+
+| App | Built | Default |
+|---|---|---|
+| Samsung Keyboard 5.9.50.48 | Undo and Redo in Text editing buttons (hidden until ticked), Paste as plain text, Hide clipboard previews, Own swipe gestures, Delete unpinned clips | Off |
+| Sofascore 26.12.14 | Only show matches between two times, Copy match statistics | Off |
+| FotMob 246 | Copy match statistics | Off |
+| Flashscore 26.12.2 | Only show matches between two times | Off |
+| LiveScore 10.7 | Hide match tabs | Off |
+| BeSoccer | Hide news tabs | Off |
+| Truecaller 26.49.9 | Group calls, Hide in recent apps (Android 13 or newer) | Off |
+| CamScanner 7.31.5 | Disable nags | Off |
+| Action Launcher 53.0 | Keep app drawer position, Lock desktop when screen turns off | Off |
+| Pro Launcher | Disable search auto-launch | Off |
+| Niagara 1.16.42 | Hide promotions | Off |
+| Minimalist Launcher 2.0.2v243 | Disable rating prompts | On |
+| Firefox 162.0.2 | Close duplicate tabs | Off |
+| Aqua Mail 2.8.4 | Warn about forgotten attachments | Off |
+| mail.com 9.23.4 | Hide Files (#317, takes the whole bottom bar); more upgrade cards in Hide upsells | Off; on |
+| CCleaner 26.16.1 | Tools tab promo block and toolbar upgrade button in Disable ads | On |
+| Moon+ Reader 11.0 | "Remove Ads" row in Disable ads | On |
+| Business Calendar 2.56.0 | Hide What's new | Off |
+| Nordjyske, Fyens, Stiften, JydskeVestkysten | Article line spacing | Off |
+| Ekstra Bladet | Follow system text size; Mute video autoplay | On; off |
+| YouSee Play 13.13.0 | Turn off next episode autoplay (needs an account to test) | Off |
+| RTÉ News | Disable update prompts (optional updates only) | On |
+| The Guardian | Hide headlines with chosen words (not in search, saved, related or web-only cards) | Off |
+| Simple Radio 6.3.2 | Play last station at launch | Off |
+| Shazam 17.3.0 | Export song history (CSV) | Off |
+| Hevy 3.6.2 | Hide feed cards; Disable rating prompts (need a real phone and account) | Off; on |
+| Fishing Points 4.8.3, FUTBIN 27.20 | Disable rating prompts | On |
+
+B.T. and Berlingske, full-screen video: waits for a look at the original app on the emulator.
+
+## Owner's idea lists (2026-12-26): rejected and deferred
+
+Static reading only (dexindex on the held APKs), no build and no emulator. What was approved for building has its own section once it is built.
+
+| App | Idea | Verdict |
+|---|---|---|
+| FotMob 246.18986 | Own competition order | Already stock: followed leagues can be dragged into order for the Matches tab. |
+| Flashscore 26.12.2 | Own competition order | Deferred, medium: only pinned leagues could move safely (section headers are written once), a second sort elsewhere, and a drag or number screen is needed. |
+| Sofascore 26.12.14 | Quick switch between saved competition sets | Deferred: needs a backup of the present lists, screens to name, pick and delete sets, and a change of the shared export. Named profiles already switch everything. First see on the emulator whether pull to refresh rebuilds the Matches tab. |
+| Action Launcher 53.0 | No "leave a review" pop-up | Rejected: its check always answers no, so stock never shows it. |
+| Sofascore, FotMob | Personal notes on matches, teams, players | Deferred, medium per app: easy to add behind a menu, but showing the note needs a new view per page and its own storage and export. |
+| Sofascore, FotMob, Flashscore, 365Scores, LiveScore, OneFootball | Hide scores in the recent apps preview | Rejected as a spoiler feature: the picture is taken when the user leaves the app, so it shows what was already seen, with marked matches already hidden. |
+| Transfermarkt 4.4.2 | Market values in another currency | Rejected: no exchange rate in the app (every rate in its table is 1), values come as ready text from the server; a fixed rate would show wrong money. |
+| Brave 1.101.68 | Close duplicate tabs, close old tabs | Already stock: the inactive tabs section also takes older duplicates (not confirmed on the emulator). |
+| Brave | Reading and appearance per website | Already stock for desktop site and dark page. |
+| Brave | Own long-press menu on toolbar buttons | Deferred, medium to large: waits for a request that names a button. |
+| Firefox 162.0.2 | Close old tabs by itself | Already stock. |
+| Firefox | Profile backup (#309) | Deferred, large: a restore has to swap the profile while Gecko is not running, and the file holds logins. Possible smaller step: export and import of tabs and collections, adding only, never called a backup. |
+| Firefox | Per-website settings | Deferred, medium: desktop site only; private tabs must never write to such a list. |
+| Firefox Focus 162.0.2 | Websites that survive the erase | Rejected: every tab is a private session and the app's own check fails on normal tabs; it breaks what the app promises. |
+| Samsung Keyboard 5.9.50.48 | Keyboard height per orientation | Already stock (`normal_keyboard_height` and `normal_keyboard_height_landscape`). |
+| Samsung Keyboard | Clipboard search | Deferred, medium to large: the panel replaces the keys, so there is nothing to type with; it would be a page in Patch settings. |
+| Samsung Keyboard | Own long-press symbols | Deferred, medium to large: 33 subclasses build the pop-ups; needs an editor per key and a check per language. Stock has custom symbols on the period key. |
+| Smart Launcher 6.6 build 031 | Back up and restore layouts | Already stock. |
+| Smart Launcher | Work and personal layouts | Deferred, medium to large, prototype first: stock keeps layout profiles 0-3 (`configId` = profile x 10), a switch could return another one. Checked 2026-12-26 (dex only): the two users of the fixed profile lists do not block it. `Lew2;` @763 is the first setup, which fills the stock profiles 0-2. `Lm;` @127 is a set of preference names with `launcher_profile_#0` to `#3`; its readers include two methods that take a File (`Ltm;->o`, `Lwq0;->G`), so an own layout would probably be missing from a backup or export until the set knows it. Next step is a small prototype: does an empty extra layout open, and does a backup keep it. |
+| Smart Launcher | Folder sorting | Deferred, medium: by name as display order only; most used has no counter for home folder items. |
+| Niagara 1.16.42 | Work and personal layouts | Rejected: no profile concept, a restore restarts the app. |
+| Niagara | Icon size of favourites | Deferred, medium: size is set when a row is created, and favourites seem to share the rows of the app list. |
+| Niagara | Tighter app rows | Deferred: touch targets and the alphabet need a visual check first. |
+| Hyperion 2.2.22 | Remember the drawer position | Already stock ("Remember drawer position"). |
+| Action Launcher 53.0 | Keep the position in Quickdrawer | Already stock; only the app drawer needed a patch. |
+| Minimalist Launcher 2.0.2v243 | Hide apps for a time | Deferred, low priority: stock blocks apps for 1 hour to 30 days and hides them for good. |
+| BlueMail 2.2.456 | Forgotten attachment warning | Rejected: writing and sending seem to live in the script bundle, no Java code to hook. |
+| CamScanner 7.31.5 | Name template for documents | Already stock: Document management, "Default File Name". |
+| CamScanner | Remember the export format and target | Deferred, medium to large: half of it is stock (`last_share_type`); first see on the emulator what the share sheet preselects. |
+| UpNote 9.22.8, Easy Notes 1.3.69, WeNote 6.95 | Finished checklist items to the bottom | Already stock in all three. |
+| Taskito 26.12.3 | Copy a day's plan | Already stock: select all, Duplicate with a date. |
+| Structured 4.1.3 | Copy a day's plan | Rejected: only one task at a time in stock; own writes would have to handle sync, reminders, repeating tasks and undo. |
+| Listonic 9.27.1 | Own category order | Already stock; an order per store was not found. |
+| Hevy 3.6.2 | Keep the screen on in a workout | Already stock ("Keep Awake During Workout"). |
+| Hevy | Exercise history display | Rejected: rewriting React screens in bytecode, large and fragile. |
+| Interval Timer 2.3.31 | Own sounds and announcements | Spoken words are stock (the interval's name). Own sound file deferred, medium: needs a picker screen and lasting file access. |
+| Interval Timer | Hide the backup account card | Deferred: the code that decides when it shows was not read. |
+| SmartWOD 1.48.6 | Own voices and sounds | Rejected: 11 voices and five sound sets are stock; own files need new screens in the script bundle. |
+| Podcast Republic | Rewind after a pause | Already stock ("Smart Rewind"). |
+| Castbox 11.27.0 | Rewind after a long pause, hide the battery warning | Deferred: places are known (`d8/d.play`, `CastboxNewPlayerAudioView.z()`), but the held 32-bit file cannot run on the emulator. |
+| B.T. 4.5.8, Berlingske | Hide headlines by keyword | Rejected: the front page is a website in the app; a script tied to its markup, empty boxes could stay. |
+| TV 2 Nyheder 2026.12.1 | Article line spacing | Rejected: native articles, no style sheet to change. |
+| Danish news apps | Reading width | Rejected: depends on each site's markup and gains little on a phone. |
+| L'Equipe 10.74.0 | Still pictures instead of preview videos | Deferred: the app crashes on the emulator without our patches, so it cannot be tested. |
+| YouSee Play 13.13.0 | Picture-in-picture | Deferred, medium to large: manifest changes and hidden controls, needs a sign-in to test. |
+| jetAudio 13.2.0, Allente 6.3.0.0, BBC News 2026.12.0, Mango 1.79, Bookly 2.4.7, MyFitnessPal 26.50.0 | Anything new | Nothing worth building found. |

@@ -242,3 +242,10 @@ The owner asked to drop any Danish app that is not worth it; the rule applied to
 - **Moneycontrol** (`com.divum.MoneyControl`, 14.6.4, 2026-12-18): no Disable telemetry yet (CleverTap and Firebase are present).
 - **Truecaller "Hide message text in notifications"** (`com.truecaller`, 26.49.9, 2026-12-24): dropped, one switch cannot be shown to cover every path without an account. Stock hides text only with the passcode lock, and that test sits in two places (the conversation notification builder, which then posts "Enter to view message content" without the sender, and the smart/OTP summaries). Bill and travel reminders are a third path with a test of its own (`areRemindersEnabled`, `featureInsightsNudges`): they show the amount and due date read from the message under the passcode lock too. The urgent message bubble and the class 0 message dialog were not traced to the end. A privacy switch that leaks is worse than none. Alternative for users: Android's own "hide sensitive content" on the lock screen, or the passcode lock.
 - **Truecaller call history retention** (`com.truecaller`, 2026-12-24): rejected. Truecaller's rows mirror the phone's own call log, so a lasting delete would have to remove entries from the system call log as well.
+- **Owner's idea lists, limits found while building (2026-12-26, static):**
+  - CamScanner 7.31.5 "Disable nags" must not take in `GpFirstPremiumGiftControl`, `GpWebPurchaseGiftControl`, `PremiumPerceptionControl` or `VipLevelUpgradeControl`.
+  - CCleaner 26.16.1: a few places still see a free user with Enable Premium. Filling them needs a made-up licence object, which also reaches the consent code; not done.
+  - MP3 tag editor "What's new" pop-up: dropped, the changelog has no other way in.
+  - mail.com 9.23.4: hiding every card the server sends was not done; only the upgrade offers go, sync and storage notices stay.
+  - Hevy 3.6.2: the subscription grace period card is an account notice; "Hide feed cards" must keep it.
+  - Shazam 17.3.0: song links cannot be exported, the app stores only the track key.
