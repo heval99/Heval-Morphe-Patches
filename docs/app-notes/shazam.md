@@ -152,3 +152,15 @@ in the one method that makes them, which drops nulls itself. Seen on the emulato
 2026-12-25: on a mount install Spotify sign-in cannot come back to the app: the browser opens
 SpotifyRedirectReceiverActivity by its link, and that needs the patched manifest. A normal install is not affected.
 It is a limit of mount installs, not a bug to fix here; the patch description and the README ("Good to know") say so.
+
+2026-12-26, 17.3.0: opt-in "Export song history" (a row in the settings; CSV with title, artist, time and Shazam's track key). The
+stock app has no export: no "text/csv", no CREATE_DOCUMENT and no such text. It keeps no song link either, so the key is
+exported instead. The extension reads library.db read-only on its own thread; the patch fails when the name, a table or a
+column of its query changes. The save dialog's result goes to a framework Fragment without a view, so the manifest stays as
+it is and the answer survives a killed process. The place of a song is left out on purpose. Stock lacks it: looked in
+the dex for "text/csv", "csv", "Export" and CREATE_DOCUMENT, in resources.arsc for export, CSV and download texts, and at the
+rows of the four settings screens (general, account, streaming, other apps): nothing. The nearest row, "sync Shazam library", is on the
+streaming screen and makes no file. Read in the dex; the CSV
+writer's 7 unit tests pass; Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the stock comparison
+pass. On the emulator the row, an empty history, the save dialog, the file, cancelling and a killed app were checked with
+songs put into its database (no microphone there).

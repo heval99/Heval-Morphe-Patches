@@ -89,3 +89,11 @@ FutbinSmokeTest asserts the forced reads and the starter (stock body behind the 
 2026-12-17 updated to 27.20 (7020): smoke test PASS; CLI 2.7.0 without -f; full comparison shows the 39 intended ad and telemetry hooks only. Runtime NOT_RUN.
 
 ## Newer notes
+
+2026-12-26, 27.20: "Disable rating prompts": GlobalActivity's one method that uses Play's review library returns at once
+(stock: after 10 starts, then every 30 days). The library is renamed, its classes still carry
+"com.google.android.play:review" as source name, which the patch checks. The skipped start counter is read nowhere else.
+Stock lacks it: the preferences. keys hold only the prompt's own state (key_app_starts_amount, key_last_rate_date,
+key_rate_was_set), and resources.arsc has no text about rating the app. Unit and smoke tests, CLI apply without -f
+(defaults and all opt-ins) and the stock comparison pass. On the emulator it starts without a crash; the prompt itself was
+not made to show.

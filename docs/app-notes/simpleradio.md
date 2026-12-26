@@ -70,3 +70,19 @@ methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
 and CLI apply pass; runtime NOT_RUN.
 
 ## Newer notes
+
+2026-12-26, 6.3.2: opt-in "Play last station at launch". Stock only shows the last station, stopped, in the small player
+(MainActivity.loadLastPlayedRadio); the patch then presses play through the play button's own call. Once per new main screen,
+only for a launcher intent: with no saved state in onCreate, or through onNewIntent (the activity is singleTask, so the icon
+sends one there after Android killed the app, the recent apps do not). Home and then the icon brings back the same screen and
+plays nothing; so does Back on phones where it only puts the app away. Not during a call or while other sound plays. The call
+is a toggle, so the app's own "is it playing or connecting" is asked first.
+It comes behind stock's consent request, because Google's library gives out the last start's consent status only after that.
+When a consent form (status "required") or the onboarding (willShowOnboarding) is due, that start stays silent. Not covered:
+the status is still unknown on the first start that ever asks, and an old consent that Google wants renewed only shows after the request; a form could then open over a playing station. To look at on
+the emulator: a first start after an update from a build without the form, and an onboarding start.
+Stock lacks it: no text about autoplay, a last station at start, Wi-Fi or mobile data in resources.arsc, no settings screen of
+its own (res/xml), and of the pref_ keys only pref_player_reconnect comes near (set by the player, for lost connections).
+Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the stock comparison pass. On the emulator the
+last station plays once after a start from the icon, and not again after a stop by hand, a rotation or a return. With the
+consent form due nothing plays. Not tried: a start during a call or other sound.

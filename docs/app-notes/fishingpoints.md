@@ -59,3 +59,10 @@ patches) verified; runtime NOT_RUN.
 and CLI apply pass; runtime NOT_RUN.
 
 ## Newer notes
+
+2026-12-26, 4.8.3: "Disable rating prompts": the check with the log text "rate eligible" (the only way to the app's star
+dialog and one of two to Play's sheet) and the method that opens Play's sheet (the main screen also calls it directly).
+The rate entries the user taps, the debug menu, CleverTap and Superwall are not touched. Stock lacks it: none of the
+settings_ keys and no text in resources.arsc turns the question off (only the dialog itself, "Enjoying Fishing Points?").
+Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the stock comparison pass. On the emulator it
+starts without a crash; the prompt itself was not made to show.

@@ -121,3 +121,14 @@ defaults: 7 methods in 6 classes and the JS bundle, manifest unchanged. Runtime 
 not start on the x86_64 emulator either (libreactnative.so).
 
 ## Newer notes
+
+2026-12-26, 3.6.2: "Disable rating prompts" and opt-in "Hide feed cards", both in the Hermes bundle (v99 only). All bundle
+patches now write through `editHevyBundle` (HevyBundle.kt), which reads the file as the patch before left it and renews the
+SHA-1 footer. Rating: `nthWorkoutRatingPromptBehaviour` returns its own "do-nothing", `get hasDisabledReviewRequests` returns
+true (only the feed's review card asks it); the user's own rate entry stays. Feed: `get topCell` fills a list with every card
+that is due and returns the first. The promotion is jumped over and the function returns behind the payment card
+(gracePeriodCell), which is an account notice and stays. Every name the function reads is on a list in the patch, so a new
+card fails the build instead of vanishing. Stock lacks both: the bundle has no name for hiding feed cards, promotions or reports and no feed settings; a card can only be
+dismissed itself, and disabled_review_request is the answer to the question once it was asked. Offsets and bytes were
+checked on the held bundle with a script. Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the
+stock comparison pass. Runtime not run: the app does not start on the emulator, see above.

@@ -1,3 +1,5 @@
+import app.template.patches.fishingpoints.misc.rating.RATE_ELIGIBLE
+import app.template.patches.fishingpoints.misc.rating.REVIEW_FACTORY
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
@@ -45,6 +47,7 @@ class FishingPointsSmokeTest {
 
     @Test
     fun `Fishing Points unlocks premium, removes ads, disables telemetry, spoofs the signature and routes to MicroG RE`() {
+        assertEquals(true, app.template.patches.fishingpoints.misc.rating.disableRatingPromptsPatch.default, "Manager default")
         val root = repoRoot()
         val apk = File(root, "apks/fishingpoints/base.apk")
 
@@ -155,13 +158,27 @@ class FishingPointsSmokeTest {
 
         val classes = applyPatches(
             apk = apk, workDir = workDir, pkg = PKG, version = "4.8.3",
-            patchNames = setOf("Enable Premium", "Disable ads", "Disable telemetry", "Spoof signature", "GmsCore support"),
+            patchNames = setOf("Enable Premium", "Disable ads", "Disable telemetry", "Spoof signature", "GmsCore support", "Disable rating prompts"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val patched = classes.single { it.type == APP_CLASS }
         for (name in aggregates) {
             assertForcedBoolean(patched.method(name, emptyList()), expected = true, label = "AppClass.$name()")
         }
+
+        // Disable rating prompts: the check in front of both prompts, and the Play sheet the main screen opens itself.
+        val check = classes.theMethod("rating check") { RATE_ELIGIBLE in it.strings() }
+        assertInserted("rating check", check, mapOf(0 to listOf("return-void")))
+        val playSheet = classes.theMethod("Play rating sheet") { m ->
+            m.definingClass == check.definingClass && m.instructions().any { it.methodRef()?.definingClass == REVIEW_FACTORY }
+        }
+        assertInserted("Play rating sheet", playSheet, mapOf(0 to listOf("return-void")))
+        // The star dialog is opened behind the check only.
+        val dialog = classes.theMethod("star dialog") { m ->
+            m.definingClass == check.definingClass && m.instructions().any { it.methodRef()?.let { ref -> ref.name == "show" && ref.params().firstOrNull() == check.params().first() } == true }
+        }
+        val callers = classes.flatMap { it.methods }.filter { m -> m.instructions().any { it.methodRef()?.let { ref -> ref.definingClass == dialog.definingClass && ref.name == dialog.name && ref.params() == dialog.params() } == true } }
+        assertEquals(listOf(check.name), callers.map { it.name }, "callers of the star dialog")
 
         // Disable ads: the consent entry and the SDK starter return at once, so the placements stay
         // on their "waiting for consent/SDK init" path; Audience Network's auto-init provider is off.
