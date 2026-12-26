@@ -51,3 +51,8 @@ without -f (bundle a9be8723) and a stock-vs-patched comparison pass.
 Emulator: launches without a crash; the prompt is date-gated.
 
 ## Newer notes
+
+2026-12-26 (2.56.0): new opt-in Hide What's new: ChangelogUtil.shouldShowChangelog(Context) answers false. Its only
+outside caller is MainActivity.onCreate; Settings and Help still open the screen. Unit and smoke tests, CLI apply without
+-f (defaults and all opt-ins) and the stock comparison pass. On the emulator an older seen version opens What's new in
+stock and the calendar in the patched app; Help & Feedback, Changelog still opens the page.

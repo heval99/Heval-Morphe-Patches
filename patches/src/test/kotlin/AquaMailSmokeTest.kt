@@ -1,3 +1,4 @@
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -30,6 +31,7 @@ class AquaMailSmokeTest {
 
     @Test
     fun `Aqua Mail patches unlock premium, turn off telemetry and ads and clean opened links`() {
+        assertEquals(false, app.template.patches.aquamail.attachments.warnAboutForgottenAttachmentsPatch.default, "Manager default")
         val root = repoRoot()
         val apk = File(root, "apks/aquamail/base.apk")
 
@@ -42,7 +44,7 @@ class AquaMailSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "2.8.4",
-            patchNames = setOf("Enable Premium", "Disable telemetry", "Disable ads", "Clean tracking links"),
+            patchNames = setOf("Enable Premium", "Disable telemetry", "Disable ads", "Clean tracking links", "Warn about forgotten attachments"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
@@ -50,6 +52,7 @@ class AquaMailSmokeTest {
         assertAdsDisabled(classes)
         assertLinksCleaned(classes)
         assertMenuTextCleaned(classes)
+        assertAttachmentReminder(classes)
 
         val licenseManager = classes.firstOrNull { it.type == LICENSE_MANAGER }
             ?: error("LicenseManager not found in emitted dexes")

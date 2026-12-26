@@ -25,3 +25,20 @@ use private-use Unicode glyphs, so every hook is anchored on shape and callee.
 Smoke-tested and bytecode-verified; NOT run on a device.
 
 ## Newer notes
+
+2026-12-26 (26.16.1): Disable ads also leaves the block with the maker's other apps (VPN, antivirus) out of the Tools
+tab. ToolsViewModel$uiState$1.invokeSuspend puts five sections into an array that goes through filterNotNull; the patch
+removes the one store of ToolsXPromoSection and checks that the list skips nulls. Unit and smoke tests, CLI apply without
+-f (defaults and all opt-ins) and the stock comparison pass. On the emulator the block in Tools and the upgrade button are
+gone.
+
+2026-12-26 (26.16.1): Disable ads also hides the upgrade and upsell buttons of the home toolbar.
+DashboardToolbarController is the only code that turns them on; it now makes DashboardToolbarUiState with false, false,
+which is also the state before the licence is read. Only the toolbar reads that state; the licence is untouched. Unit and
+smoke tests, CLI apply without -f (defaults and all opt-ins) and the stock comparison pass. On the emulator the block in
+Tools and the upgrade button are gone.
+
+2026-12-26 (26.16.1): Enable Premium only forces PremiumServiceImpl's ()Z. The home cards,
+ToolsUiState.isPremiumEnabled, the quick clean config, the ad card and the multi-device card read AclLicenseInfo's
+valid flag from the service's licence flow instead, so they still act as free. Not changed: the flow carries the
+licence the billing layer reports, and it also feeds ad consent and two privacy preferences.

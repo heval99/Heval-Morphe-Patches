@@ -63,3 +63,16 @@ CLI without -f applied the default patches. Stock comparison of the defaults: 40
 manifest unchanged. Opened on the emulator without a crash; the patched features were not tried there.
 
 ## Newer notes
+
+2026-12-26 (2.8.4): new opt-in Warn about forgotten attachments. The compose screen's send method (the only reader of
+R$string.new_message_no_recepients; Send and Send later both end there) asks AttachmentReminder.hold right before it
+makes the SendOptions, after the app's own recipient, permission and missing-file checks. Settled from the DEX and the
+web editor's assets: the web editor is the default (prefsComposeEditorIsWeb, true when a WebView exists); its markers
+aqm-greeting, aqm-signature, aqm-original and aqm-toggle are element ids; part type 3 is an image inside the text, 2 a
+file; the part's boolean field means removed. The web text comes asynchronously, as in the app's own save: after
+800 ms, on any failure or when the screen pauses first, the message is sent without a question (with Send
+later or confirm-before-sending the app's own dialog closes with the screen, so it stays a draft). A question closed by
+Home or a rotation comes again with the next Send. A signature that lost
+its id in a reopened draft is cut by its text. AttachmentWordsTest passes.
+Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the stock comparison pass. On the emulator it
+starts without a crash; the warning itself needs a mail account and was not tried.

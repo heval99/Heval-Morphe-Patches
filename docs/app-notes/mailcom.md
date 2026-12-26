@@ -74,3 +74,20 @@ because kotlin.Unit itself is renamed in 9.23.4). All 9 fingerprints OK-unique o
 9.22.1; runtime not run.
 
 ## Newer notes
+
+2026-12-26 (9.23.4): Hide upsells also keeps the upgrade card out of the mail list: a server card tagged mailUpsell is
+not stored, and the campaign service's UpsellPcl gets no message. Sync and storage notices, quota cards and every other
+or unknown card stay. A card that is already stored stays until it expires. New opt-in Hide Files (issue #317): the
+bottom bar holds E-Mail and Photos/Files only, and HostActivity's "at least two modules" check now answers false, so
+the bar goes; the module stays for shared files and links. Unit and smoke tests, CLI apply without -f (defaults and all
+opt-ins) and the stock comparison pass. On the emulator it starts without a crash; the rest needs an account and was not
+tried.
+
+2026-12-26 (9.23.4), Hide Files and Back, read from the code: the app starts in E-Mail; the open tab lives only in the
+saved instance state (HostActivity.CURRENTLY_SELECTED_POSITION), not in a preference. Files can still open from an
+intent its module takes (actions info.layer.direct.module.link, SWITCH_TO_ONLINE_STORAGE_TAB and ACTION_DEEPLINK), from
+that restored state, and after its consent dialog. There Back walks up
+the folders, then to the first section, and then closed the app, so E-Mail was only reachable by starting the app
+again. The patch now selects E-Mail at that point, with the same view model call as a tap on the tab. In E-Mail Back
+closes the app as before. To check on a device: the tab
+switch runs inside the bar's own Compose content, which the app also sets up when it hides the bar for one module.

@@ -48,3 +48,9 @@ comparison: 3 changed methods. Runtime stock vs patched: launch, rotation, backg
 "Remove Ads" menu row still shows and opens the app's own offers.
 
 ## Newer notes
+
+2026-12-26 (11.0): Disable ads also hides the side menu's "Remove Ads" row (id/removeAdButton) and the line above it
+(id/adLine), in ActivityMain right after each view is looked up; the two are found by their resource ids. The app's own
+code that would show them again is skipped for this package. Unit and smoke tests, CLI apply without -f (defaults and all
+opt-ins) and the stock comparison pass. Emulator: stock has the row and the line, patched has neither and all
+other rows are the same; a book opens and turns pages.
