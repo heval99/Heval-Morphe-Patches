@@ -122,3 +122,12 @@ defaults: 11 methods in 11 classes, manifest unchanged. Opened on the emulator w
 features were not tried there.
 
 ## Newer notes
+
+2026-12-26 (1.16.42): new patch "Hide promotions", off by default (it also hides the changelog tile). One method adds and removes all home screen tiles; for the
+listed ones it returns before asking whether they should show. Hidden: PRO_PROMOTION, CHANGELOG, PRICE_CHANGES ("Our
+Niagara Pro Prices Are Changing", which leads to an offer), APP_USE_SURVEY, WELLBEING_INITIATIVE_FIRST_SURVEY, USAGE_BREAKER_SURVEY, DISCOVERY_CHANNEL_SURVEY.
+Everything else stays: permission, default launcher, purchase, account, update, flashlight, terms and analytics consent,
+onboarding. DWI_STUDY (invitation to a research study) stays too, since it may also serve people who joined. The patch
+fails when a listed name is gone. Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the stock
+comparison pass. On the emulator the changelog tile goes without a gap and the tips and default launcher tiles stay; the
+offer, price and survey tiles could not be made to show in stock.

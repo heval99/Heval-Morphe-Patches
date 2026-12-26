@@ -48,3 +48,10 @@ FingerprintProbe (3 OK-unique), CLI without -f and the full stock-vs-patched com
 Smoke test, the matcher (CLI --validate), CLI without -f and the stock-vs-patched comparison pass. Runtime NOT_RUN.
 
 ## Newer notes
+
+2026-12-26 (v2.4.6): new patch "Disable search auto-launch", off by default. Stock has no switch: its help text only offers
+pressing space first, each time. One static method handles the results (parameters: view model, int, two booleans, List;
+"LAUNCH"): first the part for no result, then the part that opens the only one. The second part now returns at once. Enter
+and a tap open apps through another method. Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the
+stock comparison pass. On the emulator a single result no longer opens by itself, Enter and a tap still open it. As home
+screen it sometimes crashes on a cold start, stock too, with the same exception.

@@ -33,3 +33,11 @@ manifest and resources unchanged). On the emulator the app, blocking from 1h, sc
 open without a paywall; fresh stock opened app blocking there too, so the unlock itself is shown statically only.
 
 ## Newer notes
+
+2026-12-26 (2.0.2v243): new patch "Disable rating prompts", on by default. Each prompt has its own Remote Config value, read
+in one place: ASK_FOR_REVIEW_AT_DAY_X, ..._2ND_TIME, ASK_RECOMMEND_TO_FRIEND_AT_DAY_X and ASK_FOR_SURVEY_AT_DAY_X get a
+number of days that never passes; ASK_FOR_REVIEW_AFTER_ADDING_FAVORITE and ASK_FOR_REVIEW_AFTER_BLOCKING_APP read as off, also
+when no config was fetched (stock then asks). The days default to 10000, so those prompts depend on the fetched config.
+The review and feedback entries in the settings stay. Unit and smoke tests, CLI apply without -f (defaults and all
+opt-ins) and the stock comparison pass. On the emulator it starts without a crash; the prompts themselves were not made to
+show.
