@@ -56,6 +56,13 @@ def ok(source, version, developer=False, **kw):
             "developer": developer, "confidence": "high" if developer else "medium", **kw}
 
 
+class NotificationTest(unittest.TestCase):
+    def test_a_reached_version_is_no_news(self):
+        old = {"version": "2", "verify": {"version": "2", "status": C.REGRESSION}}
+        self.assertIsNone(C.notification_fingerprint(dict(old, status=C.CURRENT)))
+        self.assertIn(C.REGRESSION, C.notification_fingerprint(dict(old, status=C.NEWER_CONFIRMED)))
+
+
 class TargetsTest(unittest.TestCase):
     def test_sample(self):
         e = {x["constant"]: x for x in parse_constants(text=SAMPLE)}
