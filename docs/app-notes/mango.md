@@ -56,3 +56,7 @@ MangoSmokeTest asserts the forced reads register-matched (fresh run passed); CLI
 2026-12-13: updated to 1.75 (75). Autopilot: smoke test PASS, matcher (CLI --validate) PASS, CLI without -f PASS, stock-vs-patched comparison PASS, semantic review PASS (decompile-verifier); runtime NOT_RUN.
 
 ## Newer notes
+
+2026-12-25: updated to 1.79 (79). Smoke test, CLI apply without -f and the stock-vs-patched comparison PASS on 2026-12-26.
+
+2026-12-26 (1.79, emulator): starts and reaches the last setup page, no crash; the patched features were not checked.

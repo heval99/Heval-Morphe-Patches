@@ -59,3 +59,8 @@ smoke test, real matcher
 and CLI apply pass; runtime NOT_RUN.
 
 ## Newer notes
+
+2026-12-25: updated to 4.3.5 (301, Play arm64-v8a, same signer). The house-ad factory lost its Boolean parameter (now a constant
+false inside), so Disable ads looks for (J, object, I). Smoke test, CLI apply without -f and the stock-vs-patched comparison PASS on 2026-12-26.
+
+2026-12-26 (4.3.5, emulator): starts and shows the main screen, no crash; the patched features were not checked.

@@ -1,3 +1,4 @@
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
@@ -101,13 +102,13 @@ class AiScoreSmokeTest {
         }
         val houseAdFactory = adManager.methods.single { m ->
             val p = m.parameterTypes.map(CharSequence::toString)
-            p.size == 4 && p[0] == "J" && p[2] == "Ljava/lang/Boolean;" && p[3] == "I" && m.returnType.startsWith("L")
+            !AccessFlags.STATIC.isSet(m.accessFlags) && p.size == 3 && p[0] == "J" && p[1].startsWith("L") && p[2] == "I" && m.returnType.startsWith("L")
         }
         val funnelClass = originalClasses.single { cls -> cls.methods.any { "FirebaseLogEvent" in it.strings() } }
         val funnel = funnelClass.methods.single { "FirebaseLogEvent" in it.strings() }
 
         val patched = applyPatches(
-            apk = apk, workDir = workDir, pkg = PKG, version = "4.3.3",
+            apk = apk, workDir = workDir, pkg = PKG, version = "4.3.5",
             patchNames = setOf("Enable Premium", "Spoof signature", "Disable ads", "Disable telemetry"), allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val byType = patched.associateBy { it.type }

@@ -372,7 +372,7 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x00C853,
         signatures = setOf("175a57de17de7811434710e42b2afbbf8e60811e54a6e570b740fa7bb4c6906f"), // CN=onescore, O=onescore
-        targets = listOf(AppTarget(version = "4.3.3", versionCode = 298))
+        targets = listOf(AppTarget(version = "4.3.5", versionCode = 301))
     )
 
     val COMPATIBILITY_BESOCCER = Compatibility(
@@ -707,7 +707,7 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x4D6BFE,
         signatures = setOf("9e808bcb0eed0fb8620403fbf174186a5fe3a7ade002d547a79ce3beea7e36bc"),
-        targets = listOf(AppTarget(version = "4.1.2", versionCode = 41044))
+        targets = listOf(AppTarget(version = "4.1.3", versionCode = 41046))
     )
 
     val COMPATIBILITY_BOOKLY = Compatibility(
@@ -743,7 +743,7 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xF5A524,
         signatures = setOf("7959db394ab099fd6827d09ecc2ae865b1e5952f0bdf4e273aa37004a668e98d"),
-        targets = listOf(AppTarget(version = "1.75", versionCode = 75))
+        targets = listOf(AppTarget(version = "1.79", versionCode = 79))
     )
 
     val COMPATIBILITY_RTENEWS = Compatibility(

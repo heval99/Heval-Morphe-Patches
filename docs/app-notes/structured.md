@@ -40,3 +40,7 @@ entry for both SentryInitProvider and Application.onCreate, no manifest edit. Re
 patches applied) and the stock-vs-patched comparison (only the 8 intended methods changed) verified; runtime NOT_RUN.
 
 ## Newer notes
+
+2026-12-25: updated to 4.1.3 (41046). Smoke test, CLI apply without -f and the stock-vs-patched comparison PASS on 2026-12-26.
+
+2026-12-26 (4.1.3, emulator): starts and shows the main screen, no crash; the patched features were not checked.

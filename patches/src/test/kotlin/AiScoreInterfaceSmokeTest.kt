@@ -23,7 +23,7 @@ class AiScoreInterfaceSmokeTest {
 
         // Tips (with World Cup) is the default; Live is added.
         val classes = applyPatches(
-            apk = apk, workDir = workDir, pkg = "com.onesports.score", version = "4.3.3",
+            apk = apk, workDir = workDir, pkg = "com.onesports.score", version = "4.3.5",
             patchNames = setOf("Disable nags", "Hide main tabs"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
             options = mapOf("Hide main tabs" to mapOf("hideLive" to true)),
