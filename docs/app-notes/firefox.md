@@ -140,3 +140,22 @@ smoke test, real matcher, CLI apply and runtime had not been run when this was w
 
 2026-12-26 (162.0.2, seen on the emulator): "Darkest" is pure black and stays after a restart. The stock app has a VPN row in the
 page menu and in Settings, the patched one in neither. The site panel was not opened.
+
+2026-12-26 (162.0.2): "Close duplicate tabs" (opt-in) added. Unit and smoke tests, CLI apply without -f (defaults and all
+opt-ins) and the stock comparison pass. On the emulator the entry is only there with duplicates, closing and undo work,
+private and normal tabs stay apart and a tab in a group stays.
+
+- Stock has nothing like it: no text, resource or test tag about duplicates except "Duplicate tab" (makes a copy) and the login editor.
+- Place: a real entry in the tab manager's three-dot menu, in front of the last one ("Close all tabs"), only while the open page has
+  duplicates. The menu is a plain list built in `TabManagerFloatingToolbarKt.FloatingToolbarActions`. "Close all tabs" is untouched.
+- Rule (`DuplicateTabs.java`): exactly the same address, # part included. The selected tab stays, else the one used last. Tabs in an open
+  tab group, playing tabs, about:home, about:blank and empty addresses are never closed. A grouped or playing tab can be the copy
+  that stays. Inactive tabs count as normal tabs; tabs of a closed (hidden) group do not count at all. Firefox for Android
+  has no pinned tabs. Normal and private tabs are never compared; locked private tabs show no entry.
+- "Playing" is Firefox's own `isMediaActive` (playing media, or its "listen to page"). Paused media is not protected.
+- Closing uses the app's bulk close and undo message, as "close selected tabs" does (without its telemetry event). As there, undo
+  brings every tab back, but the order can differ when inactive and normal tabs were mixed. Undo is the only
+  cover for unsent form input, and lasts as long as the message.
+- Custom tabs and web apps are not in the tab manager's lists, so they are never counted or closed.
+- R8 renames the menu entry, text and function types: they are read from the stock "Tab settings" entry, whose left-out-argument
+  mask is copied too. The entry's text is English only.
