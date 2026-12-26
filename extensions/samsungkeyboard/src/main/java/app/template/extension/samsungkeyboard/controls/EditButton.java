@@ -12,11 +12,14 @@ enum EditButton {
     SELECT("select", EditGlyph.SELECT, "control_popup_select", "Select"),
     SELECT_ALL("select_all", EditGlyph.SELECT_ALL, "control_popup_selectall", "Select all"),
     COPY("copy", EditGlyph.COPY, "control_popup_copy", "Copy"),
-    PASTE("paste", EditGlyph.PASTE, "control_popup_paste", "Paste");
+    PASTE("paste", EditGlyph.PASTE, "control_popup_paste", "Paste"),
+    // The keyboard has no text for these two; Android itself does.
+    UNDO("undo", EditGlyph.UNDO, "android:string/undo", "Undo"),
+    REDO("redo", EditGlyph.REDO, "android:string/redo", "Redo");
 
     final String id;
     final String glyph;
-    /** The app's own text with the button's name, and the English one for when the app no longer has it. */
+    /** The app's own text with the button's name (or Android's), and the English one for when that is gone. */
     private final String text;
     private final String english;
 
@@ -40,6 +43,14 @@ enum EditButton {
     /** Without this button the row could not be closed, so it can be moved but not hidden. */
     boolean canHide() {
         return this != CLOSE;
+    }
+
+    /**
+     * Added on 2026-12-26: hidden until the user ticks it, so a row that is already in use does not change by itself. A
+     * saved order that names the button decides instead.
+     */
+    boolean startsHidden() {
+        return this == UNDO || this == REDO;
     }
 
     /** Whether the icon shows text, which runs the other way in a right-to-left language. The arrows move on screen. */

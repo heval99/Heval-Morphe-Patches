@@ -44,7 +44,7 @@ internal const val TEXT_EDITING_PAGE_CLASS = "app.template.extension.samsungkeyb
 internal val TEXT_EDITING_PAGE = HevalPageFeature(
     id = "samsungkeyboard.text_editing_page",
     name = "Buttons and their order",
-    description = "Choose which text editing buttons are shown, and in which order.",
+    description = "Choose which text editing buttons are shown, Undo and Redo included, and in which order.",
     category = SamsungKeyboardControlsCategory.TOOLBAR,
     page = TEXT_EDITING_PAGE_CLASS,
     dependencies = listOf(TEXT_EDITING),
@@ -60,6 +60,12 @@ internal const val MODEL_BEE_ID = "kbd_adjust_size"
 
 /** Logged where the toolbar accepts an item that is not in its own list, because it is a shortcut item. */
 internal const val SHORTCUT_BEE_LOG = "is a short cut bee"
+
+/** Logged by the keyboard's own gesture executor, the one behind the two-finger undo and redo swipes. */
+internal const val GESTURE_EXECUTE_LOG = "GestureAction execute: "
+
+/** The actions of that executor: a plug-in interface of Samsung's Keys Cafe, so its names are kept. */
+internal const val GESTURE_ACTION = "Lcom/samsung/android/honeyboard/plugins/keyscafe/oreoshake/constants/OreoShakeAction;"
 
 private const val CONTEXT = "Landroid/content/Context;"
 private const val LIST = "Ljava/util/List;"
@@ -155,6 +161,24 @@ private fun BytecodePatchContext.requireComplete(base: ClassDef, ours: Set<Strin
     if (clash.isNotEmpty()) throw PatchException("$what: ${base.type} does not let an item change $clash")
 }
 
+/** The gesture executor and the static field that holds its only instance, both checked to be public. */
+internal fun BytecodePatchContext.gestureExecutor(what: String): Pair<Method, FieldReference> {
+    val executors = methodsWithString { it == GESTURE_EXECUTE_LOG }.filter { it.returnType == "V" && it.params() == listOf(GESTURE_ACTION) }
+    val execute = executors.singleOrNull()
+        ?: throw PatchException("$what: expected one gesture executor ($GESTURE_EXECUTE_LOG), found ${executors.map { it.sig() }}")
+    val owner = classDefBy(execute.definingClass)
+    val instance = owner.staticFields.singleOrNull { it.type == owner.type }
+        ?: throw PatchException("$what: ${owner.type} has no single instance")
+    owner.requirePublic(what, methods = listOf(execute.descriptor()), fields = listOf(instance.name))
+    return execute to instance
+}
+
+/** Fails unless the enum [type] of Samsung's gesture interface is there, public, and still has all [names]. */
+internal fun BytecodePatchContext.requireGestureNames(type: String, names: Collection<String>, what: String) {
+    val enum = classDefByOrNull(type) ?: throw PatchException("$what: $type not found")
+    enum.requirePublic(what, methods = listOf("valueOf($STRING)$type"), fields = names.toList())
+}
+
 @Suppress("unused")
 val textEditingButtonsPatch = samsungKeyboardControls.featurePatch(
     HevalFeature(
@@ -223,6 +247,10 @@ val textEditingButtonsPatch = samsungKeyboardControls.featurePatch(
     // 4. Where the keyboard goes away.
     val hidden = KeyboardServiceWindowHiddenFingerprint.method
 
+    // 5. The keyboard's own undo and redo.
+    val (execute, executor) = gestureExecutor(what)
+    requireGestureNames(GESTURE_ACTION, listOf("UNDO", "REDO"), what)
+
     // Finish our class: the base class, the item's info, a constructor and the method that makes one.
     val info = parts.getInfo.returnType
     val infoField = "$TEXT_EDITING_BEE->info:$info"
@@ -289,6 +317,17 @@ val textEditingButtonsPatch = samsungKeyboardControls.featurePatch(
         """
             invoke-static {v$answer, v$item}, $TEXT_EDITING_BEE->accepted(Z$OBJECT)Z
             move-result v$answer
+        """,
+    )
+    // Undo and Redo go through the gesture executor.
+    finishStub(
+        TEXT_EDITING_POPUP, "gesture($STRING)V", 1,
+        """
+            invoke-static {p0}, $GESTURE_ACTION->valueOf($STRING)$GESTURE_ACTION
+            move-result-object p0
+            sget-object v0, $executor
+            invoke-virtual {v0, p0}, $execute
+            return-void
         """,
     )
     // The buttons go away with the keyboard.

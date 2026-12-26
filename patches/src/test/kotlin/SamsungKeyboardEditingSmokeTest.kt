@@ -288,6 +288,25 @@ class SamsungKeyboardEditingSmokeTest {
         assertAsks(bee.methods.single { it.name == "accepted" }, "samsungkeyboard.text_editing")
         assertAsks(java("TextEditing", "toggle"), "samsungkeyboard.text_editing")
 
+        // Undo and Redo hand the keyboard's own action to its one gesture executor.
+        val action = "Lcom/samsung/android/honeyboard/plugins/keyscafe/oreoshake/constants/OreoShakeAction;"
+        val executor = app.flatMap { it.methods }.single { m -> m.instructions().any { it.stringRef() == "GestureAction execute: " } }
+        val single = byType.getValue(executor.definingClass).staticFields.single { it.type == executor.definingClass }
+        java("TextEditing", "gesture").let { gesture ->
+            val code = gesture.instructions()
+            assertEquals("gesture(Ljava/lang/String;)V", gesture.shape())
+            assertEquals(5, code.size, "gesture: size")
+            assertEquals(listOf("$action->valueOf(Ljava/lang/String;)$action", null, single.toString(), executor.key(), null), code.map { it.refText() })
+            // v0 = the executor, v1 = the parameter: first the name, then the action.
+            assertEquals(listOf(listOf(1), listOf(1), listOf(0), listOf(0, 1), emptyList()), code.map { it.registers() }, "gesture: registers")
+        }
+        val press = java("TextEditing", "press").instructions()
+        for (name in listOf("UNDO", "REDO")) {
+            val at = press.indexOfFirst { it.stringRef() == name }
+            assertTrue(at >= 0 && press[at + 1].refText() == "${EDITING_CONTROLS}TextEditing;->gesture(Ljava/lang/String;)V", "$name is not handed to the keyboard")
+            assertTrue(stockByType.getValue(action).staticFields.any { it.name == name }, "the keyboard has no action $name")
+        }
+
         // The buttons close with the keyboard, and the extension knows the running keyboard.
         for ((name, call) in listOf(
             "onWindowHidden" to "${EDITING_CONTROLS}TextEditing;->hide()V",

@@ -65,3 +65,11 @@ internal object KeyboardServiceWindowHiddenFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(),
 )
+
+/** The keyboard is shown: where old clips are looked for. */
+internal object KeyboardServiceWindowShownFingerprint : Fingerprint(
+    definingClass = KEYBOARD_SERVICE,
+    name = "onWindowShown",
+    returnType = "V",
+    parameters = listOf(),
+)

@@ -26,8 +26,9 @@ final class EditOrder {
     private EditOrder() { }
 
     /**
-     * Reads a saved order. Unknown and repeated ids are skipped, a button the text does not name is shown at its usual
-     * place, after the button it follows by default. So no text, or one with nothing usable, is the default order.
+     * Reads a saved order. Unknown and repeated ids are skipped, a button the text does not name comes at its usual
+     * place, after the button it follows by default, shown unless it {@link EditButton#startsHidden() starts hidden}. So
+     * no text, or one with nothing usable, is the default order.
      */
     static EditOrder parse(String saved) {
         EditOrder result = new EditOrder();
@@ -43,7 +44,10 @@ final class EditOrder {
         }
         EditButton previous = null;
         for (EditButton button : EditButton.values()) {
-            if (!result.order.contains(button)) result.order.add(result.order.indexOf(previous) + 1, button);
+            if (!result.order.contains(button)) {
+                result.order.add(result.order.indexOf(previous) + 1, button);
+                if (button.startsHidden()) result.show(button, false);
+            }
             previous = button;
         }
         return result;

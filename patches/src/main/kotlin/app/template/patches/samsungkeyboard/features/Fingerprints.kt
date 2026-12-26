@@ -9,6 +9,9 @@ internal const val SKIP_SUGGESTIONS_LOG = "Cursor is not at first position, skip
 internal const val FLOATING_CURSOR_KEY = "SEC_FLOATING_FEATURE_SIP_SUPPORT_CURSOR_CONTROL"
 internal const val FLOATING_ONEHAND_KEY = "SEC_FLOATING_FEATURE_COMMON_CONFIG_ONEHAND_MODE_POLICY"
 
+internal const val CUSTOM_GESTURES_LOG = "createGestureDetectInfoList by custom gesture"
+internal const val DEFAULT_GESTURES_LOG = "createGestureDetectInfoList by default gesture"
+
 private const val CLIP = "Lcom/samsung/android/honeyboard/icecone/clipboard/data/entity/Clip;"
 
 /*
@@ -78,4 +81,21 @@ internal object KeyVibrationLogFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("I"),
     strings = listOf("vib is off"),
+)
+
+/** Pastes the clip of a card with formatted text: with its formatting, or only its text when the second value is 0. */
+internal object FormattedClipPasteFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("L", "I"),
+    strings = listOf("clipItem"),
+    filters = listOf(
+        methodCall(name = "isMainInputConnection", parameters = listOf(), returnType = "Z"),
+    ),
+)
+
+/** Makes the keyboard's list of multi-finger swipes, from the list of Samsung's Keys Cafe or its own two. */
+internal object GestureListFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Ljava/util/List;"),
+    strings = listOf(CUSTOM_GESTURES_LOG, DEFAULT_GESTURES_LOG),
 )

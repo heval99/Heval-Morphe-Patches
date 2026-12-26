@@ -27,6 +27,9 @@ final class EditGlyph extends Drawable {
     static final String COPY = "13,7.5-18,7.5,2-18,18.5,2-8,18.5,2-8,7.5,2-13,7.5 13.5,3.5-4,3.5,2-4,14.5";
     static final String PASTE = "7.5,4.5-4.5,4.5,2-4.5,18.5,2-17.5,18.5,2-17.5,4.5,2-14.5,4.5 "
             + "11,3-14.5,3,1-14.5,6.3,1-7.5,6.3,1-7.5,3,1-11,3 ~8,10.5-14,10.5 ~8,14-12,14";
+    /** An arrow that turns back to the left, and the same one to the right. */
+    static final String UNDO = "8,4.5-4,8.5-8,12.5 4,8.5-18,8.5,4.5-18,17.5,4.5-9,17.5";
+    static final String REDO = "14,4.5-18,8.5-14,12.5 18,8.5-4,8.5,4.5-4,17.5,4.5-13,17.5";
 
     /** The "move up" and "move down" buttons of the settings page. */
     static final String UP = "6,13.5-11,8.5-16,13.5";

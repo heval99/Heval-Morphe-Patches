@@ -51,6 +51,11 @@ public final class ClipboardHistory {
         }
     }
 
+    /** The keyboard's own clipboard provider, whose name moves with the package name. */
+    public static Uri uri(Context context) {
+        return Uri.parse("content://" + context.getPackageName() + ".provider.RichcontentProvider/clipboard");
+    }
+
     /** Adds the phone's current clip to the keyboard's history, unless it is the one added last. */
     private synchronized void add(ClipboardManager clipboard) {
         try {
@@ -84,8 +89,7 @@ public final class ClipboardHistory {
             values.put("clip_mimetypes", types.length() > 0 ? types.toString() : ClipDescription.MIMETYPE_TEXT_PLAIN);
             values.put("clip_text", plain);
             if (item.getHtmlText() != null) values.put("clip_html", item.getHtmlText());
-            context.getContentResolver().insert(
-                    Uri.parse("content://" + context.getPackageName() + ".provider.RichcontentProvider/clipboard"), values);
+            context.getContentResolver().insert(uri(context), values);
         } catch (RuntimeException e) {
             Log.w(TAG, "clipboard: copy not kept", e);
         }

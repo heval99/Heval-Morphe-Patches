@@ -183,7 +183,21 @@ public final class TextEditing {
                 action(service, android.R.id.paste);
                 setSelecting(select, false);
                 break;
+            case UNDO:
+                gesture("UNDO");
+                break;
+            case REDO:
+                gesture("REDO");
+                break;
         }
+    }
+
+    /**
+     * Replaced by the patch: does one of the keyboard's own gesture actions (the ones of a two-finger swipe), named as
+     * in its OreoShakeAction. Undo and redo send the app a Ctrl+Z or Ctrl+Y, which an app without them ignores.
+     */
+    private static void gesture(String action) {
+        throw new IllegalStateException("not finished by the patch");
     }
 
     private static void move(InputMethodService service, int key) {

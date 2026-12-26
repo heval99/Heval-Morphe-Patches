@@ -16,16 +16,18 @@ import java.util.Set;
 public class EditOrderTest {
     private static final List<EditButton> DEFAULT = Arrays.asList(EditButton.CLOSE, EditButton.START, EditButton.LEFT,
             EditButton.RIGHT, EditButton.END, EditButton.SELECT, EditButton.SELECT_ALL, EditButton.COPY, EditButton.PASTE);
+    /** What the two buttons of 2026-12-26 add to an order that does not name them. */
+    private static final String NEW = ",-undo,-redo";
 
     @Test
     public void withoutASavedOrderTheRowIsAsItWas() {
         assertEquals(DEFAULT, EditOrder.parse(null).visible());
-        assertEquals("close,start,left,right,end,select,select_all,copy,paste", EditOrder.parse(null).format());
+        assertEquals("close,start,left,right,end,select,select_all,copy,paste" + NEW, EditOrder.parse(null).format());
     }
 
     @Test
     public void textWithNothingUsableIsTheDefault() {
-        for (String bad : new String[] {"", " ", ",,,", "-", "--copy", "COPY", "0;1;2", "{\"order\":[]}", "cut,undo", "\u0000", "- copy"}) {
+        for (String bad : new String[] {"", " ", ",,,", "-", "--copy", "COPY", "0;1;2", "{\"order\":[]}", "cut,later", "\u0000", "- copy"}) {
             assertEquals(bad, DEFAULT, EditOrder.parse(bad).visible());
         }
     }
@@ -36,8 +38,27 @@ public class EditOrderTest {
         assertEquals(Arrays.asList(EditButton.PASTE, EditButton.COPY, EditButton.SELECT, EditButton.RIGHT, EditButton.LEFT,
                 EditButton.START, EditButton.CLOSE), order.visible());
         assertFalse(order.isShown(EditButton.END));
-        assertEquals("paste,copy,-select_all,select,-end,right,left,start,close", order.format());
+        // The new buttons follow Paste, their usual neighbour, but stay out of sight.
+        assertEquals("paste" + NEW + ",copy,-select_all,select,-end,right,left,start,close", order.format());
         assertEquals(order.visible(), EditOrder.parse(order.format()).visible());
+    }
+
+    /** Orders as the versions before 2026-12-26 saved them: the row looks the same afterwards. */
+    @Test
+    public void undoAndRedoStayHiddenUntilTheyAreTicked() {
+        for (String saved : new String[] {null, "close,start,left,right,end,select,select_all,copy,paste",
+                "paste,copy,close,-start,left,right,end,select,select_all"}) {
+            EditOrder order = EditOrder.parse(saved);
+            assertFalse(saved, order.visible().contains(EditButton.UNDO));
+            assertFalse(saved, order.visible().contains(EditButton.REDO));
+        }
+        EditOrder order = EditOrder.parse(null);
+        order.show(EditButton.UNDO, true);
+        assertEquals("close,start,left,right,end,select,select_all,copy,paste,undo,-redo", order.format());
+        assertEquals(order.visible(), EditOrder.parse(order.format()).visible());
+        // A place the user gave them stays.
+        assertEquals(Arrays.asList(EditButton.UNDO, EditButton.REDO, EditButton.CLOSE),
+                EditOrder.parse("undo,redo,close").visible().subList(0, 3));
     }
 
     @Test
@@ -53,11 +74,11 @@ public class EditOrderTest {
     @Test
     public void unknownAndRepeatedIdsAreSkippedAndMissingButtonsComeBackAtTheirPlace() {
         // An id of a newer version, a repeated one (the first counts) and spaces.
-        EditOrder order = EditOrder.parse("copy, close ,undo,-left,start,left,copy,paste");
+        EditOrder order = EditOrder.parse("copy, close ,later,-left,start,left,copy,paste");
         assertFalse(order.isShown(EditButton.LEFT));
-        assertEquals("copy,close,-left,right,end,select,select_all,start,paste", order.format());
+        assertEquals("copy,close,-left,right,end,select,select_all,start,paste" + NEW, order.format());
         // A cut off text keeps what it still says.
-        assertEquals("close,start,left,right,end,select,select_all,paste,copy", EditOrder.parse("select_all,paste,copy,le").format());
+        assertEquals("close,start,left,right,end,select,select_all,paste" + NEW + ",copy", EditOrder.parse("select_all,paste,copy,le").format());
     }
 
     @Test
@@ -74,17 +95,17 @@ public class EditOrderTest {
         EditOrder order = EditOrder.parse(null);
         assertTrue(order.move(EditButton.COPY, -1));
         assertTrue(order.move(EditButton.CLOSE, 1));
-        assertEquals("start,close,left,right,end,select,copy,select_all,paste", order.format());
+        assertEquals("start,close,left,right,end,select,copy,select_all,paste" + NEW, order.format());
         assertFalse(order.move(EditButton.START, -1));
-        assertFalse(order.move(EditButton.PASTE, 1));
-        assertEquals("start,close,left,right,end,select,copy,select_all,paste", order.format());
+        assertFalse(order.move(EditButton.REDO, 1));
+        assertEquals("start,close,left,right,end,select,copy,select_all,paste" + NEW, order.format());
     }
 
     @Test
     public void hidingKeepsThePlace() {
         EditOrder order = EditOrder.parse(null);
         order.show(EditButton.LEFT, false);
-        assertEquals("close,start,-left,right,end,select,select_all,copy,paste", order.format());
+        assertEquals("close,start,-left,right,end,select,select_all,copy,paste" + NEW, order.format());
         order.show(EditButton.LEFT, true);
         assertEquals(DEFAULT, order.visible());
     }
@@ -99,7 +120,7 @@ public class EditOrderTest {
     @Test
     public void iconsWithoutTextAreNeverMirrored() {
         for (EditButton button : EnumSet.of(EditButton.CLOSE, EditButton.START, EditButton.LEFT, EditButton.RIGHT, EditButton.END,
-                EditButton.SELECT_ALL, EditButton.COPY)) {
+                EditButton.SELECT_ALL, EditButton.COPY, EditButton.UNDO, EditButton.REDO)) {
             assertFalse(button.id, button.mirrors());
         }
         assertTrue(EditButton.SELECT.mirrors());

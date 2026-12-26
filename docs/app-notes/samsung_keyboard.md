@@ -185,3 +185,33 @@ fails when a choice of GIF providers comes back ("getGifCp "); the old patch is 
 2026-12-26 (5.9.50.48, seen on the emulator): "Text editing buttons" opens a row of nine named buttons; select all, copy, paste,
 start, end, left and right each do their thing, a long press shows the name, and an own order with a button hidden is what the
 row shows. "Select" and Reset were not tried.
+
+2026-12-26 (5.9.50.48): undo and redo buttons, Paste as plain text, Hide clipboard previews, Delete unpinned clips and Own
+swipe gestures, all opt-in with their switches off. Anchors read with dexindex on 5e08de32...9814. Unit and smoke tests,
+CLI apply without -f (defaults and all opt-ins) and the stock comparison pass. On the emulator the keyboard opens and
+closes with no choice made, and undo, redo, hidden previews (cards and strip), own swipes and clip expiry work. Not shown
+there: picture cards, the difference of Paste as plain text (both need Samsung's clipboard) and swipe typing (language
+data comes from Galaxy Store only).
+  - Undo and Redo: two more buttons of the text editing row, hidden until ticked, also for a new user (without a saved order
+    the two cannot be told apart). They call the keyboard's gesture executor ("GestureAction execute: ") with UNDO / REDO,
+    which sends Ctrl+Z / Ctrl+Y. The keyboard itself does nothing while a word is still being composed (its spelling text is
+    not empty) and in one input mode; an app without undo ignores the keys.
+  - Paste as plain text: only the card for formatted clips can paste formatting; plain text cards always commit text. The
+    card's `if-eqz` on its second value now sees 0, the way the keyboard takes outside the main text field. A clip that is
+    only a picture keeps the stock way; of a clip with text and a picture only the text is pasted.
+  - Hide clipboard previews: three places set a card's text and three load its picture (the card classes of plain text,
+    formatted text and image; the one for a list of files shows neither). The text register also feeds the content
+    description, so TalkBack gets the same words. The copy time with seconds tells cards apart. The suggestion strip does
+    show copied text and pictures: SmartCandidateViewModel.getTextCandidate (label and content description) and
+    getImageCandidateUri (null is handled by the image binding). The card's own expand button and the strip's "divide text"
+    icon still show the text, on the user's tap. Stock writes the strip's text to its own verbose log; not changed.
+  - Delete unpinned clips: at HoneyBoardService.onWindowShown behind its restore check, at most once a minute, on its own thread, through the
+    keyboard's RichcontentProvider: query of `clipboard` (columns id, time_stamp, locked), delete with ?clip_id=N, which
+    also removes the clip's folder with pictures. Pinning or copying again renews time_stamp. Stock has a count cap only.
+    If the phone's clock was wrong when a clip was copied, its age is wrong too; a time in the future is never deleted.
+  - Own swipe gestures: the list goes through the method that logs "createGestureDetectInfoList by custom gesture". Stock
+    fills it from Samsung's Keys Cafe plug-in or, only while swipe typing is off, with two-finger left/right = undo/redo.
+    A Keys Cafe list always wins; after Keys Cafe disconnects the keyboard has no gestures until it restarts (stock). The
+    keyboard remembers a given list in a static flag, so the helper answers "not given" for ours and it is made again each
+    time the view is built. One finger is left out (stock ignores it while swipe typing is on), and so are HEADER_TOGGLE
+    (it can leave the toolbar hidden once the gesture is gone), voice, translation and writing assist (not on every phone).
