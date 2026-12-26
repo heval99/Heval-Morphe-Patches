@@ -87,3 +87,42 @@ days"). The Beaky banner did not show even with both flags false (feed condition
 Experimental options are already unlocked in stock by long-pressing Version info: no patch.
 
 ## Newer notes
+
+2026-12-25 (#311, 6.6 build 031): Patch settings, "App menu while locked" and "Lock home screen editing again" added, every
+switch off by default. All anchors were read with dexindex only: smoke test, real matcher, CLI apply, comparison and runtime
+are NOT_RUN for this change.
+- The lock is the boolean `PreventChanges` (false = unlocked) in the preferences file named after the package. 23 places read it,
+  each time from the preferences, so writing the key is enough; HomeScreen also closes an open popup when it changes. Stock has
+  the manual slider or action and an optional PIN before unlocking, but no automatic lock and no timer. Stock already opens the
+  menu of a locked app that has shortcuts or notifications, without the App info row.
+- The menu: the home and drawer long press handlers are the only two methods where the lock test is followed by an SDK_INT
+  read. The extension lets apps through; contacts, folders, widgets and launcher actions keep the lock sheet. The menu's own
+  rows are dropped when locked; only Get details, Share, Rate on Play Store and Uninstall come back. The home menu has no
+  Uninstall row even when unlocked (it is in the drawer's menu and behind Get details).
+- Why nothing can be moved: the lock setting stays true. The home handler reads it again after the menu is shown and returns
+  before it installs the drag listener; the drawer's touch listener reads it at every touch before it starts a drag; folder
+  reorder, categories, widgets and the search panel have their own checks. None of those is patched.
+- Lock again: screen-off receiver on the application context, registered once and only while the switch is on. For process
+  death, a flag is saved when the last screen of the app stops while unlocked; a new process that finds it locks. So if
+  Android kills the launcher while another app is open, it also locks although the screen stayed on. A crash with a screen
+  open does not lock. The timer counts from the unlock and can lock while the user is still editing. It uses elapsed time and
+  the boot count: a reboot ends it, and time asleep is checked when a screen of the app starts.
+
+2026-12-25 (#312, accessibility service off after updates): not something to patch. The app's service is
+`ginlemon.flower.library.PanelActionService`; none of our patches touch it, and the smoke test checks its name and permission.
+From AOSP android14-release: AccessibilityManagerService keeps a package's enabled services through an update and drops them on
+uninstall and on force stop. InstallPackageHelper sets ACCESS_RESTRICTED_SETTINGS to MODE_ERRORED after every install, updates
+included, whose package source is a local or downloaded file; Morphe Manager's normal installer declares a local file. That
+blocks switching the service on, not one that is on. So an in-place update should keep a running service, but once it is off
+the user must choose "Allow restricted settings" again. A different signature forces an uninstall, which drops both. Not
+checked on a device; makers may differ. We do not work around this protection.
+
+2026-12-26 (#311, 6.6 build 031, seen on the emulator, Android 15): the Patch settings row, "Lock home screen editing again"
+(screen off, and the timer at 1 minute), and "App menu while locked" in the drawer work, and nothing can be dragged while
+locked. Not tried: 5/15/30 minutes, a reboot. The re-signed stock app exits ("Not genuine apk"), so "switch off" was the
+comparison. One thing failed: on the home screen a long press on an app without shortcuts opened nothing, and one with
+shortcuts had no Get details. The menu (rs4.e) draws its title icons only in the section with the rows, and xb0 closes a
+menu that has no rows, shortcuts or notifications; a home icon keeps no row while locked. When no row is left, the title
+icon now becomes the row, for the same menu only.
+The fix on the emulator (same day): both kinds of apps now open a menu with Get details while locked, nothing can be dragged, and
+the unlocked and drawer menus are as before. Cosmetic: Get details shows twice, as the icon beside the title and as the row.
