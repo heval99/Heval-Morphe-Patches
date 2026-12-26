@@ -193,3 +193,21 @@ Smaller idea, not built: hold Brave's "Downloading" message only while our choos
 has one (OfflineItem, Z, Z, Z)V method with "Download.Progress.InfoBar.Shown" (de6.d here, one match in Lemur too).
 Open: whether the item's id is the guid we already keep, whether onDownloadItemCreated comes before the message, and
 how to show the message again when Brave is picked. The transfer would still run meanwhile.
+
+2026-12-26 (1.101.68, #316): in Fullscreen mode a focused text box brought the toolbars and system bars back. Stock pins
+the toolbars while a text box has the focus: one of the reasons in TabStateBrowserControlsVisibilityDelegate (pyj.t here,
+the method Auto-hide toolbar with accessibility services also changes), and our mapping never changes a pinned state. That one
+reason is now ignored in Fullscreen mode; a dangerous page, an error page and loading still pin them.
+The system bars: our listener asked isVisible(systemBars()), which is only true when every type is, the caption bar too. It
+now asks for the status and navigation bar, and leaves them alone while the on-screen keyboard is open: Android shows the
+navigation bar with it (from memory of Android's code, not checked). Known limit: switched on while a text box already has
+the focus, the toolbars go once the focus changes. Built from the dex; smoke test and emulator not run when this was written.
+
+2026-12-26 (1.101.68 x86_64, seen on the emulator, Android 15): in Fullscreen mode the toolbars and system bars stay hidden
+while typing and scrolling (#316), after a rotation and a restart, and "Exit fullscreen mode" brings them back; AMOLED black
+is black. The two-finger swipe down did nothing in the middle of a page. On Android 15 and later Chromium hands a page's
+touches to its graphics process (InputTransferHandler.maybeTransferInputToViz), so the view gets one touch and a cancel; it
+does not while a text box has the focus, and there the swipe worked. In Fullscreen mode both transfer methods now answer
+that nothing was handed over.
+The fix on the emulator (same build and day): the swipe works mid page, 5 of 5 (injected touches, not a finger); scrolling, pinch,
+links, selecting text, typing and leaving Fullscreen mode still work.

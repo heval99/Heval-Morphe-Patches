@@ -193,6 +193,42 @@ class BraveFullscreenModeSmokeTest {
         assertEquals(listOf(touchRegs - 2, touchRegs - 1), regsOf(hook), "onTouch(this, event)")
         assertEquals(stockTouch.instructions().map { it.sig() }, touch.instructions().drop(1).map { it.sig() }, "the rest is stock")
 
+        // 4a. Android 15 and later: both ways to hand the touches to the graphics process ask first, and refuse with an
+        //     answer the stock method gives itself; the rest is stock.
+        val transfer = byType.getValue("Lorg/chromium/content_public/browser/InputTransferHandler;")
+        for ((name, refused) in mapOf("maybeTransferInputToViz" to 6, "transferInputToViz" to 8)) {
+            val method = transfer.method(name, listOf("I"))
+            val stock = stockOf(method)
+            assertTrue(stock.instructions().any { it is NarrowLiteralInstruction && it.narrowLiteral == refused }, "$name never answers $refused itself")
+            assertEquals(stock.implementation!!.registerCount, method.implementation!!.registerCount, "$name: frame unchanged")
+            val insns = method.instructions()
+            assertEquals("$FULLSCREEN->keepsTouches()Z", insns[0].refString())
+            assertEquals(listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_16, Opcode.RETURN), insns.take(5).map { it.opcode })
+            assertEquals(listOf(0, 0, 0, 0), insns.subList(1, 5).map { (it as OneRegisterInstruction).registerA })
+            assertEquals(refused, (insns[3] as NarrowLiteralInstruction).narrowLiteral)
+            assertEquals(5, branchTargetOf(insns, 2), "$name: with the mode off the stock code runs")
+            assertEquals(stock.instructions().map { it.sig() }, insns.drop(5).map { it.sig() }, "$name: the rest is stock")
+        }
+
+        // 4b. A focused text box (#316): the one read of the (editable, password) method's first value goes through
+        //     pinsForTextBox in the same register; the other reasons to pin the toolbars are stock.
+        val reasons = host.flatMap { it.methods }.single { m -> m.instructions().any { it.hasString("Android.BrowserControls.LockedByTabState") } }
+        val keeper = byType.getValue(reasons.definingClass).methods.single { it.returnType == "V" && it.params() == listOf("Z", "Z") }
+        val editable = keeper.instructions().single { it.opcode == Opcode.IPUT_BOOLEAN }
+        assertEquals(keeper.implementation!!.registerCount - 2, (editable as OneRegisterInstruction).registerA, "the first parameter is kept")
+        val reasonInsns = reasons.instructions()
+        val asked = reasonInsns.indexOfFirst { it.methodRef()?.name == "pinsForTextBox" }
+        assertTrue(asked > 0, "nothing calls pinsForTextBox")
+        assertEquals("$CONTROLS->pinsForTextBox(Z)Z", reasonInsns[asked].refString())
+        assertEquals(Opcode.IGET_BOOLEAN, reasonInsns[asked - 1].opcode)
+        assertEquals(editable.refString(), reasonInsns[asked - 1].refString(), "the text box state is what is asked about")
+        val focused = (reasonInsns[asked - 1] as OneRegisterInstruction).registerA
+        assertEquals(listOf(focused), regsOf(reasonInsns[asked]))
+        assertEquals(Opcode.MOVE_RESULT to focused, reasonInsns[asked + 1].opcode to (reasonInsns[asked + 1] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.IF_EQZ to focused, reasonInsns[asked + 2].opcode to (reasonInsns[asked + 2] as OneRegisterInstruction).registerA)
+        assertEquals(stockOf(reasons).instructions().map { it.sig() },
+            reasonInsns.filterIndexed { i, _ -> i != asked && i != asked + 1 }.map { it.sig() }, "the other reasons are stock")
+
         // 5. Menu click: two stacked id checks at the head, each returning true; the rest is stock.
         val action = host.flatMap { it.methods }.single { m ->
             m.returnType == "Z" && m.params().let { it.size == 4 && it[0] == "I" && it[1] == "Z" && it[2] == "Landroid/os/Bundle;" } &&
@@ -277,7 +313,8 @@ class BraveFullscreenModeSmokeTest {
                     s.instructions().map { it.sig() } != m.instructions().map { it.sig() }
             }
         }
-        val expected = listOf(getter, onCreate, touch, action, builder).map { it.key() }.toSet()
+        val transfers = listOf("maybeTransferInputToViz", "transferInputToViz").map { transfer.method(it, listOf("I")) }
+        val expected = (listOf(getter, onCreate, touch, action, builder, reasons) + transfers).map { it.key() }.toSet()
         val others = changed.map { it.key() }.filterNot { it in expected }
         assertEquals(expected, changed.map { it.key() }.toSet() intersect expected, "a hooked method is unchanged")
         val (screens, pageLoad) = others.partition { ";->instantiateActivity(" in it }

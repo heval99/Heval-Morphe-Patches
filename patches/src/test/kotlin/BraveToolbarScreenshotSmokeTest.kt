@@ -65,6 +65,14 @@ class BraveToolbarScreenshotSmokeTest {
         return have
     }
 
+    /** Index of each jump and of the instruction it lands on. */
+    private fun jumps(code: List<Instruction>): List<Pair<Int, Int>> {
+        val offsets = code.runningFold(0) { at, insn -> at + insn.codeUnits }
+        return code.withIndex().filter { it.value is OffsetInstruction }.map { (i, insn) ->
+            i to offsets.indexOf(offsets[i] + (insn as OffsetInstruction).codeOffset)
+        }
+    }
+
     @Test
     fun `accessibility auto-hide and incognito screenshots rewrite only their checks`() {
         val root = repoRoot()
@@ -105,13 +113,27 @@ class BraveToolbarScreenshotSmokeTest {
         val folded = state.methods.single { it.name == stockCall.methodRef()!!.name && it.parameterTypes.isEmpty() }
         // The stock helper is touch() || gestures(); the touch-exploration check is one half of it.
         assertTrue(folded.instructions().any { it.methodRef()?.name == touch.name }, "${folded.name}()Z does not call ${touch.name}()Z")
-        val delegateText = assertOnlyChanged(delegate, delegateStock, setOf(callIndex), delegate.sig())
+        // Fullscreen mode asks about a focused text box with two instructions of its own here (BraveFullscreenModeSmokeTest
+        // checks them). Without those two, only the accessibility call may differ, and every jump lands where stock's does.
+        val delegateInsns = delegate.instructions()
+        val asked = delegateInsns.indexOfFirst { it.methodRef()?.name == "pinsForTextBox" }
+        assertTrue(asked > 0 && delegateInsns[asked + 1].opcode == Opcode.MOVE_RESULT, "Fullscreen mode's question about the text box is missing")
+        val own = setOf(asked, asked + 1)
+        val delegateText = delegateInsns.filterIndexed { i, _ -> i !in own }.map { it.text().substringBefore(" @") }
+        val stockText = delegateStock.instructions().map { it.text().substringBefore(" @") }
+        assertEquals(delegateStock.implementation!!.registerCount, delegate.implementation!!.registerCount, "the delegate's register count changed")
+        assertEquals(stockText.size, delegateText.size, "the delegate has more than Fullscreen mode's two instructions")
+        assertEquals(setOf(callIndex), stockText.indices.filter { stockText[it] != delegateText[it] }.toSet(), "the delegate's changed instructions")
+        fun stockIndex(i: Int) = if (i > asked) i - own.size else i
+        val delegateJumps = jumps(delegateInsns)
+        assertTrue(delegateJumps.none { it.second in own }, "a jump skips the text box state")
+        assertEquals(jumps(delegateStock.instructions()), delegateJumps.map { stockIndex(it.first) to stockIndex(it.second) }, "the delegate's jumps")
         assertEquals(
             "INVOKE_STATIC {} $ACCESSIBILITY_STATE->${touch.name}()Z", delegateText[callIndex],
             "the delegate's accessibility pin must read the touch-exploration check alone",
         )
         // The stock move-result (same register) still consumes it.
-        assertEquals(Opcode.MOVE_RESULT, delegate.instructions()[callIndex + 1].opcode)
+        assertTrue(delegateText[callIndex + 1].startsWith("MOVE_RESULT "), "the accessibility answer is not read")
 
         // Composition: the shared constraints hook sits in TabBrowserControlsConstraintsHelper, not in the delegate.
         assertTrue(!delegate.calls(BROWSER_CONTROLS_EXT, "mapConstraints"), "the delegate must not carry the constraints hook")
