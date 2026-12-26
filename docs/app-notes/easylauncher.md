@@ -85,3 +85,22 @@ FingerprintProbe 21/21 OK-unique; EasyLauncherSmokeTest 1/0; CLI 2.7.0 without -
 `kotlin.collections.CollectionsKt.emptyList()`, a class R8 renamed in this version, and EasyLauncherSmokeTest expected the
 same wrong name, so it passed. Now `java.util.Collections.emptyList()`. Found by the names check in applyPatches; OUTSTANDING: runtime
 NOT_RUN (needs a screen that shows sponsored links or news).
+
+2026-12-26 (1.10.37): the emulator showed that "Hide sponsored content" no longer crashes on home, news and search, but the
+home screen still had the "Shopping" folder (a SPONSORED page with 13 store links) and search still offered "Shopping". They do
+not use the sponsored search models but a module of their own, `com.eet.promos.shopping`: the stores come from
+`TilesRepository` (R8-renamed, the only caller of `TilesApi`), the search suggestion from the list of activities with the
+`APP_FEATURE` action (`feature_id` "shopping"), and the search card from `ShoppingActionCardProvider`. The patch now also
+returns an empty list from both TilesRepository loaders, turns the card off and skips the feature "shopping" in that list.
+- The folder is a fixed view in `layout/launcher_workspace`, not a saved item, and stock hides it by itself when there are no
+  store logos (also the first moment and offline). So no home layout, database or preference is touched. The app
+  drawer's Shopping icon uses the same condition and goes too; the drawer's app list, the news feed and the other
+  search suggestions have other sources.
+- `ShoppingEntryConfig.enabled` (Remote Config) only decides about the search card, so forcing it off would not hide the folder.
+- Left alone: the Shopping activities stay in the manifest, so a deep link with that feature id still opens the page, now
+  "Nothing to show here yet". The Deals page (`DealsApi`) has no entry of its own left; it opens only if Remote Config makes it the
+  Shopping page.
+- With "Hide sponsored content" but without "Disable promotions" the SportsPass folder stays, on the right half as in stock.
+- On the emulator (same day): the folder is gone after an update and with fresh data, home search no longer offers Shopping
+  (stock does for "sho" and "amazon"), search for apps, the bar, labels and colours are unchanged, the news page opens. An empty
+  gap stays beside the SportsPass folder.

@@ -3,12 +3,18 @@ import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -274,8 +280,14 @@ class EasyLauncherSmokeTest {
             "HomeRoleReminderWorker does not force the role-held result to true; got ${forcedHeld?.opcode}\n$diagnostics"
         )
 
-        // Hide sponsored content: all four sources return an empty list.
+        // Hide sponsored content: all sources return an empty list. The Shopping stores and categories come from
+        // the two R8-renamed loaders that call the kept TilesApi.
         val model = "Lcom/eet/core/search/data/model/"
+        fun tileLoader(apiMethod: String) = allMethods("Lcom/eet/promos/shopping/").single { method ->
+            method.instructions().any {
+                methodRef(it)?.definingClass == "Lcom/eet/promos/shopping/data/TilesApi;" && methodRef(it)?.name == apiMethod
+            }
+        }
         for ((method, name) in listOf(
             klass("${model}SponsoredLinksResponse;").method("getData", emptyList()) to "SponsoredLinksResponse.getData",
             klass("${model}SponsoredSites;").method("getSponsoredSites", emptyList()) to "SponsoredSites.getSponsoredSites",
@@ -283,9 +295,76 @@ class EasyLauncherSmokeTest {
             klass("Lcom/eet/feature/search2/suggest/SponsoredLinkSuggestionProvider;").methods.single {
                 it.name == "getSuggestions" && it.parameterTypes.size == 4 && it.implementation != null
             } to "SponsoredLinkSuggestionProvider.getSuggestions",
+            tileLoader("getTiles") to "TilesRepository.getTiles",
+            tileLoader("getCategories") to "TilesRepository.getCategories",
         )) {
             assertReturnsMethodCall(method, EMPTY_LIST_OWNER, "emptyList", label = name, diagnostics)
         }
+
+        // The Shopping card in search is off.
+        assertForcedBoolean(
+            klass("Lcom/eet/promos/shopping/search/ShoppingActionCardProvider;")
+                .method("isEnabled", listOf("Landroid/content/Context;")),
+            expected = false, label = "ShoppingActionCardProvider.isEnabled(Context)", diagnostics
+        )
+
+        // The feature list behind the search suggestions skips the feature "shopping", right after the
+        // null check of the id, and is the stock code otherwise.
+        val featureList = allMethods().single { "feature_query_matcher" in it.strings() }
+        val featureInsns = featureList.instructions()
+        fun string(index: Int) = ((featureInsns[index] as? ReferenceInstruction)?.reference as? StringReference)?.string
+        fun register(index: Int) = (featureInsns[index] as OneRegisterInstruction).registerA
+        val check = featureInsns.indices.single { string(it) == "shopping" }
+        val featureId = featureInsns.indices.first { string(it) == "feature_id" }
+        assertEquals(featureId + 4, check, "the feature check does not follow the id's null check\n$diagnostics")
+        assertEquals(
+            listOf(
+                Opcode.MOVE_RESULT_OBJECT, Opcode.IF_EQZ, featureInsns[check].opcode, Opcode.INVOKE_VIRTUAL,
+                Opcode.MOVE_RESULT, Opcode.IF_NEZ,
+            ),
+            featureInsns.subList(check - 2, check + 4).map { it.opcode }, "feature check\n$diagnostics"
+        )
+        val scratch = register(check)
+        val idRegister = register(check - 2)
+        val equalsCall = featureInsns[check + 1] as FiveRegisterInstruction
+        assertEquals("Ljava/lang/String;->equals", methodRef(equalsCall)?.let { "${it.definingClass}->${it.name}" }, "feature check call")
+        assertEquals(listOf(2, scratch, idRegister), listOf(equalsCall.registerCount, equalsCall.registerC, equalsCall.registerD), "feature check arguments")
+        assertEquals(listOf(idRegister, scratch, scratch), listOf(register(check - 1), register(check + 2), register(check + 3)), "feature check registers")
+        // It jumps to the loop's hasNext call.
+        val offsets = featureInsns.runningFold(0) { offset, insn -> offset + insn.codeUnits }
+        val nextFeature = offsets.indexOf(offsets[check + 3] + (featureInsns[check + 3] as OffsetInstruction).codeOffset)
+        assertTrue(
+            nextFeature in 0 until featureId && methodRef(featureInsns[nextFeature])?.name == "hasNext",
+            "a skipped feature does not continue with the next one; got ${methodRef(featureInsns[nextFeature])}\n$diagnostics"
+        )
+        // The scratch register holds nothing the stock code still needs: it is written first on the way on, and
+        // on the way back nothing reads it before the id's key overwrites it, nor is it the returned list.
+        assertTrue(string(check + 4) != null && register(check + 4) == scratch, "v$scratch is live behind the feature check\n$diagnostics")
+        assertEquals(scratch, register(featureId), "v$scratch is not overwritten by the next feature\n$diagnostics")
+        val loopHead = featureInsns.subList(nextFeature, featureId).flatMap { insn ->
+            when (insn) {
+                is FiveRegisterInstruction -> listOf(insn.registerC, insn.registerD, insn.registerE).take(insn.registerCount)
+                is RegisterRangeInstruction -> (insn.startRegister until insn.startRegister + insn.registerCount).toList()
+                is TwoRegisterInstruction -> listOf(insn.registerA, insn.registerB)
+                is OneRegisterInstruction -> listOf(insn.registerA)
+                else -> emptyList()
+            }
+        }
+        assertTrue(scratch !in loopHead, "v$scratch is used in the loop head $loopHead\n$diagnostics")
+        val returned = featureInsns.filter { it.opcode == Opcode.RETURN_OBJECT }.map { (it as OneRegisterInstruction).registerA }
+        assertTrue(returned.isNotEmpty() && scratch !in returned, "v$scratch is returned\n$diagnostics")
+        val stockList = original.getValue(featureList.definingClass).methods
+            .single { it.name == featureList.name && it.params() == featureList.params() && it.returnType == featureList.returnType }
+        // The width of a string index or a jump depends on the rest of the dex, not on the patch.
+        fun Instruction.plainOpcode() = when (opcode) {
+            Opcode.CONST_STRING_JUMBO -> Opcode.CONST_STRING
+            Opcode.GOTO_16, Opcode.GOTO_32 -> Opcode.GOTO
+            else -> opcode
+        }
+        assertEquals(
+            stockList.instructions().map { it.plainOpcode() },
+            (featureInsns.take(check) + featureInsns.drop(check + 4)).map { it.plainOpcode() }, "feature list besides the check"
+        )
 
         // Disable telemetry (manifest): the collection switches are set on <application>.
         val manifestFile = workDir.walkTopDown()
@@ -308,6 +387,14 @@ class EasyLauncherSmokeTest {
         )) {
             check(metaData[name] == listOf(value)) { "meta-data $name is ${metaData[name]}, expected [$value]" }
         }
+
+        // "shopping" is the feature id of the Shopping page, and of nothing else.
+        val shoppingFeatures = application.children("activity").filter { activity ->
+            activity.children("meta-data").any {
+                it.getAttribute("android:name") == "feature_id" && it.getAttribute("android:value") == "shopping"
+            }
+        }.map { it.getAttribute("android:name") }
+        assertEquals(listOf("com.eet.promos.shopping.ShoppingActivityLauncher"), shoppingFeatures, "activities with the feature id shopping")
 
         // Push must keep working: the app's MESSAGING_EVENT service is the stock code.
         val messagingServices = application.children("service").filter { service ->
