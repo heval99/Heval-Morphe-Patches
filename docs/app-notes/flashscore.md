@@ -374,3 +374,11 @@ read), not judged by eye on a moving screen.
 
 2026-12-26 (26.12.2, seen on the emulator): starts, no crash. "Animation speed" works: the sport picker drew 61 to 94 frames,
 34 to 49 with faster and 9 to 12 with off.
+
+2026-12-26 (26.12.2 / 532): opt-in "Only show matches between two times" (`flashscore.start_times`), a rule in ListRules beside
+"Hide finished matches", so no hook of its own. Only scheduled matches and known results go by their start; live, postponed,
+interrupted and unknown ones stay. The feed's start is in seconds, read in the phone's time zone. The start counts, the end does
+not. A list where nothing fits stays complete (the main list would otherwise lose the whole screen). The patch checks the ids of
+the stage type enum: Scheduled 1, Live 2, Finished 3. Unit and smoke tests, CLI apply without -f (defaults and all
+opt-ins) and the stock comparison pass. On the emulator matches outside the times go and live ones stay. Cancelled and
+postponed matches always stay, so a day can keep just one of them; a competition's own page still shows all its matches.

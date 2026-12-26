@@ -221,7 +221,7 @@ internal fun Method.fieldAfter(marker: String, owner: String, opcode: Opcode): F
 private fun ClassDef.toStringMethod() =
     methods.single { it.name == "toString" && it.parameterTypes.isEmpty() && it.implementation != null }
 
-private fun ClassDef.clinitStrings() =
+internal fun ClassDef.clinitStrings() =
     methods.firstOrNull { it.name == "<clinit>" }?.implementation?.instructions?.mapNotNull { it.stringRef() }?.toSet().orEmpty()
 
 /**

@@ -10,6 +10,7 @@ internal const val FOTMOB_MODELS = "Lapp/template/extension/fotmob/FotMobModels;
 internal const val SPOILER_NAMES_STUB = "spoilerNames"
 internal const val FILTER_NAMES_STUB = "filterNames"
 internal const val COPY_NAMES_STUB = "copyNames"
+internal const val STATISTICS_NAMES_STUB = "statisticsNames"
 
 internal fun BytecodePatchContext.modelSource() = ModelSource(
     classOrNull = { classDefByOrNull(it) },

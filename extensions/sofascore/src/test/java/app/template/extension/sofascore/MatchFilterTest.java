@@ -8,9 +8,11 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TimeZone;
 
 import com.sofascore.model.newNetwork.EventListResponse;
 
@@ -125,6 +127,7 @@ public class MatchFilterTest {
         private final Team home, away;
         private final Map<String, List<String>> filters = new HashMap<>();
         private String status = "notstarted";
+        private long start;
 
         Event(Tournament tournament, Team home, Team away) {
             this.tournament = tournament;
@@ -140,6 +143,17 @@ public class MatchFilterTest {
         Event status(String status) {
             this.status = status;
             return this;
+        }
+
+        Event start(int hour, int minute) {
+            Calendar kickoff = Calendar.getInstance();
+            kickoff.set(2026, Calendar.DECEMBER, 26, hour, minute, 0);
+            start = kickoff.getTimeInMillis() / 1000;
+            return this;
+        }
+
+        public long getStartTimestamp() {
+            return start;
         }
 
         public Tournament getTournament() {
@@ -340,6 +354,77 @@ public class MatchFilterTest {
         assertTrue(MatchFilter.keeps(running, today) && MatchFilter.keepsPinned(running, today));
         EventListResponse live = new EventListResponse(Arrays.asList(over));
         assertSame("the Live tab only knows the types", live, MatchFilter.filterLive(live));
+    }
+
+    private static void hours(String range) {
+        SettingsOn.start(MatchFilter.KICKOFF, Collections.singleton(range));
+    }
+
+    private static boolean kept(Event match) {
+        boolean kept = MatchFilter.keeps(match, 0);
+        assertEquals("a pinned league is treated the same", kept, MatchFilter.keepsPinned(match, 0));
+        assertNull(HevalSettings.failureOf(MatchFilter.KICKOFF));
+        return kept;
+    }
+
+    private static Event at(int hour, int minute) {
+        return match("A", "a").start(hour, minute);
+    }
+
+    @Test
+    public void onlyMatchesThatStartBetweenTheTwoTimesStay() {
+        hours("18:00-22:30");
+        assertFalse(kept(at(17, 59)));
+        assertTrue("the start counts", kept(at(18, 0)));
+        assertTrue(kept(at(22, 29)));
+        assertFalse("the end does not", kept(at(22, 30)));
+        for (String over : new String[] {"finished", "postponed", "canceled"}) assertFalse(over, kept(at(12, 0).status(over)));
+    }
+
+    @Test
+    public void theTwoTimesMayCrossMidnight() {
+        hours("22:00-03:00");
+        assertTrue(kept(at(22, 0)) && kept(at(23, 59)) && kept(at(0, 0)) && kept(at(2, 59)));
+        assertTrue(!kept(at(3, 0)) && !kept(at(12, 0)) && !kept(at(21, 59)));
+    }
+
+    @Test
+    public void liveAndUnknownMatchesStayAtAnyTime() {
+        hours("18:00-22:30");
+        for (String status : new String[] {"inprogress", "interrupted", "willcontinue", "suspended", "delayed", "something new", null}) {
+            assertTrue(String.valueOf(status), kept(at(12, 0).status(status)));
+        }
+        assertTrue("no start time", kept(match("A", "a")));
+        EventListResponse live = new EventListResponse(Arrays.asList(at(12, 0)));
+        assertSame("the Live tab does not know the rule", live, MatchFilter.filterLive(live));
+    }
+
+    @Test
+    public void theTimesAreThePhones() {
+        TimeZone before = TimeZone.getDefault();
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("GMT"));
+            Event match = at(20, 0);
+            hours("20:00-21:00");
+            assertTrue(kept(match));
+            TimeZone.setDefault(TimeZone.getTimeZone("GMT+02:00"));
+            assertFalse(kept(match));
+            hours("22:00-23:00");
+            assertTrue(kept(match));
+        } finally {
+            TimeZone.setDefault(before);
+        }
+    }
+
+    @Test
+    public void withoutValidTimesEverythingStays() {
+        hours("25:00-26:00");
+        assertTrue(kept(at(12, 0)));
+        SettingsOn.start(MatchFilter.KICKOFF, Collections.<String>emptySet());
+        assertTrue(kept(at(12, 0)));
+        hours("18:00-22:30");
+        assertTrue(MatchFilter.keeps("no match", 0));
+        assertTrue(HevalSettings.failureOf(MatchFilter.KICKOFF) != null);
     }
 
     @Test

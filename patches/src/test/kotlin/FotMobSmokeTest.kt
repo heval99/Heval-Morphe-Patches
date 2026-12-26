@@ -75,9 +75,14 @@ import app.template.patches.fotmob.lineups.filterRegister
 import app.template.patches.fotmob.lineups.lineUpFields
 import app.template.patches.fotmob.matches.COPY_MATCH
 import app.template.patches.fotmob.matches.COPY_MATCH_DETAILS
+import app.template.patches.fotmob.matches.COPY_MATCH_STATISTICS
+import app.template.patches.fotmob.matches.COPY_STATISTICS
 import app.template.patches.fotmob.matches.HIDE_FINISHED_MATCHES
 import app.template.patches.fotmob.matches.ROW_MENU_PARAMETERS
 import app.template.patches.fotmob.matches.STATUSES_WITHOUT_SCORE
+import app.template.patches.fotmob.matches.T_MATCH_FACT
+import app.template.patches.fotmob.matches.finishedRows
+import app.template.patches.fotmob.matches.isEnumOfPeriods
 import app.template.patches.fotmob.models.resolveCopyNames
 import app.template.patches.fotmob.notifications.ALERTS_MUTED
 import app.template.patches.fotmob.notifications.QUIET_ALERTS
@@ -102,6 +107,7 @@ import app.template.patches.fotmob.models.key
 import app.template.patches.fotmob.models.matchStatusConstants
 import app.template.patches.fotmob.models.resolveFilterFields
 import app.template.patches.fotmob.models.resolveSpoilerFields
+import app.template.patches.fotmob.models.resolveStatisticsNames
 import app.template.patches.fotmob.models.toStringField
 import app.template.patches.fotmob.spoiler.AGGREGATE_FORMAT
 import app.template.patches.fotmob.spoiler.FINISHED_STATUSES
@@ -248,7 +254,7 @@ class FotMobSmokeTest {
                 "Hide match tabs", "Keep screen on in matches", "Hide match facts cards", "Hide Predictor promos",
                 "Default match tab", "Hide league, team and player tabs", "Default league, team and player tabs",
                 "Hide competition types", "Hide competitions by name", "Hide finished matches", "Quiet hours",
-                "Copy match details", "Hide in line-ups",
+                "Copy match details", "Copy match statistics", "Hide in line-ups",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -362,6 +368,7 @@ class FotMobSmokeTest {
         assertCompetitionRules(classes)
         assertQuietHours(classes, stock)
         assertCopyMatchDetails(classes, stock)
+        assertCopyMatchStatistics(classes, stock)
         assertHideInLineUps(classes, stock)
         assertHevalControls(classes)
         assertSpoilerFree(classes, stock)
@@ -781,9 +788,9 @@ class FotMobSmokeTest {
     /** The 2026-12-24 rows: opt-in, short, and one plain sentence (Quiet hours says in a second one what happens to the alerts). */
     @Test
     fun `the new FotMob rows are opt-in and plain`() {
-        val rows = COMPETITION_TYPE_FEATURES + HIDDEN_COMPETITION_NAMES + HIDE_FINISHED_MATCHES + QUIET_HOURS + COPY_MATCH_DETAILS + LINE_UP_FEATURES
+        val rows = COMPETITION_TYPE_FEATURES + HIDDEN_COMPETITION_NAMES + HIDE_FINISHED_MATCHES + QUIET_HOURS + COPY_MATCH_DETAILS + COPY_MATCH_STATISTICS + LINE_UP_FEATURES
         assertEquals(
-            listOf("hide_women", "hide_youth", "hide_reserves", "hide_friendlies", "hide_lower", "hide_names", "hide_finished", "quiet_hours", "copy_match", "lineup_hide_ratings", "lineup_hide_events")
+            listOf("hide_women", "hide_youth", "hide_reserves", "hide_friendlies", "hide_lower", "hide_names", "hide_finished", "quiet_hours", "copy_match", "copy_statistics", "lineup_hide_ratings", "lineup_hide_events")
                 .map { "fotmob.$it" },
             rows.map { it.id },
         )
@@ -923,7 +930,8 @@ class FotMobSmokeTest {
                 assertOnlyInserted(patched, method, setOf(at), label)
             }
         }
-        assertEquals(2, classes.callsTo(COPY_MATCH), "CopyMatch callers")
+        // CopyStatistics uses a few of its helpers.
+        assertEquals(2, classes.filter { it.type != COPY_STATISTICS }.callsTo(COPY_MATCH), "CopyMatch callers")
         // The fields CopyMatch.only finds by type.
         assertEquals(1, stock.single { it.type == pageMenu.definingClass }.fields.count { it.type == MATCH_ACTIVITY_TYPE }, "the builder's page")
         assertEquals(1, stock.single { it.type == MATCH_ACTIVITY_TYPE }.fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == T_MATCH }, "the page's match")
@@ -949,6 +957,97 @@ class FotMobSmokeTest {
         assertTrue(stock.single { it.type == "Lcom/fotmob/network/FotMobDataLocation;" }.methods.single { it.name == "getUrlForMatchOnWeb" }
             .instructions().any { it.stringRef() == link }, "FotMob's match link changed")
         assertTrue(strings(classes, COPY_MATCH).containsAll(listOf(link, COPY_MATCH_DETAILS.id) + STATUSES_WITHOUT_SCORE), "CopyMatch strings")
+    }
+
+    // Copy match statistics (2026-12-26): the method that builds the Stats tab's rows hands them over with its MatchFact and
+    // its period once they are finished, in the register it fills next; the match page's menu builder passes its own
+    // parameters on. CopyStatistics returns at once while the switch is off.
+    private fun assertCopyMatchStatistics(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val builder = stock.flatMap { it.methods }.single { m ->
+            m.name == "invokeSuspend" && m.instructions().any { it.stringRef() == "statsMode, %s, matchResource: %s" }
+        }
+        val label = "${builder.definingClass}->${builder.name}"
+        val at = builder.finishedRows { type -> stock.firstOrNull { it.type == type }?.isEnumOfPeriods() == true }
+        val patched = classes.like(builder)
+        val insns = patched.instructions()
+        val period = insns[at.index]
+        assertTrue(
+            period.opcode == Opcode.IGET_OBJECT && (period as TwoRegisterInstruction).let { it.registerA == at.scratch && it.registerB == at.self } &&
+                period.fieldRef()!!.let { it.definingClass == builder.definingClass && it.name == at.period.name },
+            "$label: does not read its period into v${at.scratch}",
+        )
+        val call = insns[at.index + 1]
+        assertTrue(call.opcode == Opcode.INVOKE_STATIC && call.methodRef()!!.let { it.definingClass == COPY_STATISTICS && it.name == "onRows" }, "$label: calls ${call.methodRef()}")
+        assertEquals(
+            listOf(3, at.rows, at.fact, at.scratch),
+            (call as FiveRegisterInstruction).let { listOf(it.registerCount, it.registerC, it.registerD, it.registerE) }, "$label: arguments",
+        )
+        // The register is filled again right after, and stock casts the MatchFact right before.
+        assertEquals(at.scratch, (insns[at.index + 2] as TwoRegisterInstruction).registerA, "$label: the borrowed register is not filled again")
+        assertEquals(Opcode.CHECK_CAST, insns[at.index - 1].opcode, "$label: the hook does not follow the cast")
+        assertOnlyInserted(patched, builder, setOf(at.index, at.index + 1), label)
+
+        val pageMenu = classes.flatMap { it.methods }.single { m ->
+            m.returnType == "V" && m.instructions().any { it.methodRef()?.let { c -> c.definingClass == COPY_STATISTICS && c.name == "addPageItem" } == true }
+        }
+        assertTrue(pageMenu.instructions().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == 0x7f0f0002 }, "the entry is not in the match page's menu")
+        val add = pageMenu.instructions().single { it.methodRef()?.definingClass == COPY_STATISTICS } as RegisterRangeInstruction
+        assertEquals(pageMenu.implementation!!.registerCount - 3 to 2, add.startRegister to add.registerCount, "addPageItem does not get p0 and p1")
+        assertEquals(2, classes.callsTo(COPY_STATISTICS), "CopyStatistics callers")
+        assertEquals(1, stock.single { it.type == T_MATCH_FACT }.fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == T_MATCH }, "the fact's match")
+
+        // Every name the extension reads exists in the class it reads it from.
+        val written = modelNames(classes, "statisticsNames")
+        assertEquals(resolveStatisticsNames(modelSource(stock)).toMap(), written, "FotMobModels.statisticsNames vs the resolvers on the stock dex")
+        val number = "Ljava/lang/Number;"
+        val list = "Ljava/util/List;"
+        val format = "Ljava/text/NumberFormat;"
+        val fields = mapOf(
+            "StatRow" to mapOf("title" to "I", "home" to number, "away" to number, "format" to format, "words" to "Lkotlin/jvm/functions/Function1;"),
+            "PairRow" to mapOf("title" to "I", "home" to list, "away" to list),
+            "PossessionRow" to mapOf("title" to "I", "home" to "F", "away" to "F", "format" to format),
+            "HeaderRow" to mapOf("id" to "Ljava/lang/Integer;", "text" to "Ljava/lang/String;"),
+        )
+        for ((row, types) in fields) {
+            val cls = stock.single { it.type == "L" + written.getValue("$row.class").replace('.', '/') + ";" }
+            for ((name, type) in types) assertEquals(type, cls.fields.single { it.name == written.getValue("$row.$name") }.type, "$row.$name")
+        }
+        assertEquals(fields.keys.size, fields.keys.map { written.getValue("$it.class") }.toSet().size, "row classes")
+
+        // The possession row's two shares have no names of their own: its view writes "home" into the left text and "away"
+        // into the right one (id/stat_value and id/stat_value_2).
+        val possession = stock.single { it.type == "L" + written.getValue("PossessionRow.class").replace('.', '/') + ";" }
+        val draw = possession.methods.single { it.isStatic() && it.params().size == 6 && it.params().subList(2, 5) == listOf("F", "F", "Lkotlin/Pair;") }
+        fun Instruction.draws() = methodRef()?.let { it.definingClass == draw.definingClass && it.name == draw.name && it.params() == draw.params() } == true
+        val binder = possession.methods.single { m -> m.params() == listOf(draw.params()[1]) && m.instructions().any { it.draws() } }.instructions()
+        val drawn = binder.indices.single { binder[it].draws() }
+        val shares = (binder[drawn] as RegisterRangeInstruction).startRegister + 2
+        assertEquals(
+            listOf("home", "away").map { written.getValue("PossessionRow.$it") },
+            listOf(shares, shares + 1).map { register ->
+                binder.take(drawn).last { it.opcode == Opcode.IGET && (it as TwoRegisterInstruction).registerA == register }.fieldRef()!!.name
+            },
+            "the shares the possession row's view gets",
+        )
+        val resources = resourceTable(File(repoRoot(), "apks/fotmob/base.apk"))
+        val holder = stock.single { it.type == draw.params()[1] }
+        val views = holder.methods.single { it.name == "<init>" }.instructions()
+        fun viewField(id: String): String {
+            val number = resources.getLocalResource("id", id)!!.resourceId
+            val from = views.indices.single { (views[it] as? NarrowLiteralInstruction)?.narrowLiteral == number }
+            return views.drop(from).first { it.opcode == Opcode.IPUT_OBJECT }.fieldRef()!!.name
+        }
+        // Without an animation each text is fetched right before its share: p2 left, p3 right.
+        val texts = draw.instructions()
+        val firstShare = draw.implementation!!.registerCount - draw.parameterTypes.size + 2
+        for ((offset, id) in listOf("stat_value", "stat_value_2").withIndex()) {
+            val value = texts.indices.single {
+                texts[it].methodRef()?.let { c -> c.definingClass == "Ljava/lang/Float;" && c.name == "valueOf" } == true &&
+                    (texts[it] as FiveRegisterInstruction).registerC == firstShare + offset
+            }
+            val getter = texts.take(value).last { it.methodRef()?.definingClass == holder.type }.methodRef()!!
+            assertEquals(viewField(id), holder.methods.single { it.name == getter.name && it.params().isEmpty() }.instructions().first().fieldRef()!!.name, "$id does not show share $offset")
+        }
     }
 
     // Hide in line-ups (2026-12-24): only what the drawing code reads changes. Every reader of a rating or best-player mark
@@ -1092,7 +1191,7 @@ class FotMobSmokeTest {
                 HIDE_SETTINGS_ROWS, DISABLE_LIVE_MATCH_NOTIFICATION, OPEN_ARTICLES_IN_BROWSER,
                 HIDE_NOTIFICATION_PERMISSION_PROMPT, HIDE_ONBOARDING_SHEETS, HIDE_PREDICTOR_PROMOS, TIME_24_HOUR,
             ) + START_TAB_FEATURES + MAIN_TAB_FEATURES + MATCH_TAB_FEATURES + DEFAULT_MATCH_TAB_FEATURES + HIDE_PAGE_TAB_FEATURES + DEFAULT_PAGE_TAB_FEATURES + KEEP_SCREEN_ON_FEATURE + FACTS_CARDS.map { it.feature } +
-                COMPETITION_TYPE_FEATURES + HIDDEN_COMPETITION_NAMES + HIDE_FINISHED_MATCHES + QUIET_HOURS + COPY_MATCH_DETAILS + LINE_UP_FEATURES,
+                COMPETITION_TYPE_FEATURES + HIDDEN_COMPETITION_NAMES + HIDE_FINISHED_MATCHES + QUIET_HOURS + COPY_MATCH_DETAILS + COPY_MATCH_STATISTICS + LINE_UP_FEATURES,
         ).split('\n')
         assertTrue(
             encoded.first() == wanted.first() && encoded.size == wanted.size && encoded.toSet() == wanted.toSet(),
@@ -1462,8 +1561,9 @@ class FotMobSmokeTest {
             val method = builder(classes, menuId)
             val stockMethod = builder(stock, menuId)
             val where = "${method.definingClass}->${method.name} ($helper)"
-            // Copy match details adds its one call to the match menu, before or after this gate.
-            val start = if (method.instructions().first().methodRef()?.definingClass == COPY_MATCH) 1 else 0
+            // Copy match details and Copy match statistics each add one call to the match menu, before or after this gate.
+            val copies = setOf(COPY_MATCH, COPY_STATISTICS)
+            val start = method.instructions().takeWhile { it.methodRef()?.definingClass in copies }.size
             val menuTarget = assertGate(method, featureId, where, start)
             val body = method.instructions()
             // Compact form (p1 at most v15): iget-object v0, p0 + invoke-static {p1, v0}; else the
@@ -1481,7 +1581,7 @@ class FotMobSmokeTest {
             assertTrue(call?.definingClass == SPOILER_FREE && call.name == helper, "$where: calls $call")
             // Alignment nops before switch payloads move with the inserted code, so they are ignored.
             fun List<Instruction>.withoutNops() = map { it.opcode }.filter { it != Opcode.NOP }
-            assertEquals(stockMethod.instructions().withoutNops(), body.drop(menuTarget).filter { it.methodRef()?.definingClass != COPY_MATCH }.withoutNops(), "$where: stock builder changed")
+            assertEquals(stockMethod.instructions().withoutNops(), body.drop(menuTarget).filter { it.methodRef()?.definingClass !in copies }.withoutNops(), "$where: stock builder changed")
         }
 
         // 4. Live score widget (242): the state builder that LiveScoreAppWidget's row builder calls (static

@@ -32,6 +32,7 @@ private val FLASHSCORE_PATCHES = setOf(
     "Clean shared links",
     // 2026-12-24
     "Hide finished matches",
+    "Only show matches between two times",
     "Hide competition types",
     "Hide competitions by name",
     "Quiet hours",

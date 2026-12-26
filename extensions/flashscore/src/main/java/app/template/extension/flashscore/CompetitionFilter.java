@@ -274,7 +274,8 @@ public final class CompetitionFilter {
         return constant instanceof Enum ? ((Enum<?>) constant).name() : null;
     }
 
-    static final byte KEEP = 0, FINISHED = 1, HIDDEN = 2;
+    /** A match's verdict. A list that would be empty gets the matches with the lowest one back ({@link #apply}). */
+    static final byte KEEP = 0, FINISHED = 1, OTHER_TIME = 2, HIDDEN = 3;
 
     private static void remove(ArrayList<Object> events, Set<String> hidden, ListRules rules, CountryPicks countries, boolean neverEmpty) {
         int size = events.size();
@@ -295,6 +296,8 @@ public final class CompetitionFilter {
                 } else if (rules != null && model != null) {
                     if (rules.hidesCompetition(model, league)) {
                         verdicts[i] = HIDDEN;
+                    } else if (rules.hidesStart(model)) {
+                        verdicts[i] = OTHER_TIME;
                     } else if (rules.hidesFinished(model)) {
                         verdicts[i] = FINISHED;
                     }
@@ -308,21 +311,16 @@ public final class CompetitionFilter {
 
     /**
      * Drops the events whose verdict is not {@link #KEEP}, in place. When nothing would be left, the finished matches
-     * stay; when that is not enough and {@code neverEmpty} is set, everything stays.
+     * stay, and without any of those the matches at other times; when that is not enough and {@code neverEmpty} is set,
+     * everything stays.
      */
     static void apply(ArrayList<Object> events, byte[] verdicts, boolean neverEmpty) {
-        int keep = 0;
-        int finished = 0;
-        for (byte verdict : verdicts) {
-            if (verdict == KEEP) keep++;
-            if (verdict == FINISHED) finished++;
-        }
-        if (keep == verdicts.length) return;
-        boolean keepFinished = keep == 0 && finished > 0;
-        if (keep == 0 && finished == 0 && neverEmpty) return;
+        byte lowest = HIDDEN;
+        for (byte verdict : verdicts) if (verdict < lowest) lowest = verdict;
+        if (lowest == HIDDEN && neverEmpty) return;
         int next = 0;
         for (int i = 0; i < verdicts.length; i++) {
-            if (verdicts[i] == KEEP || keepFinished && verdicts[i] == FINISHED) {
+            if (verdicts[i] == lowest && lowest != HIDDEN) {
                 if (next != i) events.set(next, events.get(i));
                 next++;
             }

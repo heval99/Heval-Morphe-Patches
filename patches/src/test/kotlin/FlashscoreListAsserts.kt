@@ -223,6 +223,11 @@ internal fun FlashscoreRun.assertMainListFilter(filterType: String) {
         spoiler.method("legacyListsWanted", emptyList()).calls("Lapp/template/extension/flashscore/ListRules;", "first"),
         "legacyListsWanted ignores the list rules",
     )
+    // Only show matches between two times: the rules read the two times like quiet hours do, and the filter asks for them.
+    val rules = classes.single { it.type == "Lapp/template/extension/flashscore/ListRules;" }
+    assertTrue(rules.methods.any { it.implementation != null && it.calls(QUIET_HOURS, "of") }, "ListRules never reads the start times")
+    val filter = classes.single { it.type == "Lapp/template/extension/flashscore/CompetitionFilter;" }
+    assertTrue(filter.methods.any { it.implementation != null && it.calls(rules.type, "hidesStart") }, "the list filter ignores the start times")
     assertTrue(
         spoiler.method("longPressWanted", emptyList()).calls("Lapp/template/extension/flashscore/MatchActions;", "wanted"),
         "longPressWanted ignores the copy and calendar entries",

@@ -6,6 +6,7 @@ import app.template.patches.flashscore.competitions.hideCompetitionTypesPatch
 import app.template.patches.flashscore.competitions.hideCompetitionsByNamePatch
 import app.template.patches.flashscore.competitions.hideCompetitionsPatch
 import app.template.patches.flashscore.competitions.hideFinishedMatchesPatch
+import app.template.patches.flashscore.competitions.showMatchesByStartTimePatch
 import app.template.patches.flashscore.lineup.hideLineupRatingsPatch
 import app.template.patches.flashscore.matchtab.DETAIL_TABS
 import app.template.patches.flashscore.matchtab.FLASHSCORE_MATCH_TAB
@@ -305,10 +306,10 @@ internal fun FlashscoreRun.assertDefaults() {
         "Flashscore Calm switches",
     )
 
-    // The 2026-12-24 additions are off (or empty) in Patch settings, opt-in in Manager and not part of Calm mode.
+    // The additions since 2026-12-24 are off (or empty) in Patch settings, opt-in in Manager and not part of Calm mode.
     for (feature in FLASHSCORE_OPT_IN_FEATURES) assertTrue(!feature.default && !feature.calm, "${feature.id} must register off")
     for (patch in listOf(
-        hideFinishedMatchesPatch, hideCompetitionTypesPatch, hideCompetitionsByNamePatch, quietHoursPatch, twelveHourTimePatch,
+        hideFinishedMatchesPatch, showMatchesByStartTimePatch, hideCompetitionTypesPatch, hideCompetitionsByNamePatch, quietHoursPatch, twelveHourTimePatch,
         flashscoreDateOrderPatch, copyMatchDetailsPatch, addToCalendarPatch, hideLineupRatingsPatch, separateAlertTypesPatch,
     )) assertEquals(false, patch.default, "${patch.name} Manager default")
 }

@@ -657,3 +657,21 @@ Read in the dex only; not built, matched or run when this was written.
 2026-12-26 (246.18986, seen on the emulator): "Animation speed" works, one collapse drew 20 frames, 13 with faster and 4 with
 off. No consent form, and the privacy row in Settings still opens it; the stock app showed no form either in two launches, so
 that it is skipped is not proven here. Ads without consent: the stock app loaded and showed one, the patched one none.
+
+2026-12-26 (246.18986.20261214): new patch "Copy match statistics" (opt-in, fotmob.copy_statistics), an entry in the match
+page's menu that copies the Stats tab as a text table.
+- One suspend method builds the tab's rows for the picked period (tr8.invokeSuspend; "statsMode, %s, matchResource: %s"). All
+  ways through it meet at a cast of its MatchFact before it reads the shot map; there the hook hands over the rows, the
+  MatchFact and the period. It runs on a background thread, so CopyStatistics keeps the rows by match id (the last four
+  matches) and formats them when the entry is tapped.
+- Four kinds of rows are written: headings, possession, single values and made/percent pairs. The class and field names come
+  from their toString labels; the possession row has no toString and is found by its fields and its constructor. Shot map,
+  attacking zones and player rows are left out. The sub-heading above the expected goals is a subclass of the heading (za6
+  of gx5), so a row counts as the kind of the first known class it extends.
+- All labels are FotMob's string resources, so they are translated. The values repeat what the row views do: the row's own
+  words, else its number format, never below zero. The period is the text of its button.
+- The entry shows once rows exist for the open match and refuses while Spoiler-free hides that match on its page.
+- Stock copies a config, a debug log and one long-pressed text, never statistics.
+Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the stock comparison pass. On the emulator both
+copied tables equal the screen, the entry is only there once Stats was opened, and a match hidden by Spoiler-free mode is
+refused.

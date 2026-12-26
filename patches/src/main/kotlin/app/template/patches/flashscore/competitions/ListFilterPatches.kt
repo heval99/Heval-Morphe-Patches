@@ -1,14 +1,17 @@
 package app.template.patches.flashscore.competitions
 
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.flashscore.controls.FlashscoreControlsCategory
 import app.template.patches.flashscore.controls.flashscoreControls
+import app.template.patches.flashscore.spoiler.STAGE_TYPE_NAMES
 import app.template.patches.flashscore.spoiler.flashscoreMatchRowPatch
 import app.template.patches.shared.Constants.COMPATIBILITY_FLASHSCORE
 import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.HevalFeatureKind
 import app.template.patches.shared.hevalcontrols.HevalListFeature
 import app.template.patches.shared.hevalcontrols.featurePatch
+import com.android.tools.smali.dexlib2.iface.ClassDef
 
 // List filters (2026-12-24, owner request), all off or empty by default. They have no hook of their own: the two in
 // EventFilterHooks.kt ask ListRules (extensions/flashscore) for each match. flashscoreMatchRowPatch switches the app to
@@ -28,6 +31,21 @@ internal val HIDE_FINISHED = HevalFeature(
     default = false,
     restartRequired = true,
     icon = "check",
+)
+
+/**
+ * Two times of day in the phone's time zone (2026-12-26), for scheduled matches and known results on every day; live,
+ * postponed and interrupted matches stay. A list where no match fits stays complete, like one with only finished matches.
+ */
+internal val START_TIMES = HevalListFeature(
+    id = "flashscore.start_times",
+    name = "Only show matches between two times",
+    description = "Hides every other match until you turn it off, but never live ones or Favourites. A list where nothing fits stays complete.",
+    category = FlashscoreControlsCategory.LISTS,
+    restartRequired = true,
+    icon = "clock",
+    keywords = "kickoff kick-off start time missing matches empty filter hours",
+    kind = HevalFeatureKind.HOURS,
 )
 
 /**
@@ -72,6 +90,20 @@ val hideFinishedMatchesPatch = flashscoreControls.featurePatch(
     default = false,
     dependencies = setOf(flashscoreMatchRowPatch, flashscoreEventFilterPatch),
 ) {}
+
+@Suppress("unused")
+val showMatchesByStartTimePatch = flashscoreControls.featurePatch(
+    START_TIMES,
+    description = "Adds a setting that only shows matches between two times in the match lists.",
+    default = false,
+    dependencies = setOf(flashscoreMatchRowPatch, flashscoreEventFilterPatch),
+) {
+    // MatchInfo compares the stage type with these ids.
+    val stageTypes = mutableListOf<ClassDef>()
+    classDefForEach { if (it.superclass == "Ljava/lang/Enum;" && it.clinitStrings() == STAGE_TYPE_NAMES.toSet()) stageTypes += it }
+    val stageType = stageTypes.singleOrNull() ?: throw PatchException("${stageTypes.size} enums name only ${STAGE_TYPE_NAMES.joinToString()}, expected one")
+    requireEnumIds(stageType, STAGE_TYPE_NAMES.withIndex().associate { (index, name) -> name to index + 1 })
+}
 
 // Five switches in one patch, registered together.
 @Suppress("unused")

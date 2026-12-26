@@ -36,8 +36,8 @@ public final class QuietHours {
         return null;
     }
 
-    /** The start counts, the end does not. */
-    static boolean contains(int[] range, int minute) {
+    /** Whether {@code minute} (after midnight) is in a range of {@link #of}. The start counts, the end does not. */
+    public static boolean contains(int[] range, int minute) {
         return range[0] < range[1] ? minute >= range[0] && minute < range[1] : minute >= range[0] || minute < range[1];
     }
 

@@ -1,5 +1,6 @@
 import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.HevalFeatureKind
 import app.template.patches.shared.isGoto
 import app.template.patches.shared.isTwoAddress
 import app.template.patches.shared.isWide
@@ -89,11 +90,15 @@ import app.template.patches.sofascore.details.HIDE_PREDICTIONS
 import app.template.patches.sofascore.details.HIDE_TV_CHANNELS
 import app.template.patches.sofascore.details.QUICK_LINK_NAMES
 import app.template.patches.sofascore.details.COPY_MATCH
+import app.template.patches.sofascore.details.COPY_STATISTICS
 import app.template.patches.sofascore.details.HIDE_IN_LINEUPS
 import app.template.patches.sofascore.details.SHEET_SECTIONS
+import app.template.patches.sofascore.details.contextField
+import app.template.patches.sofascore.details.shownPeriod
 import app.template.patches.sofascore.matches.DAY_LIST_SITES
 import app.template.patches.sofascore.matches.HIDE_COMPETITION_TYPES
 import app.template.patches.sofascore.matches.HIDE_FINISHED_MATCHES
+import app.template.patches.sofascore.matches.KICKOFF_HOURS
 import app.template.patches.sofascore.matches.SHOWS_MATCH
 import app.template.patches.sofascore.matches.SHOWS_PINNED_MATCH
 import app.template.patches.sofascore.misc.notifications.ALERT_CHANNELS
@@ -109,6 +114,7 @@ import app.template.patches.sofascore.layout.FULL_STANDINGS
 import app.template.patches.sofascore.layout.STANDINGS_COLUMNS
 import app.template.patches.flashscore.shared.findEnumConstantField
 import app.template.patches.sofascore.controls.SOFASCORE_COPY_MATCH
+import app.template.patches.sofascore.controls.SOFASCORE_COPY_STATISTICS
 import app.template.patches.sofascore.controls.SOFASCORE_LINEUPS
 import app.template.patches.sofascore.controls.SOFASCORE_MATCH_FILTER
 import app.template.patches.sofascore.controls.SOFASCORE_PLAYER_SHEET
@@ -265,12 +271,14 @@ private val SOFASCORE_PATCHES = setOf(
     "Unlock developer options",
     "Use custom font",
     "Hide finished matches",
+    "Only show matches between two times",
     "Hide competition types",
     "Quiet hours",
     "Separate red card and penalty alerts",
     "Delay alerts",
     "Full standings details",
     "Copy match details",
+    "Copy match statistics",
     "Hide in line-ups",
     "Hide player sheet sections",
     "Add the stadium to calendar entries",
@@ -345,12 +353,14 @@ private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     TIME_24_HOUR +
     DISABLE_SCREENSHOT_PROMPT +
     HIDE_FINISHED_MATCHES +
+    KICKOFF_HOURS +
     HIDE_COMPETITION_TYPES +
     QUIET_HOURS +
     ALERT_CHANNELS +
     DELAY_ALERTS_FEATURES +
     FULL_STANDINGS +
     COPY_MATCH +
+    COPY_STATISTICS +
     HIDE_IN_LINEUPS +
     SHEET_SECTIONS.map { it.feature }
 
@@ -889,6 +899,7 @@ class SofascoreSmokeTest {
         val stockClasses = originalClasses(apk)
         SpoilerFreeChecks(byType, stockClasses).assertAll()
         assertMatchFilter(classes, stockClasses)
+        assertCopyStatistics(classes, stockClasses)
         assertAlerts(classes, stockClasses)
         assertDelayAlerts(classes, stockClasses)
         assertFullStandings(classes, stockClasses)
@@ -2500,10 +2511,11 @@ class SofascoreSmokeTest {
             // also carry the "Hide from pages" gates (2026-11-23), chained with Spoiler-free's in either order.
             val menu = listOf("Landroid/view/Menu;")
             val (matchMenu, stockMatchMenu) = pair(EVENT_ACTIVITY) { it.name == "onCreateOptionsMenu" && it.params() == menu }
-            // "Copy match details" (2026-12-24) hooks the same two methods of the match page.
+            // "Copy match details" (2026-12-24) and "Copy match statistics" (2026-12-26) hook the same two methods.
             assertChainedPageGates(matchMenu, stockMatchMenu, mapOf(
                 SPOILER_FREE_MODE.id to (SPOILER_FREE to "addMatchItem"),
                 COPY_MATCH.id to (SOFASCORE_COPY_MATCH to "addItem"),
+                COPY_STATISTICS.id to (SOFASCORE_COPY_STATISTICS to "addItem"),
             ))
             val (matchSetter, stockMatchSetter) = pair(EVENT_ACTIVITY) {
                 it.returnType == "V" && it.params() == listOf("Lcom/sofascore/model/mvvm/model/Event;") && !it.isStatic()
@@ -2511,6 +2523,7 @@ class SofascoreSmokeTest {
             assertChainedPageGates(matchSetter, stockMatchSetter, mapOf(
                 SPOILER_FREE_MODE.id to (SPOILER_FREE to "onMatch"),
                 COPY_MATCH.id to (SOFASCORE_COPY_MATCH to "onMatch"),
+                COPY_STATISTICS.id to (SOFASCORE_COPY_STATISTICS to "onMatch"),
             ))
             val (leagueMenu, stockLeagueMenu) = pair(LEAGUE_ACTIVITY) { it.name == "onCreateOptionsMenu" && it.params() == menu }
             assertChainedPageGates(leagueMenu, stockLeagueMenu, mapOf(
@@ -4122,9 +4135,57 @@ class SofascoreSmokeTest {
         }
         check(pinned == 1) { "$pinned lists of pinned leagues, expected one" }
         check(replaced == DAY_LIST_SITES && kept == 4) { "$replaced day checks replaced and $kept kept, expected $DAY_LIST_SITES and 4" }
-        check((HIDE_COMPETITION_TYPES + HIDE_FINISHED_MATCHES).none { it.default }) { "a match filter is on by default" }
+        check((HIDE_COMPETITION_TYPES + HIDE_FINISHED_MATCHES + KICKOFF_HOURS).none { it.default }) { "a match filter is on by default" }
         val ids = classes.single { it.type == SOFASCORE_MATCH_FILTER }.methods.flatMap { it.strings() }
-        check((HIDE_COMPETITION_TYPES + HIDE_FINISHED_MATCHES).all { it.id in ids }) { "MatchFilter does not read every switch" }
+        check((HIDE_COMPETITION_TYPES + HIDE_FINISHED_MATCHES + KICKOFF_HOURS).all { it.id in ids }) { "MatchFilter does not read every switch" }
+        check(KICKOFF_HOURS.id == "sofascore.kickoff_hours" && KICKOFF_HOURS.kind == HevalFeatureKind.HOURS) { "the two times changed their id or kind" }
+    }
+
+    /**
+     * Copy match statistics (2026-12-26): the statistics tab hands its period over right before it creates its list,
+     * behind the switch and in the register of that list; the stand-ins of CopyStatistics call the app's own two
+     * translations. The two menu gates are checked in assertMenusAndSubjects.
+     */
+    private fun assertCopyStatistics(classes: List<ClassDef>, stock: List<ClassDef>) {
+        check(COPY_STATISTICS.id == "sofascore.copy_statistics" && !COPY_STATISTICS.default) { "Copy match statistics changed its id or default" }
+        val string = "Ljava/lang/String;"
+        val context = "Landroid/content/Context;"
+        val original = stock.flatMap { it.methods }.filter {
+            it.returnType == "V" && it.params().isEmpty() && it.strings().containsAll(listOf("statisticsList", "DISTANCE_COVERED_SEEN_COUNTER"))
+        }.let { it.singleOrNull() ?: error("${it.size} stock statistics lists, expected one") }
+        val at = original.shownPeriod()
+        val list = classes.single { it.type == original.definingClass }.methods.single { it.sameAs(original) }
+        val code = list.instructions()
+        check(assertGate(list, COPY_STATISTICS.id, "the statistics list", at.index) == at.index + 6) { "the statistics hook does not fall through to the list" }
+        check(code[at.index].result() == at.scratch) { "the statistics gate uses v${code[at.index].result()}, expected v${at.scratch}" }
+        val read = code[at.index + 4]
+        val field = original.contextField()
+        check(read.opcode == Opcode.IGET_OBJECT && (read as TwoRegisterInstruction).let { it.registerA == at.scratch && it.registerB == at.adapter } &&
+            read.fieldRef()?.let { it.definingClass == field.definingClass && it.name == field.name && it.type == context } == true
+        ) { "the statistics hook does not read the list's Context" }
+        val call = code[at.index + 5]
+        check(call.opcode == Opcode.INVOKE_STATIC && call.callsAny(SOFASCORE_COPY_STATISTICS) && call.methodRef()?.name == "onShown" &&
+            call.arguments() == listOf(at.scratch, at.period)
+        ) { "the statistics hook does not hand over the context and the period: ${call.methodRef()}" }
+        assertOnlyAdded(list, stock, (at.index until at.index + 6).toSet())
+        check(classes.flatMap { it.methods }.count { m -> m.instructions().any { it.callsAny(SOFASCORE_COPY_STATISTICS) && it.methodRef()?.name == "onShown" } } == 1) {
+            "CopyStatistics.onShown is not called from exactly one method"
+        }
+
+        val helper = classes.single { it.type == SOFASCORE_COPY_STATISTICS }
+        for ((name, known) in mapOf("statisticName" to listOf("Accumulated Fouls", "Comeback to win"), "periodName" to listOf("ALL_PERIODS", "OT5"))) {
+            val app = stock.flatMap { it.methods }.single {
+                it.isStatic() && it.returnType == string && it.params() == listOf(context, string, string) && it.strings().containsAll(known)
+            }
+            val body = helper.methods.single { it.name == name }
+            val p0 = body.implementation!!.registerCount - 3
+            val insns = body.instructions()
+            check(body.isStatic() && body.params() == app.params() && insns.take(3).map { it.opcode } ==
+                listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT) &&
+                insns[0].methodRef()?.let { it.definingClass == app.definingClass && it.name == app.name } == true &&
+                insns[0].arguments() == listOf(p0, p0 + 1, p0 + 2) && insns[1].result() == p0 && insns[2].result() == p0
+            ) { "CopyStatistics.$name does not answer with the app's ${app.definingClass}->${app.name}" }
+        }
     }
 
     /** Quiet hours and Separate red card and penalty alerts (2026-12-24): the push receiver's two values and the builder's silent flag. */

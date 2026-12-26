@@ -339,6 +339,102 @@ internal fun resolveCopyNames(source: ModelSource): ResolvedNames {
     return names
 }
 
+private const val T_STAT_COLOURS = "Lcom/fotmob/android/feature/match/model/MatchTeamColors;"
+private const val T_NUMBER_FORMAT = "Ljava/text/NumberFormat;"
+private const val T_NUMBER = "Ljava/lang/Number;"
+private const val T_LIST = "Ljava/util/List;"
+
+/** The one class whose toString starts with [label] (outlined or not, the label is a string of that method). */
+private fun ModelSource.classWithToString(label: String): ClassDef {
+    val found = mutableListOf<ClassDef>()
+    eachClass { cls ->
+        val names = cls.methods.any { method ->
+            method.name == "toString" && method.parameterTypes.isEmpty() && method.implementation?.instructions?.any {
+                ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == label
+            } == true
+        }
+        if (names) found += cls
+    }
+    return found.singleOrNull() ?: throw PatchException("${found.size} classes with the toString \"$label\", expected one")
+}
+
+/**
+ * The fields of [owner] that its only constructor starting with the parameters [types] fills from them, in their order
+ * (each parameter is stored directly).
+ */
+internal fun constructorFields(owner: ClassDef, types: List<String>): List<FieldReference> {
+    val constructor = owner.methods.singleOrNull {
+        it.name == "<init>" && it.parameterTypes.take(types.size).map(CharSequence::toString) == types
+    } ?: throw PatchException("${owner.type}: no single constructor that starts with $types")
+    if (types.any { it == "J" || it == "D" }) throw PatchException("${owner.type}: wide parameters are not supported")
+    val code = constructor.implementation!!
+    val first = code.registerCount - constructor.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+    return types.indices.map { parameter ->
+        code.instructions.filter {
+            it.opcode.key().startsWith("IPUT") && (it as TwoRegisterInstruction).registerA == first + parameter
+        }.map { (it as ReferenceInstruction).reference as FieldReference }.singleOrNull()
+            ?.takeIf { it.definingClass == owner.type && it.type == types[parameter] }
+            ?: throw PatchException("${owner.type}: the constructor's parameter $parameter is not stored in one field")
+    }
+}
+
+/**
+ * What "Copy match statistics" reads (2026-12-26): a match's id, teams, score and status, and the rows of the Stats tab.
+ * Three row classes keep their toString; the possession row has none and is the one row class with two floats, a number
+ * format and the teams' colours, whose constructor takes title, home and away in that order.
+ */
+internal fun resolveStatisticsNames(source: ModelSource): ResolvedNames {
+    val names = ResolvedNames()
+    val copied = resolveCopyNames(source)
+    for (key in listOf("Match.id", "Match.HomeTeam", "Match.AwayTeam", "Match.homeScore", "Match.awayScore", "Match.StatusOfMatch", "Team.shownName")) {
+        names[key] = copied.getValue(key)
+    }
+    fun type(key: String, cls: ClassDef) {
+        names["$key.class"] = cls.type.removeSurrounding("L", ";").replace('/', '.')
+    }
+
+    val row = source.classWithToString("StatItem(statTitle=")
+    type("StatRow", row)
+    names.put("StatRow.title", toStringField(row, "StatItem(statTitle=", source), "I")
+    names.put("StatRow.home", toStringField(row, ", homeTeamStat=", source), T_NUMBER)
+    names.put("StatRow.away", toStringField(row, ", awayTeamStat=", source), T_NUMBER)
+    names.put("StatRow.format", row.fieldOfType(T_NUMBER_FORMAT))
+    names.put("StatRow.words", row.fieldOfType("Lkotlin/jvm/functions/Function1;"))
+    names.requireDistinct("StatRow")
+
+    val pair = source.classWithToString("MultiValueStatItem(statTitle=")
+    type("PairRow", pair)
+    names.put("PairRow.title", toStringField(pair, "MultiValueStatItem(statTitle=", source), "I")
+    names.put("PairRow.home", toStringField(pair, ", homeTeamValues=", source), T_LIST)
+    names.put("PairRow.away", toStringField(pair, ", awayTeamValues=", source), T_LIST)
+    names.requireDistinct("PairRow")
+    names["PairRow.text"] = pair.methods.filter {
+        it.returnType == "Ljava/lang/String;" && it.parameterTypes.map(CharSequence::toString) == listOf(T_LIST) && !AccessFlags.STATIC.isSet(it.accessFlags)
+    }.singleOrNull()?.name ?: throw PatchException("${pair.type}: no single (List)String, the text of its values")
+
+    val possession = mutableListOf<ClassDef>()
+    source.eachClass { cls ->
+        if (cls.superclass == row.superclass) {
+            val types = cls.instanceFields().map { it.type }
+            if (types.count { it == "F" } == 2 && types.count { it == "I" } == 1 && T_NUMBER_FORMAT in types && T_STAT_COLOURS in types) possession += cls
+        }
+    }
+    val share = possession.singleOrNull() ?: throw PatchException("${possession.size} possession rows, expected one")
+    type("PossessionRow", share)
+    val (title, home, away, format) = constructorFields(share, listOf("I", "F", "F", T_NUMBER_FORMAT))
+    names.put("PossessionRow.title", title)
+    names.put("PossessionRow.home", home)
+    names.put("PossessionRow.away", away)
+    names.put("PossessionRow.format", format)
+    names.requireDistinct("PossessionRow")
+
+    val header = source.classWithToString("GenericCardHeaderItem(text=")
+    type("HeaderRow", header)
+    names.put("HeaderRow.text", toStringField(header, "GenericCardHeaderItem(text=", source), "Ljava/lang/String;")
+    names.put("HeaderRow.id", header.fieldOfType("Ljava/lang/Integer;"))
+    return names
+}
+
 /** A getter that answers with a LocalizedName's text and else with the [stock] name: [localized] is what it asks the LocalizedName. */
 internal class ShownName(val getter: Method, val stock: FieldReference, val localized: MethodReference)
 

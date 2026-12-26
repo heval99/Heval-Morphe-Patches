@@ -1,18 +1,24 @@
 package app.template.extension.sofascore;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TimeZone;
 
 import app.template.extension.hevalcontrols.CompetitionKinds;
 import app.template.extension.hevalcontrols.HevalSettings;
 import app.template.extension.hevalcontrols.NameRules;
+import app.template.extension.hevalcontrols.QuietHours;
 
 /**
  * "Hide finished matches" ({@value #FINISHED}) and "Hide competition types" ({@value #WOMEN}, {@value #YOUTH},
  * {@value #FRIENDLIES}), all off by default (2026-12-24): one rule per match, asked by the Matches tab's day check
- * ({@link #keeps}) and, for the types only, by the Live tab's answer ({@link #filterLive}).
+ * ({@link #keeps}) and, for the types only, by the Live tab's answer ({@link #filterLive}). "Only show matches between
+ * two times" ({@value #KICKOFF}, 2026-12-26) is a third rule of the day check, with the range of {@link QuietHours}.
  *
  * <p>Every rule reads the match's own data, never a remembered list of competitions, so a competition nobody has seen
  * yet is caught too. Sofascore's own fields come first (the tags of its Gender and Level filter sheet, the
@@ -22,10 +28,14 @@ import app.template.extension.hevalcontrols.NameRules;
 @SuppressWarnings({"unused", "rawtypes"})
 public final class MatchFilter {
     static final String FINISHED = "sofascore.hide_finished";
+    static final String KICKOFF = "sofascore.kickoff_hours";
     static final String WOMEN = "sofascore.hide_women";
     static final String YOUTH = "sofascore.hide_youth";
     static final String FRIENDLIES = "sofascore.hide_friendlies";
     static final String LOWER = "sofascore.hide_lower";
+
+    /** The status types a start time says something about. A live match and a status nobody listed here stay. */
+    private static final Set<String> TIMED = new HashSet<>(Arrays.asList(SpoilerFree.NOT_STARTED, SpoilerFree.FINISHED, "postponed", "canceled"));
 
     private MatchFilter() {
     }
@@ -70,9 +80,15 @@ public final class MatchFilter {
     public static boolean keepsPinned(Object event, long day) {
         if (event == null) return true;
         try {
-            return !(HevalSettings.isEnabled(FINISHED) && isFinished(event) && isToday(day, System.currentTimeMillis()));
+            if (HevalSettings.isEnabled(FINISHED) && isFinished(event) && isToday(day, System.currentTimeMillis())) return false;
         } catch (Throwable failure) {
             HevalSettings.reportFailure(FINISHED, failure);
+        }
+        try {
+            int[] hours = QuietHours.of(HevalSettings.getHidden(KICKOFF));
+            return hours == null || startsWithin(event, hours);
+        } catch (Throwable failure) {
+            HevalSettings.reportFailure(KICKOFF, failure);
             return true;
         }
     }
@@ -143,6 +159,20 @@ public final class MatchFilter {
     /** Over, with a result. Cancelled and postponed matches have a status type of their own and stay. */
     static boolean isFinished(Object event) throws Exception {
         return SpoilerFree.FINISHED.equals(CountryFilter.call(event, "getStatusType"));
+    }
+
+    /**
+     * Whether the match starts between the two times of {@code hours} (see {@link QuietHours#contains}) on the phone's
+     * clock. True for a match that is live, has a status outside {@link #TIMED} or has no start.
+     */
+    static boolean startsWithin(Object event, int[] hours) throws Exception {
+        if (!TIMED.contains(CountryFilter.call(event, "getStatusType"))) return true;
+        Object start = CountryFilter.call(event, "getStartTimestamp");
+        if (!(start instanceof Long) || (Long) start <= 0) return true;
+        long millis = (Long) start * 1000L;
+        // Plain arithmetic: this runs for every match of a list.
+        int minute = (int) ((millis + TimeZone.getDefault().getOffset(millis)) / 60_000 % (24 * 60));
+        return QuietHours.contains(hours, minute);
     }
 
     /** Whether {@code day} (epoch seconds) is the phone's current date. */

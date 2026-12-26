@@ -873,3 +873,35 @@ is queued. It took that switch off, or a selection without that patch.
 "Full standings details": logo, name, P W D L GLS Diff PTS all readable at 411 and 360 dp, nothing cut off. "Delay alerts" with
 a made-up goal push: shown within 5 seconds when off, after 28 to 31 seconds at "30 seconds" with the app in the background.
 Not tried: the other delays, a reboot, deep sleep, and that a news push is not delayed (our test push never appeared).
+
+2026-12-26 (26.12.14 / 261214003), "Only show matches between two times" (opt-in, sofascore.kickoff_hours):
+- A third rule of the day check behind "Hide finished matches" (MatchFilter): same four lists of the Matches tab, pinned
+  leagues included. Favourites, the Live tab, the calendar's dots and search never ask it.
+- Only the status types notstarted, finished, postponed and canceled are compared. Live ones (inprogress, interrupted,
+  willcontinue), every other status and a match without a start stay.
+- The start is read in the phone's time zone; the first time counts, the second does not. A range over midnight shows the
+  evening and the early morning of the shown date, not the night that follows it.
+- The range is an hours setting of Patch settings (one list entry, read with QuietHours.of), so its row shows the times.
+- Stock has no such filter: its sheet knows gender, level and country.
+
+2026-12-26 (26.12.14 / 261214003), "Copy match statistics" (opt-in, sofascore.copy_statistics):
+- The statistics tab's adapter has one method that fills its list with a period (m48.y; "statisticsList",
+  "DISTANCE_COVERED_SEEN_COUNTER"). It runs after loading, on a live update and for a picked period, not for the share
+  sheets, which use the same adapter class. The hook hands over that period before the list is created.
+- Names of statistics and periods come from the app's own translation methods (b79.P and e9p.a, found by their strings).
+  The headings of the groups are translated inside a view holder only, so they are written in English with the app in English
+  and left out otherwise. The names of the teams are Sofascore's plain names, like in Copy match details.
+- The values are the row's own texts. The average shot distance is the one row the app converts on screen (metres or
+  yards); the text has Sofascore's own value.
+- MMA matches have no entry: their statistics are a tab of their own (MMA_STATISTICS), which does not use this adapter.
+- Stock can only share statistics as a picture. Its plain-text copies are a chat message, a promo code and other single values.
+- The table is StatsText in the Heval Controls core, shared with FotMob.
+Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the stock comparison pass. On the emulator the
+times work, also past midnight, and both copied tables equal the screen. The entry showed before there were statistics,
+because the page makes every item of its menu visible again when it prepares the menu; it is now only added when there is
+something to copy. A country whose matches are all outside the times keeps its row and opens to nothing.
+
+2026-12-26, saved competition sets: deferred. The present lists would have to be backed up before a set is applied, a set
+needs a name, a list to pick from and a way to delete it, and an export carries only registered switches and lists (keys up to
+100 characters), so sets need a change of the shared settings core. Profiles in Patch settings already switch everything at
+once. First to find out on the emulator: whether pull to refresh rebuilds the Matches tab with changed hidden lists.

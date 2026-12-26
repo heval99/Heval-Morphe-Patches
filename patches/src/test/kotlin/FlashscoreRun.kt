@@ -4,6 +4,7 @@ import app.template.patches.flashscore.competitions.COUNTRY_FEATURES
 import app.template.patches.flashscore.competitions.HIDE_COMPETITION_NAMES
 import app.template.patches.flashscore.competitions.HIDE_COMPETITION_TYPES
 import app.template.patches.flashscore.competitions.HIDE_FINISHED
+import app.template.patches.flashscore.competitions.START_TIMES
 import app.template.patches.flashscore.lineup.HIDE_LINEUP_RATINGS
 import app.template.patches.flashscore.misc.clock.FLASHSCORE_DATE_ORDER_FEATURES
 import app.template.patches.flashscore.misc.clock.TIME_12_HOUR
@@ -241,8 +242,8 @@ internal class FlashscoreRun(val apk: File, val workDir: File, val classes: List
     /** The unpatched classes, read straight from the APK's dex files. */
 }
 
-/** Every Patch settings row added on 2026-12-24. */
+/** Every Patch settings row added since 2026-12-24. */
 internal val FLASHSCORE_OPT_IN_FEATURES = listOf(
-    HIDE_FINISHED, HIDE_COMPETITION_NAMES, FLASHSCORE_QUIET_HOURS, TIME_12_HOUR, COPY_MATCH, ADD_TO_CALENDAR, HIDE_LINEUP_RATINGS,
+    HIDE_FINISHED, START_TIMES, HIDE_COMPETITION_NAMES, FLASHSCORE_QUIET_HOURS, TIME_12_HOUR, COPY_MATCH, ADD_TO_CALENDAR, HIDE_LINEUP_RATINGS,
     SEPARATE_ALERT_TYPES,
 ) + HIDE_COMPETITION_TYPES + COUNTRY_FEATURES + FLASHSCORE_DATE_ORDER_FEATURES

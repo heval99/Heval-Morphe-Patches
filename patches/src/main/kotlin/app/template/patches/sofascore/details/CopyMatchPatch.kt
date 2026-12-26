@@ -44,8 +44,24 @@ internal fun BytecodePatchContext.requireGetters(what: String, getters: Map<Stri
     names.filterNot(present::contains).takeIf { it.isNotEmpty() }?.let { throw PatchException("$what: $type no longer has the getters $it") }
 }
 
-// The match page keeps its class name. onCreateOptionsMenu is the framework's, and the page has one (Event)V method:
-// it refreshes the menu with every update of the match (Spoiler-free mode hooks the same two; either works alone).
+/**
+ * The match page's menu builder and its method that takes the match. The page keeps its class name, onCreateOptionsMenu is
+ * the framework's, and the page has one (Event)V method: it refreshes the menu with every update of the match
+ * (Spoiler-free mode, Copy match details and Copy match statistics hook the same two; each works alone).
+ */
+internal fun BytecodePatchContext.matchPageMethods(what: String): Pair<MutableMethod, MutableMethod> {
+    val page = mutableClassDefBy(EVENT_ACTIVITY)
+    fun hook(returnType: String, parameter: String, method: String, matches: (MutableMethod) -> Boolean = { true }): MutableMethod {
+        val found = page.methods.filter {
+            it.returnType == returnType && it.parameterTypes.map(CharSequence::toString) == listOf(parameter) &&
+                !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && matches(it)
+        }
+        return (found.singleOrNull() ?: throw PatchException("$EVENT_ACTIVITY has ${found.size} $method methods, expected one"))
+            .also { it.requireNoBranchTargetAt(0, what) }
+    }
+    return hook("Z", MENU, "onCreateOptionsMenu") { it.name == "onCreateOptionsMenu" } to hook("V", "${MODEL}Event;", "(Event)V")
+}
+
 @Suppress("unused")
 val copyMatchPatch = sofascoreControls.featurePatch(
     COPY_MATCH,
@@ -54,17 +70,7 @@ val copyMatchPatch = sofascoreControls.featurePatch(
 ) {
     classDefBy(SOFASCORE_COPY_MATCH)
     requireGetters("Copy match details", COPY_REFLECTED)
-    val page = mutableClassDefBy(EVENT_ACTIVITY)
-    fun hook(returnType: String, parameter: String, what: String, matches: (MutableMethod) -> Boolean = { true }): MutableMethod {
-        val found = page.methods.filter {
-            it.returnType == returnType && it.parameterTypes.map(CharSequence::toString) == listOf(parameter) &&
-                !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && matches(it)
-        }
-        return (found.singleOrNull() ?: throw PatchException("$EVENT_ACTIVITY has ${found.size} $what methods, expected one"))
-            .also { it.requireNoBranchTargetAt(0, "Copy match details") }
-    }
-    val menu = hook("Z", MENU, "onCreateOptionsMenu") { it.name == "onCreateOptionsMenu" }
-    val match = hook("V", "${MODEL}Event;", "(Event)V")
+    val (menu, match) = matchPageMethods("Copy match details")
     menu.addHevalGate(COPY_MATCH.id) {
         "invoke-static/range { p0 .. p1 }, $SOFASCORE_COPY_MATCH->addItem(Ljava/lang/Object;$MENU)V"
     }

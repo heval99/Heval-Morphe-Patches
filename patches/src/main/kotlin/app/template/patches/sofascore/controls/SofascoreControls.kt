@@ -54,7 +54,7 @@ internal const val SOFASCORE_COMPETITION_CARDS = "Lapp/template/extension/sofasc
 /** The "Hide shorts and influencer videos" hook (the group a feed place gets) in extensions/sofascore. */
 internal const val SOFASCORE_FEED_VIDEOS = "Lapp/template/extension/sofascore/FeedVideos;"
 
-/** The "Hide finished matches" and "Hide competition types" rules (day check, Live tab) in extensions/sofascore. */
+/** The "Hide finished matches", "Only show matches between two times" and "Hide competition types" rules (day check, Live tab) in extensions/sofascore. */
 internal const val SOFASCORE_MATCH_FILTER = "Lapp/template/extension/sofascore/MatchFilter;"
 
 /** The "Quiet hours" and "Separate red card and penalty alerts" hooks in extensions/sofascore. */
@@ -68,6 +68,9 @@ internal const val SOFASCORE_STANDINGS_DETAILS = "Lapp/template/extension/sofasc
 
 /** The "Copy match details" hooks (match page menu item) in extensions/sofascore. */
 internal const val SOFASCORE_COPY_MATCH = "Lapp/template/extension/sofascore/CopyMatch;"
+
+/** The "Copy match statistics" hooks (match page menu item, the statistics tab's period) in extensions/sofascore. */
+internal const val SOFASCORE_COPY_STATISTICS = "Lapp/template/extension/sofascore/CopyStatistics;"
 
 /** The "Hide player sheet sections" hook (the sections of a player's match sheet) in extensions/sofascore. */
 internal const val SOFASCORE_PLAYER_SHEET = "Lapp/template/extension/sofascore/PlayerSheet;"
