@@ -1,3 +1,168 @@
+## 4.0.0-dev.9 (2026-12-26)
+
+> Pre-release on the dev channel. Changes since v4.0.0-dev.8. Stable users get these changes with the next stable release.
+
+In this release: 37 new patches and changes to 31 of the 118 supported apps.
+
+Needs Morphe Manager 2.11.0 or newer.
+
+### Highlights
+- **New in 4 apps:** Article line spacing (Århus Stiftstidende, Fyens Stiftstidende, JydskeVestkysten and Nordjyske)
+- **New in 4 apps:** Disable rating prompts (Fishing Points, Futbin, Hevy and Minimalist Launcher)
+- **Most new patches:** Samsung Keyboard (4)
+
+### Action Launcher · 53.0
+
+- **Action Launcher - New patch:** Keep app drawer position — The app drawer opens where you left it instead of at the top
+- **Action Launcher - New patch:** Lock desktop when screen turns off — Locks an unlocked desktop again when the screen turns off, if you have used the desktop lock before
+
+### Aqua Mail · 2.8.4
+
+- **Aqua Mail - New patch:** Warn about forgotten attachments — Asks before sending when your message mentions an attachment but has none
+
+### Århus Stiftstidende · 15.32
+
+- **Århus Stiftstidende - New patch:** Article line spacing — Sets the space between the lines in articles
+
+### BeSoccer · 6.8.0
+
+- **BeSoccer - New patch:** Hide news tabs — Hides the tabs you choose on the news page
+
+### Business Calendar 2 · 2.56.0
+
+- **Business Calendar 2 - New patch:** Hide What's new — Stops the What's new screen from opening after an update
+
+### CamScanner · 7.31.5.2612090000
+
+- **CamScanner - New patch:** Disable nags — Hides start-up surveys, offers and tips, and the rating prompt
+
+### CCleaner · 26.16.1
+
+- **CCleaner - Improved:** Disable ads also hides the upgrade button at the top and the other apps in the Tools tab
+
+### Ekstra Bladet · 2026.09.20
+
+- **Ekstra Bladet - New patch:** Follow system text size — Shows articles in the text size set on your phone
+- **Ekstra Bladet - New patch:** Mute video autoplay — Videos that start on their own play without sound until you tap them
+
+### Firefox · 162.0.2
+
+- **Firefox - New patch:** Close duplicate tabs — Adds an option to the tab list menu that closes tabs with the same address
+
+### Fishing Points · 4.8.3
+
+- **Fishing Points - New patch:** Disable rating prompts — Disables the prompts to rate the app
+
+### Flashscore · 26.12.2
+
+- **Flashscore - New patch:** Only show matches between two times — Adds a setting that only shows matches between two times in the match lists
+
+### FotMob · 246.18986.20261214
+
+- **FotMob - New patch:** Copy match statistics — Adds an entry to the match page's menu that copies the opened stats as a text table
+
+### Futbin · 27.20
+
+- **Futbin - New patch:** Disable rating prompts — Disables the rating prompt
+
+### Fyens Stiftstidende · 15.32
+
+- **Fyens Stiftstidende - New patch:** Article line spacing — Sets the space between the lines in articles
+
+### Hevy · 3.6.2
+
+- **Hevy - New patch:** Disable rating prompts — Disables the prompts to rate the app after a workout and in the feed
+- **Hevy - New patch:** Hide feed cards — Hides the promotion and report cards above the feed. A card about a failed payment stays
+
+### JydskeVestkysten · 15.32
+
+- **JydskeVestkysten - New patch:** Article line spacing — Sets the space between the lines in articles
+
+### Livescore · 10.7
+
+- **Livescore - New patch:** Hide match tabs — Hides the tabs you choose on football match pages; the row goes too when fewer than two are left
+
+### mail.com · 9.23.4
+
+- **mail.com - New patch:** Hide Files — Hides the bottom bar with the Photos/Files tab
+- **mail.com - Improved:** Hide upsells also hides more upgrade cards
+
+### Minimalist Launcher · 2.0.2v243
+
+- **Minimalist Launcher - New patch:** Disable rating prompts — Disables the review, recommend and survey prompts
+
+### Moon+ Reader · 11.0
+
+- **Moon+ Reader - Improved:** Disable ads also hides the Remove Ads row in the menu
+
+### Niagara Launcher · 1.16.42
+
+- **Niagara Launcher - New patch:** Hide promotions — Hides the Pro offer, changelog, price change and survey tiles on the home screen
+
+### Nordjyske · 8.0.21
+
+- **Nordjyske - New patch:** Article line spacing — Sets the space between the lines in articles
+
+### Pro Launcher · v2.4.6
+
+- **Pro Launcher - New patch:** Disable search auto-launch — Search no longer opens the last app left by itself. Tap it or press Enter to open it
+
+### RTÉ News · 10.0.5
+
+- **RTÉ News - New patch:** Disable update prompts — Disables the optional update prompt
+
+### Samsung Keyboard · 5.9.50.48
+
+- **Samsung Keyboard - New patch:** Delete unpinned clips — Lets you pick an age in Patch settings after which unpinned clipboard items are deleted
+- **Samsung Keyboard - New patch:** Hide clipboard previews — Hides copied text and pictures in the clipboard and on the suggestion strip
+- **Samsung Keyboard - New patch:** Own swipe gestures — Lets you pick what a swipe with two or three fingers over the keys does
+- **Samsung Keyboard - New patch:** Paste as plain text — Pastes text from the clipboard without its formatting. Images are pasted as before
+- **Samsung Keyboard - Improved:** Text editing buttons can also show Undo and Redo
+
+### Shazam · 17.3.0-261203
+
+- **Shazam - New patch:** Export song history — Adds a row to the settings that saves the songs on this phone as a CSV file
+
+### Simple Radio · 6.3.2
+
+- **Simple Radio - New patch:** Play last station at launch — Plays the last station when the app starts from its icon
+
+### Sofascore · 26.12.14
+
+- **Sofascore - New patch:** Copy match statistics — Adds a menu item to the match page that copies the statistics you opened as a text table
+- **Sofascore - New patch:** Only show matches between two times — Adds a setting that only shows matches between two times in the Matches tab
+
+### The Guardian · 6.244.23717
+
+- **The Guardian - New patch:** Hide headlines with chosen words — Hides articles in sections and topic lists when the headline or summary has a word you choose
+
+### Truecaller · 26.49.9
+
+- **Truecaller - New patch:** Group calls — Lets you choose how the new call log groups calls
+- **Truecaller - New patch:** Hide in recent apps — Hides what Truecaller shows in the recent apps screen. Needs Android 13 or newer
+
+### YouSee Play · 13.13.0 (build 22073)
+
+- **YouSee Play - New patch:** Turn off next episode autoplay — The next episode starts when you tap it, not when the countdown ends
+
+### Other changes
+- Changed: Ported patches now name the project they come from
+
+### Credits
+- Frosted glass, size, hide and voice input parts of the Samsung Keyboard patches from https://github.com/bearinmindcat/morphe-patches (GPL-3.0)
+- Brave Origin, Four-column new tab tiles and Custom new tab wallpaper from https://github.com/dh6k/morphe-patches (GPL-3.0)
+- Six Brave page, link, display and menu patches and Allow incognito screenshots from https://github.com/beepboopmachine/brave-patches (GPL-3.0)
+- Brave's Auto-hide toolbar with accessibility services from https://github.com/zimza1abim/kanye-morphe-patches (GPL-3.0)
+- Niagara's numbers tile fix and weather patches from https://github.com/d0nj/morphe-patches (GPL-3.0)
+- Listonic prompt, offer and permission patches from https://github.com/JoFSlash/morphe-patches (GPL-3.0)
+- WSJ nags, prediction markets and Incognito reading patches from https://github.com/semicoloncolonel/mobile-morphe-patches (GPL-3.0)
+
+### Download and verify
+
+[patches-4.0.0-dev.9.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.9/patches-4.0.0-dev.9.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.9/SHA256SUMS.txt) · [All changes since v4.0.0-dev.8](https://github.com/heval99/Heval-Morphe-Patches/compare/v4.0.0-dev.8...v4.0.0-dev.9)
+
+Build provenance: `gh attestation verify patches-4.0.0-dev.9.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 4.0.0-dev.8 (2026-12-26)
 
 > Pre-release on the dev channel. Changes since v4.0.0-dev.7. Stable users get these changes with the next stable release.

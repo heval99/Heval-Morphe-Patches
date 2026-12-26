@@ -45,7 +45,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 [open an issue](https://github.com/heval99/Heval-Morphe-Patches/issues/new/choose).
 
 <!-- PATCHES_START EXPANDED -->
-> **[v4.0.0-dev.8](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v4.0.0-dev.8)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**118** apps&nbsp;&nbsp;•&nbsp;&nbsp;**714** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-26
+> **[v4.0.0-dev.9](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v4.0.0-dev.9)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**118** apps&nbsp;&nbsp;•&nbsp;&nbsp;**751** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-26
 
 🚫 ads&nbsp;&nbsp;🛡️ telemetry / tracking&nbsp;&nbsp;💎 premium / pro&nbsp;&nbsp;🔑 license check&nbsp;&nbsp;🔕 prompts / notifications&nbsp;&nbsp;🧪 experimental
 
@@ -58,21 +58,21 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/com.scores365.png" width="20" height="20" alt=""> | **365Scores** | 🚫 🛡️ 💎 🔕 🧩 22 | `15.0.4` | APKM | [Play](https://play.google.com/store/apps/details?id=com.scores365) |
 | <img src="assets/icons/com.football433.png" width="20" height="20" alt=""> | **433** | 🚫 🛡️ 🧪 2 | `2.3.688` | APKM | [Play](https://play.google.com/store/apps/details?id=com.football433) |
 | <img src="assets/icons/com.onesports.score.png" width="20" height="20" alt=""> | **AiScore** | 🚫 🛡️ 💎 🧩 6 | `4.3.5` | APKM | [Play](https://play.google.com/store/apps/details?id=com.onesports.score) |
-| <img src="assets/icons/com.resultadosfutbol.mobile.png" width="20" height="20" alt=""> | **BeSoccer** | 🚫 🛡️ 🔑 🧩 5 | `6.8.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.resultadosfutbol.mobile) |
+| <img src="assets/icons/com.resultadosfutbol.mobile.png" width="20" height="20" alt=""> | **BeSoccer** | 🚫 🛡️ 🔑 🧩 6 | `6.8.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.resultadosfutbol.mobile) |
 | <img src="assets/icons/com.bleacherreport.android.teamstream.png" width="20" height="20" alt=""> | **Bleacher Report** | 🚫 🛡️ 🔕 🧩 5 | `11.16.0.40` | APKM | [Play](https://play.google.com/store/apps/details?id=com.bleacherreport.android.teamstream) |
 | <img src="assets/icons/club.boxbox.android.png" width="20" height="20" alt=""> | **BoxBox** | 🚫 🛡️ 💎 3 | `5.4.21` | APKM | [Play](https://play.google.com/store/apps/details?id=club.boxbox.android) |
 | <img src="assets/icons/in.cricketexchange.app.cricketexchange.png" width="20" height="20" alt=""> | **CREX** | 🚫 💎 2 | `26.12.06` | APKM | [Play](https://play.google.com/store/apps/details?id=in.cricketexchange.app.cricketexchange) |
 | <img src="assets/icons/ro.rcsrds.digisport.png" width="20" height="20" alt=""> | **Digi Sport** | 🚫 🛡️ 🔕 🧩 9 | `1.1.17` | APK | [Play](https://play.google.com/store/apps/details?id=ro.rcsrds.digisport) |
 | <img src="assets/icons/com.eurosport.png" width="20" height="20" alt=""> | **Eurosport** | 🚫 🛡️ 🔕 🧩 5 | `8.36.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.eurosport) |
-| <img src="assets/icons/eu.livesport.FlashScore_com.png" width="20" height="20" alt=""> | **Flashscore** | 🚫 🛡️ 💎 🔕 🧩 35 | `26.12.2` | APKS | [Play](https://play.google.com/store/apps/details?id=eu.livesport.FlashScore_com) |
+| <img src="assets/icons/eu.livesport.FlashScore_com.png" width="20" height="20" alt=""> | **Flashscore** | 🚫 🛡️ 💎 🔕 🧩 36 | `26.12.2` | APKS | [Play](https://play.google.com/store/apps/details?id=eu.livesport.FlashScore_com) |
 | <img src="assets/icons/se.footballaddicts.livescore.png" width="20" height="20" alt=""> | **Forza Football** | 🚫 🛡️ 💎 🧩 8 | `7.0.1` | APKM | [Play](https://play.google.com/store/apps/details?id=se.footballaddicts.livescore) |
-| <img src="assets/icons/com.mobilefootie.wc2010.png" width="20" height="20" alt=""> | **FotMob** | 🚫 🛡️ 💎 🔕 🧩 47 | `246.18986.20261214` | APKM | [Play](https://play.google.com/store/apps/details?id=com.mobilefootie.wc2010) |
-| <img src="assets/icons/com.futbin.png" width="20" height="20" alt=""> | **Futbin** | 🚫 🛡️ 🧩 3 | `27.20` | APK | [Play](https://play.google.com/store/apps/details?id=com.futbin) |
+| <img src="assets/icons/com.mobilefootie.wc2010.png" width="20" height="20" alt=""> | **FotMob** | 🚫 🛡️ 💎 🔕 🧩 48 | `246.18986.20261214` | APKM | [Play](https://play.google.com/store/apps/details?id=com.mobilefootie.wc2010) |
+| <img src="assets/icons/com.futbin.png" width="20" height="20" alt=""> | **Futbin** | 🚫 🛡️ 🔕 🧩 4 | `27.20` | APK | [Play](https://play.google.com/store/apps/details?id=com.futbin) |
 | <img src="assets/icons/lequipe.fr.png" width="20" height="20" alt=""> | **L'Équipe** | 🚫 🛡️ 🧪 2 | `10.74.0` | APKM | [Play](https://play.google.com/store/apps/details?id=lequipe.fr) |
-| <img src="assets/icons/com.livescore.png" width="20" height="20" alt=""> | **Livescore** | 🚫 🛡️ 🔕 🧩 8 | `10.7` | APK | [Play](https://play.google.com/store/apps/details?id=com.livescore) |
+| <img src="assets/icons/com.livescore.png" width="20" height="20" alt=""> | **Livescore** | 🚫 🛡️ 🔕 🧩 9 | `10.7` | APK | [Play](https://play.google.com/store/apps/details?id=com.livescore) |
 | <img src="assets/icons/one.cricket.app.png" width="20" height="20" alt=""> | **OneCricket** | 🚫 🧩 2 | `26.10.01` | APKM | [Play](https://play.google.com/store/apps/details?id=one.cricket.app) |
 | <img src="assets/icons/de.motain.iliga.png" width="20" height="20" alt=""> | **OneFootball** | 🚫 🛡️ 🔕 🧩 11 | `15.156.1` | APKM | [Play](https://play.google.com/store/apps/details?id=de.motain.iliga) |
-| <img src="assets/icons/com.sofascore.results.png" width="20" height="20" alt=""> | **Sofascore** | 🚫 🛡️ 💎 🔕 🧩 66 | `26.12.14` | APKM | [Play](https://play.google.com/store/apps/details?id=com.sofascore.results) |
+| <img src="assets/icons/com.sofascore.results.png" width="20" height="20" alt=""> | **Sofascore** | 🚫 🛡️ 💎 🔕 🧩 68 | `26.12.14` | APKM | [Play](https://play.google.com/store/apps/details?id=com.sofascore.results) |
 | <img src="assets/icons/de.transfermarkt.v2.png" width="20" height="20" alt=""> | **Transfermarkt** | 🚫 🛡️ 🔕 🧩 8 | `4.4.2` | APKM | [Play](https://play.google.com/store/apps/details?id=de.transfermarkt.v2) |
 | <img src="assets/icons/com.yahoo.mobile.client.android.sportacular.png" width="20" height="20" alt=""> | **Yahoo Sports** | 🚫 🛡️ 🧩 5 | `12.31.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.yahoo.mobile.client.android.sportacular) |
 
@@ -85,32 +85,32 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/bbc.mobile.news.ww.png" width="20" height="20" alt=""> | **BBC News** | 🚫 🛡️ 🔕 🧩 4 | `2026.12.0` | APKM | [Play](https://play.google.com/store/apps/details?id=bbc.mobile.news.ww) |
 | <img src="https://img.shields.io/badge/-%20-002B5C?style=flat-square" height="14" alt=""> | **Berlingske** | 🚫 🛡️ 🧩 3 | `4.5.8` | APKM | [Play](https://play.google.com/store/apps/details?id=com.mecom.Berlingske) |
 | <img src="https://img.shields.io/badge/-%20-0057B8?style=flat-square" height="14" alt=""> | **Blockbuster** | 🛡️ 1 | `7.1.29` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.tdc.blockbuster.nordic) |
-| <img src="https://img.shields.io/badge/-%20-E30613?style=flat-square" height="14" alt=""> | **Ekstra Bladet** | 🛡️ 1 | `2026.09.20` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.ekstrabladet.breakingnews) |
-| <img src="https://img.shields.io/badge/-%20-E30613?style=flat-square" height="14" alt=""> | **Fyens Stiftstidende** | 🚫 🛡️ 🧩 3 | `15.32` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.fyensstifts.areader) |
-| <img src="https://img.shields.io/badge/-%20-E30613?style=flat-square" height="14" alt=""> | **JydskeVestkysten** | 🚫 🛡️ 🧩 3 | `15.32` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.jydskevestkystenmain.areader) |
+| <img src="https://img.shields.io/badge/-%20-E30613?style=flat-square" height="14" alt=""> | **Ekstra Bladet** | 🛡️ 🧩 3 | `2026.09.20` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.ekstrabladet.breakingnews) |
+| <img src="https://img.shields.io/badge/-%20-E30613?style=flat-square" height="14" alt=""> | **Fyens Stiftstidende** | 🚫 🛡️ 🧩 4 | `15.32` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.fyensstifts.areader) |
+| <img src="https://img.shields.io/badge/-%20-E30613?style=flat-square" height="14" alt=""> | **JydskeVestkysten** | 🚫 🛡️ 🧩 4 | `15.32` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.jydskevestkystenmain.areader) |
 | <img src="https://img.shields.io/badge/-%20-C8102E?style=flat-square" height="14" alt=""> | **Jyllands Posten** | 🚫 🛡️ 2 | `2026.11.20` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.jyllandsposten.jp) |
 | <img src="assets/icons/com.monefy.app.lite.png" width="20" height="20" alt=""> | **Monefy** | 🛡️ 💎 🧩 3 | `1.23.7` | APKM | [Play](https://play.google.com/store/apps/details?id=com.monefy.app.lite) |
 | <img src="assets/icons/com.divum.MoneyControl.png" width="20" height="20" alt=""> | **Moneycontrol** | 🚫 🧪 1 | `14.6.4` | APKM | [Play](https://play.google.com/store/apps/details?id=com.divum.MoneyControl) |
 | <img src="https://img.shields.io/badge/-%20-0B1F3A?style=flat-square" height="14" alt=""> | **Nordisk Film+** | 🛡️ 1 | `1.5.4` | APKM | [Play](https://play.google.com/store/apps/details?id=com.nordiskfilmplus.android) |
-| <img src="https://img.shields.io/badge/-%20-E20110?style=flat-square" height="14" alt=""> | **Nordjyske** | 🚫 🛡️ 🧩 3 | `8.0.21` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.nordjyske.reader) |
+| <img src="https://img.shields.io/badge/-%20-E20110?style=flat-square" height="14" alt=""> | **Nordjyske** | 🚫 🛡️ 🧩 4 | `8.0.21` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.nordjyske.reader) |
 | <img src="https://img.shields.io/badge/-%20-E30613?style=flat-square" height="14" alt=""> | **Politiken** | 🚫 🛡️ 2 | `4.1.6` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.pol.news) |
-| <img src="assets/icons/ie.rte.news.png" width="20" height="20" alt=""> | **RTÉ News** | 🚫 🛡️ 2 | `10.0.5` | APKM | [Play](https://play.google.com/store/apps/details?id=ie.rte.news) |
-| <img src="assets/icons/com.guardian.png" width="20" height="20" alt=""> | **The Guardian** | 🚫 🛡️ 🧩 6 | `6.244.23717` | APKM | [Play](https://play.google.com/store/apps/details?id=com.guardian) |
+| <img src="assets/icons/ie.rte.news.png" width="20" height="20" alt=""> | **RTÉ News** | 🚫 🛡️ 🔕 3 | `10.0.5` | APKM | [Play](https://play.google.com/store/apps/details?id=ie.rte.news) |
+| <img src="assets/icons/com.guardian.png" width="20" height="20" alt=""> | **The Guardian** | 🚫 🛡️ 🧩 7 | `6.244.23717` | APKM | [Play](https://play.google.com/store/apps/details?id=com.guardian) |
 | <img src="assets/icons/wsj.reader_sp.png" width="20" height="20" alt=""> | **The Wall Street Journal** | 🚫 🛡️ 🔕 🧩 6 | `15.15.0.46456` | APK | [Play](https://play.google.com/store/apps/details?id=wsj.reader_sp) |
 | <img src="https://img.shields.io/badge/-%20-E30613?style=flat-square" height="14" alt=""> | **TV 2 Nyheder** | 🚫 🛡️ 🧩 3 | `2026.12.1-10191:RELEASE` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.tv2.nyhedscenter) |
 | <img src="https://img.shields.io/badge/-%20-E30613?style=flat-square" height="14" alt=""> | **TV 2 Play** | 🚫 🛡️ 🔕 🧩 5 | `2026.12-1` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.tv2.tv2play) |
-| <img src="https://img.shields.io/badge/-%20-00539B?style=flat-square" height="14" alt=""> | **Århus Stiftstidende** | 🚫 🛡️ 🧩 3 | `15.32` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.aasmain.areader) |
+| <img src="https://img.shields.io/badge/-%20-00539B?style=flat-square" height="14" alt=""> | **Århus Stiftstidende** | 🚫 🛡️ 🧩 4 | `15.32` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.aasmain.areader) |
 
 #### 💬 Messaging, email & calls <sub>6 apps</sub>
 
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
-| <img src="assets/icons/org.kman.AquaMail.png" width="20" height="20" alt=""> | **Aqua Mail** | 🚫 🛡️ 💎 🧩 4 | `2.8.4` | APKM | [Play](https://play.google.com/store/apps/details?id=org.kman.AquaMail) |
+| <img src="assets/icons/org.kman.AquaMail.png" width="20" height="20" alt=""> | **Aqua Mail** | 🚫 🛡️ 💎 🧩 5 | `2.8.4` | APKM | [Play](https://play.google.com/store/apps/details?id=org.kman.AquaMail) |
 | <img src="assets/icons/me.bluemail.mail.png" width="20" height="20" alt=""> | **BlueMail** | 🚫 🛡️ 🧩 3 | `2.2.456` | APKM | [Play](https://play.google.com/store/apps/details?id=me.bluemail.mail) |
 | <img src="https://img.shields.io/badge/-%20-2196F3?style=flat-square" height="14" alt=""> | **Eyecon** | 🚫 🛡️ 💎 🔕 🧩 15 | `4.2026.12.21.1423` | APKM | [Play](https://play.google.com/store/apps/details?id=com.eyecon.global) |
 | <img src="assets/icons/eu.faircode.email.png" width="20" height="20" alt=""> | **FairEmail** | 💎 1 | `1.2345` | APK | [Play](https://play.google.com/store/apps/details?id=eu.faircode.email) |
-| <img src="assets/icons/com.mail.mobile.android.mail.png" width="20" height="20" alt=""> | **mail.com** | 🚫 🛡️ 🔕 🧩 4 | `9.23.4` | APKM | [Play](https://play.google.com/store/apps/details?id=com.mail.mobile.android.mail) |
-| <img src="assets/icons/com.truecaller.png" width="20" height="20" alt=""> | **Truecaller** | 🚫 🛡️ 💎 🔕 🧩 50 | `26.49.9` | APKM | [Play](https://play.google.com/store/apps/details?id=com.truecaller) |
+| <img src="assets/icons/com.mail.mobile.android.mail.png" width="20" height="20" alt=""> | **mail.com** | 🚫 🛡️ 🔕 🧩 5 | `9.23.4` | APKM | [Play](https://play.google.com/store/apps/details?id=com.mail.mobile.android.mail) |
+| <img src="assets/icons/com.truecaller.png" width="20" height="20" alt=""> | **Truecaller** | 🚫 🛡️ 💎 🔕 🧩 52 | `26.49.9` | APKM | [Play](https://play.google.com/store/apps/details?id=com.truecaller) |
 
 #### 🎵 Music, podcasts & radio <sub>10 apps</sub>
 
@@ -123,8 +123,8 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/com.jetappfactory.jetaudio.png" width="20" height="20" alt=""> | **jetAudio** | 💎 1 | `13.2.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.jetappfactory.jetaudio) |
 | <img src="assets/icons/com.Project100Pi.themusicplayer.png" width="20" height="20" alt=""> | **Pi Music Player** | 🚫 🛡️ 💎 🔕 4 | `3.2.4.0_release_1` | APKM | [Play](https://play.google.com/store/apps/details?id=com.Project100Pi.themusicplayer) |
 | <img src="assets/icons/com.podcast.podcasts.png" width="20" height="20" alt=""> | **Podcast Republic** | 🚫 🛡️ 🔕 🧩 5 | `9.17.0-260909124` | APK | [Play](https://play.google.com/store/apps/details?id=com.podcast.podcasts) |
-| <img src="assets/icons/com.shazam.android.png" width="20" height="20" alt=""> | **Shazam** | 🛡️ 🧩 7 | `17.3.0-261203` | APKM | [Play](https://play.google.com/store/apps/details?id=com.shazam.android) |
-| <img src="assets/icons/com.streema.simpleradio.png" width="20" height="20" alt=""> | **Simple Radio** | 🚫 🛡️ 💎 🔕 4 | `6.3.2` | APKM | [Play](https://play.google.com/store/apps/details?id=com.streema.simpleradio) |
+| <img src="assets/icons/com.shazam.android.png" width="20" height="20" alt=""> | **Shazam** | 🛡️ 🧩 8 | `17.3.0-261203` | APKM | [Play](https://play.google.com/store/apps/details?id=com.shazam.android) |
+| <img src="assets/icons/com.streema.simpleradio.png" width="20" height="20" alt=""> | **Simple Radio** | 🚫 🛡️ 💎 🔕 🧩 5 | `6.3.2` | APKM | [Play](https://play.google.com/store/apps/details?id=com.streema.simpleradio) |
 | <img src="assets/icons/com.melodis.midomiMusicIdentifier.freemium.png" width="20" height="20" alt=""> | **SoundHound** | 🚫 🛡️ 🧩 4 | `10.5.8` | APK | [Play](https://play.google.com/store/apps/details?id=com.melodis.midomiMusicIdentifier.freemium) |
 
 #### 📺 Video & TV <sub>7 apps</sub>
@@ -137,7 +137,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/com.viaplay.android.png" width="20" height="20" alt=""> | **Viaplay** | 🚫 🛡️ 🔕 🧩 🧪 4 | `26.50.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.viaplay.android) |
 | <img src="https://img.shields.io/badge/-%20-F48FB1?style=flat-square" height="14" alt=""> | **Wink** | 🚫 🛡️ 2 | `3.24.5` | APKM | [Play](https://play.google.com/store/apps/details?id=com.meitu.wink) |
 | <img src="https://img.shields.io/badge/-%20-E91E63?style=flat-square" height="14" alt=""> | **YouCut** | 🚫 🛡️ 💎 🧩 4 | `1.730.1226` | APKM | [Play](https://play.google.com/store/apps/details?id=com.camerasideas.trimmer) |
-| <img src="https://img.shields.io/badge/-%20-00DC00?style=flat-square" height="14" alt=""> | **YouSee Play** | 🛡️ 1 | `13.13.0 (build 22073)` | APKS | [Play](https://play.google.com/store/apps/details?id=yiuo.mobile.tv) |
+| <img src="https://img.shields.io/badge/-%20-00DC00?style=flat-square" height="14" alt=""> | **YouSee Play** | 🛡️ 🧩 2 | `13.13.0 (build 22073)` | APKS | [Play](https://play.google.com/store/apps/details?id=yiuo.mobile.tv) |
 
 #### 📚 Books & reading <sub>2 apps</sub>
 
@@ -151,7 +151,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
 | <img src="assets/icons/dk.bold.png" width="20" height="20" alt=""> | **Bold** | 🚫 🛡️ 🧩 4 | `6.5.2` | APKS | [Play](https://play.google.com/store/apps/details?id=dk.bold) |
-| <img src="assets/icons/com.hevy.png" width="20" height="20" alt=""> | **Hevy** | 🛡️ 💎 🧩 3 | `3.6.2` | APKM | [Play](https://play.google.com/store/apps/details?id=com.hevy) |
+| <img src="assets/icons/com.hevy.png" width="20" height="20" alt=""> | **Hevy** | 🛡️ 💎 🔕 🧩 5 | `3.6.2` | APKM | [Play](https://play.google.com/store/apps/details?id=com.hevy) |
 | <img src="assets/icons/cc.dreamspark.intervaltimer.png" width="20" height="20" alt=""> | **Interval Timer** | 🚫 🛡️ 🧩 3 | `2.3.31` | APK | [Play](https://play.google.com/store/apps/details?id=cc.dreamspark.intervaltimer) |
 | <img src="assets/icons/com.myfitnesspal.android.png" width="20" height="20" alt=""> | **MyFitnessPal** | 🚫 🛡️ 💎 🧩 6 | `26.50.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.myfitnesspal.android) |
 | <img src="assets/icons/net.smartwod.timer.png" width="20" height="20" alt=""> | **SmartWOD Timer** | 🚫 🛡️ 2 | `1.48.6` | APKM | [Play](https://play.google.com/store/apps/details?id=net.smartwod.timer) |
@@ -161,7 +161,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
 | <img src="assets/icons/no.fishbuddy_playground.app.png" width="20" height="20" alt=""> | **FishBuddy** | 🛡️ 💎 2 | `11.0.158` | APKM | [Play](https://play.google.com/store/apps/details?id=no.fishbuddy_playground.app) |
-| <img src="assets/icons/com.gregacucnik.fishingpoints.png" width="20" height="20" alt=""> | **Fishing Points** | 🚫 🛡️ 💎 🧩 6 | `4.8.3` | APK | [Play](https://play.google.com/store/apps/details?id=com.gregacucnik.fishingpoints) |
+| <img src="assets/icons/com.gregacucnik.fishingpoints.png" width="20" height="20" alt=""> | **Fishing Points** | 🚫 🛡️ 💎 🔕 🧩 7 | `4.8.3` | APK | [Play](https://play.google.com/store/apps/details?id=com.gregacucnik.fishingpoints) |
 | <img src="assets/icons/net.osmand.png" width="20" height="20" alt=""> | **OsmAnd** | 💎 1 | `5.4.11` | APKM | [Play](https://play.google.com/store/apps/details?id=net.osmand) |
 | <img src="assets/icons/com.astrapaging.vff.png" width="20" height="20" alt=""> | **VesselFinder** | 🚫 🛡️ 🔑 3 | `6.8.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.astrapaging.vff) |
 | <img src="assets/icons/com.wunderground.android.weather.png" width="20" height="20" alt=""> | **Weather Underground** | 🚫 🛡️ 🔕 🧩 5 | `6.20.1` | APK | [Play](https://play.google.com/store/apps/details?id=com.wunderground.android.weather) |
@@ -172,8 +172,8 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 |:-:|---|---|---|:-:|:-:|
 | <img src="assets/icons/com.alarmclock.xtreme.free.png" width="20" height="20" alt=""> | **Alarm Clock Xtreme** | 🚫 1 | `26.06.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.alarmclock.xtreme.free) |
 | <img src="assets/icons/com.twodoor.bookly.png" width="20" height="20" alt=""> | **Bookly** | 🚫 🛡️ 💎 🧩 5 | `2.4.7` | APKM | [Play](https://play.google.com/store/apps/details?id=com.twodoor.bookly) |
-| <img src="assets/icons/com.appgenix.bizcal.png" width="20" height="20" alt=""> | **Business Calendar 2** | 🚫 🛡️ 💎 🔕 4 | `2.56.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.appgenix.bizcal) |
-| <img src="https://img.shields.io/badge/-%20-19BCAA?style=flat-square" height="14" alt=""> | **CamScanner** | 🚫 🛡️ 💎 🧩 9 | `7.31.5.2612090000` | APKM | [Play](https://play.google.com/store/apps/details?id=com.intsig.camscanner) |
+| <img src="assets/icons/com.appgenix.bizcal.png" width="20" height="20" alt=""> | **Business Calendar 2** | 🚫 🛡️ 💎 🔕 🧩 5 | `2.56.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.appgenix.bizcal) |
+| <img src="https://img.shields.io/badge/-%20-19BCAA?style=flat-square" height="14" alt=""> | **CamScanner** | 🚫 🛡️ 💎 🧩 10 | `7.31.5.2612090000` | APKM | [Play](https://play.google.com/store/apps/details?id=com.intsig.camscanner) |
 | <img src="assets/icons/easynotes.notes.notepad.notebook.privatenotes.note.png" width="20" height="20" alt=""> | **EasyNotes** | 🚫 🛡️ 💎 🧩 4 | `1.3.69.1223` | APKM | [Play](https://play.google.com/store/apps/details?id=easynotes.notes.notepad.notebook.privatenotes.note) |
 | <img src="https://img.shields.io/badge/-%20-E8472C?style=flat-square" height="14" alt=""> | **Listonic** | 🚫 🛡️ 💎 🔕 🧩 12 | `9.27.1` | APKM | [Play](https://play.google.com/store/apps/details?id=com.l) |
 | <img src="assets/icons/com.ztnstudio.notepad.png" width="20" height="20" alt=""> | **#Notepad** | 🚫 🛡️ 💎 🧩 4 | `5.4.4.19080` | APKM | [Play](https://play.google.com/store/apps/details?id=com.ztnstudio.notepad) |
@@ -188,7 +188,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
 | <img src="assets/icons/com.brave.browser.png" width="20" height="20" alt=""> | **Brave Browser** | 🚫 🛡️ 💎 🔕 🧩 🧪 26 | `1.101.68` | APKM | [Play](https://play.google.com/store/apps/details?id=com.brave.browser) |
-| <img src="assets/icons/org.mozilla.firefox.png" width="20" height="20" alt=""> | **Firefox** | 🛡️ 🔕 🧩 11 | `162.0.2` | APK | [Play](https://play.google.com/store/apps/details?id=org.mozilla.firefox) |
+| <img src="assets/icons/org.mozilla.firefox.png" width="20" height="20" alt=""> | **Firefox** | 🛡️ 🔕 🧩 12 | `162.0.2` | APK | [Play](https://play.google.com/store/apps/details?id=org.mozilla.firefox) |
 | <img src="assets/icons/org.mozilla.focus.png" width="20" height="20" alt=""> | **Firefox Focus** | 🛡️ 🔕 🧩 9 | `162.0.2` | APKM | [Play](https://play.google.com/store/apps/details?id=org.mozilla.focus) |
 | <img src="https://img.shields.io/badge/-%20-F0C050?style=flat-square" height="14" alt=""> | **Lemur Browser** | 🚫 🛡️ 🧩 5 | `2.7.6.049` | APKM | [Play](https://play.google.com/store/apps/details?id=com.lemurbrowser.exts) |
 | <img src="assets/icons/mark.via.gp.png" width="20" height="20" alt=""> | **Via** | 🛡️ 🧩 2 | `7.7.0` | APK | [Play](https://play.google.com/store/apps/details?id=mark.via.gp) |
@@ -197,13 +197,13 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
-| <img src="https://img.shields.io/badge/-%20-009688?style=flat-square" height="14" alt=""> | **Action Launcher** | 🚫 🛡️ 💎 3 | `53.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.actionlauncher.playstore) |
+| <img src="https://img.shields.io/badge/-%20-009688?style=flat-square" height="14" alt=""> | **Action Launcher** | 🚫 🛡️ 💎 🧩 5 | `53.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.actionlauncher.playstore) |
 | <img src="assets/icons/easy.launcher.png" width="20" height="20" alt=""> | **Easy Homescreen** | 🚫 🛡️ 🔕 🧩 7 | `1.10.37` | APKM | [Play](https://play.google.com/store/apps/details?id=easy.launcher) |
 | <img src="assets/icons/projekt.launcher.png" width="20" height="20" alt=""> | **Hyperion Launcher** | 🛡️ 💎 🧩 3 | `2.2.22` | APKM | [Play](https://play.google.com/store/apps/details?id=projekt.launcher) |
 | <img src="assets/icons/app.pinya.mango.png" width="20" height="20" alt=""> | **Mango Launcher** | 🛡️ 💎 🔑 3 | `1.79` | APKM | [Play](https://play.google.com/store/apps/details?id=app.pinya.mango) |
-| <img src="assets/icons/com.qqlabs.minimalistlauncher.png" width="20" height="20" alt=""> | **Minimalist Launcher** | 🛡️ 💎 2 | `2.0.2v243` | APKM | [Play](https://play.google.com/store/apps/details?id=com.qqlabs.minimalistlauncher) |
-| <img src="assets/icons/bitpit.launcher.png" width="20" height="20" alt=""> | **Niagara Launcher** | 🛡️ 💎 🧩 7 | `1.16.42` | APK | [Play](https://play.google.com/store/apps/details?id=bitpit.launcher) |
-| <img src="assets/icons/app.prolauncher.png" width="20" height="20" alt=""> | **Pro Launcher** | 🛡️ 💎 2 | `v2.4.6` | APKM | [Play](https://play.google.com/store/apps/details?id=app.prolauncher) |
+| <img src="assets/icons/com.qqlabs.minimalistlauncher.png" width="20" height="20" alt=""> | **Minimalist Launcher** | 🛡️ 💎 🔕 3 | `2.0.2v243` | APKM | [Play](https://play.google.com/store/apps/details?id=com.qqlabs.minimalistlauncher) |
+| <img src="assets/icons/bitpit.launcher.png" width="20" height="20" alt=""> | **Niagara Launcher** | 🛡️ 💎 🧩 8 | `1.16.42` | APK | [Play](https://play.google.com/store/apps/details?id=bitpit.launcher) |
+| <img src="assets/icons/app.prolauncher.png" width="20" height="20" alt=""> | **Pro Launcher** | 🛡️ 💎 🧩 3 | `v2.4.6` | APKM | [Play](https://play.google.com/store/apps/details?id=app.prolauncher) |
 | <img src="https://img.shields.io/badge/-%20-2196F3?style=flat-square" height="14" alt=""> | **Smart Launcher** | 🛡️ 💎 🧩 11 | `6.6 build 031` | APKM | [Play](https://play.google.com/store/apps/details?id=ginlemon.flowerfree) |
 
 #### 🛠️ Tools & utilities <sub>15 apps</sub>
@@ -224,7 +224,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/com.rawcam.app.png" width="20" height="20" alt=""> | **Native Camera** | 💎 🔑 2 | `1.4.8` | APKM | [Play](https://play.google.com/store/apps/details?id=com.rawcam.app) |
 | <img src="https://img.shields.io/badge/-%20-FAF5FF?style=flat-square" height="14" alt=""> | **NotiAlarm** | 🚫 🛡️ 💎 🔑 4 | `1.3.56` | APKM | [Play](https://play.google.com/store/apps/details?id=com.soosu.notialarm) |
 | <img src="assets/icons/com.pocketcolorwheel.PCW.png" width="20" height="20" alt=""> | **Pocket Color Wheel** | 🚫 🛡️ 2 | `3.27` | APKM | [Play](https://play.google.com/store/apps/details?id=com.pocketcolorwheel.PCW) |
-| <img src="https://img.shields.io/badge/-%20-3E91FF?style=flat-square" height="14" alt=""> | **Samsung Keyboard** | 🛡️ 🔕 🧩 40 | `5.9.50.48` | APK | [Play](https://play.google.com/store/apps/details?id=com.samsung.android.honeyboard) |
+| <img src="https://img.shields.io/badge/-%20-3E91FF?style=flat-square" height="14" alt=""> | **Samsung Keyboard** | 🛡️ 🔕 🧩 44 | `5.9.50.48` | APK | [Play](https://play.google.com/store/apps/details?id=com.samsung.android.honeyboard) |
 
 #### 🎮 Games <sub>3 apps</sub>
 
@@ -296,7 +296,7 @@ Verified on: `4.3.5`
 
 </details>
 <details>
-<summary><img src="assets/icons/com.resultadosfutbol.mobile.png" width="16" height="16" alt=""> <b>BeSoccer</b> &nbsp;·&nbsp; 5 patches &nbsp;·&nbsp; <code>com.resultadosfutbol.mobile</code></summary>
+<summary><img src="assets/icons/com.resultadosfutbol.mobile.png" width="16" height="16" alt=""> <b>BeSoccer</b> &nbsp;·&nbsp; 6 patches &nbsp;·&nbsp; <code>com.resultadosfutbol.mobile</code></summary>
 
 Verified on: `6.8.0`
 
@@ -307,6 +307,7 @@ Verified on: `6.8.0`
 | 🧩 **Disable nags** | Hides the new features, subscription, rating and survey popups. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics, tracking and crash reporting. | ✅ |
 | 🧩 **Hide main tabs** | Hides the tabs you choose from the bottom bar. | ➖ |
+| 🧩 **Hide news tabs** | Hides the tabs you choose on the news page. | ➖ |
 
 </details>
 <details>
@@ -379,7 +380,7 @@ Verified on: `8.36.0`
 
 </details>
 <details>
-<summary><img src="assets/icons/eu.livesport.FlashScore_com.png" width="16" height="16" alt=""> <b>Flashscore</b> &nbsp;·&nbsp; 35 patches &nbsp;·&nbsp; <code>eu.livesport.FlashScore_com</code></summary>
+<summary><img src="assets/icons/eu.livesport.FlashScore_com.png" width="16" height="16" alt=""> <b>Flashscore</b> &nbsp;·&nbsp; 36 patches &nbsp;·&nbsp; <code>eu.livesport.FlashScore_com</code></summary>
 
 Verified on: `26.12.2`
 
@@ -414,6 +415,7 @@ Verified on: `26.12.2`
 | 🧩 **Hide news** | Hides news, match previews and match reports. | ➖ |
 | 🧩 **Hide team logos** | Hides team logos and player photos. | ➖ |
 | 🧩 **Keep screen on** | Keeps the screen on while the app is open. | ➖ |
+| 🧩 **Only show matches between two times** | Adds a setting that only shows matches between two times in the match lists. | ➖ |
 | 🧩 **Patch settings** | Adds a screen to turn supported features on or off. | ✅ |
 | 🧩 **Quiet hours** | Adds quiet hours for match and news alerts. | ➖ |
 | 🧩 **Separate alert types** | Lets you set a sound for each kind of match alert. | ➖ |
@@ -440,7 +442,7 @@ Verified on: `7.0.1`
 
 </details>
 <details>
-<summary><img src="assets/icons/com.mobilefootie.wc2010.png" width="16" height="16" alt=""> <b>FotMob</b> &nbsp;·&nbsp; 47 patches &nbsp;·&nbsp; <code>com.mobilefootie.wc2010</code></summary>
+<summary><img src="assets/icons/com.mobilefootie.wc2010.png" width="16" height="16" alt=""> <b>FotMob</b> &nbsp;·&nbsp; 48 patches &nbsp;·&nbsp; <code>com.mobilefootie.wc2010</code></summary>
 
 Verified on: `246.18986.20261214`
 
@@ -451,6 +453,7 @@ Verified on: `246.18986.20261214`
 | 🧩 **Accent colours** | Recolours the app's accent with your club's colours or a colour you choose. | ➖ |
 | 🧩 **Colour-blind palette** | Recolours ratings so they are easier to tell apart with colour blindness. | ➖ |
 | 🧩 **Copy match details** | Adds an entry that copies the teams, score, date and link to the match menus. | ➖ |
+| 🧩 **Copy match statistics** | Adds an entry to the match page's menu that copies the opened stats as a text table. | ➖ |
 | 🧩 **Default league, team and player tabs** | Adds settings to open league, team and player pages on the tab you choose. | ➖ |
 | 🧩 **Default match tab** | Adds a setting to open match pages on the tab you choose. | ➖ |
 | 💎 **Disable FotMob+ promo popup** | Disables the FotMob+ promo popup. | ✅ |
@@ -496,13 +499,14 @@ Verified on: `246.18986.20261214`
 
 </details>
 <details>
-<summary><img src="assets/icons/com.futbin.png" width="16" height="16" alt=""> <b>Futbin</b> &nbsp;·&nbsp; 3 patches &nbsp;·&nbsp; <code>com.futbin</code></summary>
+<summary><img src="assets/icons/com.futbin.png" width="16" height="16" alt=""> <b>Futbin</b> &nbsp;·&nbsp; 4 patches &nbsp;·&nbsp; <code>com.futbin</code></summary>
 
 Verified on: `27.20`
 
 | Patch | What it does | Default |
 |---|---|:-:|
 | 🚫 **Disable ads** | Removes all ads. | ✅ |
+| 🔕 **Disable rating prompts** | Disables the rating prompt. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics and crash reporting. | ✅ |
 | 🧩 **Themed icon** | Lets the app icon follow Android's themed icons. | ✅ |
 
@@ -519,7 +523,7 @@ Verified on: `10.74.0`
 
 </details>
 <details>
-<summary><img src="assets/icons/com.livescore.png" width="16" height="16" alt=""> <b>Livescore</b> &nbsp;·&nbsp; 8 patches &nbsp;·&nbsp; <code>com.livescore</code></summary>
+<summary><img src="assets/icons/com.livescore.png" width="16" height="16" alt=""> <b>Livescore</b> &nbsp;·&nbsp; 9 patches &nbsp;·&nbsp; <code>com.livescore</code></summary>
 
 Verified on: `10.7`
 
@@ -532,6 +536,7 @@ Verified on: `10.7`
 | 🔕 **Disable update prompts** | Disables the optional update prompts. | ✅ |
 | 🧩 **Exact times** | Shows real dates and times instead of times like "5m ago". | ➖ |
 | 🧩 **Hide betting content** | Hides odds and betting content. | ➖ |
+| 🧩 **Hide match tabs** | Hides the tabs you choose on football match pages; the row goes too when fewer than two are left. | ➖ |
 | 🧩 **Open on Favourites** | Opens the app on Favourites instead of Scores. | ➖ |
 
 </details>
@@ -567,7 +572,7 @@ Verified on: `15.156.1`
 
 </details>
 <details>
-<summary><img src="assets/icons/com.sofascore.results.png" width="16" height="16" alt=""> <b>Sofascore</b> &nbsp;·&nbsp; 66 patches &nbsp;·&nbsp; <code>com.sofascore.results</code></summary>
+<summary><img src="assets/icons/com.sofascore.results.png" width="16" height="16" alt=""> <b>Sofascore</b> &nbsp;·&nbsp; 68 patches &nbsp;·&nbsp; <code>com.sofascore.results</code></summary>
 
 Verified on: `26.12.14`
 
@@ -583,6 +588,7 @@ Verified on: `26.12.14`
 | 🧩 **Colour-blind palette** | Recolours ratings and good or bad marks so they are easier to tell apart with colour blindness. | ➖ |
 | 🧩 **Compact match lists** | Shortens the match rows in the player and manager lists. | ➖ |
 | 🧩 **Copy match details** | Adds a menu item to the match page that copies the match as text. | ➖ |
+| 🧩 **Copy match statistics** | Adds a menu item to the match page that copies the statistics you opened as a text table. | ➖ |
 | 🧩 **Date order** | Adds a setting to show dates in the order you choose. | ➖ |
 | 🧩 **Default Favorites tab** | Adds a setting to open Favorites on the tab you choose. | ➖ |
 | 🧩 **Default competition tab** | Adds a setting to open competition pages on the tab you choose. | ➖ |
@@ -626,6 +632,7 @@ Verified on: `26.12.14`
 | 🧩 **Hide trending matches** | Hides the Trending matches block on the main screen. | ➖ |
 | 🧩 **Keep screen on** | Keeps the screen on while a match page is open. | ➖ |
 | 🧩 **Material You backgrounds** | Tints the backgrounds with your wallpaper colours on Android 12+. | ➖ |
+| 🧩 **Only show matches between two times** | Adds a setting that only shows matches between two times in the Matches tab. | ➖ |
 | 🧩 **Open links in browser** | Opens links in your default browser instead of the in-app browser. | ➖ |
 | 🧩 **Patch settings** | Adds a screen to turn supported features on or off. | ✅ |
 | 🧩 **Quiet hours** | Adds a setting that keeps alerts silent between two times you pick. | ➖ |
@@ -733,34 +740,38 @@ Verified on: `7.1.29`
 
 </details>
 <details>
-<summary><b>Ekstra Bladet</b> &nbsp;·&nbsp; 1 patch &nbsp;·&nbsp; <code>dk.ekstrabladet.breakingnews</code></summary>
+<summary><b>Ekstra Bladet</b> &nbsp;·&nbsp; 3 patches &nbsp;·&nbsp; <code>dk.ekstrabladet.breakingnews</code></summary>
 
 Verified on: `2026.09.20`
 
 | Patch | What it does | Default |
 |---|---|:-:|
 | 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
+| 🧩 **Follow system text size** | Shows articles in the text size set on your phone. | ✅ |
+| 🧩 **Mute video autoplay** | Videos that start on their own play without sound until you tap them. | ➖ |
 
 </details>
 <details>
-<summary><b>Fyens Stiftstidende</b> &nbsp;·&nbsp; 3 patches &nbsp;·&nbsp; <code>dk.fyensstifts.areader</code></summary>
+<summary><b>Fyens Stiftstidende</b> &nbsp;·&nbsp; 4 patches &nbsp;·&nbsp; <code>dk.fyensstifts.areader</code></summary>
 
 Verified on: `15.32`
 
 | Patch | What it does | Default |
 |---|---|:-:|
+| 🧩 **Article line spacing** | Sets the space between the lines in articles. | ➖ |
 | 🚫 **Disable ads** | Disables banner, interstitial and WebView ads. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics, crash reporting and session collection. | ✅ |
 | 🧩 **Unlock articles** | Treats every article as entitled and shows what the app downloaded. | ✅ |
 
 </details>
 <details>
-<summary><b>JydskeVestkysten</b> &nbsp;·&nbsp; 3 patches &nbsp;·&nbsp; <code>dk.jydskevestkystenmain.areader</code></summary>
+<summary><b>JydskeVestkysten</b> &nbsp;·&nbsp; 4 patches &nbsp;·&nbsp; <code>dk.jydskevestkystenmain.areader</code></summary>
 
 Verified on: `15.32`
 
 | Patch | What it does | Default |
 |---|---|:-:|
+| 🧩 **Article line spacing** | Sets the space between the lines in articles. | ➖ |
 | 🚫 **Disable ads** | Disables banner, interstitial and WebView ads. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics, crash reporting and session collection. | ✅ |
 | 🧩 **Unlock articles** | Treats every article as entitled and shows what the app downloaded. | ✅ |
@@ -810,12 +821,13 @@ Verified on: `1.5.4`
 
 </details>
 <details>
-<summary><b>Nordjyske</b> &nbsp;·&nbsp; 3 patches &nbsp;·&nbsp; <code>dk.nordjyske.reader</code></summary>
+<summary><b>Nordjyske</b> &nbsp;·&nbsp; 4 patches &nbsp;·&nbsp; <code>dk.nordjyske.reader</code></summary>
 
 Verified on: `8.0.21`
 
 | Patch | What it does | Default |
 |---|---|:-:|
+| 🧩 **Article line spacing** | Sets the space between the lines in articles. | ➖ |
 | 🚫 **Disable ads** | Disables banner, interstitial and WebView ads. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics, crash reporting and session collection. | ✅ |
 | 🧩 **Unlock articles** | Treats every article as entitled and shows what the app downloaded. | ✅ |
@@ -833,7 +845,7 @@ Verified on: `4.1.6`
 
 </details>
 <details>
-<summary><img src="assets/icons/ie.rte.news.png" width="16" height="16" alt=""> <b>RTÉ News</b> &nbsp;·&nbsp; 2 patches &nbsp;·&nbsp; <code>ie.rte.news</code></summary>
+<summary><img src="assets/icons/ie.rte.news.png" width="16" height="16" alt=""> <b>RTÉ News</b> &nbsp;·&nbsp; 3 patches &nbsp;·&nbsp; <code>ie.rte.news</code></summary>
 
 Verified on: `10.0.5`
 
@@ -841,10 +853,11 @@ Verified on: `10.0.5`
 |---|---|:-:|
 | 🚫 **Disable ads** | Removes the article ad blocks and their empty placeholders. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off crash reporting. | ✅ |
+| 🔕 **Disable update prompts** | Disables the optional update prompt. | ✅ |
 
 </details>
 <details>
-<summary><img src="assets/icons/com.guardian.png" width="16" height="16" alt=""> <b>The Guardian</b> &nbsp;·&nbsp; 6 patches &nbsp;·&nbsp; <code>com.guardian</code></summary>
+<summary><img src="assets/icons/com.guardian.png" width="16" height="16" alt=""> <b>The Guardian</b> &nbsp;·&nbsp; 7 patches &nbsp;·&nbsp; <code>com.guardian</code></summary>
 
 Verified on: `6.244.23717`
 
@@ -854,6 +867,7 @@ Verified on: `6.244.23717`
 | 🧩 **Disable article limit** | Removes the article limit. | ✅ |
 | 🧩 **Disable nags** | Hides onboarding screens, tooltips, nudge cards, promo offers and the review request. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics, tracking and crash reporting. | ✅ |
+| 🧩 **Hide headlines with chosen words** | Hides articles in sections and topic lists when the headline or summary has a word you choose. | ➖ |
 | 🧩 **Hide main tabs** | Hides the tabs you choose from the bottom bar. | ➖ |
 | 🧩 **Spoof signature** | Fixes push notifications. | ✅ |
 
@@ -900,12 +914,13 @@ Verified on: `2026.12-1`
 
 </details>
 <details>
-<summary><b>Århus Stiftstidende</b> &nbsp;·&nbsp; 3 patches &nbsp;·&nbsp; <code>dk.aasmain.areader</code></summary>
+<summary><b>Århus Stiftstidende</b> &nbsp;·&nbsp; 4 patches &nbsp;·&nbsp; <code>dk.aasmain.areader</code></summary>
 
 Verified on: `15.32`
 
 | Patch | What it does | Default |
 |---|---|:-:|
+| 🧩 **Article line spacing** | Sets the space between the lines in articles. | ➖ |
 | 🚫 **Disable ads** | Disables banner, interstitial and WebView ads. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics, crash reporting and session collection. | ✅ |
 | 🧩 **Unlock articles** | Treats every article as entitled and shows what the app downloaded. | ✅ |
@@ -915,7 +930,7 @@ Verified on: `15.32`
 #### 💬 Messaging, email & calls
 
 <details>
-<summary><img src="assets/icons/org.kman.AquaMail.png" width="16" height="16" alt=""> <b>Aqua Mail</b> &nbsp;·&nbsp; 4 patches &nbsp;·&nbsp; <code>org.kman.AquaMail</code></summary>
+<summary><img src="assets/icons/org.kman.AquaMail.png" width="16" height="16" alt=""> <b>Aqua Mail</b> &nbsp;·&nbsp; 5 patches &nbsp;·&nbsp; <code>org.kman.AquaMail</code></summary>
 
 Verified on: `2.8.4`
 
@@ -925,6 +940,7 @@ Verified on: `2.8.4`
 | 🚫 **Disable ads** | Removes ads. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics, crash reporting and tracking. | ✅ |
 | 💎 **Enable Premium** | Unlocks Pro features. | ✅ |
+| 🧩 **Warn about forgotten attachments** | Asks before sending when your message mentions an attachment but has none. | ➖ |
 
 </details>
 <details>
@@ -974,7 +990,7 @@ Verified on: `1.2345`
 
 </details>
 <details>
-<summary><img src="assets/icons/com.mail.mobile.android.mail.png" width="16" height="16" alt=""> <b>mail.com</b> &nbsp;·&nbsp; 4 patches &nbsp;·&nbsp; <code>com.mail.mobile.android.mail</code></summary>
+<summary><img src="assets/icons/com.mail.mobile.android.mail.png" width="16" height="16" alt=""> <b>mail.com</b> &nbsp;·&nbsp; 5 patches &nbsp;·&nbsp; <code>com.mail.mobile.android.mail</code></summary>
 
 Verified on: `9.23.4`
 
@@ -983,11 +999,12 @@ Verified on: `9.23.4`
 | 🚫 **Disable ads** | Turns off the inbox ads, banners, native ads and interstitials and stops the ad tracking pixels. The promotional cards the server places in the inbox (storage and eSIM hints, for example) go away with them. | ✅ |
 | 🔕 **Disable rating prompts** | Disables the rating prompt. | ✅ |
 | 🛡️ **Disable telemetry** | Disables the app's usage tracking (Tracking2, Brain), INFOnline audience measurement, app monitoring and Sentry crash reporting. Push notifications keep working. | ✅ |
-| 🧩 **Hide upsells** | Hides the upgrade offer. | ✅ |
+| 🧩 **Hide Files** | Hides the bottom bar with the Photos/Files tab. | ➖ |
+| 🧩 **Hide upsells** | Hides the upgrade offers. | ✅ |
 
 </details>
 <details>
-<summary><img src="assets/icons/com.truecaller.png" width="16" height="16" alt=""> <b>Truecaller</b> &nbsp;·&nbsp; 50 patches &nbsp;·&nbsp; <code>com.truecaller</code></summary>
+<summary><img src="assets/icons/com.truecaller.png" width="16" height="16" alt=""> <b>Truecaller</b> &nbsp;·&nbsp; 52 patches &nbsp;·&nbsp; <code>com.truecaller</code></summary>
 
 Verified on: `26.49.9`
 
@@ -1006,6 +1023,7 @@ Verified on: `26.49.9`
 | 🧩 **Fix T9 contact search** | Fixes T9 search not finding new contacts. | ✅ |
 | 🧩 **Floating navigation bar** | Turns the bottom bar into a floating glass bar. | ✅ |
 | 🧩 **GmsCore support** | Makes Google sign-in and Google services work. Requires MicroG 8. Needed for Google Drive backup. | ✅ |
+| 🧩 **Group calls** | Lets you choose how the new call log groups calls. | ➖ |
 | 🧩 **Hide Assistant tab** | Turns off Call Assistant and hides its tab. | ✅ |
 | 🧩 **Hide Blocking tab** | Hides the Blocking tab from the bottom navigation bar. | ✅ |
 | 🧩 **Hide Messages tab** | Hides the Messages tab from the bottom navigation bar. | ✅ |
@@ -1022,6 +1040,7 @@ Verified on: `26.49.9`
 | 🧩 **Hide family button** | Turns off Family Protection and the Family plan and hides their button. | ✅ |
 | 🧩 **Hide frequently called contacts** | Hides the row of frequently called contacts above the call log. | ✅ |
 | 🧩 **Hide important senders** | Hides the Important senders section in the Messages tab. | ✅ |
+| 🧩 **Hide in recent apps** | Hides what Truecaller shows in the recent apps screen. Needs Android 13 or newer. | ➖ |
 | 🧩 **Hide inbox cards** | Hides the info and promo cards above the Messages inbox. | ✅ |
 | 🧩 **Hide inbox categories** | Hides the Categories section on the Messages tab. | ✅ |
 | 🧩 **Hide poor network warning** | Hides the "Your network is poor" tooltip on the in-call screen. | ✅ |
@@ -1136,7 +1155,7 @@ Verified on: `9.17.0-260909124`
 
 </details>
 <details>
-<summary><img src="assets/icons/com.shazam.android.png" width="16" height="16" alt=""> <b>Shazam</b> &nbsp;·&nbsp; 7 patches &nbsp;·&nbsp; <code>com.shazam.android</code></summary>
+<summary><img src="assets/icons/com.shazam.android.png" width="16" height="16" alt=""> <b>Shazam</b> &nbsp;·&nbsp; 8 patches &nbsp;·&nbsp; <code>com.shazam.android</code></summary>
 
 Verified on: `17.3.0-261203`
 
@@ -1144,6 +1163,7 @@ Verified on: `17.3.0-261203`
 |---|---|:-:|
 | 🧩 **Disable nags** | Hides the rating prompt, the survey card and the cards that suggest Shazam's shortcuts. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
+| 🧩 **Export song history** | Adds a row to the settings that saves the songs on this phone as a CSV file. | ➖ |
 | 🧩 **GmsCore support** | Makes Google sign-in and Google services work. Requires MicroG 8. Sign in with the Sign in with Google button. | ➖ |
 | 🧩 **Hide promotions** | Hides the Apple Music and Apple Music Classical offers. | ✅ |
 | 🧩 **Hide song page sections** | Hides the sections you choose from the song page. | ➖ |
@@ -1152,7 +1172,7 @@ Verified on: `17.3.0-261203`
 
 </details>
 <details>
-<summary><img src="assets/icons/com.streema.simpleradio.png" width="16" height="16" alt=""> <b>Simple Radio</b> &nbsp;·&nbsp; 4 patches &nbsp;·&nbsp; <code>com.streema.simpleradio</code></summary>
+<summary><img src="assets/icons/com.streema.simpleradio.png" width="16" height="16" alt=""> <b>Simple Radio</b> &nbsp;·&nbsp; 5 patches &nbsp;·&nbsp; <code>com.streema.simpleradio</code></summary>
 
 Verified on: `6.3.2`
 
@@ -1162,6 +1182,7 @@ Verified on: `6.3.2`
 | 🔕 **Disable rating prompts** | Disables the prompts to rate the app. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
 | 💎 **Enable Premium** | Unlocks premium features. | ✅ |
+| 🧩 **Play last station at launch** | Plays the last station when the app starts from its icon. | ➖ |
 
 </details>
 <details>
@@ -1256,13 +1277,14 @@ Verified on: `1.730.1226`
 
 </details>
 <details>
-<summary><b>YouSee Play</b> &nbsp;·&nbsp; 1 patch &nbsp;·&nbsp; <code>yiuo.mobile.tv</code></summary>
+<summary><b>YouSee Play</b> &nbsp;·&nbsp; 2 patches &nbsp;·&nbsp; <code>yiuo.mobile.tv</code></summary>
 
 Verified on: `13.13.0 (build 22073)`
 
 | Patch | What it does | Default |
 |---|---|:-:|
 | 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
+| 🧩 **Turn off next episode autoplay** | The next episode starts when you tap it, not when the countdown ends. | ➖ |
 
 </details>
 
@@ -1306,13 +1328,15 @@ Verified on: `6.5.2`
 
 </details>
 <details>
-<summary><img src="assets/icons/com.hevy.png" width="16" height="16" alt=""> <b>Hevy</b> &nbsp;·&nbsp; 3 patches &nbsp;·&nbsp; <code>com.hevy</code></summary>
+<summary><img src="assets/icons/com.hevy.png" width="16" height="16" alt=""> <b>Hevy</b> &nbsp;·&nbsp; 5 patches &nbsp;·&nbsp; <code>com.hevy</code></summary>
 
 Verified on: `3.6.2`
 
 | Patch | What it does | Default |
 |---|---|:-:|
 | 🛡️ **Block telemetry & trackers** | Disables analytics, tracking and crash reporting. | ✅ |
+| 🔕 **Disable rating prompts** | Disables the prompts to rate the app after a workout and in the feed. | ✅ |
+| 🧩 **Hide feed cards** | Hides the promotion and report cards above the feed. A card about a failed payment stays. | ➖ |
 | 🧩 **Start on the Workout tab** | Opens the Workout tab instead of Home when you start the app. | ➖ |
 | 💎 **Unlock Pro** | Unlocks Pro features. Server features like Hevy Coach stay locked. | ✅ |
 
@@ -1370,13 +1394,14 @@ Verified on: `11.0.158`
 
 </details>
 <details>
-<summary><img src="assets/icons/com.gregacucnik.fishingpoints.png" width="16" height="16" alt=""> <b>Fishing Points</b> &nbsp;·&nbsp; 6 patches &nbsp;·&nbsp; <code>com.gregacucnik.fishingpoints</code></summary>
+<summary><img src="assets/icons/com.gregacucnik.fishingpoints.png" width="16" height="16" alt=""> <b>Fishing Points</b> &nbsp;·&nbsp; 7 patches &nbsp;·&nbsp; <code>com.gregacucnik.fishingpoints</code></summary>
 
 Verified on: `4.8.3`
 
 | Patch | What it does | Default |
 |---|---|:-:|
 | 🚫 **Disable ads** | Removes all ads. | ✅ |
+| 🔕 **Disable rating prompts** | Disables the prompts to rate the app. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
 | 💎 **Enable Premium** | Unlocks premium features and removes ads. | ✅ |
 | 🧩 **GmsCore support** | Makes Google sign-in and Google services work. Requires MicroG 8. Needed to show the map. | ➖ |
@@ -1448,7 +1473,7 @@ Verified on: `2.4.7`
 
 </details>
 <details>
-<summary><img src="assets/icons/com.appgenix.bizcal.png" width="16" height="16" alt=""> <b>Business Calendar 2</b> &nbsp;·&nbsp; 4 patches &nbsp;·&nbsp; <code>com.appgenix.bizcal</code></summary>
+<summary><img src="assets/icons/com.appgenix.bizcal.png" width="16" height="16" alt=""> <b>Business Calendar 2</b> &nbsp;·&nbsp; 5 patches &nbsp;·&nbsp; <code>com.appgenix.bizcal</code></summary>
 
 Verified on: `2.56.0`
 
@@ -1457,17 +1482,19 @@ Verified on: `2.56.0`
 | 🚫 **Disable ads** | Removes all ads and the "ads or Pro" dialog. | ✅ |
 | 🔕 **Disable rating prompts** | Disables the rating prompt. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics, crash reporting and sale promo notifications. | ✅ |
+| 🧩 **Hide What's new** | Stops the What's new screen from opening after an update. | ➖ |
 | 💎 **Unlock Pro** | Unlocks Pro features. | ✅ |
 
 </details>
 <details>
-<summary><b>CamScanner</b> &nbsp;·&nbsp; 9 patches &nbsp;·&nbsp; <code>com.intsig.camscanner</code></summary>
+<summary><b>CamScanner</b> &nbsp;·&nbsp; 10 patches &nbsp;·&nbsp; <code>com.intsig.camscanner</code></summary>
 
 Verified on: `7.31.5.2612090000`
 
 | Patch | What it does | Default |
 |---|---|:-:|
 | 🚫 **Disable ads** | Stops every CamScanner ad position from requesting an ad. | ✅ |
+| 🧩 **Disable nags** | Hides start-up surveys, offers and tips, and the rating prompt. | ➖ |
 | 🛡️ **Disable telemetry** | Stops CamScanner's LogAgent telemetry from starting. | ✅ |
 | 💎 **Enable Premium** | Reports a local VIP account and lifetime expiry for the on-device premium gates. | ✅ |
 | 🧩 **Fix cloud sync** | Lets the file list sync in a re-signed app. | ✅ |
@@ -1625,12 +1652,13 @@ Verified on: `1.101.68`
 
 </details>
 <details>
-<summary><img src="assets/icons/org.mozilla.firefox.png" width="16" height="16" alt=""> <b>Firefox</b> &nbsp;·&nbsp; 11 patches &nbsp;·&nbsp; <code>org.mozilla.firefox</code></summary>
+<summary><img src="assets/icons/org.mozilla.firefox.png" width="16" height="16" alt=""> <b>Firefox</b> &nbsp;·&nbsp; 12 patches &nbsp;·&nbsp; <code>org.mozilla.firefox</code></summary>
 
 Verified on: `162.0.2`
 
 | Patch | What it does | Default |
 |---|---|:-:|
+| 🧩 **Close duplicate tabs** | Adds an option to the tab list menu that closes tabs with the same address. | ➖ |
 | 🧩 **DNS filter** | Forces a family-safe DNS filter and locks the browser's Secure DNS setting. | ➖ |
 | 🛡️ **Disable telemetry** | Disables telemetry and crash report uploads. | ✅ |
 | 🧩 **Enable OLED theme** | Adds the app's own pure black theme, Darkest, to Settings > Customize. | ✅ |
@@ -1691,7 +1719,7 @@ Verified on: `7.7.0`
 #### 🏠 Launchers
 
 <details>
-<summary><b>Action Launcher</b> &nbsp;·&nbsp; 3 patches &nbsp;·&nbsp; <code>com.actionlauncher.playstore</code></summary>
+<summary><b>Action Launcher</b> &nbsp;·&nbsp; 5 patches &nbsp;·&nbsp; <code>com.actionlauncher.playstore</code></summary>
 
 Verified on: `53.0`
 
@@ -1700,6 +1728,8 @@ Verified on: `53.0`
 | 🚫 **Disable ads** | Removes the native ads. | ✅ |
 | 🛡️ **Disable telemetry** | Disables crash reporting. | ✅ |
 | 💎 **Enable Premium** | Unlocks the Plus features. | ✅ |
+| 🧩 **Keep app drawer position** | The app drawer opens where you left it instead of at the top. | ➖ |
+| 🧩 **Lock desktop when screen turns off** | Locks an unlocked desktop again when the screen turns off, if you have used the desktop lock before. | ➖ |
 
 </details>
 <details>
@@ -1743,18 +1773,19 @@ Verified on: `1.79`
 
 </details>
 <details>
-<summary><img src="assets/icons/com.qqlabs.minimalistlauncher.png" width="16" height="16" alt=""> <b>Minimalist Launcher</b> &nbsp;·&nbsp; 2 patches &nbsp;·&nbsp; <code>com.qqlabs.minimalistlauncher</code></summary>
+<summary><img src="assets/icons/com.qqlabs.minimalistlauncher.png" width="16" height="16" alt=""> <b>Minimalist Launcher</b> &nbsp;·&nbsp; 3 patches &nbsp;·&nbsp; <code>com.qqlabs.minimalistlauncher</code></summary>
 
 Verified on: `2.0.2v243`
 
 | Patch | What it does | Default |
 |---|---|:-:|
+| 🔕 **Disable rating prompts** | Disables the review, recommend and survey prompts. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics, tracking and crash reporting. | ✅ |
 | 💎 **Enable Premium** | Unlocks the full version. | ✅ |
 
 </details>
 <details>
-<summary><img src="assets/icons/bitpit.launcher.png" width="16" height="16" alt=""> <b>Niagara Launcher</b> &nbsp;·&nbsp; 7 patches &nbsp;·&nbsp; <code>bitpit.launcher</code></summary>
+<summary><img src="assets/icons/bitpit.launcher.png" width="16" height="16" alt=""> <b>Niagara Launcher</b> &nbsp;·&nbsp; 8 patches &nbsp;·&nbsp; <code>bitpit.launcher</code></summary>
 
 Verified on: `1.16.42`
 
@@ -1764,18 +1795,20 @@ Verified on: `1.16.42`
 | 🛡️ **Disable telemetry** | Disables analytics, tracking and crash reporting. | ✅ |
 | 💎 **Enable Premium** | Unlocks Niagara Pro and skips the 7-day trial prompt. | ✅ |
 | 🧩 **Fix home screen numbers tile** | Hides the Channels diagnostic tip that shows up as a tile of giant numbers. | ✅ |
+| 🧩 **Hide promotions** | Hides the Pro offer, changelog, price change and survey tiles on the home screen. | ➖ |
 | 🧩 **Larger font sizes** | Adds 160% and 180% to the font size setting. | ➖ |
 | 🧩 **Open Breezy Weather** | Long-pressing the hourly weather opens Breezy Weather instead of OpenWeather. | ➖ |
 | 🧩 **Raise widget stack limit** | Allows up to 20 widgets in the widget stack. | ➖ |
 
 </details>
 <details>
-<summary><img src="assets/icons/app.prolauncher.png" width="16" height="16" alt=""> <b>Pro Launcher</b> &nbsp;·&nbsp; 2 patches &nbsp;·&nbsp; <code>app.prolauncher</code></summary>
+<summary><img src="assets/icons/app.prolauncher.png" width="16" height="16" alt=""> <b>Pro Launcher</b> &nbsp;·&nbsp; 3 patches &nbsp;·&nbsp; <code>app.prolauncher</code></summary>
 
 Verified on: `v2.4.6`
 
 | Patch | What it does | Default |
 |---|---|:-:|
+| 🧩 **Disable search auto-launch** | Search no longer opens the last app left by itself. Tap it or press Enter to open it. | ➖ |
 | 🛡️ **Disable telemetry** | Turns off crash reporting. | ✅ |
 | 💎 **Enable Premium** | Unlocks Pro features. | ✅ |
 
@@ -1963,7 +1996,7 @@ Verified on: `3.27`
 
 </details>
 <details>
-<summary><b>Samsung Keyboard</b> &nbsp;·&nbsp; 40 patches &nbsp;·&nbsp; <code>com.samsung.android.honeyboard</code></summary>
+<summary><b>Samsung Keyboard</b> &nbsp;·&nbsp; 44 patches &nbsp;·&nbsp; <code>com.samsung.android.honeyboard</code></summary>
 
 Verified on: `5.9.50.48`
 
@@ -1977,6 +2010,7 @@ Verified on: `5.9.50.48`
 | 🧩 **Change app name** | Renames Samsung Keyboard, so the two keyboards can be told apart. | ✅ |
 | 🧩 **Change package name** | Installs next to the system Samsung Keyboard under its own package name. | ✅ |
 | 🧩 **Clipboard columns** | Sets how many columns the clipboard panel has, and how many recent items its top row shows. | ➖ |
+| 🧩 **Delete unpinned clips** | Lets you pick an age in Patch settings after which unpinned clipboard items are deleted. | ➖ |
 | 🛡️ **Disable telemetry** | Turns off Samsung Analytics, crash reports and typed-text collection. | ✅ |
 | 🧩 **Enable non-One UI ROM support** | Makes Samsung Keyboard usable on non-One UI ROMs. | ✅ |
 | 🧩 **Faster backspace** | Backspace deletes twice as fast at every speed. | ✅ |
@@ -1986,6 +2020,7 @@ Verified on: `5.9.50.48`
 | 🧩 **Hide Galaxy AI** | Removes Galaxy AI from the toolbar, stickers and settings. | ➖ |
 | 🧩 **Hide Samsung Pass** | Removes the Samsung Pass button from the toolbar. | ➖ |
 | 🧩 **Hide Translate** | Removes the Translate button from the toolbar. | ➖ |
+| 🧩 **Hide clipboard previews** | Hides copied text and pictures in the clipboard and on the suggestion strip. | ➖ |
 | 🧩 **Hide new badges** | Removes the "new" dots from the toolbar and emoji tabs. | ✅ |
 | 🔕 **Hide predictive text download prompt** | Stops asking to download predictive text on phones other than Galaxy. | ✅ |
 | 🧩 **Hide space bar label** | Removes the language name from the space bar. | ➖ |
@@ -1997,6 +2032,8 @@ Verified on: `5.9.50.48`
 | 🧩 **No GIF tracking** | Stops GIPHY view and share pings. | ✅ |
 | 🧩 **No contacts access** | Removes the contacts permission (names in suggestions). | ➖ |
 | 🧩 **One-handed keyboard** | Offers the one-handed keyboard, for non-Samsung phones. | ✅ |
+| 🧩 **Own swipe gestures** | Lets you pick what a swipe with two or three fingers over the keys does. | ➖ |
+| 🧩 **Paste as plain text** | Pastes text from the clipboard without its formatting. Images are pasted as before. | ➖ |
 | 🧩 **Patch settings** | Adds a screen to turn supported features on or off. | ✅ |
 | 🧩 **Pure black theme** | Makes the Dark and Solid dark themes pure black. | ➖ |
 | 🧩 **Remove internet permission** | Keeps the keyboard offline. GIFs, stickers, translation, AI tools and language downloads stop working. | ➖ |
