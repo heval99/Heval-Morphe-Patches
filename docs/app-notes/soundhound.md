@@ -40,3 +40,16 @@ smoke test, real matcher
 and CLI apply pass; runtime NOT_RUN.
 
 ## Newer notes
+
+2026-12-25 (10.5.8): new patch "Skip ad consent form", on by default, separate from Disable ads as in Digi Sport. UMP is renamed
+(S3/*), but isConsentFormAvailable and the app's ConsentManager keep their names. The splash screen's onResume starts the consent
+check and opens the app only from ConsentManager's callback. The second isConsentFormAvailable answer in the success handler is
+now false, so it goes to finish(callback, activity): one callback, on the main thread, the stock way when there is no form. Stock
+calls the same finish after any answer or error and passes no result on; no other app code calls UMP, so nothing the app
+starts depends on the answer. The check itself still runs, and no choice is written. Stock has no privacy options entry (the UMP
+call for it was removed by R8), so a user who wants to answer has to install without this patch.
+SoundHound's ads run whatever the answer is, so the patch brings "Disable ads" along: nobody gets ads without having been asked.
+Read in the dex only; not built, matched or run when this was written.
+
+2026-12-26 (10.5.8, seen on the emulator): the stock app shows the consent form, the patched one goes straight to the permission
+questions and the main page. With location and microphone refused both the stock and the patched app stay open.

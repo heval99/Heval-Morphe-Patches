@@ -12,3 +12,10 @@ COMPATIBILITY_BERLINGSKE therefore share the same patch code. Smoke-tested on bo
 run on a device.
 
 ## Newer notes
+
+2026-12-25 (4.5.8): "Follow system text size" now covers B.T. with Berlingske's patch code. WrapperActivity.onCreate is the same
+apart from the user agent and the start address, and holds the app's only setTextZoom (a fixed 100). The app has no settings screen
+and no text size setting of its own; whether bt.dk has one was not checked. Smoke test, CLI apply without -f and the stock-vs-patched comparison PASS on 2026-12-26.
+
+2026-12-26 (4.5.8, seen on the emulator, "Follow system text size"): the same article at 1.0 and 1.3 has larger headline, intro and
+caption, lines wrap and nothing is cut off. At 1.3 "Log ind" and "Menu" nearly touch.

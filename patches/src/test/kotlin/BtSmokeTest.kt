@@ -131,4 +131,22 @@ class BtSmokeTest {
             },
         ) { "$client: the override does not delegate to the WebViewClientCompat super" }
     }
+
+    @Test
+    fun `Follow system text size scales the fixed zoom with the system font size`() {
+        val root = repoRoot()
+        val apk = File(root, "apks/bt/base.apk")
+
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+
+        val classes = applyPatches(
+            apk = apk,
+            workDir = workDir,
+            pkg = PKG,
+            version = VERSION,
+            patchNames = setOf("Follow system text size"),
+            allPatches = loadAllPatches(newestPatchBundle(root)),
+        )
+        assertFollowsSystemTextSize(classes)
+    }
 }

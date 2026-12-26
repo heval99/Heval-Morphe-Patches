@@ -45,7 +45,7 @@ class SoundHoundSmokeTest {
     lateinit var workDir: File
 
     @Test
-    fun `Disable ads and Disable telemetry change the ad SDKs, the first-party logger and the partner check`() {
+    fun `The patches change the ad SDKs, the first-party logger, the partner check and the consent form`() {
         val root = repoRoot()
         val apk = File(root, "apks/soundhound/base.apk")
 
@@ -58,7 +58,7 @@ class SoundHoundSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "10.5.8",
-            patchNames = setOf("Disable ads", "Disable telemetry"),
+            patchNames = setOf("Disable ads", "Disable telemetry", "Skip ad consent form"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
@@ -294,5 +294,23 @@ class SoundHoundSmokeTest {
         val facebook = find("Lcom/facebook/FacebookSdk;")
         assertForcedBoolean(facebook.method("getAutoLogAppEventsEnabled", listOf()), expected = false, label = "FacebookSdk.getAutoLogAppEventsEnabled")
         assertForcedBoolean(facebook.method("getAdvertiserIDCollectionEnabled", listOf()), expected = false, label = "FacebookSdk.getAdvertiserIDCollectionEnabled")
+
+        // 7. Skip ad consent form: after the consent check the splash screen goes on as when there is no form to load.
+        val manager = "Lcom/soundhound/android/adverts/ump/ConsentManager;"
+        val checked = classes.theMethod("consent check") { it.definingClass == manager && "Consent update success. Status=" in it.strings() }
+        val stockChecked = stockOf(checked).instructions()
+        val available = stockChecked.indices.filter { stockChecked[it].methodRef()?.name == "isConsentFormAvailable" }
+        assertEquals(2, available.size, "the check logs whether there is a form, then asks for it")
+        val without = assertGoesOnWithoutForm("consent check", checked, branch = available.last() + 2)
+        // INSTANCE.finish(callback, activity), with this lambda's own (consent, activity, callback) parameters.
+        val first = stockOf(checked).implementation!!.registerCount - 3
+        assertEquals("$manager->INSTANCE:$manager", stockChecked[without].fieldRef().toString(), "without a form: the manager")
+        val instance = stockChecked[without].registerOf()
+        assertEquals(
+            "invoke-direct[$instance, ${first + 2}, ${first + 1}] $manager->finish(Lkotlin/jvm/functions/Function0;Landroid/app/Activity;)V",
+            stockChecked[without + 1].code(), "without a form: the callback",
+        )
+        assertEquals(Opcode.RETURN_VOID, stockChecked[without + 2].opcode, "without a form: more than the callback")
+        assertCallsBackOnce("consent check", classes, stockChecked[without + 1].methodRef()!!)
     }
 }

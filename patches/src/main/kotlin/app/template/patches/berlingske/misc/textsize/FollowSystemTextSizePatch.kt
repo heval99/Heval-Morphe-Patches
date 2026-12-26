@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.findFreeRegister
 import app.template.patches.shared.Constants.COMPATIBILITY_BERLINGSKE
+import app.template.patches.shared.Constants.COMPATIBILITY_BT
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -28,7 +29,7 @@ val followSystemTextSizePatch = bytecodePatch(
     name = "Follow system text size",
     description = "Shows articles in the text size set on your phone.",
 ) {
-    compatibleWith(COMPATIBILITY_BERLINGSKE)
+    compatibleWith(COMPATIBILITY_BERLINGSKE, COMPATIBILITY_BT)
 
     execute {
         WrapperOnCreateFingerprint.method.apply {

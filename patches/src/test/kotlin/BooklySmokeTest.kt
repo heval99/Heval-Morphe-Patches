@@ -1,6 +1,7 @@
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -24,6 +25,7 @@ private const val ARBITER = "Lcom/google/firebase/crashlytics/internal/common/Da
 private const val EVENTS_QUEUE = "Lcom/superwall/sdk/storage/EventsQueue;"
 private const val EVENT_DATA = "Lcom/superwall/sdk/models/events/EventData;"
 private const val TRACKABLE = "Lcom/superwall/sdk/analytics/internal/trackable/Trackable;"
+private const val UMP = "Lcom/google/android/ump/UserMessagingPlatform;"
 
 class BooklySmokeTest {
 
@@ -33,7 +35,7 @@ class BooklySmokeTest {
     private fun Method.label() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
     @Test
-    fun `Bookly patches force Premium, neuter ad loads and switch off telemetry`() {
+    fun `Bookly patches force Premium, neuter ad loads, switch off telemetry and skip the consent form`() {
         val root = repoRoot()
         val apk = File(root, "apks/bookly/base.apk")
 
@@ -46,7 +48,7 @@ class BooklySmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "2.4.7",
-            patchNames = setOf("Enable Premium", "Disable ads", "Disable telemetry"),
+            patchNames = setOf("Enable Premium", "Disable ads", "Disable telemetry", "Skip ad consent form"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val diagnostics = "emitted classes=${classes.size}"
@@ -184,5 +186,31 @@ class BooklySmokeTest {
             },
             "Superwall EventsQueue.addIfAllowed lost its stock body after the early return",
         )
+
+        // 6. Skip ad consent form: the form for users who have not answered closes at once.
+        val ump = classes.single { it.type == UMP }
+        assertRequiredConsentFormSkipped(ump.method("loadAndShowConsentFormIfRequired"))
+
+        // 6b. After the consent check at start, the privacy options form (old "no personalised ads" users) counts as not
+        // available: the check finishes with "no ads" and calls back once.
+        fun Method.opensPrivacyOptions() = instructions().any { it.methodRef()?.let { ref -> ref.definingClass == UMP && ref.name == "showPrivacyOptionsForm" } == true }
+        val openers = classes.methodsWithCodeWhere { it.opensPrivacyOptions() }
+        val checked = openers.single { it.name == "onConsentInfoUpdateSuccess" }
+        val stockChecked = stockOf(checked).instructions()
+        val show = stockChecked.indices.single { stockChecked[it].methodRef()?.name == "showPrivacyOptionsForm" }
+        val branch = (show downTo 0).first { stockChecked[it].opcode == Opcode.IF_EQZ }
+        val without = assertGoesOnWithoutForm("consent check", checked, branch)
+        val finish = stockChecked[without].methodRef()!!
+        assertEquals(listOf("Z", "Lkotlin/jvm/functions/Function0;"), finish.params(), "without a form: $finish")
+        val flag = (stockChecked[without] as FiveRegisterInstruction).registerD
+        val set = (branch downTo 0).first { stockChecked[it].code().startsWith("const/4 v$flag ") }
+        assertEquals("const/4 v$flag #0", stockChecked[set].code(), "without a form ads stay off")
+        assertEquals(Opcode.RETURN_VOID, stockChecked[without + 1].opcode, "without a form: more than the end of the check")
+        assertCallsBackOnce("consent check", classes, finish)
+
+        // 6c. "Privacy options" in the settings still opens the form: that call and the UMP method are stock.
+        val settings = openers.single { it !== checked }
+        assertEquals(stockOf(settings).code(), settings.code(), "${settings.label()} changed")
+        ump.method("showPrivacyOptionsForm").let { assertEquals(stockOf(it).code(), it.code(), "showPrivacyOptionsForm changed") }
     }
 }

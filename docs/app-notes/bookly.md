@@ -35,3 +35,18 @@ build) to Google Play (arm64); same signer.
 and CLI apply pass; runtime NOT_RUN.
 
 ## Newer notes
+
+2026-12-25 (2.4.7): new patch "Skip ad consent form", on by default, separate from Disable ads as in Digi Sport. UMP keeps its
+public names. Two forms could open at start, from GoogleAdsConsentManager's check (splash screen and MainActivity):
+- UserMessagingPlatform.loadAndShowConsentFormIfRequired now makes the call it makes itself when no form is required
+  (onConsentFormDismissed(null)) and returns. Its only caller is that check.
+- Users who turned personalised ads off in an older Bookly (LegacyAdPrivacyMigration) could get the privacy options form
+  instead. The check now takes its own way out for when that form is not available: ads off, callback. Answering "closed
+  without an error" there would have marked that move as done.
+The consent check itself still runs: "Privacy options" in the settings is shown only when UMP says it is required, and that
+form is loaded by UMP after the check. MobileAds.initialize runs only while canRequestAds() is true, so not without an answer.
+Google Analytics and Superwall also read the IABTCF values; those stay as they are before the form is answered.
+Read in the dex only; not built, matched or run when this was written.
+
+2026-12-26 (2.4.7, seen on the emulator): the stock app shows the consent form after about 10 seconds, the patched one none in
+40, and the start pages go on. The privacy options row was not opened.

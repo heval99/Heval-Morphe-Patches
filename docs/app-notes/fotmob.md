@@ -641,3 +641,19 @@ byte-identical. Runtime NOT_RUN.
 
 2026-12-25: Animation speed keeps its listener for a changed system setting alive (Android could drop it). WeakListenersTest and the
 comparison pass; OUTSTANDING: runtime NOT_RUN on this change.
+
+2026-12-25 (246.18986.20261214): new patch "Skip ad consent form", on by default; it brings Disable ads along, because it is
+not proven that the ads wait for an answer.
+UMP is renamed here; its loadAndShowConsentFormIfRequired is the only static void that reads "is_pub_misconfigured" and
+"consent_status". It now makes the call it makes itself when no form is required (listener, null error) and returns.
+- Start: MainActivity.r0 (skipped by stock on the first launch) runs the UMP consent check, whose answer calls that method.
+  Nothing waits for it. The consent check still runs, so UMP keeps the status "required"; no choice is written.
+- After it: FotMob's listener reads the status and IABTCF_PurposeConsents. Without an answer it logs "User has *not*
+  consented to use identifiers" and sets the same Firebase consent values as after a refusal.
+- The privacy row in the settings (layout_privacy_policy) runs its own check and loads the form with the other UMP call
+  (loadConsentForm). That code is unchanged.
+Read in the dex only; not built, matched or run when this was written.
+
+2026-12-26 (246.18986, seen on the emulator): "Animation speed" works, one collapse drew 20 frames, 13 with faster and 4 with
+off. No consent form, and the privacy row in Settings still opens it; the stock app showed no form either in two launches, so
+that it is skipped is not proven here. Ads without consent: the stock app loaded and showed one, the patched one none.

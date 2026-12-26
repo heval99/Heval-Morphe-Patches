@@ -26,3 +26,7 @@ WebView's setTextZoom instead of a fixed 100, so nothing changes at the normal f
 seen on the emulator. B.T. runs the same code and is not covered.
 
 ## Newer notes
+
+2026-12-25: "Follow system text size" also covers B.T. (same patch, see [bt.md](bt.md)).
+
+2026-12-26 (4.5.8, seen on the emulator, "Follow system text size"): text is larger at 1.3 and the layout holds.
