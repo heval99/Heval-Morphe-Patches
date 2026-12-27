@@ -31,6 +31,7 @@ final class Diagnostics {
         line(out, "engine", (HevalSettings.isReady() ? "ready" : "not initialised") + " via " + HevalSettings.initSource()
                 + (HevalSettings.isEngineFailed() ? ", failed: " + HevalSettings.engineError() : ""));
         line(out, "paused", String.valueOf(HevalSettings.isPaused()));
+        if (HevalSettings.isShowingHidden()) line(out, "showing_hidden_matches", "true");
         line(out, "safe_mode", String.valueOf(HevalSettings.isSafeMode()));
         line(out, "crash_streak", String.valueOf(CrashGuard.crashStreak()));
         String lastCrash = CrashGuard.lastCrash();

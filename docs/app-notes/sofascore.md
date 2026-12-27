@@ -921,3 +921,33 @@ dev.9 kept "Only show picked countries" with its picks; a 3.6.0 backup with 208 
 shown picks aside and keeps the one-sport list; a profile brings both lists back.
 Same day, both ways of the country list on screen: tick boxes react also right after a scroll, the row says what "Only show" does, and
 several picks count as one change. Shared picture text and alerts of a marked competition NOT_RUN on a device.
+
+**Low memory mode (2026-12-27, 26.12.14, experimental, switch off).** The app has one answer to "is this a weak phone?", `Lqn6;->b(Context)Z`:
+true for the developer option DEV_MODE_SIMULATE_LOW_RAM, for ActivityManager.isLowRamDevice() and for a list of device names. It keeps the answer
+until the app closes, so the switch needs a restart. With the switch on the method answers true first; the rest is stock. 22 methods ask it (R8 names):
+- Saves: the tabs beside the open one are not built ahead (qaa.G) and pages load when they are shown (AbstractFragment.R); a smaller picture cache
+  (i41.a, fy1); the news page is emptied when it is left (FeedFragment.onPause); ads are not wanted (t2p.i) and the ad companies are not set up (f41 @355).
+- Leaves out: videos and shorts inside the app, they open in the browser (eg9.a0, b79.Y, rt9, MediaHighlightHeaderView, zvp); the live match
+  animation (kge.a); the in-app live stream (eo7); posts from X on match and team pages (hv7.P, xrn.P); pictures in alerts (FCMListenerService @1323,
+  the alert itself is shown before that). On screen the match page header is plain blue instead of the team colour.
+- Tells Firebase device_low_ram = true (f41 @164, deg.b); Disable telemetry covers that.
+Measured on the emulator (4 GB, cold start, 4 rounds each way in mixed order, median app memory): home 191 -> 182 MB, processor time to the
+settled home page about 1.7 -> 1.4 s; match page after three tab swipes 261 -> 269 MB, so no gain there. GPU memory, battery and a phone with
+little memory were not measured. Never promise a big saving in the patch text.
+
+**Add TV channels to calendar entries (2026-12-27, 26.12.14, switch off).** The match page's TV block (f6p) keeps the name of its setter
+setTvChannelsListData; it runs on the first load and after another country was picked. `CalendarTv.remember` takes the first three names of the
+list and keeps one text line per match id, for the last 8 matches; no app object is held. TvType must be EVENT: a race stage has ids of its own.
+The calendar button's entry already has a description, the match's link, so the line "TV: a, b, c" goes below it. Same place as "Add the stadium to
+calendar entries" (`addCalendarStep`); both only add one call there, so they work alone and together. Stock entry when the block was not loaded yet, has
+no channel, or "Hide TV channels" is on. A match opened before the switch was turned on must be opened again.
+Emulator: the entry has the link and a "TV:" line below it.
+
+**Hide news with chosen words (2026-12-27, 26.12.14, list empty).** Every news card comes from one suspend method, `Lnef;->e(MediaPost, Event, Z, Set,
+continuation)`, that already answers null for posts it cannot show. `NewsWords.hidden` runs in front of it and looks at MediaPost.getHeader and getDescription
+(Spotlight posts have no headline, only a text). The
+method is resumed with a null post while a card's own request runs; that call always goes on. Callers, all read, all leave a null out: at9 (list pages,
+loads on until it has five), zl3/h6a (post groups, an empty group is dropped), dt9 (feed groups), imm to h46 (top news pager), paf to qaf (media
+highlights), jdf to ks.o (round highlights). So it covers Never Miss, team, player and competition media and the top news pager, for posts loaded after the
+words were saved. Not covered: generated statistics cards (no headline), the competition cards above the feed,
+news alerts. Emulator: posts with a chosen word in the headline are gone. A post with the word only in its text was not seen again after the fix.

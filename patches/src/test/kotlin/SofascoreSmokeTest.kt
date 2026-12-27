@@ -67,6 +67,8 @@ import app.template.patches.sofascore.layout.HIDEABLE_PAGES
 import app.template.patches.sofascore.layout.LEAGUE_ACTIVITY_CLASS
 import app.template.patches.sofascore.layout.PLAYER_ACTIVITY_CLASS
 import app.template.patches.sofascore.layout.TEAM_ACTIVITY_CLASS
+import app.template.patches.fotmob.models.ModelSource
+import app.template.patches.fotmob.models.toStringField
 import app.template.patches.sofascore.details.COMPETITION_CARDS
 import app.template.patches.sofascore.details.COMPETITION_CARD_FEATURES
 import app.template.patches.sofascore.details.LEAGUE_DETAILS_FRAGMENT
@@ -91,6 +93,7 @@ import app.template.patches.sofascore.details.HIDE_TV_CHANNELS
 import app.template.patches.sofascore.details.QUICK_LINK_NAMES
 import app.template.patches.sofascore.details.COPY_MATCH
 import app.template.patches.sofascore.details.COPY_STATISTICS
+import app.template.patches.sofascore.details.CALENDAR_TV
 import app.template.patches.sofascore.details.HIDE_IN_LINEUPS
 import app.template.patches.sofascore.details.SHEET_SECTIONS
 import app.template.patches.sofascore.details.contextField
@@ -115,6 +118,10 @@ import app.template.patches.sofascore.layout.STANDINGS_COLUMNS
 import app.template.patches.flashscore.shared.findEnumConstantField
 import app.template.patches.sofascore.controls.SOFASCORE_COPY_MATCH
 import app.template.patches.sofascore.controls.SOFASCORE_COPY_STATISTICS
+import app.template.patches.sofascore.controls.SOFASCORE_CALENDAR_TV
+import app.template.patches.sofascore.controls.SOFASCORE_NEWS_WORDS
+import app.template.patches.sofascore.misc.news.HIDE_NEWS_WORDS
+import app.template.patches.sofascore.misc.news.NEWS_CARD_PARAMETERS
 import app.template.patches.sofascore.controls.SOFASCORE_LINEUPS
 import app.template.patches.sofascore.controls.SOFASCORE_MATCH_FILTER
 import app.template.patches.sofascore.controls.SOFASCORE_PLAYER_SHEET
@@ -122,6 +129,7 @@ import app.template.patches.sofascore.betting.HIDE_BETTING_CONTENT
 import app.template.patches.sofascore.betting.HIDE_GAMBLING_WARNING
 import app.template.patches.sofascore.misc.promo.PROMO_SECTION_FEATURES
 import app.template.patches.sofascore.misc.animations.ANIMATION_FEATURES
+import app.template.patches.sofascore.misc.memory.LOW_MEMORY_MODE
 import app.template.patches.sofascore.misc.widget.SLOWER_WIDGET_REFRESH
 import app.template.patches.sofascore.misc.lists.HIDE_TRENDING_MATCHES
 import app.template.patches.sofascore.misc.lists.MATCH_ROW_FEATURES
@@ -265,6 +273,7 @@ private val SOFASCORE_PATCHES = setOf(
     "Hide shorts and influencer videos",
     "Date order",
     "Slower widget refresh",
+    "Low memory mode",
     "Spoiler-free mode",
     "Spoof signature",
     "Turn off video autoplay",
@@ -282,6 +291,8 @@ private val SOFASCORE_PATCHES = setOf(
     "Hide in line-ups",
     "Hide player sheet sections",
     "Add the stadium to calendar entries",
+    "Add TV channels to calendar entries",
+    "Hide news with chosen words",
 )
 
 private val AD_SDK_PROVIDERS = listOf(
@@ -335,6 +346,7 @@ private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     PROMO_SECTION_FEATURES.map { it.second } +
     ANIMATION_FEATURES +
     SLOWER_WIDGET_REFRESH +
+    LOW_MEMORY_MODE +
     QUICK_HIDE +
     HIDDEN_COUNTRIES +
     ONLY_SHOW_COUNTRIES +
@@ -362,6 +374,8 @@ private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     COPY_MATCH +
     COPY_STATISTICS +
     HIDE_IN_LINEUPS +
+    CALENDAR_TV +
+    HIDE_NEWS_WORDS +
     SHEET_SECTIONS.map { it.feature }
 
 class SofascoreSmokeTest {
@@ -906,6 +920,8 @@ class SofascoreSmokeTest {
         assertFullStandings(classes, stockClasses)
         assertLineups(classes, stockClasses)
         assertPlayerSheetAndCalendar(classes, stockClasses)
+        assertCalendarTv(classes, stockClasses)
+        assertNewsWords(classes, stockClasses)
 
         // Idea batch (2026-11-29): promo alerts, TV and prediction hiding, tips, more Remote Config keys.
         assertPromoAlertsTvPredictionsAndTips(classes, byType)
@@ -4448,14 +4464,95 @@ class SofascoreSmokeTest {
         val clicks = classes.flatMap { it.methods }.filter { m -> m.instructions().any { it.callsAny(SOFASCORE_COPY_MATCH) && it.methodRef()?.name == "addPlace" } }
         val click = clicks.singleOrNull() ?: error("${clicks.size} methods call addPlace, expected the calendar button")
         check(click.name == "onClick" && "add_to_calendar_button" in click.strings()) { "addPlace is called from ${click.definingClass}->${click.name}" }
+        // The stadium and the TV channels (2026-12-27) each add one call right after the end time, in either order.
         val steps = click.instructions()
-        val place = steps.indexOfFirst { it.methodRef()?.name == "addPlace" }
-        val match = (0 until place).last { steps[it].methodRef()?.definingClass == "Lcom/sofascore/model/mvvm/model/Event;" }
-        check(steps[place - 1].methodRef()?.let { it.definingClass == "Landroid/content/Intent;" && it.name == "putExtra" } == true &&
-            steps[place].arguments() == listOf(steps[match].arguments().first(), steps[place - 1].arguments().first()) &&
-            steps.drop(place).any { it.methodRef()?.name == "startActivity" }
-        ) { "addPlace does not get the match and the calendar intent" }
-        assertOnlyAdded(click, stock, setOf(place))
+        val added = steps.indices.filter { steps[it].methodRef()?.definingClass?.startsWith("Lapp/template/extension/") == true }
+        val first = added.first()
+        val match = (0 until first).last { steps[it].methodRef()?.definingClass == "Lcom/sofascore/model/mvvm/model/Event;" }
+        check(added == listOf(first, first + 1) && added.map { steps[it].methodRef()!!.let { hook -> hook.definingClass to hook.name } }.toSet() ==
+            setOf(SOFASCORE_COPY_MATCH to "addPlace", SOFASCORE_CALENDAR_TV to "addChannels")
+        ) { "the calendar button's hooks are ${added.map { steps[it].methodRef() }}" }
+        check(steps[first - 1].methodRef()?.let { it.definingClass == "Landroid/content/Intent;" && it.name == "putExtra" && it.parameterTypes.last().toString() == "J" } == true &&
+            added.all { steps[it].arguments() == listOf(steps[match].arguments().first(), steps[first - 1].arguments().first()) } &&
+            steps.drop(first).any { it.methodRef()?.name == "startActivity" }
+        ) { "the calendar button's hooks do not get the match and the calendar intent" }
+        // The app's own description (the match's link) is there before the channels are added to it.
+        check((0 until first).any { steps[it].stringRef() == "description" }) { "the calendar entry has no description before the hooks" }
+        assertOnlyAdded(click, stock, added.toSet())
+    }
+
+    /** Add TV channels to calendar entries (2026-12-27): the TV block's setter and the four readers of its data. */
+    private fun assertCalendarTv(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val data = "Lcom/sofascore/results/event/details/view/tv/model/TvChannelData;"
+        val setter = classes.flatMap { it.methods }.single { it.name == "setTvChannelsListData" }
+        val insns = setter.instructions()
+        val self = setter.implementation!!.registerCount - 2
+        val load = insns[0] as TwoRegisterInstruction
+        check(insns[0].opcode == Opcode.IGET_OBJECT && insns[0].fieldRef()?.let { it.definingClass == setter.definingClass && it.type == data } == true &&
+            load.registerB == self && load.registerA < self && insns[1].methodRef()?.let { it.definingClass == SOFASCORE_CALENDAR_TV && it.name == "remember" } == true &&
+            insns[1].arguments() == listOf(load.registerA, self + 1)
+        ) { "the TV block does not hand over its match and list first: ${insns.take(2).map { it.opcode }}" }
+        assertOnlyAdded(setter, stock, setOf(0, 1))
+        // The block sets its match before it asks for the list to be shown.
+        val filler = stock.single { it.type == setter.definingClass }.methods.single { it.params().firstOrNull() == data }.instructions()
+        val stored = filler.indexOfFirst { it.opcode == Opcode.IPUT_OBJECT && it.fieldRef()?.type == data }
+        check(stored >= 0 && stored < filler.indexOfFirst { it.methodRef()?.name == "setTvChannelsListData" }) { "the TV block's match is set after its list" }
+
+        val list = setter.params().single()
+        val channel = stock.dataClass("TvChannelUiModel(id=")
+        check(stock.dataClass("TvChannelsListData(selectedCountry=") == list) { "the TV block takes $list" }
+        val source = ModelSource({ type -> stock.firstOrNull { it.type == type } }, { action -> stock.forEach(action) })
+        fun field(type: String, label: String) = toStringField(stock.single { it.type == type }, label, source)
+        val expected = mapOf(
+            "matchId" to field(data, "TvChannelData(eventId="),
+            "type" to field(data, ", tvType="),
+            "channels" to field(list, ", tvChannels="),
+            "channelName" to field(channel, ", name="),
+        )
+        check(expected.getValue("matchId").type == "I" && expected.getValue("channelName").type == "Ljava/lang/String;") { "the TV fields are $expected" }
+        val helper = classes.single { it.type == SOFASCORE_CALENDAR_TV }
+        for ((name, field) in expected) {
+            val reader = helper.methods.single { it.name == name }.instructions()
+            check(reader[0].opcode == Opcode.CHECK_CAST && reader[1].opcode in setOf(Opcode.IGET, Opcode.IGET_OBJECT) && reader[2].opcode in setOf(Opcode.RETURN, Opcode.RETURN_OBJECT) &&
+                reader[1].fieldRef()?.let { it.definingClass == field.definingClass && it.name == field.name && it.type == field.type } == true
+            ) { "CalendarTv.$name reads ${reader[1].fieldRef()}, expected $field" }
+        }
+        val channelStrings = helper.methods.flatMap { it.strings() }
+        check(CALENDAR_TV.id in channelStrings && "EVENT" in channelStrings) { "CalendarTv never asks for its switch or the match type" }
+        check(stock.single { it.type == "Lcom/sofascore/model/TvType;" }.fields.any { it.name == "EVENT" }) { "TvType has no EVENT" }
+    }
+
+    /** Hide news with chosen words (2026-12-27): the news card builder answers null for a hidden post, else stock. */
+    private fun assertNewsWords(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val builders = classes.flatMap { it.methods }.filter { it.params().dropLast(1) == NEWS_CARD_PARAMETERS && !it.isStatic() }
+        val builder = builders.singleOrNull() ?: error("${builders.size} news card builders, expected one")
+        val insns = builder.instructions()
+        val post = builder.implementation!!.registerCount - builder.params().size
+        check(insns.take(5).map { it.opcode } == listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN_OBJECT) &&
+            insns[0].callsAny(SOFASCORE_NEWS_WORDS) && insns[0].methodRef()?.name == "hidden" && insns[0].arguments() == listOf(post) &&
+            (insns[3] as NarrowLiteralInstruction).narrowLiteral == 0 && listOf(1, 2, 3, 4).map { insns[it].result() }.distinct().size == 1 && insns[1].result() < post
+        ) { "the news card builder does not ask for its post first: ${insns.take(5).map { it.opcode }}" }
+        // "Not hidden" goes on with the first stock instruction.
+        val offsets = insns.runningFold(0) { at, insn -> at + insn.codeUnits }
+        check(offsets[2] + (insns[2] as OffsetInstruction).codeOffset == offsets[5]) { "a post that stays skips stock code" }
+        assertOnlyAdded(builder, stock, setOf(0, 1, 2, 3, 4))
+        // The stock builder answers null itself for a post it cannot show, which is what its callers are made for.
+        val original = stock.single { it.type == builder.definingClass }.methods.single { it.sameAs(builder) }.instructions()
+        val places = original.runningFold(0) { at, insn -> at + insn.codeUnits }
+        val nulls = original.filter { it.opcode == Opcode.CONST_4 && (it as NarrowLiteralInstruction).narrowLiteral == 0 }.map { it.result() }.toSet()
+        check(original.withIndex().any { (i, insn) ->
+            // if-eqz card -> return-object null
+            insn.opcode == Opcode.IF_EQZ && original.getOrNull(places.indexOf(places[i] + (insn as OffsetInstruction).codeOffset))
+                ?.let { it.opcode == Opcode.RETURN_OBJECT && it.result() in nulls } == true
+        }) {
+            "the news card builder never answers null any more"
+        }
+        val helper = classes.single { it.type == SOFASCORE_NEWS_WORDS }
+        for ((name, getter) in mapOf("headline" to "getHeader", "text" to "getDescription")) {
+            val reader = helper.methods.single { it.name == name }.instructions()
+            check(reader[1].methodRef()?.let { it.definingClass == NEWS_CARD_PARAMETERS.first() && it.name == getter } == true && reader[3].opcode == Opcode.RETURN_OBJECT) { "NewsWords.$name reads ${reader[1].methodRef()}" }
+        }
+        check(HIDE_NEWS_WORDS.id in helper.methods.flatMap { it.strings() }) { "NewsWords never asks for its list" }
     }
 
     /** `sget-object Boolean.FALSE` into some register, then `return-object` of that register. */
@@ -4555,6 +4652,18 @@ class SofascoreSmokeTest {
         }
         assertGatedPath(autoPlayHelper, TURN_OFF_VIDEO_AUTOPLAY.id, "morpheVideoAutoplay(Z)Z", listOf(Opcode.CONST_4, Opcode.RETURN), literal = 0)
         check(autoPlayHelper.instructions().last().opcode == Opcode.RETURN) { "morpheVideoAutoplay must end by returning its argument" }
+        // Low memory mode: the app's one "weak phone" answer is true while the switch is on; the whole stock
+        // method follows, with its own three ways to say yes and its remembered answer.
+        val lowRam = classes.flatMap { it.methods }.filter { m ->
+            m.isStatic() && m.returnType == "Z" && m.params() == listOf(CONTEXT) && "DEV_MODE_SIMULATE_LOW_RAM" in m.strings()
+        }
+        check(lowRam.size == 1) { "expected one weak phone check, found ${lowRam.size}\n$diagnostics" }
+        val weakPhone = lowRam.single()
+        assertGatedPath(weakPhone, LOW_MEMORY_MODE.id, "Low memory mode", listOf(Opcode.CONST_4, Opcode.RETURN), literal = 1)
+        val stockWeakPhone = checkNotNull(StockMethods.find(weakPhone)) { "the stock weak phone check is missing" }
+        assertEquals(stockWeakPhone.instructions().map { it.opcode }, weakPhone.instructions().drop(6).map { it.opcode },
+            "Low memory mode changed the app's own weak phone check")
+
         // Slower widget refresh: in the widget scheduler (static (Context)V holding the unique work
         // label and the worker class), the 30-minute interval passes through widgetRefreshMinutes
         // before PeriodicWorkRequest.Builder(Class, long, TimeUnit.MINUTES) gets it (26.11.09):

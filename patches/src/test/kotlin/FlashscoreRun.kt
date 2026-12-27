@@ -8,6 +8,7 @@ import app.template.patches.flashscore.competitions.START_TIMES
 import app.template.patches.flashscore.lineup.HIDE_LINEUP_RATINGS
 import app.template.patches.flashscore.misc.clock.FLASHSCORE_DATE_ORDER_FEATURES
 import app.template.patches.flashscore.misc.clock.TIME_12_HOUR
+import app.template.patches.flashscore.misc.news.HIDE_NEWS_WORDS
 import app.template.patches.flashscore.misc.notifications.FLASHSCORE_QUIET_HOURS
 import app.template.patches.flashscore.misc.notifications.SEPARATE_ALERT_TYPES
 import app.template.patches.flashscore.shared.findEnumConstantField
@@ -245,5 +246,5 @@ internal class FlashscoreRun(val apk: File, val workDir: File, val classes: List
 /** Every Patch settings row added since 2026-12-24. */
 internal val FLASHSCORE_OPT_IN_FEATURES = listOf(
     HIDE_FINISHED, START_TIMES, HIDE_COMPETITION_NAMES, FLASHSCORE_QUIET_HOURS, TIME_12_HOUR, COPY_MATCH, ADD_TO_CALENDAR, HIDE_LINEUP_RATINGS,
-    SEPARATE_ALERT_TYPES,
+    SEPARATE_ALERT_TYPES, HIDE_NEWS_WORDS,
 ) + HIDE_COMPETITION_TYPES + COUNTRY_FEATURES + FLASHSCORE_DATE_ORDER_FEATURES

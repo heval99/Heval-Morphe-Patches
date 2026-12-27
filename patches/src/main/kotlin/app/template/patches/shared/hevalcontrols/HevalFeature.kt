@@ -333,7 +333,11 @@ object HevalGroup {
     const val PRIVACY = "privacy"
     const val PERFORMANCE = "performance"
 
-    /** The section with what a sports app leaves out of its match lists, the same in each of them. */
+    /**
+     * The section with what a sports app leaves out of its match lists, the same in each of them. "Show hidden matches for
+     * now" turns everything in it off, so a switch here that hides nothing itself goes into the extension's
+     * `HevalSettings.HIDE_MENUS`.
+     */
     const val MATCH_FILTERS = "Match filters"
 
     /** Keys the extension's `Groups` knows; keep both lists equal. */

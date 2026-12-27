@@ -90,6 +90,15 @@ public final class HevalSettings {
     static final String KEY_PAUSED = "_paused";
     static final String KEY_SAFE_MODE = "_safe_mode";
     static final String KEY_THEME = "_theme";
+    /** When the app was restarted from Patch settings while the match filters were off, see {@link #setShowingHidden}. */
+    static final String KEY_SHOW_HIDDEN = "_show_hidden_at";
+    /** The section of the match filters, the same in every sports app (HevalGroup.MATCH_FILTERS in the patches). */
+    static final String MATCH_FILTERS = "Match filters";
+    /** Switches of that section which hide nothing themselves: they add the "hide" entries to the app's own menus. */
+    private static final Set<String> HIDE_MENUS = Collections.unmodifiableSet(new HashSet<>(
+            java.util.Arrays.asList("flashscore.hide_competitions", "sofascore.quick_hide")));
+    /** A restart from Patch settings takes a few seconds; a start later than this is a new one. */
+    static final long RESTART_WINDOW_MS = 20 * 1000L;
 
     public static final String THEME_SYSTEM = "system";
     public static final String THEME_LIGHT = "light";
@@ -106,6 +115,10 @@ public final class HevalSettings {
     private static volatile Snapshot baseline;
     /** Strong reference: it is also the SharedPreferences change listener (see PrefsStore). */
     private static volatile Store store;
+    /** Whether the match filters are off for now, see {@link #setShowingHidden}. Of this process only. */
+    private static volatile boolean showingHidden;
+    /** What {@link #showingHidden} was when this process started. */
+    private static volatile boolean startedShowingHidden;
     private static volatile String initSource = "none";
     private static volatile String engineError;
     private static final Map<String, String> failures = new ConcurrentHashMap<>();
@@ -300,6 +313,7 @@ public final class HevalSettings {
     private static Snapshot attach(Store created, String source) {
         store = created;
         initSource = source;
+        showingHidden = startedShowingHidden = restartedShowingHidden(created, System.currentTimeMillis());
         created.setOnChange(new Runnable() {
             @Override
             public void run() {
@@ -334,7 +348,7 @@ public final class HevalSettings {
 
     private static Snapshot build(Store source) {
         try {
-            Snapshot built = Snapshot.from(Registry.get(), source.readAll());
+            Snapshot built = Snapshot.from(Registry.get(), source.readAll(), showingHidden);
             engineError = null;
             return built;
         } catch (Throwable failure) {
@@ -358,6 +372,66 @@ public final class HevalSettings {
 
     public static boolean setPaused(boolean paused) {
         return write(Collections.<String, Object>singletonMap(KEY_PAUSED, paused), null);
+    }
+
+    /** Whether {@code feature} leaves matches out of the app's lists. Spoiler and quiet hours settings never do. */
+    public static boolean isMatchFilter(Feature feature) {
+        return MATCH_FILTERS.equals(feature.category) && !feature.buildTimeOnly && !feature.isPage() && !HIDE_MENUS.contains(feature.id);
+    }
+
+    /** Whether the user set up any match filter. */
+    public static boolean hasMatchFilters() {
+        for (Feature feature : Registry.get().features()) {
+            // Turning a list around does nothing by itself.
+            if (isMatchFilter(feature) && isChosen(feature.id) && Requirements.met(feature)
+                    && turnedAroundBy(Registry.get(), feature.id) == null) return true;
+        }
+        return false;
+    }
+
+    /** Whether the match filters are off for now. */
+    public static boolean isShowingHidden() {
+        return showingHidden;
+    }
+
+    /**
+     * Turns the match filters off until {@code false} or the end of this process (2026-12-27). Nothing is saved, so the
+     * filters can't stay off by accident, and only settings of {@link #MATCH_FILTERS} answer differently: marked scores
+     * stay covered and quiet hours stay quiet.
+     */
+    public static void setShowingHidden(boolean showing) {
+        synchronized (LOCK) {
+            showingHidden = showing;
+            Store current = store;
+            if (current == null) return;
+            // A stamp left from the last restart would turn them off again if the app restarts soon.
+            if (!showing && hasRestartStamp(current)) write(Collections.<String, Object>emptyMap(), Collections.singletonList(KEY_SHOW_HIDDEN));
+            else snapshot = build(current);
+        }
+    }
+
+    /** Before the app restarts itself: some apps keep the lists they built, so "for now" has to live through that restart. */
+    public static void keepShowingHidden() {
+        if (showingHidden) write(Collections.<String, Object>singletonMap(KEY_SHOW_HIDDEN, String.valueOf(System.currentTimeMillis())), null);
+    }
+
+    private static boolean hasRestartStamp(Store source) {
+        try {
+            return source.readAll().containsKey(KEY_SHOW_HIDDEN);
+        } catch (Throwable unreadable) {
+            return false;
+        }
+    }
+
+    static boolean restartedShowingHidden(Store source, long now) {
+        try {
+            Object at = source.readAll().get(KEY_SHOW_HIDDEN);
+            if (!(at instanceof String)) return false;
+            long since = now - Long.parseLong((String) at);
+            return since >= 0 && since < RESTART_WINDOW_MS;
+        } catch (Throwable unreadable) {
+            return false;
+        }
     }
 
     public static boolean setSafeMode(boolean safeMode) {
@@ -1153,8 +1227,12 @@ public final class HevalSettings {
     /** How many settings that need a restart now answer differently from process start; see {@link #rowOf} for what counts as one. */
     public static int pendingRestartCount() {
         Set<String> rows = new HashSet<>();
+        // One tap on "Show hidden matches for now" is one change, however many filters it turns off.
+        boolean shown = startedShowingHidden != showingHidden;
         for (Feature feature : Registry.get().features()) {
-            if (feature.restartRequired && !feature.buildTimeOnly && restartPending(feature.id)) rows.add(rowOf(feature));
+            if (feature.restartRequired && !feature.buildTimeOnly && restartPending(feature.id)) {
+                rows.add(shown && isMatchFilter(feature) ? KEY_SHOW_HIDDEN : rowOf(feature));
+            }
         }
         return rows.size();
     }
@@ -1219,7 +1297,7 @@ public final class HevalSettings {
                     Collections.<String, Map<String, String>>emptyMap(), Collections.<String, Map<String, String>>emptyMap());
         }
 
-        static Snapshot from(Registry registry, Map<String, ?> values) {
+        static Snapshot from(Registry registry, Map<String, ?> values, boolean showingHidden) {
             boolean paused = Boolean.TRUE.equals(values.get(KEY_PAUSED));
             boolean safeMode = Boolean.TRUE.equals(values.get(KEY_SAFE_MODE));
             Object savedTheme = values.get(KEY_THEME);
@@ -1254,6 +1332,7 @@ public final class HevalSettings {
             Map<String, Set<String>> hidden = new HashMap<>();
             if (!paused && !safeMode && registry.decoded.supported) {
                 for (Feature feature : registry.features()) {
+                    if (showingHidden && isMatchFilter(feature)) continue;
                     if (resolve(registry, feature, chosen, new HashSet<String>())) {
                         effective.put(feature.id, Boolean.TRUE);
                         if (feature.isList()) hidden.put(feature.id, picked.get(feature.id));
@@ -1302,6 +1381,7 @@ public final class HevalSettings {
             snapshot = null;
             baseline = null;
             store = null;
+            showingHidden = startedShowingHidden = false;
             initSource = "none";
             engineError = null;
             failures.clear();

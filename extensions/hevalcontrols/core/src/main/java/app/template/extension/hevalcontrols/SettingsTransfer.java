@@ -263,20 +263,75 @@ public final class SettingsTransfer {
 
     /**
      * How many rows applying {@code parsed} would change, or -1 for an invalid text. The options of one
-     * choice ({@link Feature#choice}) count once, and so do a list, its other picks and the switch that turns it around.
+     * choice or checklist count once, and so do a list, its other picks and the switch that turns it around.
      */
     public static int changes(Parsed parsed) {
-        if (parsed == null || !parsed.valid) return -1;
-        Set<String> changed = new java.util.HashSet<>();
-        for (Map.Entry<String, Boolean> entry : switchesOf(parsed).entrySet()) {
-            Feature feature = Registry.get().feature(entry.getKey());
-            if (feature == null || HevalSettings.isChosen(feature.id) == entry.getValue()) continue;
-            changed.add(HevalSettings.rowOf(feature));
+        return parsed == null || !parsed.valid ? -1 : differences(parsed).size();
+    }
+
+    /**
+     * What applying {@code parsed} would change, one line per row in the order of the screen: "Hide ads: Off → On",
+     * "Hide countries: 3 hidden → 12 hidden". Empty for an invalid text and when nothing changes.
+     */
+    public static List<String> differences(Parsed parsed) {
+        List<String> lines = new ArrayList<>();
+        if (parsed == null || !parsed.valid) return lines;
+        Map<String, Boolean> next = switchesOf(parsed);
+        for (SettingsLayout.Item item : SettingsLayout.of(Registry.get().features()).items) {
+            String before, after;
+            if (item.type == SettingsLayout.Item.FIXED || item.type == SettingsLayout.Item.PAGE) continue;
+            if (item.type == SettingsLayout.Item.LIST) {
+                String id = item.feature.id, only = id + HevalSettings.ONLY_SUFFIX;
+                boolean isOnly = HevalSettings.isChosen(only), willBeOnly = next.containsKey(only) ? next.get(only) : isOnly;
+                Set<String> now = HevalSettings.pickedHidden(id);
+                Set<String> then = parsed.lists.containsKey(id) ? parsed.lists.get(id)
+                        : willBeOnly == isOnly ? now : HevalSettings.pickedOtherWay(id);
+                if (willBeOnly == isOnly && then.equals(now)) {
+                    String other = id + HevalSettings.OTHER_SUFFIX;
+                    if (parsed.lists.containsKey(other) && !parsed.lists.get(other).equals(HevalSettings.pickedOtherWay(id))) {
+                        lines.add(item.title + ": the picks kept for " + (isOnly ? "hiding" : "only showing") + " change");
+                    }
+                    continue;
+                }
+                before = picks(item.feature, now, isOnly);
+                after = picks(item.feature, then, willBeOnly);
+                if (before.equals(after)) after = "other picks, " + after;
+            } else {
+                before = switches(item, null);
+                after = switches(item, next);
+                if (before.equals(after)) continue;
+            }
+            lines.add(item.title + ": " + before + " \u2192 " + after);
         }
-        for (Map.Entry<String, Set<String>> entry : parsed.lists.entrySet()) {
-            if (!replacedBy(parsed, entry.getKey()).equals(entry.getValue())) changed.add(listOf(entry.getKey()));
+        return lines;
+    }
+
+    /** What a list holds, in the words of its row. */
+    private static String picks(Feature list, Set<String> picks, boolean only) {
+        if (picks.isEmpty()) return list.isHours() ? "Off" : only ? "All shown" : "None";
+        if (list.isHours()) return picks.iterator().next().replace("-", " to ");
+        if (list.isWords()) {
+            StringBuilder words = new StringBuilder();
+            for (String word : new TreeSet<>(picks)) words.append(words.length() == 0 ? "" : ", ").append(word);
+            return words.toString();
         }
-        return changed.size();
+        return picks.size() + (only ? " shown" : list.name.startsWith("Marked ") ? " marked" : " hidden");
+    }
+
+    /** What a switch, choice or checklist row says with {@code next} over the user's choices (null: right now). */
+    private static String switches(SettingsLayout.Item item, Map<String, Boolean> next) {
+        List<String> on = new ArrayList<>();
+        for (Feature option : item.options) {
+            Boolean wanted = next == null ? null : next.get(option.id);
+            if (wanted == null ? HevalSettings.isChosen(option.id) : wanted) {
+                on.add(item.type == SettingsLayout.Item.CHECKLIST ? option.label : option.name);
+            }
+        }
+        if (item.type == SettingsLayout.Item.SWITCH) return on.isEmpty() ? "Off" : "On";
+        if (item.type == SettingsLayout.Item.CHECKLIST) return SettingsLayout.Item.hidden(on, item.options.size());
+        // One option at a time: the one the text turns on wins over one it doesn't know.
+        if (next != null) for (Feature option : item.options) if (Boolean.TRUE.equals(next.get(option.id))) return option.name;
+        return on.isEmpty() ? "Normal" : on.get(0);
     }
 
     /** The feature ids a text names that this app lists, for tests and messages. */

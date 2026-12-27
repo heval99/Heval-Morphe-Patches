@@ -70,6 +70,12 @@ internal const val SOFASCORE_STANDINGS_DETAILS = "Lapp/template/extension/sofasc
 /** The "Copy match details" hooks (match page menu item) in extensions/sofascore. */
 internal const val SOFASCORE_COPY_MATCH = "Lapp/template/extension/sofascore/CopyMatch;"
 
+/** The "Add TV channels to calendar entries" hooks (loaded channels, calendar button) in extensions/sofascore. */
+internal const val SOFASCORE_CALENDAR_TV = "Lapp/template/extension/sofascore/CalendarTv;"
+
+/** The "Hide news with chosen words" hook (the builder of the news cards) in extensions/sofascore. */
+internal const val SOFASCORE_NEWS_WORDS = "Lapp/template/extension/sofascore/NewsWords;"
+
 /** The "Copy match statistics" hooks (match page menu item, the statistics tab's period) in extensions/sofascore. */
 internal const val SOFASCORE_COPY_STATISTICS = "Lapp/template/extension/sofascore/CopyStatistics;"
 

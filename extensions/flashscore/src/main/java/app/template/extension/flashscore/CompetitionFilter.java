@@ -340,7 +340,12 @@ public final class CompetitionFilter {
 
     /** Whether {@code league} is hidden through a whole group ("All youth competitions"), which only Patch settings undoes. */
     private static boolean inHiddenGroup(Object league) {
-        return GROUPS.isPicked(HevalSettings.getHidden(LIST_ID), key(league));
+        return GROUPS.isPicked(picked(), key(league));
+    }
+
+    /** What the menu entry is about: the user's picks, also while Patch settings shows hidden matches for now. */
+    private static Set<String> picked() {
+        return HevalSettings.isShowingHidden() ? HevalSettings.pickedHidden(LIST_ID) : HevalSettings.getHidden(LIST_ID);
     }
 
     static String menuTitle(boolean inHiddenGroup, boolean hidden) {
@@ -354,7 +359,7 @@ public final class CompetitionFilter {
         public String title(SpoilerFree.Row row, String eventId) {
             try {
                 Object league = leagueOfModel(rowEvent(row));
-                return menuTitle(inHiddenGroup(league), isHidden(league, HevalSettings.getHidden(LIST_ID)));
+                return menuTitle(inHiddenGroup(league), isHidden(league, picked()));
             } catch (Throwable ignored) {
                 return menuTitle(false, false);
             }
@@ -372,7 +377,7 @@ public final class CompetitionFilter {
                 SpoilerFree.toast(context, "Change it in Patch settings, Match filters, Hidden competitions.");
                 return;
             }
-            boolean hide = !isHidden(league, HevalSettings.getHidden(LIST_ID));
+            boolean hide = !isHidden(league, picked());
             if (hide && HevalSettings.pickedHidden(LIST_ID).size() >= HevalSettings.MAX_HIDDEN) {
                 SpoilerFree.toast(context, "The hidden competitions list is full (" + HevalSettings.MAX_HIDDEN
                     + "). Remove some or clear it in Patch settings, Match filters, Hidden competitions.");
@@ -395,7 +400,8 @@ public final class CompetitionFilter {
             String title = CompetitionFilter.title(league);
             // The match lists cache their filtered events until they reload.
             SpoilerFree.toast(context, (hide ? "Hidden: " : "Removed from Hidden competitions: ") + (title == null ? key : title)
-                + ". Applies when the list reloads.");
+                + (hide && HevalSettings.isShowingHidden() ? ". It shows until you hide matches again in Patch settings."
+                    : ". Applies when the list reloads."));
         }
     };
 }

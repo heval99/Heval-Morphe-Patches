@@ -73,6 +73,8 @@ import app.template.patches.fotmob.lineups.T_LINEUP_TEAM
 import app.template.patches.fotmob.lineups.T_PERFORMANCE
 import app.template.patches.fotmob.lineups.filterRegister
 import app.template.patches.fotmob.lineups.lineUpFields
+import app.template.patches.fotmob.matches.CALENDAR_TV
+import app.template.patches.fotmob.matches.CALENDAR_TV_CHANNELS
 import app.template.patches.fotmob.matches.COPY_MATCH
 import app.template.patches.fotmob.matches.COPY_MATCH_DETAILS
 import app.template.patches.fotmob.matches.COPY_MATCH_STATISTICS
@@ -80,6 +82,8 @@ import app.template.patches.fotmob.matches.COPY_STATISTICS
 import app.template.patches.fotmob.matches.HIDE_FINISHED_MATCHES
 import app.template.patches.fotmob.matches.ROW_MENU_PARAMETERS
 import app.template.patches.fotmob.matches.STATUSES_WITHOUT_SCORE
+import app.template.patches.fotmob.matches.TV_INFO
+import app.template.patches.fotmob.matches.TV_SCHEDULES
 import app.template.patches.fotmob.matches.T_MATCH_FACT
 import app.template.patches.fotmob.matches.finishedRows
 import app.template.patches.fotmob.matches.isEnumOfPeriods
@@ -254,7 +258,7 @@ class FotMobSmokeTest {
                 "Hide match tabs", "Keep screen on in matches", "Hide match facts cards", "Hide Predictor promos",
                 "Default match tab", "Hide league, team and player tabs", "Default league, team and player tabs",
                 "Hide competition types", "Hide competitions by name", "Hide finished matches", "Quiet hours",
-                "Copy match details", "Copy match statistics", "Hide in line-ups",
+                "Copy match details", "Copy match statistics", "Hide in line-ups", "Add TV channels to calendar entries",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -368,6 +372,7 @@ class FotMobSmokeTest {
         assertCompetitionRules(classes)
         assertQuietHours(classes, stock)
         assertCopyMatchDetails(classes, stock)
+        assertCalendarTv(classes, stock)
         assertCopyMatchStatistics(classes, stock)
         assertHideInLineUps(classes, stock)
         assertHevalControls(classes)
@@ -905,6 +910,53 @@ class FotMobSmokeTest {
         assertEquals(wakeUp.implementation!!.registerCount - 4 to 4, (call as RegisterRangeInstruction).let { it.startRegister to it.registerCount }, "wakeUp arguments")
     }
 
+    // Add TV channels to calendar entries (2026-12-27): the listings' constructor hands itself over at its end, the one
+    // calendar entry builder passes its match and intent on after the end time, and four readers read the listings.
+    private fun assertCalendarTv(classes: List<ClassDef>, stock: List<ClassDef>) {
+        fun ClassDef.toStringMethod() = methods.single { it.name == "toString" && it.parameterTypes.isEmpty() }
+        val listings = stock.single { it.type == TV_SCHEDULES }
+        val constructor = listings.methods.single { it.name == "<init>" }
+        val patchedConstructor = classes.like(constructor)
+        val end = patchedConstructor.instructions().lastIndex - 1
+        val handed = patchedConstructor.instructions()[end]
+        assertTrue(handed.methodRef()?.let { it.definingClass == CALENDAR_TV && it.name == "remember" } == true && patchedConstructor.instructions()[end + 1].opcode == Opcode.RETURN_VOID, "the TV listings' constructor")
+        assertEquals(patchedConstructor.implementation!!.registerCount - 1 to 1, (handed as RegisterRangeInstruction).let { it.startRegister to it.registerCount }, "the constructor hands over itself")
+        assertOnlyInserted(patchedConstructor, constructor, setOf(end), "TvSchedules.<init>")
+
+        val builder = stock.flatMap { it.methods }.single { m -> m.instructions().any { it.stringRef() == "vnd.android.cursor.item/event" } && m.parameterTypes.any { it.toString() == T_MATCH } }
+        val patched = classes.like(builder)
+        val insns = patched.instructions()
+        val at = insns.indices.single { insns[it].methodRef()?.definingClass == CALENDAR_TV }
+        val call = insns[at] as FiveRegisterInstruction
+        val intent = (insns[at - 1] as OneRegisterInstruction).registerA
+        assertTrue(insns[at - 1].opcode == Opcode.MOVE_RESULT_OBJECT && insns[at - 2].methodRef()?.let { it.name == "putExtra" && it.parameterTypes.last().toString() == "J" } == true, "not after the end time")
+        assertEquals(Triple(2, patched.implementation!!.registerCount - 2, intent), Triple(call.registerCount, call.registerC, call.registerD), "the match and the intent")
+        // The next read of a team still takes the match from the same register, so it is the match there.
+        assertTrue(insns[at + 1].fieldRef()?.definingClass == T_MATCH && (insns[at + 1] as TwoRegisterInstruction).registerB == call.registerC, "the match's register after the hook")
+        assertTrue(insns.none { it.stringRef() == "description" }, "FotMob's entry has a description of its own now")
+        assertOnlyInserted(patched, builder, setOf(at), "calendar entry")
+        assertEquals(2, classes.callsTo(CALENDAR_TV), "CalendarTv callers")
+
+        val helper = classes.single { it.type == CALENDAR_TV }
+        fun reads(name: String) = helper.methods.single { it.name == name }.instructions()[1]
+        assertEquals(toStringField(stock.single { it.type == T_MATCH }, "Match(id:", modelSource(stock)).name, reads("matchId").fieldRef()?.name, "Match.id")
+        val byMatch = listings.toStringMethod().instructions().mapNotNull { it.fieldRef() }.single()
+        assertEquals(byMatch.name to "Ljava/util/LinkedHashMap;", reads("liveMatches").fieldRef()?.let { it.name to it.type }, "the listings by match id")
+        // FotMob's own "is this match on TV" question asks the same map with a String and reads a TvInfo from it.
+        assertTrue(stock.filter { it.type != TV_SCHEDULES }.flatMap { it.methods }.any { m ->
+            m.parameterTypes.firstOrNull()?.toString() == "Ljava/lang/String;" && m.instructions().let { code ->
+                val read = code.indexOfFirst { it.fieldRef()?.let { f -> f.definingClass == TV_SCHEDULES && f.name == byMatch.name } == true }
+                read >= 0 && code.drop(read).take(4).any { it.methodRef()?.name == "get" } &&
+                    code.drop(read).take(6).any { it.opcode == Opcode.CHECK_CAST && (it as ReferenceInstruction).reference.toString() == TV_INFO }
+            }
+        }, "no app code asks the listings by match id")
+        val station = stock.single { it.type == TV_INFO.replace("TvInfo", "TvScheduleChannel") }
+        assertEquals(toStringField(station, ", name=", modelSource(stock)).name, reads("stationName").fieldRef()?.name, "the station's name")
+        val stations = reads("stations").methodRef()!!
+        assertTrue(stations.definingClass == TV_INFO && stock.single { it.type == TV_INFO }.methods.single { it.name == stations.name && it.parameterTypes.isEmpty() }.returnType == "Ljava/util/List;", "the stations of a match")
+        assertTrue(helper.methods.any { m -> m.instructions().any { it.stringRef() == CALENDAR_TV_CHANNELS.id } }, "CalendarTv never asks for its switch")
+    }
+
     // Copy match details (2026-12-24): the row menu builder and the match page's menu builder start with one call that
     // passes their own parameters on; the rest is stock. CopyMatch returns at once while the switch is off.
     private fun assertCopyMatchDetails(classes: List<ClassDef>, stock: List<ClassDef>) {
@@ -1191,7 +1243,8 @@ class FotMobSmokeTest {
                 HIDE_SETTINGS_ROWS, DISABLE_LIVE_MATCH_NOTIFICATION, OPEN_ARTICLES_IN_BROWSER,
                 HIDE_NOTIFICATION_PERMISSION_PROMPT, HIDE_ONBOARDING_SHEETS, HIDE_PREDICTOR_PROMOS, TIME_24_HOUR,
             ) + START_TAB_FEATURES + MAIN_TAB_FEATURES + MATCH_TAB_FEATURES + DEFAULT_MATCH_TAB_FEATURES + HIDE_PAGE_TAB_FEATURES + DEFAULT_PAGE_TAB_FEATURES + KEEP_SCREEN_ON_FEATURE + FACTS_CARDS.map { it.feature } +
-                COMPETITION_TYPE_FEATURES + HIDDEN_COMPETITION_NAMES + HIDE_FINISHED_MATCHES + QUIET_HOURS + COPY_MATCH_DETAILS + COPY_MATCH_STATISTICS + LINE_UP_FEATURES,
+                COMPETITION_TYPE_FEATURES + HIDDEN_COMPETITION_NAMES + HIDE_FINISHED_MATCHES + QUIET_HOURS + COPY_MATCH_DETAILS + COPY_MATCH_STATISTICS + LINE_UP_FEATURES +
+                CALENDAR_TV_CHANNELS,
         ).split('\n')
         assertTrue(
             encoded.first() == wanted.first() && encoded.size == wanted.size && encoded.toSet() == wanted.toSet(),

@@ -50,6 +50,7 @@ public final class QuickHide {
 
     static final String COMPETITION_TITLE = "Hide this competition";
     static final String DONE_TOAST = "Hidden. Refresh or restart to update lists";
+    static final String DONE_LATER_TOAST = "Hidden. It shows until you hide matches again in Patch settings";
     static final String FAILED_TOAST = "Could not save the change";
 
     private QuickHide() {
@@ -366,7 +367,7 @@ public final class QuickHide {
                 return;
             }
             HevalSettings.reportOptionsSeen(target.listId, target.key, target.label);
-            toast(activity, DONE_TOAST);
+            toast(activity, HevalSettings.isShowingHidden() ? DONE_LATER_TOAST : DONE_TOAST);
             if (closePage) activity.finish();
         } catch (Throwable failure) {
             Log.w(TAG, "Hide failed: " + failure.getClass().getName());

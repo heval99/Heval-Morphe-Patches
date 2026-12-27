@@ -390,3 +390,10 @@ older or newer lists only when it starts, changes sport or rebuilds its data.
 language stay, and a text it does not recognise is shared unchanged (OneLinkCleanerTest).
 Seen 2026-12-27: our builds list the country above the league name, stock below it; 4.0.0-dev.9 with its own preselection does so too. The app has
 both row styles; probably its Remote Config choice is missing (not traced).
+
+**Hide news with chosen words (2026-12-27, 26.12.2, list empty).** `NewsWords.keep` returns the same list, or a new one without the articles whose title has a word.
+Four places: the one method that makes a section of a news page (`ux0.b`, News tab and the news of teams and competitions; the app drops a section without articles
+itself, tx0 @421), the article getters of the trending (`jvh.a`) and related (`gsh.a`) blocks (the app shows neither without an article), and the match page's
+news (`qs0.j`, a merged class, found by EventNewsComponentsViewState$NewsArticleMedium). The article classes are found by their toString. For lists loaded after the words
+were saved. Not covered: news alerts, and an article opened from a link. With words that hide nearly everything a news page can be short until it is scrolled or refreshed.
+Emulator: articles with a chosen word are gone from the News tab.

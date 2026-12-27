@@ -678,3 +678,10 @@ refused.
 
 **2026-12-26.** The row "Hide goal alerts" is "Hide alerts for marked matches" (same id): it always dropped kick-off, line-up and card
 alerts too. Section "Match filters" and the row names Hide competitions / Hide countries are the same as in the other sports apps.
+
+**Add TV channels to calendar entries (2026-12-27, 246.18986, switch off).** One static method builds every calendar entry (`fs8.b(Context, Match, String)`:
+match page and long-press menu of a match row); it sets no description. FotMob loads the TV listings of all matches for its own lists and makes a new TvSchedules
+from every answer. The constructor hands itself to `CalendarTv.remember`, which keeps only the newest (weakly while the switch is off). The entry then asks its map of live
+broadcasts by match id, as the app does, and takes the first three names of TvInfo's own station list: the stations the user picked, sorted by name. Stock entry when the
+listings are not loaded or none of the picked stations has the match. The builder reuses its match register later, so the call sits right after the end time.
+Emulator: the entry has a "TV:" line with three names.

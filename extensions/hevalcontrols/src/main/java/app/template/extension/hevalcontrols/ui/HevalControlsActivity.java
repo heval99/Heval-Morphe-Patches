@@ -907,6 +907,14 @@ public final class HevalControlsActivity extends Activity {
                     }
                 });
         views.add(content, paused, 8);
+        final LinearLayout showing = notice("Hidden matches are shown", "Your match filters are off for now. They come back when the app closes.",
+                palette.text, palette.accentContainer, "Hide them again", new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        showHidden(false, view);
+                    }
+                });
+        views.add(content, showing, 8);
         bindings.add(new Runnable() {
             @Override
             public void run() {
@@ -918,6 +926,7 @@ public final class HevalControlsActivity extends Activity {
                 restart.setVisibility(home && pending > 0 && !failed ? View.VISIBLE : View.GONE);
                 restartBody.setText(restartMessage(pending));
                 paused.setVisibility(HevalSettings.isPaused() && !safeMode && !failed ? View.VISIBLE : View.GONE);
+                showing.setVisibility(HevalSettings.isShowingHidden() && !inactive() ? View.VISIBLE : View.GONE);
             }
         });
     }
@@ -1118,6 +1127,13 @@ public final class HevalControlsActivity extends Activity {
         LinearLayout card = card();
         for (Item item : items) addRow(card, item);
         views.add(parent, card, topDp);
+        for (Item item : items) {
+            if (!HevalSettings.isMatchFilter(item.feature)) continue;
+            LinearLayout forNow = card();
+            showHiddenRow(forNow);
+            views.add(parent, forNow, 8);
+            break;
+        }
     }
 
     /** Patch-time features: read-only, after the runtime settings, with one line saying why. */
@@ -1368,7 +1384,8 @@ public final class HevalControlsActivity extends Activity {
             case FAILED:
                 return "Stopped after an error; the app uses its stock behaviour";
             default:
-                if (chosen && !inactive() && !feature.dependencies.isEmpty() && state != HevalSettings.State.ENABLED) {
+                if (chosen && !inactive() && !(HevalSettings.isShowingHidden() && HevalSettings.isMatchFilter(feature))
+                        && !feature.dependencies.isEmpty() && state != HevalSettings.State.ENABLED) {
                     return "Needs " + dependencyNames(feature);
                 }
                 return null;
@@ -1737,7 +1754,7 @@ public final class HevalControlsActivity extends Activity {
     }
 
     private void askWords(final Feature feature, final View row) {
-        final EditText input = new EditText(this);
+        final EditText input = dialogInput();
         input.setText(TextUtils.join(", ", new java.util.TreeSet<>(HevalSettings.pickedHidden(feature.id))));
         input.setSelection(input.length());
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -1954,6 +1971,46 @@ public final class HevalControlsActivity extends Activity {
                 toggle.setChecked(HevalSettings.isPaused());
             }
         });
+    }
+
+    /** Below the match filters: everything in the app's lists for a moment, without touching what the user set up. */
+    private void showHiddenRow(final LinearLayout card) {
+        final RowParts parts = baseRow(card, "Show hidden matches for now",
+                "Until you turn this off or the app closes. Your filters are kept.", null, null);
+        final Switch toggle = views.toggle(false);
+        trailing(parts.row, toggle, 0);
+        parts.row.setClickable(true);
+        parts.row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                showHidden(!HevalSettings.isShowingHidden(), view);
+            }
+        });
+        parts.row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Switch.class.getName());
+                info.setCheckable(true);
+                info.setChecked(HevalSettings.isShowingHidden());
+            }
+        });
+        bindings.add(new Runnable() {
+            @Override
+            public void run() {
+                boolean showing = HevalSettings.isShowingHidden();
+                toggle.setChecked(showing);
+                // Without a filter there is nothing to show.
+                card.setVisibility(showing || HevalSettings.hasMatchFilters() && !inactive() ? View.VISIBLE : View.GONE);
+            }
+        });
+    }
+
+    private void showHidden(boolean show, View view) {
+        HevalSettings.setShowingHidden(show);
+        // Nothing is saved, so the Undo of an earlier change stays.
+        refresh();
+        view.announceForAccessibility(show ? "Hidden matches are shown" : "Your match filters are on again");
     }
 
     private static final String[] THEMES = {HevalSettings.THEME_SYSTEM, HevalSettings.THEME_LIGHT,
@@ -2258,7 +2315,7 @@ public final class HevalControlsActivity extends Activity {
     }
 
     private void askProfileName() {
-        final EditText input = new EditText(this);
+        final EditText input = dialogInput();
         input.setSingleLine(true);
         input.setHint("Profile name");
         input.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(Profiles.MAX_NAME)});
@@ -2350,7 +2407,7 @@ public final class HevalControlsActivity extends Activity {
                         toast("These are your current settings");
                         return;
                     }
-                    confirm("Go back to " + when + "?", changes == 1 ? "1 setting changes back." : changes + " settings change back.",
+                    confirm("Go back to " + when + "?", listed(SettingsTransfer.differences(parsed)),
                             "Go back", new Runnable() {
                                 @Override
                                 public void run() {
@@ -2377,16 +2434,7 @@ public final class HevalControlsActivity extends Activity {
                         if (which == 1) {
                             confirmReplace(name);
                         } else if (which == 0) {
-                            Map<String, Object> before = choicesToKeep();
-                            SettingsTransfer.Parsed parsed = SettingsTransfer.parse(profiles.get(name), Registry.get());
-                            if (!parsed.valid) {
-                                toast("That profile can't be read");
-                            } else if (!SettingsTransfer.apply(parsed)) {
-                                toast("Could not apply " + name);
-                            } else {
-                                refresh();
-                                offerUndo("Applied " + name + (parsed.skipped > 0 ? " (" + parsed.skipped + " not in this app)" : ""), before);
-                            }
+                            confirmProfile(name);
                         } else {
                             confirm("Delete " + name + "?", "Your current settings stay as they are.", "Delete", new Runnable() {
                                 @Override
@@ -2403,6 +2451,43 @@ public final class HevalControlsActivity extends Activity {
                     }
                 })
                 .setNegativeButton("Cancel", null));
+    }
+
+    /** Shows what the profile changes, then applies it. */
+    private void confirmProfile(final String name) {
+        final SettingsTransfer.Parsed parsed = SettingsTransfer.parse(profiles.get(name), Registry.get());
+        if (!parsed.valid) {
+            toast("That profile can't be read");
+            return;
+        }
+        if (SettingsTransfer.changes(parsed) == 0) {
+            toast("These are your current settings");
+            return;
+        }
+        confirm("Apply " + name + "?", listed(SettingsTransfer.differences(parsed)), "Apply", new Runnable() {
+            @Override
+            public void run() {
+                Map<String, Object> before = choicesToKeep();
+                if (!SettingsTransfer.apply(parsed)) {
+                    toast("Could not apply " + name);
+                    return;
+                }
+                refresh();
+                offerUndo("Applied " + name + (parsed.skipped > 0 ? " (" + parsed.skipped + " not in this app)" : ""), before);
+            }
+        });
+    }
+
+    /** At most this many changes are named in a question; more would only be scrolled past. */
+    private static final int LISTED_CHANGES = 30;
+
+    /** "3 settings change:" and a line for each. */
+    static String listed(List<String> changes) {
+        StringBuilder text = new StringBuilder(changes.size() == 1 ? "1 setting changes:" : changes.size() + " settings change:").append('\n');
+        int shown = changes.size() <= LISTED_CHANGES + 1 ? changes.size() : LISTED_CHANGES;
+        for (String change : changes.subList(0, shown)) text.append("\n\u2022 ").append(change);
+        if (shown < changes.size()) text.append("\n\nand ").append(changes.size() - shown).append(" more");
+        return text.toString();
     }
 
     private void confirmReset() {
@@ -2572,8 +2657,12 @@ public final class HevalControlsActivity extends Activity {
             message("Nothing to import", "None of these settings belong to this app.");
             return;
         }
-        StringBuilder summary = new StringBuilder("Apply ").append(named)
-                .append(named == 1 ? " setting?" : " settings?").append(" They replace your current ones; settings that aren't named stay as they are.");
+        List<String> changes = SettingsTransfer.differences(parsed);
+        if (changes.isEmpty()) {
+            message("Nothing to import", "These are already your settings.");
+            return;
+        }
+        StringBuilder summary = new StringBuilder(listed(changes)).append("\n\nEverything else stays as it is.");
         int emptied = SettingsTransfer.emptied(parsed);
         if (emptied > 0) {
             summary.append(emptied == 1 ? " One list you filled is emptied, because it is empty in the " + source + "."
@@ -2822,6 +2911,7 @@ public final class HevalControlsActivity extends Activity {
                 }
                 again.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             }
+            HevalSettings.keepShowingHidden();
             startActivity(again);
             finishAffinity();
             stopOtherProcesses();
@@ -2924,9 +3014,36 @@ public final class HevalControlsActivity extends Activity {
             int titleId = getResources().getIdentifier("alertTitle", "id", "android");
             TextView title = titleId == 0 ? null : (TextView) shown.findViewById(titleId);
             if (title != null) title.setTextColor(palette.text);
+            android.widget.ListView rows = shown.getListView();
+            if (rows != null) {
+                for (int i = 0; i < rows.getChildCount(); i++) colorRow(rows.getChildAt(i));
+                rows.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+                    @Override
+                    public void onChildViewAdded(View parent, View row) {
+                        colorRow(row);
+                    }
+
+                    @Override
+                    public void onChildViewRemoved(View parent, View row) {
+                    }
+                });
+            }
         } catch (Throwable ignored) {
             // The stock dialog look stays.
         }
+    }
+
+    /** The app's own theme can leave its text colour in the rows: 365Scores had them white on white (2026-12-27). */
+    private void colorRow(View row) {
+        if (row instanceof TextView) ((TextView) row).setTextColor(palette.text);
+    }
+
+    /** A text field for a dialog, in this screen's colours for the same reason. */
+    private EditText dialogInput() {
+        EditText input = new EditText(this);
+        input.setTextColor(palette.text);
+        input.setHintTextColor(palette.secondary);
+        return input;
     }
 
     private void message(String title, String text) {

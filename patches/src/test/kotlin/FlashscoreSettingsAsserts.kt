@@ -316,5 +316,6 @@ internal fun FlashscoreRun.assertDefaults() {
     for (patch in listOf(
         hideFinishedMatchesPatch, showMatchesByStartTimePatch, hideCompetitionTypesPatch, hideCompetitionsByNamePatch, quietHoursPatch, twelveHourTimePatch,
         flashscoreDateOrderPatch, copyMatchDetailsPatch, addToCalendarPatch, hideLineupRatingsPatch, separateAlertTypesPatch,
+        app.template.patches.flashscore.misc.news.hideNewsWordsPatch,
     )) assertEquals(true, patch.default, "${patch.name} Manager default")
 }

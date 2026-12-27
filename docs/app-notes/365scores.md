@@ -262,3 +262,5 @@ page (jfi.w0()).
 Runtime (2026-12-27, emulator, fresh installs, no sign-in): without "Spoof signature" Firebase Installations answers 403 and the app stores
 no push token, the same as the re-signed stock app; with it the app stores one. An alert itself was not seen. FotMob and Flashscore
 store a push token without any signature patch.
+2026-12-27: names in the Patch settings dialogs and typed text were white on white in this app; the dialogs now set their own text colour
+(checked on the emulator).

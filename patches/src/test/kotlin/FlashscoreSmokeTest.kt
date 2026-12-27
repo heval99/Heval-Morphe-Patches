@@ -42,6 +42,7 @@ private val FLASHSCORE_PATCHES = setOf(
     "Add to calendar",
     "Hide line-up ratings",
     "Separate alert types",
+    "Hide news with chosen words",
 )
 
 class FlashscoreSmokeTest {
@@ -98,6 +99,7 @@ class FlashscoreSmokeTest {
             assertDateAndTimeTexts()
             assertLineupRatingsHidden()
             assertSeparateAlertTypes()
+            assertNewsWords()
             assertRegistry()
             assertDefaults()
             assertAmoledBlack()

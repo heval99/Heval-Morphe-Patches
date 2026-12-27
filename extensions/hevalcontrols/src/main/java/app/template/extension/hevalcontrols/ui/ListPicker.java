@@ -288,6 +288,8 @@ final class ListPicker {
             note = HevalSettings.isEngineFailed() ? "Settings are unavailable, so nothing is hidden right now."
                     : HevalSettings.isSafeMode() ? "Safe mode is on, so nothing is hidden right now. Your picks are kept."
                     : HevalSettings.isPaused() ? "Patches are paused, so nothing is hidden right now. Your picks are kept."
+                    : HevalSettings.isShowingHidden() && HevalSettings.isMatchFilter(feature)
+                            ? "Hidden matches are shown for now, so nothing is hidden. Your picks are kept."
                     : "Another feature this list needs is off, so nothing is hidden right now.";
         }
         inactiveNote.setText(note == null ? "" : note);

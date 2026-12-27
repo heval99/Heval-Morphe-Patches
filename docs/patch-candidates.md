@@ -655,6 +655,7 @@ Unit and smoke tests, CLI apply without -f and the stock comparison pass for all
 | App | Built | Default |
 |---|---|---|
 | Samsung Keyboard 5.9.50.48 | Undo and Redo in Text editing buttons (hidden until ticked), Paste as plain text, Hide clipboard previews, Own swipe gestures, Delete unpinned clips | Off |
+| Samsung Keyboard 5.9.50.48 (2026-12-27) | Change case in Text editing buttons (hidden until ticked), Clipboard filters, Paste several clips; seen working on the emulator, the Pictures filter not tried | Off |
 | Sofascore 26.12.14 | Only show matches between two times, Copy match statistics | Off |
 | FotMob 246 | Copy match statistics | Off |
 | Flashscore 26.12.2 | Only show matches between two times | Off |
@@ -667,6 +668,8 @@ Unit and smoke tests, CLI apply without -f and the stock comparison pass for all
 | Niagara 1.16.42 | Hide promotions | Off |
 | Minimalist Launcher 2.0.2v243 | Disable rating prompts | On |
 | Firefox 162.0.2 | Close duplicate tabs | Off |
+| Firefox 162.0.2 | Close tabs from tab search | Off |
+| Brave 1.101.68 | Choose long-press menu entries | Off |
 | Aqua Mail 2.8.4 | Warn about forgotten attachments | Off |
 | mail.com 9.23.4 | Hide Files (#317, takes the whole bottom bar); more upgrade cards in Hide upsells | Off; on |
 | CCleaner 26.16.1 | Tools tab promo block and toolbar upgrade button in Disable ads | On |
@@ -736,3 +739,42 @@ Static reading only (dexindex on the held APKs), no build and no emulator. What 
 | L'Equipe 10.74.0 | Still pictures instead of preview videos | Deferred: the app crashes on the emulator without our patches, so it cannot be tested. |
 | YouSee Play 13.13.0 | Picture-in-picture | Deferred, medium to large: manifest changes and hidden controls, needs a sign-in to test. |
 | jetAudio 13.2.0, Allente 6.3.0.0, BBC News 2026.12.0, Mango 1.79, Bookly 2.4.7, MyFitnessPal 26.50.0 | Anything new | Nothing worth building found. |
+
+## Owner's idea list (2026-12-27)
+
+Read from the held APKs only: no probe, build or emulator, so "Possible" means the place was found, not that a patch works.
+Class names are R8 names of the held versions. "Low memory mode" for Sofascore is built (unreleased, small gain), see its app note.
+
+| App | Idea | Verdict |
+|---|---|---|
+| Samsung Keyboard 5.9.50.48 | Change case of selected text | Built 2026-12-27 (unreleased): one more text editing button. Bold and italic are lost. |
+| Samsung Keyboard | Clipboard filters | Built 2026-12-27 (unreleased): Samsung has the row (All, Addresses, Phone, Websites, Emails, Images) for China, Taiwan and Hong Kong only (`zh/j.Z()`, from the kept `ClipboardViewModel.getCategoryLayoutVisibility`). Our own sorting in `l11/a.b`, no addresses; the gate also raises the stock history from 40 to 200. |
+| Samsung Keyboard | Paste several clips at once | Built 2026-12-27 (unreleased): text only, `ClipboardViewModel.getCheckedItems()`. The pinned clips limit in `e11/i0.q` is fixed too. |
+| Samsung Keyboard | Double space types something else | Possible, small: `ey/c.a(I)V`, text from `ey/c.b()` (one caller). |
+| Samsung Keyboard | Don't keep clips from chosen apps | Rejected: Android does not say who copied, so it would guess. |
+| Samsung Keyboard | Long press time | Already stock ("Keyboard touch and hold delay"). |
+| Sofascore, Flashscore, FotMob | Show hidden matches until the app closes | Built 2026-12-27 (unreleased): "Show hidden matches for now" on the Match filters page, 365Scores too. Spoiler lists and Quiet hours stay on. |
+| Sofascore, FotMob | TV channel in the calendar entry | Built 2026-12-27 (unreleased): "Add TV channels to calendar entries", up to three names, only when already loaded. |
+| Sofascore, Flashscore | Hide news with chosen words | Built 2026-12-27 (unreleased). News alerts are not covered. |
+| Sofascore | Choose the columns of the standings | Possible, hiding only: `Lvtm;` fullColumns and shortColumns. Never leave the list empty; test with "Full standings details". |
+| Sofascore, FotMob | Copy player and season statistics | Maybe, medium per app: check first that the copy follows the chosen season. |
+| Sofascore | League position in match lists | Rejected: not in the list data, needs a request per match. |
+| Sofascore, FotMob | Only matches with confirmed line-ups | Rejected: not in the list data, needs a request per match. |
+| 365Scores, FotMob, Sofascore | Reveal one match of a spoiler-free competition | Possible, small: the icon only shows a message now (`SpoilerFree.addMatchToggle`). |
+| Transfermarkt | Copy profile and transfers | Possible after one emulator check of the share button. |
+| Firefox 162.0.2 | Close tabs from the tab search | Built 2026-12-27 (unreleased): "Close tabs from tab search". `TabSearchScreenKt.TabItemSearchResult` leaves out the row's own close button. |
+| Firefox | Export and import collections | Rejected: Mozilla is replacing collections with tab groups. |
+| Firefox, Brave | Warn before opening many tabs | Firefox stock from 15 tabs; Brave low value. |
+| Brave 1.101.68 | Choose the entries of the long-press menu | Built 2026-12-27 (unreleased): "Choose long-press menu entries", `ContextMenuHelper.showContextMenu`; the stock list stays when nothing would be left. |
+| Via, Lemur | Choose the toolbar buttons | Already stock (Lemur fully, Via mostly). |
+| Truecaller 26.49.9 | Call history opens with a chosen filter | Possible, small: `TruecallerInit.onCreate` @230. Needs an account to test. |
+| Truecaller | Ask before an international call; choose what the incoming call screen shows | Maybe, medium: at least 5 call paths bypass the common one; spam and verified fields must stay. Both need a real phone. |
+| Guardian | Hide news alerts with chosen words | Possible, small: `com/guardian/notification/receiver/a.d`. First see whether alerts arrive in the patched app at all. |
+| Aqua Mail | Ask before mail to a new address | Possible, medium: `AttachmentReminder.hold`. Needs a mail account to test. |
+| Shazam | Group repeated songs | Maybe, medium: every list has its own query. |
+| Hevy, Simple Radio, Monefy | Never recommend an exercise; station shortcut; percentages only | Already there (Monefy together with our "Hide amounts until tapped"). |
+| Listonic, CamScanner, Niagara, Smart Launcher | Category order per store; export presets; favourites spacing; automatic layouts | Not now: large, or the earlier verdict stands. |
+| Patch settings | Show every change before an import or profile is applied | Built 2026-12-27 (unreleased): import, a profile and "Go back to" list the changes and ask first. |
+| Patch settings | Export and import one section | Possible, medium: a file without a list empties that list today (`SettingsTransfer`), so a partial file needs a mark of its own. |
+| Patch settings | Why a match is hidden | Maybe, medium: only as counts per filter on the Match filters page. |
+| Patch settings | Pause chosen patches for a while; show dependencies | Already there: "Pause all patches", one switch per patch, "Needs ...", "Also turned on". |

@@ -19,6 +19,13 @@ import app.template.patches.flashscore.lineup.RATING_VALUE
 import app.template.patches.flashscore.misc.clock.CLOCK_TEXT
 import app.template.patches.flashscore.misc.clock.dateTimeTexts
 import app.template.patches.flashscore.misc.clock.isDateTimeText
+import app.template.patches.flashscore.misc.news.MATCH_NEWS
+import app.template.patches.flashscore.misc.news.MATCH_NEWS_ITEM
+import app.template.patches.flashscore.misc.news.MATCH_NEWS_VIEW
+import app.template.patches.flashscore.misc.news.NEWS_WORDS
+import app.template.patches.flashscore.misc.news.RELATED_ARTICLES
+import app.template.patches.flashscore.misc.news.SECTION_ARTICLE
+import app.template.patches.flashscore.misc.news.TRENDING_ARTICLES
 import app.template.patches.flashscore.misc.notifications.ALERT_CHANNELS
 import app.template.patches.flashscore.misc.notifications.ALERT_DATA_TO_STRING
 import app.template.patches.flashscore.misc.notifications.FLASHSCORE_QUIET_HOURS
@@ -349,4 +356,61 @@ internal fun FlashscoreRun.assertSeparateAlertTypes() {
         appStart.indices.filter { appStart[it].opcode == Opcode.RETURN_VOID }.let { ends -> ends.isNotEmpty() && ends.all { appStart[it - 1].calls(ALERT_CHANNELS, "prepare") } },
         "App.onCreate does not prepare the alert channels before it returns",
     )
+}
+
+/**
+ * Hide news with chosen words (2026-12-27): the four places where the app has collected its articles hand their list to
+ * NewsWords.keep and go on with the answer in the same register; NewsWords.title knows the four article classes.
+ */
+internal fun FlashscoreRun.assertNewsWords() {
+    fun Instruction.creates(type: String) = opcode == Opcode.NEW_INSTANCE && (this as ReferenceInstruction).reference.toString() == type
+    val hooked = appClasses.flatMap { it.methods }.filter { it.implementation != null && it.calls(NEWS_WORDS, "keep") }
+    val article = classByToString(SECTION_ARTICLE)
+    val matchNews = classByToString(MATCH_NEWS)
+    val section = hooked.single { m -> m.instructions().any { it.creates(article.type) } }
+    val getters = listOf(TRENDING_ARTICLES, RELATED_ARTICLES).map { text -> hooked.single { it.definingClass == classByToString(text).type } }
+    val matchPage = hooked.single { m -> m.instructions().any { it.creates(MATCH_NEWS_VIEW) } }
+    assertEquals(4, hooked.size, "methods that ask NewsWords: ${hooked.map { "${it.definingClass}->${it.name}" }}")
+
+    for (method in listOf(section, matchPage) + getters) {
+        val label = "${method.definingClass}->${method.name}"
+        val insns = method.instructions()
+        val at = insns.indices.single { insns[it].calls(NEWS_WORDS, "keep") }
+        val register = (insns[at] as RegisterRangeInstruction).let { assertEquals(1, it.registerCount, label); it.startRegister }
+        assertTrue(insns[at + 1].opcode == Opcode.MOVE_RESULT_OBJECT && (insns[at + 1] as OneRegisterInstruction).registerA == register, "$label: the kept list goes to another register")
+        if (method === section) {
+            assertTrue(insns[at + 2].opcode == Opcode.CHECK_CAST && (insns[at + 2] as OneRegisterInstruction).registerA == register &&
+                (insns[at + 2] as ReferenceInstruction).reference.toString() == ARRAY_LIST, "$label: no ArrayList for the section")
+            val store = insns[at + 3] as FiveRegisterInstruction
+            assertTrue(insns[at + 3].methodRef()?.let { it.name == "<init>" && it.definingClass == method.returnType } == true && store.registerE == register, "$label: the section does not get the kept list")
+            assertInserted(method, at, 3)
+        } else {
+            val read = insns[at - 1]
+            val list = read.fieldRef()
+            assertTrue(read.opcode == Opcode.IGET_OBJECT && (read as TwoRegisterInstruction).registerA == register &&
+                list?.definingClass == (if (method === matchPage) matchNews.type else method.definingClass), "$label: not right after the articles are read")
+            assertInserted(method, at, 2)
+        }
+    }
+
+    // The app itself drops a section without articles, and shows no trending or related block without one.
+    val collector = original.values.flatMap { it.methods }.filter { it.implementation != null }.single { it.calls(section.definingClass, section.name) && it.definingClass != section.definingClass }
+    val collected = collector.instructions().let { code -> code.drop(code.indexOfFirst { it.calls(section.definingClass, section.name) }) }
+    assertTrue(collected.withIndex().any { (i, insn) -> insn.fieldRef()?.definingClass == section.returnType && collected[i + 1].methodRef()?.name == "isEmpty" }, "sections without articles stay")
+    for (getter in getters) {
+        val block = original.values.flatMap { it.methods }.filter { it.implementation != null }.single { it.calls(getter.definingClass, getter.name) }.instructions()
+        val asked = block.indexOfFirst { it.calls(getter.definingClass, getter.name) }
+        assertTrue(block.drop(asked).take(4).any { it.methodRef()?.name == "isEmpty" }, "${getter.definingClass}: the block does not ask whether it is empty")
+    }
+
+    val title = klass(NEWS_WORDS).methods.single { it.name == "title" }.instructions()
+    val known = title.filter { it.opcode == Opcode.IGET_OBJECT }.map { it.fieldRef()!! }
+    assertEquals(4, known.map { it.definingClass }.toSet().size, "article classes NewsWords.title knows")
+    assertTrue(known.map { it.definingClass }.containsAll(listOf(article.type, classByToString(MATCH_NEWS_ITEM).type)), "NewsWords.title misses a list")
+    for (field in known) {
+        assertEquals("Ljava/lang/String;", field.type, "a title is text")
+        // The id comes first in all four texts and the title second.
+        val texts = original.getValue(field.definingClass).methods.single { it.name == "toString" }.instructions().mapNotNull { it.fieldRef()?.name }
+        assertEquals(field.name, texts[1], "${field.definingClass}: the title")
+    }
 }
