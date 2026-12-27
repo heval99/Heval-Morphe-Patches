@@ -19,7 +19,7 @@ internal object ShouldShowChangelogFingerprint : Fingerprint(
 val hideWhatsNewPatch = bytecodePatch(
     name = "Hide What's new",
     description = "Stops the What's new screen from opening after an update.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_BUSINESSCALENDAR)
 

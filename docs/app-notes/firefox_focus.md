@@ -133,3 +133,5 @@ of the defaults: 302 methods in 90 classes (285 of them added extension code), m
 patched features were not tried there.
 
 ## Newer notes
+
+2026-12-27 (owner): "Move address bar to the bottom" is no longer selected in Manager; it moved the bar for everyone.

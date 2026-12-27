@@ -56,3 +56,5 @@ Emulator: launches without a crash; the prompt is date-gated.
 outside caller is MainActivity.onCreate; Settings and Help still open the screen. Unit and smoke tests, CLI apply without
 -f (defaults and all opt-ins) and the stock comparison pass. On the emulator an older seen version opens What's new in
 stock and the calendar in the patched app; Help & Feedback, Changelog still opens the page.
+
+2026-12-27 (owner): "Hide What's new" is selected in Manager. Only the start-up check answers no; Settings and Help still open the list.

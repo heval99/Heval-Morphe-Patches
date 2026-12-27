@@ -37,7 +37,7 @@ internal val NAG_DIALOGS = listOf(
 val disableNagsPatch = bytecodePatch(
     name = "Disable nags",
     description = "Hides start-up surveys, offers and tips, and the rating prompt.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_CAMSCANNER)
     dependsOn(resignedBuildPatch)

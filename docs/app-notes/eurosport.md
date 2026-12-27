@@ -51,7 +51,7 @@ entitlement / DRM are server-side and not touched.
     deactivated=true, google_analytics_adid_collection_enabled=false and
     firebase_crashlytics_collection_enabled=false. Firebase Messaging, Remote Config and
     Batch are untouched. AppsFlyer deep links may stop.
-  - Hide partner promotions (off by default): the only static (1 arg) WatchBannerUi
+  - Hide partner promotions (selected since 2026-12-27): the only static (1 arg) WatchBannerUi
     factory ("WatchBannerUi(label=") answers null, which also hides the HBO Max /
     discovery+ links to the event.
 Decompile-checked on 8.33.0, 2026-10-17 (CLI, no -f; jadx confirms the SdkConfig blocks

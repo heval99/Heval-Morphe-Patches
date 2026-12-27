@@ -43,7 +43,7 @@ internal object HomeTileFingerprint : Fingerprint(
 val hidePromotionsPatch = bytecodePatch(
     name = PATCH,
     description = "Hides the Pro offer, changelog, price change and survey tiles on the home screen.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_NIAGARA)
     extendWith("extensions/niagara.mpe")

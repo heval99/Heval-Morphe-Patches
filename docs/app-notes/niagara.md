@@ -131,3 +131,6 @@ onboarding. DWI_STUDY (invitation to a research study) stays too, since it may a
 fails when a listed name is gone. Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the stock
 comparison pass. On the emulator the changelog tile goes without a gap and the tips and default launcher tiles stay; the
 offer, price and survey tiles could not be made to show in stock.
+
+2026-12-27 (owner): "Hide promotions" is selected in Manager. It hides the seven listed tiles only; permission, purchase, account,
+update and terms tiles stay.

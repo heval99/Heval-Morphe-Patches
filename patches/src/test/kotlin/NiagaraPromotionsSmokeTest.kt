@@ -16,7 +16,7 @@ class NiagaraPromotionsSmokeTest {
 
     @Test
     fun `Hide promotions keeps the listed tiles off the home screen`() {
-        assertEquals(false, app.template.patches.niagara.misc.hidePromotionsPatch.default, "Manager default")
+        assertEquals(true, app.template.patches.niagara.misc.hidePromotionsPatch.default, "Manager default")
         val root = repoRoot()
         val apk = File(root, "apks/niagara/base.apk")
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")

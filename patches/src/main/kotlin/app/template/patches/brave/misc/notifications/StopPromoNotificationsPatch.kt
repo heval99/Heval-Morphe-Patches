@@ -13,7 +13,7 @@ private const val OBJECT = "L"
 val stopPromoNotificationsPatch = bytecodePatch(
     name = "Stop promo notifications",
     description = "Stops Brave's reminder notifications and the notification opt-in prompt.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_BRAVE_EXPERIMENTAL)
 

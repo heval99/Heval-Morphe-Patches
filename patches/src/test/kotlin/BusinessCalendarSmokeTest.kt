@@ -34,7 +34,7 @@ class BusinessCalendarSmokeTest {
 
     @Test
     fun `Business Calendar patches disable ads, telemetry and the rating prompt and unlock Pro`() {
-        assertEquals(false, app.template.patches.bizcal.misc.whatsnew.hideWhatsNewPatch.default, "Manager default")
+        assertEquals(true, app.template.patches.bizcal.misc.whatsnew.hideWhatsNewPatch.default, "Manager default")
         val root = repoRoot()
         val apk = File(root, "apks/bizcal/base.apk")
 
