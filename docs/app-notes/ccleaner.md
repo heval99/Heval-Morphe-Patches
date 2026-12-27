@@ -42,3 +42,5 @@ Tools and the upgrade button are gone.
 ToolsUiState.isPremiumEnabled, the quick clean config, the ad card and the multi-device card read AclLicenseInfo's
 valid flag from the service's licence flow instead, so they still act as free. Not changed: the flow carries the
 licence the billing layer reports, and it also feeds ad consent and two privacy preferences.
+
+**2026-12-26.** Description texts corrected (patch interaction audit), no code change.

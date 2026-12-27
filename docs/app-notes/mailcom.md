@@ -91,3 +91,5 @@ the folders, then to the first section, and then closed the app, so E-Mail was o
 again. The patch now selects E-Mail at that point, with the same view model call as a tap on the tab. In E-Mail Back
 closes the app as before. To check on a device: the tab
 switch runs inside the bar's own Compose content, which the app also sets up when it hides the bar for one module.
+
+**2026-12-26.** The promo cards that go away with Disable ads are only those from the ad server; the app's own storage notice stays.

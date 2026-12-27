@@ -30,3 +30,5 @@ and CLI apply without -f (bundle a9be8723) and a stock-vs-patched comparison pas
 Emulator, flag seeded true: stock shows the heart and "Settings" with a heart, patched shows neither.
 
 ## Newer notes
+
+**2026-12-26.** Description texts corrected (patch interaction audit), no code change.

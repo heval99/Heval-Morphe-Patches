@@ -144,3 +144,6 @@ List emptied rows. This covers both callers of the row builder without touching 
 The 17 JUnit tests of the extension pass (plain javac). Unit and smoke tests, CLI apply without -f (defaults and all
 opt-ins) and the stock comparison pass. On the emulator a card, a related article, a section with its heading and entries
 of a topic list with a chosen word are gone and the others stay.
+
+**2026-12-26.** Disable ads does not cover podcasts in articles: the app picks `adFreeUri` for premium users or when the SDK gate
+answers false, and only Disable telemetry forces that gate. The same gate stops the Braze banners. Both descriptions say so now.

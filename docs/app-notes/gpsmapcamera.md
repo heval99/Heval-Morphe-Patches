@@ -45,3 +45,5 @@ CLI 2.1.1 without -f applied all five (output BB295B935256FB7163380BB6296FB6F737
 independent verification PASS (byte-identical output). Runtime NOT_RUN.
 
 ## Newer notes
+
+**2026-12-26.** Description texts corrected (patch interaction audit), no code change.

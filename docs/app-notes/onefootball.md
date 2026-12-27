@@ -140,3 +140,5 @@ buildRoute's new titles parameter and "Start tab" openDiscovery's single flag. S
 bar and the TV start tab were not seen.
 
 ## Newer notes
+
+**2026-12-26.** Description texts corrected (patch interaction audit), no code change.

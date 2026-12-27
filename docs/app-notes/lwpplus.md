@@ -26,3 +26,5 @@ and the Firebase manifest keys. Field cross references were checked with dexinde
   runtime NOT_RUN.
 
 ## Newer notes
+
+**2026-12-26.** Description texts corrected (patch interaction audit), no code change.

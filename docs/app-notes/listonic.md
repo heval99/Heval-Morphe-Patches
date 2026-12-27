@@ -68,3 +68,5 @@ earlier ones plus initializeEager$AdCompanion_core), none unintended; independen
 only, identical instruction counts), manifest unchanged, only the baseline profiles differ; semantic review done. Runtime NOT_RUN.
 
 ## Newer notes
+
+**2026-12-26.** Description texts corrected (patch interaction audit), no code change.

@@ -186,3 +186,6 @@ of the defaults: 77 methods in 35 classes, manifest unchanged. Opened on the emu
 patched features were not tried there.
 
 ## Newer notes
+
+2026-12-27 (owner): "Disable contact upload" stays unselected until a device test shows caller ID still works. Emulator, same day: with it and
+stock both open to the registration page and declare the same call screening service. Caller ID itself needs an account: NOT_RUN.

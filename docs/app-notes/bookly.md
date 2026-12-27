@@ -50,3 +50,5 @@ Read in the dex only; not built, matched or run when this was written.
 
 2026-12-26 (2.4.7, seen on the emulator): the stock app shows the consent form after about 10 seconds, the patched one none in
 40, and the start pages go on. The privacy options row was not opened.
+
+**2026-12-26.** Description texts corrected (patch interaction audit), no code change.

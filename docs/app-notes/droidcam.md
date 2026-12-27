@@ -23,3 +23,5 @@ IronSource entry classes are not in the APK. Disable ads neuters AppLovinSdk.ini
 InMobiSdk.init, returns from every MAX load/show, and keeps MaxAdView GONE.
 
 ## Newer notes
+
+**2026-12-26.** Description texts corrected (patch interaction audit), no code change.
