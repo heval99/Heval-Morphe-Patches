@@ -333,6 +333,12 @@ class SamsungKeyboardEditingSmokeTest {
             assertTrue(id in registry, "$id is not registered in Patch settings")
         }
 
+        // The buttons' row takes the toolbar's own colour from Frosted glass, which makes the toolbar see-through.
+        assertTrue(
+            byType.getValue("${EDITING_CONTROLS}TextEditing;").methods.flatMap { it.instructions() }.any { it.refText()?.contains("/look/Glass;->ownColor(") == true },
+            "TextEditing does not ask Glass for the toolbar's colour",
+        )
+
         // --- The page with the buttons and their order ---
         assertEquals(listOf(TEXT_EDITING), TEXT_EDITING_PAGE.dependencies)
         assertTrue(encodeRegistry(listOf(TEXT_EDITING_PAGE)).lines().last { it.isNotEmpty() } in registry.lines(), "the page row is not registered: $registry")

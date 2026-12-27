@@ -26,6 +26,7 @@ import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 
 import app.template.extension.hevalcontrols.HevalSettings;
+import app.template.extension.samsungkeyboard.look.Glass;
 
 /**
  * "Text editing buttons": a row of cursor and clipboard buttons over the keyboard's toolbar, opened by the "Text
@@ -325,13 +326,15 @@ public final class TextEditing {
         return null;
     }
 
-    /** The plain colour of the keyboard's own theme behind [view], or null (a photo theme, frosted glass). */
+    /** The plain colour of the keyboard's own theme behind [view], also when Frosted glass made it see-through, or null (a photo theme). */
     private static Integer backgroundOf(View view) {
         for (View at = view; at != null; at = at.getParent() instanceof View ? (View) at.getParent() : null) {
             Drawable background = at.getBackground();
             if (background instanceof ColorDrawable && Color.alpha(((ColorDrawable) background).getColor()) == 0xFF) {
                 return ((ColorDrawable) background).getColor();
             }
+            Integer own = Glass.ownColor(at);
+            if (own != null) return own;
         }
         return null;
     }

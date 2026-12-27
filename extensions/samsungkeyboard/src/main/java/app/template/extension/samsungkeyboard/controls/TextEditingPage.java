@@ -15,14 +15,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The "Buttons and their order" page of Patch settings: every text editing button with a tick to show it and two
+ * The "Text editing buttons and their order" page of Patch settings: every text editing button with a tick to show it and two
  * buttons to move it. Each change is saved at once in the page's own preferences ({@link EditOrder}) and shows the next
  * time the row opens. The Patch settings screen makes the page through {@link #create} (a page row, see
  * docs/heval-controls.md).
  */
 @SuppressWarnings("unused")
 public final class TextEditingPage extends KeyboardPage {
-    private static final String TITLE = "Buttons and their order";
+    private static final String TITLE = "Text editing buttons and their order";
     private static final String INTRO = "Tick the buttons you want and use the arrows to move them. The first one is on the left. "
             + "Close always stays, so you can get back to the toolbar. Undo and Redo work in apps that support them.";
 

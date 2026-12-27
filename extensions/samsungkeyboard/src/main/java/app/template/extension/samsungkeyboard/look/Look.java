@@ -37,6 +37,11 @@ public final class Look {
         }
     }
 
+    /** [color] as opaque as it was before the glass set its opacity to 0, or null when it was not opaque ([alpha], 0-255). */
+    static Integer ownColor(int color, int alpha) {
+        return alpha == 0xFF ? color | 0xFF000000 : null;
+    }
+
     /** The backspace's repeat interval in ms: halved (at least 10 ms) while Faster backspace is on. */
     public static int backspaceInterval(int interval) {
         if (!on(FASTER_BACKSPACE)) return interval;

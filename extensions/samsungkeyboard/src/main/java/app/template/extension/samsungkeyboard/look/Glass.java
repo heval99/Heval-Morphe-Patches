@@ -153,6 +153,18 @@ public final class Glass {
         }
     }
 
+    /**
+     * The colour [view]'s plain background had before the glass made it see-through, or null: not one of ours, not a plain
+     * colour, or see-through by itself. Called on the main thread, like everything here.
+     */
+    public static Integer ownColor(View view) {
+        for (Backdrop b : backdrops) {
+            if (b.view.get() != view || b.drawable != view.getBackground() || !(b.drawable instanceof ColorDrawable)) continue;
+            return Look.ownColor(((ColorDrawable) b.drawable).getColor(), b.alpha);
+        }
+        return null;
+    }
+
     /** A background made see-through, with the opacity to give back. */
     private static final class Backdrop {
         final WeakReference<View> view;

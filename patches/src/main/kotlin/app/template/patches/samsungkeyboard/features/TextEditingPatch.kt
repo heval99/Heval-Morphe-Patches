@@ -43,8 +43,8 @@ internal const val TEXT_EDITING_PAGE_CLASS = "app.template.extension.samsungkeyb
 
 internal val TEXT_EDITING_PAGE = HevalPageFeature(
     id = "samsungkeyboard.text_editing_page",
-    name = "Buttons and their order",
-    description = "Choose which text editing buttons are shown, Undo and Redo included, and in which order.",
+    name = "Text editing buttons and their order",
+    description = "Choose which buttons are shown, Undo and Redo included, and in which order.",
     category = SamsungKeyboardControlsCategory.TOOLBAR,
     page = TEXT_EDITING_PAGE_CLASS,
     dependencies = listOf(TEXT_EDITING),
