@@ -924,3 +924,8 @@ so screenshots still work.
 profile view notification, also for users who turned them on in Privacy Center. "No profile view notifications" (Privacy
 defaults) now decides alone. With Hide promotions but without that row the notification is back (stock default on). Smoke tests PASS, runtime NOT_RUN.
 **2026-12-27.** "Group calls" and "Hide in recent apps" are selected in Manager like every patch whose switch starts off (#254).
+
+2026-12-27 (#268, 26.49.9, reporter on 4.0.0-dev.10): the log names the failure: the TLS handshake with Drive is refused, "Trust anchor for
+certification path not found", so no token or sign-in problem that time. The socket is MicroG's Conscrypt (installed by ProviderInstaller), the trust
+check is Android's own; Truecaller's network_security_config has no pins or own roots, and our patches change neither. Open: a filter on the
+phone that inspects HTTPS, or a wrong certificate on the MicroG path. DriveBackupLog now writes subject and issuer of the refused certificates.
