@@ -58,7 +58,7 @@ class ExpertPlayerSmokeTest {
 
     /** Disable ads fails every plugin ad load and skips the PairIP license check. */
     private fun checkAds(classes: List<ClassDef>) {
-        // Step 1: PairIP's license check returns at once when the build has it. 11.9.0's official
+        // Step 1: PairIP's license check returns at once when the build has it. The official
         // direct APK no longer ships com.pairip classes, so the patch skips the step and there is
         // nothing to assert here.
         val license = classes.firstOrNull { it.type == PAIRIP_LICENSE }
