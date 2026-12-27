@@ -142,6 +142,12 @@ fun assertChangedFromStock(method: Method, label: String) {
     )
 }
 
+/** The opposite: [method] has exactly the instructions it had in the stock APK. */
+fun assertUnchangedFromStock(method: Method, label: String) {
+    val stock = StockMethods.find(method) ?: error("$label not found in the stock APK")
+    assertEquals(stock.instructionSignature(), method.instructionSignature(), "$label should stay stock")
+}
+
 fun assertForcedBoolean(
     method: Method,
     expected: Boolean,

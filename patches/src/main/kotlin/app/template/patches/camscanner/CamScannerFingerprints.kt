@@ -97,17 +97,6 @@ internal object WatermarkHiddenFingerprint : Fingerprint(
     strings = listOf("checkWatermarkHidden -> watermarkFreeSwitch = "),
 )
 
-/** PirateAppControl: the "not genuine" dialog. Returning true keeps the local fallback path. */
-internal object PirateDialogFingerprint : Fingerprint(
-    definingClass = "Lcom/intsig/camscanner/business/PirateAppControl;",
-    name = "O8",
-    returnType = "Z",
-    parameters = listOf(
-        "Landroid/content/Context;",
-        "Lcom/intsig/callback/DialogDismissListener;",
-    ),
-)
-
 /**
  * SyncThread: private signing-certificate guard (R8-renamed, pinned by class, shape and its salt
  * "some_entrance_hide"). It returns true (= skip the document sync) when the md5 of the installed
@@ -118,14 +107,6 @@ internal object SyncSignatureGuardFingerprint : Fingerprint(
     returnType = "Z",
     parameters = emptyList(),
     strings = listOf("some_entrance_hide"),
-)
-
-/** PirateAppControl: the "not genuine" toast. */
-internal object PirateToastFingerprint : Fingerprint(
-    definingClass = "Lcom/intsig/camscanner/business/PirateAppControl;",
-    name = "Oo08",
-    returnType = "V",
-    parameters = listOf("Landroid/content/Context;"),
 )
 
 /** MainDialogAction: adds one start-up dialog to the main screen's queue. */

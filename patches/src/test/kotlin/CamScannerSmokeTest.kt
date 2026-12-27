@@ -27,7 +27,6 @@ private val PATCHES = setOf(
     "Disable ads",
     "Enable Premium",
     "Remove PDF watermark",
-    "Hide piracy warning",
     "Disable telemetry",
     "GmsCore support",
     "Fix cloud sync",
@@ -54,7 +53,7 @@ class CamScannerSmokeTest {
     lateinit var workDir: File
 
     @Test
-    fun `CamScanner ads, premium, watermark, piracy and telemetry are patched`() {
+    fun `CamScanner ads, premium, watermark and telemetry are patched`() {
         val root = repoRoot()
         val apk = File(root, "apks/camscanner/base.apk")
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
@@ -130,7 +129,7 @@ class CamScannerSmokeTest {
             diagnostics,
         )
 
-        // Watermark, piracy dialog and toast, and the LogAgent Init overloads.
+        // Watermark and the LogAgent Init overloads.
         assertForcedBoolean(
             methodWithString(
                 klass("Lcom/intsig/camscanner/share/rights/ShareRightsUtil;"),
@@ -142,21 +141,10 @@ class CamScannerSmokeTest {
             "ShareRightsUtil.checkWatermarkHidden",
             diagnostics,
         )
-        assertForcedBoolean(
-            method(
-                "Lcom/intsig/camscanner/business/PirateAppControl;",
-                "O8",
-                listOf(CONTEXT, "Lcom/intsig/callback/DialogDismissListener;"),
-            ),
-            true,
-            "PirateAppControl.O8",
-            diagnostics,
-        )
-        assertReturnsEarlyVoid(
-            method("Lcom/intsig/camscanner/business/PirateAppControl;", "Oo08", listOf(CONTEXT)),
-            "PirateAppControl.Oo08",
-            diagnostics,
-        )
+        // The "not genuine" check answers by itself now that the patches bring both spoofs: every method stays stock.
+        val pirateMethods = klass("Lcom/intsig/camscanner/business/PirateAppControl;").methods.filter { it.implementation != null }
+        assertTrue(pirateMethods.any { it.name == "O8" } && pirateMethods.any { it.name == "Oo08" }, "PirateAppControl has other methods\n$diagnostics")
+        pirateMethods.forEach { assertUnchangedFromStock(it, "PirateAppControl.${it.name}") }
 
         val initMethods = klass("Lcom/intsig/logagent/LogAgent;").methods.filter {
             it.name == "Init" && it.returnType == "I"
@@ -223,7 +211,7 @@ class CamScannerSmokeTest {
 
     /** Disable nags: the queue of start-up dialogs refuses exactly the listed ones, and the rating check answers no. */
     private fun assertNagsLeftOut(classes: List<ClassDef>) {
-        assertTrue(!disableNagsPatch.default, "Disable nags must be off by default")
+        assertTrue(disableNagsPatch.default, "Disable nags is selected by default")
         assertTrue(resignedBuildPatch in disableNagsPatch.dependencies, "Disable nags must bring both spoofs along (#287)")
         val dialogs = "Lcom/intsig/camscanner/mainmenu/common/newdialogs"
         val add = classes.single { it.type == "$dialogs/mainpage/MainDialogAction;" }.methods.single { m ->

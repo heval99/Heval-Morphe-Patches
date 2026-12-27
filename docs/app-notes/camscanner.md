@@ -21,9 +21,7 @@ CamScanner is a split-only APKM; the merged base is used for the smoke test.
                      expired" ~7 s after launch (emulator; the stock re-signed build did not).
   Remove PDF watermark: ShareRightsUtil.checkWatermarkHidden (the
                      "checkWatermarkHidden -> watermarkFreeSwitch = " log anchor).
-  Hide piracy warning: PirateAppControl.O8(Context, DialogDismissListener)Z and
-                     Oo08(Context)V; the internal pirate state is left alone so editing keeps
-                     its local fallback.
+  (Hide piracy warning, PirateAppControl.O8 and Oo08, removed 2026-12-27: see the end of this file.)
   Disable telemetry:  LogAgent.Init overloads, CamScanner's own log agent.
                      2026-12-04 (issue #204): LogAgent.record(JSONObject) also returns early.
                      Without an agent it throws on every event, and the What's New dialog path
@@ -41,7 +39,7 @@ CamScanner is a split-only APKM; the merged base is used for the smoke test.
                      allowClone false: the provider authorities com.intsig.provider.* are
                      outside the package, the dex hard-codes content://com.intsig.provider.*
                      URIs and the Firebase config is registered for com.intsig.camscanner
-                     (no clone was built). No "Spoof signature" dependency; push through
+                     (no clone was built). Since 2026-12-26 it brings Spoof signature and Spoof install source along (#287); push through
                      MicroG RE (whole-app mode) was not runtime-tested.
   Fix cloud sync (2026-12-03, issue #207): SyncThread has a private R8-renamed ()Z guard
                      (pinned by class, shape and the salt "some_entrance_hide") that md5s the
@@ -79,8 +77,8 @@ CamScanner is a split-only APKM; the merged base is used for the smoke test.
                      Ours: smoke, CLI without -f and a targeted bytecode check; runtime NOT_RUN.
   Dead filters (2026-12-22, #287): the native scan engine checks the signature when it starts, so
                      a build patched without Spoof signature has no working filter. A selection
-                     saved before 3.5.0 leaves it out, so the ads, premium, watermark, piracy,
-                     telemetry and sync patches now bring both spoofs along. Runtime NOT_RUN.
+                     saved before 3.5.0 leaves it out, so the ads, premium, watermark, piracy, telemetry and sync patches bring
+both spoofs along, and since 2026-12-26 GmsCore support too. Runtime NOT_RUN.
 Smoke-tested, CLI without -f and decompiled. Runtime (2026-11-28, local emulator): no relogin
 dialog after launch, Prestige shown in Me, email login screen opens; with GmsCore support
 (whole-app mode) Sign in with Google opens MicroG RE's account picker (MicroG RE was installed, so the
@@ -115,4 +113,13 @@ listed ones are now left out before that, and the queue shows the rest.
   and not with it. Notification, camera and photo requests still come, scan and import work. The survey, default PDF app,
   discount, win-back and education group dialogs could not be made to appear (NOT_RUN), nor the GDPR, security and frozen
   account ones.
-- "Hide piracy warning" alone already stops the rating dialog: its check of `PirateAppControl.O8` comes first.
+
+2026-12-27 (owner): "Disable nags" is selected in Manager. It leaves out seven listed start-up dialogs; consent, security, frozen
+account, permissions, failed subscription, login guide and claimed gifts stay, and so does a dialog the list does not know.
+Runtime (2026-12-27, emulator, 7.31.5, no sign-in), three builds: re-signed stock shows "This CamScanner copy is not genuine" at the second
+start; our default patches with and without "Hide piracy warning" never show it (2 and 3 restarts). Import, automatic borders, filter and
+saving work in both of ours; crop, a second filter and opening the editor were tried without it. Camera, cloud sync and sign-in NOT_RUN.
+
+2026-12-27 (owner): "Hide piracy warning" is removed. Since #287 the other CamScanner patches bring Spoof signature and Spoof install source
+along, and with them the app does not call itself a copy (test above). The patch also held back the "rate us" dialog, which Disable nags
+does, and the survey after sharing an exam paper for the second time, which can come up now (PaperUtil asks the same check).
