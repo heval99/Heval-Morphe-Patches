@@ -83,6 +83,13 @@ public class MatchRulesTest {
     }
 
     @Test
+    public void aCompetitionHiddenWithItsGroupIsNotOfferedForHiding() {
+        assertEquals("Hide this competition", CompetitionFilter.menuTitle(false, false));
+        assertEquals("Show this competition", CompetitionFilter.menuTitle(false, true));
+        for (boolean picked : new boolean[] {true, false}) assertEquals("Competition hidden with its group", CompetitionFilter.menuTitle(true, picked));
+    }
+
+    @Test
     public void matchesAtOtherTimesOnlyStayWhenNoneFits() {
         int keep = CompetitionFilter.KEEP, finished = CompetitionFilter.FINISHED, other = CompetitionFilter.OTHER_TIME, hidden = CompetitionFilter.HIDDEN;
         for (boolean neverEmpty : new boolean[] {true, false}) {

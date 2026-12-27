@@ -338,16 +338,26 @@ public final class CompetitionFilter {
         return rowModel == null ? null : SpoilerFree.eventModel(rowModel);
     }
 
+    /** Whether {@code league} is hidden through a whole group ("All youth competitions"), which only Patch settings undoes. */
+    private static boolean inHiddenGroup(Object league) {
+        return GROUPS.isPicked(HevalSettings.getHidden(LIST_ID), key(league));
+    }
+
+    static String menuTitle(boolean inHiddenGroup, boolean hidden) {
+        if (inHiddenGroup) return "Competition hidden with its group";
+        return hidden ? "Show this competition" : "Hide this competition";
+    }
+
     /** "Hide this competition" / "Show this competition" in the row's long-press dialog. */
     static final SpoilerFree.Action TOGGLE = new SpoilerFree.Action() {
         @Override
         public String title(SpoilerFree.Row row, String eventId) {
             try {
-                if (isHidden(leagueOfModel(rowEvent(row)), HevalSettings.getHidden(LIST_ID))) return "Show this competition";
+                Object league = leagueOfModel(rowEvent(row));
+                return menuTitle(inHiddenGroup(league), isHidden(league, HevalSettings.getHidden(LIST_ID)));
             } catch (Throwable ignored) {
-                // Offer hiding.
+                return menuTitle(false, false);
             }
-            return "Hide this competition";
         }
 
         @Override
@@ -358,10 +368,14 @@ public final class CompetitionFilter {
                 SpoilerFree.toast(context, "Could not find this match's competition");
                 return;
             }
+            if (inHiddenGroup(league)) {
+                SpoilerFree.toast(context, "Change it in Patch settings, Match filters, Hidden competitions.");
+                return;
+            }
             boolean hide = !isHidden(league, HevalSettings.getHidden(LIST_ID));
             if (hide && HevalSettings.pickedHidden(LIST_ID).size() >= HevalSettings.MAX_HIDDEN) {
                 SpoilerFree.toast(context, "The hidden competitions list is full (" + HevalSettings.MAX_HIDDEN
-                    + "). Remove some or clear it in Patch settings, Leagues and countries, Hidden competitions.");
+                    + "). Remove some or clear it in Patch settings, Match filters, Hidden competitions.");
                 return;
             }
             boolean saved;
@@ -380,7 +394,7 @@ public final class CompetitionFilter {
             if (hide) report(league, key, sportOf(model));
             String title = CompetitionFilter.title(league);
             // The match lists cache their filtered events until they reload.
-            SpoilerFree.toast(context, (hide ? "Hidden: " : "Shown again: ") + (title == null ? key : title)
+            SpoilerFree.toast(context, (hide ? "Hidden: " : "Removed from Hidden competitions: ") + (title == null ? key : title)
                 + ". Applies when the list reloads.");
         }
     };

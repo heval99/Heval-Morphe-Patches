@@ -900,15 +900,27 @@ public final class SpoilerFree {
         void run(Context context, View root, Row row, String eventId);
     }
 
+    /** Whether a mark hides everything the menu names, at the stage the row shows ({@link SpoilerMarks#menuTitle}). */
+    private static boolean hidesEverything(Row row, String eventId) {
+        try {
+            if (!HevalSettings.isEnabled(LISTS) || !HevalSettings.isEnabled(MATCH_PAGE) || !HevalSettings.isEnabled(NOTIFICATIONS)) return false;
+            Object model = row.model == null || !eventId.equals(row.eventId) ? null : eventModel(row.model);
+            return SpoilerMarks.hides(true, model == null ? knownStageType(eventId) : stageType(model), keepFinal());
+        } catch (Throwable unknown) {
+            return false;
+        }
+    }
+
     private static final Action TOGGLE_MATCH = new Action() {
         @Override
         public String title(Row row, String eventId) {
-            return isMarked(eventId) ? "Show score" : "Hide score and alerts";
+            return SpoilerMarks.menuTitle(isMarked(eventId), hidesEverything(row, eventId));
         }
 
         @Override
         public void run(Context context, View root, Row row, String eventId) {
             boolean mark = !isMarked(eventId);
+            boolean everything = hidesEverything(row, eventId);
             if (mark && HevalSettings.pickedHidden(MATCHES).size() >= HevalSettings.MAX_HIDDEN) {
                 toast(context, "The marked matches list is full (" + HevalSettings.MAX_HIDDEN
                     + "). Remove some or clear it in Patch settings, Scores and spoilers, Marked matches.");
@@ -936,7 +948,7 @@ public final class SpoilerFree {
                     HevalSettings.reportFailure(LISTS, failure);
                 }
             }
-            toast(context, mark ? "Score and alerts hidden for this match" : "Score shown again");
+            toast(context, SpoilerMarks.menuResult(mark, everything));
         }
     };
 
