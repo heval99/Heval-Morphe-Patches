@@ -130,8 +130,7 @@ final class ListPicker {
         inactiveNote.setPaddingRelative(views.dp(16), 0, views.dp(16), 0);
         views.add(panel, inactiveNote, 4);
 
-        list = new ListView(activity);
-        list.setFastScrollEnabled(true);
+        list = new PickList(activity, views.dp(24));
         list.setAdapter(adapter);
         list.setDivider(new ColorDrawable(0));
         list.setDividerHeight(views.dp(2));
@@ -660,6 +659,70 @@ final class ListPicker {
     private static final class Api30 {
         static void stateDescription(View view, String state) {
             view.setStateDescription(state);
+        }
+    }
+
+    /**
+     * Android's scroll handle takes every touch in a 48 dp strip along the edge, also while it is faded out, and the tick boxes
+     * are in that strip: a tap on one did nothing (2026-12-27). Here it gets a touch only on itself while it shows.
+     */
+    private static final class PickList extends ListView implements AbsListView.OnScrollListener {
+        /** How long the handle stays after a scroll. */
+        private static final int SHOWN_MS = 1500;
+
+        private final int handleWidth;
+        private boolean handleShown;
+        private boolean touched;
+        private int scrollState = SCROLL_STATE_IDLE;
+        private final Runnable fade = new Runnable() {
+            @Override
+            public void run() {
+                if (touched) return; // a handle taken while the list still moves gets "idle" in the middle of its drag
+                handleShown = false;
+                setFastScrollEnabled(false);
+            }
+        };
+
+        PickList(Context context, int handleWidth) {
+            super(context);
+            this.handleWidth = handleWidth;
+            setVerticalScrollBarEnabled(false);
+            setOnScrollListener(this);
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent event) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                touched = true;
+                float fromEdge = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? event.getX() : getWidth() - event.getX();
+                if (!handleShown || fromEdge > handleWidth) setFastScrollEnabled(false);
+            }
+            boolean handled = super.dispatchTouchEvent(event);
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                touched = false;
+                if (scrollState == SCROLL_STATE_IDLE) {
+                    removeCallbacks(fade);
+                    postDelayed(fade, SHOWN_MS);
+                }
+            }
+            return handled;
+        }
+
+        @Override
+        public void onScrollStateChanged(AbsListView view, int state) {
+            scrollState = state;
+            removeCallbacks(fade);
+            if (state == SCROLL_STATE_IDLE) {
+                postDelayed(fade, SHOWN_MS);
+            } else {
+                handleShown = true;
+                setFastScrollEnabled(true);
+            }
+        }
+
+        @Override
+        public void onScroll(AbsListView view, int first, int visible, int total) {
         }
     }
 }
