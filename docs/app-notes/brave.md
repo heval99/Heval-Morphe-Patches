@@ -211,3 +211,15 @@ does not while a text box has the focus, and there the swipe worked. In Fullscre
 that nothing was handed over.
 The fix on the emulator (same build and day): the swipe works mid page, 5 of 5 (injected touches, not a finger); scrolling, pinch,
 links, selecting text, typing and leaving Fullscreen mode still work.
+
+**Patch interactions (2026-12-26, 1.101.68).** The Brave Origin page reads the real native pref for analytics, statistics and Web
+discovery and refuses a tap that did not take. Disable telemetry filters PrefService.setBoolean: the two report prefs can only be
+written as false, whoever writes them. Brave has its own settings for private tab screenshots ("Allow screenshots in private
+tabs") and for the opening screen ("Last open tab"), which two of our patches repeat. In Brave's own Privacy page a tap on
+the two report switches looks on until the page is opened again; the pref stays false. Smoke tests PASS.
+Runtime (2026-12-27, emulator, x86-64 build 1.101.68): the released dev.9 showed analytics, statistics and Web discovery as on when the page
+opened; now they show as off, and a tap on analytics or statistics leaves them off.
+
+2026-12-27 (owner): Disable ads, Disable telemetry, Hide promotional prompts and Stop promo notifications are selected in Manager.
+Checked on 1.101.68: the retention publisher and its scheduler (`fdg`) only post Brave's own reminders, and `qqk.onResult` only shows the
+"tips notifications" opt-in. Site notifications go through NotificationPlatformBridge, which is not touched.

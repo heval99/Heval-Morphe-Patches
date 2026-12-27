@@ -3,6 +3,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -50,6 +51,8 @@ class BravePortBSmokeTest {
                 "Force picture-in-picture",
                 "Force max refresh rate",
                 "Strip menu and settings bloat",
+                // Both edit the settings screen's update method and look for "brave_vpn_callout" in it.
+                "Hide promotional prompts",
                 "AMOLED black theme",
                 "Userscripts",
             ),
@@ -156,6 +159,18 @@ class BravePortBSmokeTest {
                 assertEquals(Opcode.INVOKE_VIRTUAL, tail[2 + 2 * i].opcode)
             }
         }
+
+        // 7b. "Hide promotional prompts" in the same method: the first mention of the callout key is still the stock pref
+        //     read, forced to false, and not one of the removals above.
+        val calloutKey = updateInsns.indexOfFirst { it.hasString("brave_vpn_callout") }
+        val calloutRead = updateInsns[calloutKey + 1]
+        assertTrue(calloutRead.callsHook("Lorg/chromium/base/shared_preferences/SharedPreferencesManager;", "readBoolean"), "stock VPN callout read")
+        val calloutResult = updateInsns[calloutKey + 2]
+        assertEquals(Opcode.MOVE_RESULT, calloutResult.opcode)
+        val calloutForced = updateInsns[calloutKey + 3]
+        assertEquals(0, (calloutForced as NarrowLiteralInstruction).narrowLiteral, "VPN callout reads false")
+        assertEquals((calloutResult as OneRegisterInstruction).registerA, (calloutForced as OneRegisterInstruction).registerA)
+        assertEquals(returns.size + 1, updateInsns.count { it.hasString("brave_vpn_callout") }, "one read and one removal per return")
 
         // 8. AMOLED: the color resolver remaps its result.
         val resolver = host.single { m ->
