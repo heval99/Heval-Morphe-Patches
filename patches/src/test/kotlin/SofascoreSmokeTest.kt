@@ -898,6 +898,7 @@ class SofascoreSmokeTest {
         // Spoiler-free mode (2026-11-08): push gate, menu items, list rows and widget.
         val stockClasses = originalClasses(apk)
         SpoilerFreeChecks(byType, stockClasses).assertAll()
+        assertSofascoreSpoilerGaps(classes)
         assertMatchFilter(classes, stockClasses)
         assertCopyStatistics(classes, stockClasses)
         assertAlerts(classes, stockClasses)
@@ -3707,6 +3708,33 @@ class SofascoreSmokeTest {
         }
         check(stock[0].opcode == Opcode.CONST_STRING && h[6].opcode == Opcode.CONST_STRING &&
             (stock[0] as OneRegisterInstruction).registerA == (h[6] as OneRegisterInstruction).registerA) { "stock first instruction moved" }
+        // The database follows a start sport (2026-12-26): `if (selected(repository.selected()) == null) repository.select(sport)`,
+        // reached from both the direct and the resumed path, and the setter takes the answer back.
+        val startSport = "Lapp/template/extension/sofascore/StartSport;"
+        val sites = classes.flatMap { c -> c.methods }.filter { m -> m.instructions().any { it.methodRef()?.let { r -> r.definingClass == startSport && r.name == "selected" } == true } }
+        val site = sites.singleOrNull() ?: error("StartSport.selected is called in ${sites.size} methods")
+        check(site.name == "invokeSuspend") { "StartSport.selected is not in a coroutine: ${site.definingClass}->${site.name}" }
+        val s = site.instructions()
+        val at = s.indices.single { s[it].methodRef()?.name == "selected" && s[it].methodRef()?.definingClass == startSport }
+        val held = (s[at] as RegisterRangeInstruction).startRegister
+        val stockSite = stockClasses.single { it.type == site.definingClass }.methods.single { it.name == site.name && it.params() == site.params() }.instructions()
+        check(
+            s[at + 1].opcode == Opcode.MOVE_RESULT_OBJECT && (s[at + 1] as OneRegisterInstruction).registerA == held &&
+                s[at + 2].opcode == Opcode.IF_NEZ && (s[at + 2] as OneRegisterInstruction).registerA == held &&
+                stockSite[at].opcode == Opcode.IF_NEZ && (stockSite[at] as OneRegisterInstruction).registerA == held &&
+                s.branchTarget(at + 2) == stockSite.branchTarget(at) + 2 && s.size == stockSite.size + 2,
+        ) { "the selected sport check is not wrapped: ${s.drop(at).take(4).map { it.opcode }}" }
+        fun List<Instruction>.jumpsTo(target: Int) = indices.count { this[it] is OffsetInstruction && this[it].opcode != Opcode.PACKED_SWITCH && this[it].opcode != Opcode.SPARSE_SWITCH && branchTarget(it) == target }
+        check(s.jumpsTo(at) == stockSite.jumpsTo(at) && s.jumpsTo(at) > 0) { "the resumed coroutine jumps past the start sport hook" }
+        val store = s.drop(at + 3).take(6).mapNotNull { it.methodRef() }.first()
+        check(store.parameterTypes.size == 2 && store.parameterTypes.first().toString() == "Ljava/lang/String;") { "no sport is stored after the check: $store" }
+        val setter = classes.flatMap { it.methods }.filter { m -> m.instructions().any { it.methodRef()?.let { r -> r.definingClass == startSport && r.name == "chosenByApp" } == true } }.single()
+        val set = setter.instructions()
+        val told = set.indices.single { set[it].methodRef()?.name == "chosenByApp" }
+        val storedIn = ((set[told - 1] as? ReferenceInstruction)?.reference as? FieldReference)?.let { "${it.definingClass}->${it.name}" }
+        check(setter.params() == listOf("Ljava/lang/String;", "Z") && set[told - 1].opcode == Opcode.SPUT_OBJECT && storedIn == cacheFields.single()) {
+            "the sport setter does not take the start sport back after storing its own"
+        }
 
         fun List<ClassDef>.lookup() = flatMap { it.methods }.single { m ->
             m.isStatic() && m.returnType == "Ljava/lang/String;" && m.params() == listOf("Ljava/lang/String;", "Ljava/util/Locale;") &&
@@ -4278,7 +4306,8 @@ class SofascoreSmokeTest {
 
     /** Full standings details (2026-12-25): the difference column's sport test, the logo flag of the row layout and the cell text. */
     private fun assertFullStandings(classes: List<ClassDef>, stock: List<ClassDef>) {
-        val layout = stock.single { it.type == stock.dataClass("StandingsRowLayout(cardWidth=") }
+        val layoutType = stock.dataClass("StandingsRowLayout(cardWidth=") // Once: it reads the whole app.
+        val layout = stock.single { it.type == layoutType }
         val mode = layout.fields.single { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type.startsWith("L") }
         val columns = stock.single { c -> c.superclass == "Ljava/lang/Enum;" && c.methods.any { it.name == "<clinit>" && it.strings().containsAll(STANDINGS_COLUMNS) } }
         val difference = findEnumConstantField(columns.type, columns.methods.single { it.name == "<clinit>" }.instructions(), DIFFERENCE_COLUMN)

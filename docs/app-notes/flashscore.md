@@ -382,3 +382,11 @@ not. A list where nothing fits stays complete (the main list would otherwise los
 the stage type enum: Scheduled 1, Live 2, Finished 3. Unit and smoke tests, CLI apply without -f (defaults and all
 opt-ins) and the stock comparison pass. On the emulator matches outside the times go and live ones stay. Cancelled and
 postponed matches always stay, so a day can keep just one of them; a competition's own page still shows all its matches.
+
+**2026-12-26.** Spoiler-free mode and Hide competitions ask for a restart now (the notes above say "no restart"): the app picks its
+older or newer lists only when it starts, changes sport or rebuilds its data.
+
+2026-12-27 (owner): "Clean shared links" is selected in Manager. Only `utm_*` parameters and the app advert go; article id, type and
+language stay, and a text it does not recognise is shared unchanged (OneLinkCleanerTest).
+Seen 2026-12-27: our builds list the country above the league name, stock below it; 4.0.0-dev.9 with its own preselection does so too. The app has
+both row styles; probably its Remote Config choice is missing (not traced).

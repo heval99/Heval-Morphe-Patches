@@ -197,7 +197,7 @@ class FotMobFloatingNavigationBarSmokeTest {
         assertEquals("Floating navigation bar", FLOATING_NAVIGATION_BAR.name)
         assertEquals("Turns the bottom bar into a floating glass bar.", FLOATING_NAVIGATION_BAR.description)
         assertEquals(FLOATING_NAVIGATION_BAR.description, patchDescription, "patch description")
-        assertEquals(false, patchDefault, "the patch is opt-in")
+        assertEquals(true, patchDefault, "the patch is selected in Manager, its switch starts off")
         assertEquals(false, FLOATING_NAVIGATION_BAR.default, "the switch is off by default (stock look)")
         assertTrue(FLOATING_NAVIGATION_BAR.restartRequired, "the bar is wrapped at launch, so a restart is needed")
 

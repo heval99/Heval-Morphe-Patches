@@ -60,7 +60,7 @@ private val START_SPEECH = ImmutableMethodReference(
 val delayAlertsPatch = bytecodePatch(
     name = "Delay alerts",
     description = "Adds a setting that shows match alerts later, so a goal alert does not beat your TV stream.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 

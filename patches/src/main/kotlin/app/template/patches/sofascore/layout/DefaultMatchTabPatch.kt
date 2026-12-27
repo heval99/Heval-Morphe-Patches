@@ -36,7 +36,7 @@ internal val DEFAULT_MATCH_TAB_FEATURES: List<Pair<String, HevalFeature>> = DEFA
     tab to HevalFeature(
         id = "sofascore.match_tab_" + tab.lowercase(),
         name = title,
-        description = "Match pages open on $title when the match has it.",
+        description = "Match pages open on $title when the match has it and the tab is not hidden.",
         category = SofascoreControlsCategory.MATCH_PAGE,
         default = false,
         icon = "tabs",
@@ -64,7 +64,7 @@ internal object EventActivityCreateFingerprint : Fingerprint(
 val defaultMatchTabPatch = bytecodePatch(
     name = "Default match tab",
     description = "Adds a setting to open match pages on the tab you choose.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 

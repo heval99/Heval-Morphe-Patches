@@ -33,7 +33,7 @@ import com.android.tools.smali.dexlib2.util.MethodUtil
 internal val FULL_STANDINGS = HevalFeature(
     id = "sofascore.full_standings",
     name = "Full standings details",
-    description = "Adds team logos and, in football, the goal difference to the full standings on a phone.",
+    description = "Adds team logos and, in football, the goal difference to the Full view of the Standings tab on a phone.",
     category = SofascoreControlsCategory.PAGES,
     default = false,
     icon = "list",
@@ -80,7 +80,7 @@ private fun List<Instruction>.differenceSkip(difference: FieldReference): Int = 
 val fullStandingsPatch = sofascoreControls.featurePatch(
     FULL_STANDINGS,
     description = "Adds a switch for team logos and the goal difference in the full standings on a phone.",
-    default = false,
+    default = true,
 ) {
     // Validate every site before the first edit.
     classDefBy(SOFASCORE_STANDINGS_DETAILS)

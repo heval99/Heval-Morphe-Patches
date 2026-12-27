@@ -27,7 +27,7 @@ internal val HIDE_FINISHED = HevalFeature(
     id = "flashscore.hide_finished",
     name = "Hide finished matches",
     description = "Hides today's matches that are over; Favourites and other days still show them.",
-    category = FlashscoreControlsCategory.LISTS,
+    category = FlashscoreControlsCategory.LEAGUES,
     default = false,
     restartRequired = true,
     icon = "check",
@@ -41,7 +41,7 @@ internal val START_TIMES = HevalListFeature(
     id = "flashscore.start_times",
     name = "Only show matches between two times",
     description = "Hides every other match until you turn it off, but never live ones or Favourites. A list where nothing fits stays complete.",
-    category = FlashscoreControlsCategory.LISTS,
+    category = FlashscoreControlsCategory.LEAGUES,
     restartRequired = true,
     icon = "clock",
     keywords = "kickoff kick-off start time missing matches empty filter hours",
@@ -87,7 +87,7 @@ internal val HIDE_COMPETITION_NAMES = HevalListFeature(
 val hideFinishedMatchesPatch = flashscoreControls.featurePatch(
     HIDE_FINISHED,
     description = "Adds a switch to hide today's finished matches.",
-    default = false,
+    default = true,
     dependencies = setOf(flashscoreMatchRowPatch, flashscoreEventFilterPatch),
 ) {}
 
@@ -95,7 +95,7 @@ val hideFinishedMatchesPatch = flashscoreControls.featurePatch(
 val showMatchesByStartTimePatch = flashscoreControls.featurePatch(
     START_TIMES,
     description = "Adds a setting that only shows matches between two times in the match lists.",
-    default = false,
+    default = true,
     dependencies = setOf(flashscoreMatchRowPatch, flashscoreEventFilterPatch),
 ) {
     // MatchInfo compares the stage type with these ids.
@@ -110,7 +110,7 @@ val showMatchesByStartTimePatch = flashscoreControls.featurePatch(
 val hideCompetitionTypesPatch = bytecodePatch(
     name = "Hide competition types",
     description = "Adds switches to hide women's, youth, reserve, friendly and lower league competitions.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_FLASHSCORE)
 
@@ -125,6 +125,6 @@ val hideCompetitionTypesPatch = bytecodePatch(
 val hideCompetitionsByNamePatch = flashscoreControls.featurePatch(
     HIDE_COMPETITION_NAMES,
     description = "Hides competitions whose name has one of your words.",
-    default = false,
+    default = true,
     dependencies = setOf(flashscoreMatchRowPatch, flashscoreEventFilterPatch),
 ) {}

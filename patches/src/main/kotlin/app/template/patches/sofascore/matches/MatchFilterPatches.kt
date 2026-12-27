@@ -59,9 +59,9 @@ internal val KICKOFF_HOURS = HevalListFeature(
     keywords = "kickoff kick-off start time missing matches empty filter hours",
 )
 
-private fun competitionType(id: String, label: String, description: String) = HevalFeature(
+private fun competitionType(id: String, label: String, description: String, what: String = label.lowercase()) = HevalFeature(
     id = "sofascore.$id",
-    name = "Hide ${label.lowercase()} matches",
+    name = "Hide $what",
     description = description,
     category = SofascoreControlsCategory.LEAGUES,
     default = false,
@@ -72,8 +72,8 @@ private fun competitionType(id: String, label: String, description: String) = He
 )
 
 internal val HIDE_COMPETITION_TYPES = listOf(
-    competitionType("hide_women", "Women's", "Hides women's matches in the Matches and Live tabs, but not in your pinned leagues at the top."),
-    competitionType("hide_youth", "Youth", "Hides youth matches in the Matches and Live tabs, but not in your pinned leagues at the top."),
+    competitionType("hide_women", "Women's", "Hides women's matches in the Matches and Live tabs, but not in your pinned leagues at the top.", "women's matches"),
+    competitionType("hide_youth", "Youth", "Hides youth matches in the Matches and Live tabs, but not in your pinned leagues at the top.", "youth matches"),
     competitionType("hide_friendlies", "Friendlies", "Hides friendlies in the Matches and Live tabs, but not in your pinned leagues at the top."),
     competitionType("hide_lower", "Lower leagues", "Hides second and lower leagues in the Matches and Live tabs, but not your pinned leagues at the top."),
 )
@@ -217,7 +217,7 @@ private val matchDayFilterPatch = bytecodePatch(
 val hideFinishedMatchesPatch = sofascoreControls.featurePatch(
     HIDE_FINISHED_MATCHES,
     description = "Adds a switch that hides today's finished matches in the Matches tab.",
-    default = false,
+    default = true,
     dependencies = setOf(matchDayFilterPatch),
 ) {}
 
@@ -226,7 +226,7 @@ val hideFinishedMatchesPatch = sofascoreControls.featurePatch(
 val kickoffHoursPatch = sofascoreControls.featurePatch(
     KICKOFF_HOURS,
     description = "Adds a setting that only shows matches between two times in the Matches tab.",
-    default = false,
+    default = true,
     dependencies = setOf(matchDayFilterPatch),
 ) {}
 
@@ -236,7 +236,7 @@ val kickoffHoursPatch = sofascoreControls.featurePatch(
 val hideCompetitionTypesPatch = bytecodePatch(
     name = "Hide competition types",
     description = "Adds a list to hide women's, youth and friendly matches.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 

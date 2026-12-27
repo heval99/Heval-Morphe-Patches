@@ -70,7 +70,7 @@ internal object CompetitionRowsFingerprint : Fingerprint(
 val hideCompetitionCards365Patch = bytecodePatch(
     name = "Hide competition cards",
     description = "Adds switches to hide cards on competition pages.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_365SCORES)
 

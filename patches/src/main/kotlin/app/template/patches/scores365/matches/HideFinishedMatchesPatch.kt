@@ -139,7 +139,7 @@ private fun BytecodePatchContext.requireModel() {
 val hideFinishedMatches365Patch = bytecodePatch(
     name = "Hide finished matches",
     description = "Hides today's finished matches on All Scores.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_365SCORES)
 

@@ -56,18 +56,18 @@ internal object AddGamesFingerprint : Fingerprint(
 
 internal val HIDDEN_COMPETITIONS = HevalListFeature(
     id = "scores365.hidden_competitions",
-    name = "Hidden competitions",
-    description = "Hides the matches of the competitions you pick from every match list, team and competition pages " +
-        "included. A competition shows up here once the app has shown it.",
+    name = "Hide competitions",
+    description = "Hides the matches of the competitions you pick from every match list, My Scores, team and " +
+        "competition pages included. A competition shows up here once the app has shown it.",
     category = Scores365ControlsCategory.LEAGUES,
     icon = "trophy",
 )
 
 internal val HIDDEN_COUNTRIES = HevalListFeature(
     id = "scores365.hidden_countries",
-    name = "Hidden countries",
-    description = "Hides the matches of the countries you pick from every match list, team and competition pages " +
-        "included. A country shows up here once the app has shown it.",
+    name = "Hide countries",
+    description = "Hides the matches of the countries you pick from every match list, My Scores, team and " +
+        "competition pages included. A country shows up here once the app has shown it.",
     category = Scores365ControlsCategory.LEAGUES,
     icon = "globe",
 )
@@ -75,7 +75,7 @@ internal val HIDDEN_COUNTRIES = HevalListFeature(
 internal val ONLY_SHOW_COUNTRIES = HevalFeature(
     id = "scores365.hidden_countries_only",
     name = "Only show picked countries",
-    description = "Turns \"Hidden countries\" around: the countries you pick stay and the others go.",
+    description = "Shows only the countries you pick, plus international competitions.",
     category = Scores365ControlsCategory.LEAGUES,
     default = false,
     icon = "globe",
@@ -84,7 +84,7 @@ internal val ONLY_SHOW_COUNTRIES = HevalFeature(
 internal val HIDDEN_COUNTRIES_IN_SPORT = HevalListFeature(
     id = "scores365.hidden_countries_sport",
     name = "Hide countries in one sport",
-    description = "Hides a country in the sport you pick it under; it is listed once the app has shown it.",
+    description = "Hides a country in the sport you pick it under, in My Scores too. It is listed once the app has shown it.",
     category = Scores365ControlsCategory.LEAGUES,
     icon = "globe",
 )
@@ -100,7 +100,7 @@ internal val COMPETITION_TYPE_FEATURES: List<HevalFeature> = listOf(
     HevalFeature(
         id = "scores365.hide_$key",
         name = "Hide $what competitions",
-        description = "Hides $what competitions from every match list, team and competition pages included.",
+        description = "Hides $what competitions from every match list, My Scores, team and competition pages included.",
         category = Scores365ControlsCategory.LEAGUES,
         default = false,
         icon = "trophy",
@@ -112,8 +112,8 @@ internal val COMPETITION_TYPE_FEATURES: List<HevalFeature> = listOf(
 internal val HIDDEN_NAMES = HevalListFeature(
     id = "scores365.hide_names",
     name = "Hide competitions by name",
-    description = "Competitions with one of your words in their name are hidden from every match list, team and " +
-        "competition pages included.",
+    description = "Competitions with one of your words in their name are hidden from every match list, My Scores, " +
+        "team and competition pages included.",
     category = Scores365ControlsCategory.LEAGUES,
     icon = "trophy",
     keywords = "filter words friendlies women youth",
@@ -290,7 +290,7 @@ val hideCompetitionsPatch = scores365Controls.featurePatch(
     HIDDEN_COMPETITIONS,
     name = "Hide competitions",
     description = "Hides the competitions you pick in Patch settings from the match lists.",
-    default = false,
+    default = true,
     dependencies = setOf(scores365ListFiltersPatch),
 ) {
     // The hook patch does the editing; this patch only registers the list.
@@ -301,7 +301,7 @@ val hideCountriesPatch = scores365Controls.featurePatch(
     HIDDEN_COUNTRIES,
     name = "Hide countries",
     description = "Hides every competition of the countries you pick in Patch settings from the match lists.",
-    default = false,
+    default = true,
     dependencies = setOf(scores365ListFiltersPatch),
 ) {
     scores365Controls.register(ONLY_SHOW_COUNTRIES)
@@ -314,7 +314,7 @@ val hideCountriesPatch = scores365Controls.featurePatch(
 val hideCompetitionTypes365Patch = bytecodePatch(
     name = "Hide competition types",
     description = "Adds switches that hide women's, youth, reserve, friendly and lower league competitions.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_365SCORES)
 
@@ -330,7 +330,7 @@ val hideCompetitionsByName365Patch = scores365Controls.featurePatch(
     HIDDEN_NAMES,
     name = "Hide competitions by name",
     description = "Hides competitions whose name has one of your words.",
-    default = false,
+    default = true,
     dependencies = setOf(scores365ListFiltersPatch),
 ) {
 }

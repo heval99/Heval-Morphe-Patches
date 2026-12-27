@@ -52,7 +52,7 @@ internal object MatchRowMenuFingerprint : Fingerprint(
 // entry while the switch is on; nothing else changes, so the call sits next to Spoiler-free's own entry. CopyMatch
 // reads the Match when the entry is tapped: the row's one, or the one the match page holds at that moment.
 @Suppress("unused")
-val copyMatchDetailsPatch = fotMobControls.featurePatch(COPY_MATCH_DETAILS, default = false) {
+val copyMatchDetailsPatch = fotMobControls.featurePatch(COPY_MATCH_DETAILS, default = true) {
     classDefBy(COPY_MATCH)
     val rowMenu = MatchRowMenuFingerprint.method
     val pageMenu = menuBuilder("activity_match_facts_v2")

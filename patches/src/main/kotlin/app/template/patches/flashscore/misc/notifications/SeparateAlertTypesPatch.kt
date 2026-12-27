@@ -81,7 +81,7 @@ internal fun alertBuilders(classes: Iterable<ClassDef>, config: String, data: St
 val separateAlertTypesPatch = flashscoreControls.featurePatch(
     SEPARATE_ALERT_TYPES,
     description = "Lets you set a sound for each kind of match alert.",
-    default = false,
+    default = true,
 ) {
     classDefBy(ALERT_CHANNELS)
 

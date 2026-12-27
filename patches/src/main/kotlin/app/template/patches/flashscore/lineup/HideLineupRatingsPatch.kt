@@ -78,7 +78,7 @@ private fun BytecodePatchContext.ratingRead(constructor: MutableMethod, label: S
 val hideLineupRatingsPatch = flashscoreControls.featurePatch(
     HIDE_LINEUP_RATINGS,
     description = "Adds a switch to hide player ratings in line-ups.",
-    default = false,
+    default = true,
 ) {
     classDefBy(LINEUP_RATINGS)
 

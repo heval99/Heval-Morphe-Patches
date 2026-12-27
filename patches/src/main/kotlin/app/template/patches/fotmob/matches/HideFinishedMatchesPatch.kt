@@ -28,7 +28,7 @@ internal val HIDE_FINISHED_MATCHES = HevalFeature(
 @Suppress("unused")
 val hideFinishedMatchesPatch = fotMobControls.featurePatch(
     HIDE_FINISHED_MATCHES,
-    default = false,
+    default = true,
     dependencies = setOf(fotMobListFiltersPatch),
 ) {
     classDefBy(COMPETITION_RULES)

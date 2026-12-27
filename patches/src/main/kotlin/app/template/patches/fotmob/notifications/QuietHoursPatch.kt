@@ -31,7 +31,7 @@ internal const val ALERTS_MUTED = "DB_ALERTS_MUTED"
 internal val QUIET_HOURS = HevalListFeature(
     id = "fotmob.quiet_hours",
     name = "Quiet hours",
-    description = "Drops alerts between two times you pick. They don't arrive later.",
+    description = "Between two times you pick, alerts are dropped and the live match notification pauses.",
     category = FotMobControlsCategory.NOTIFICATIONS,
     keywords = "night sleep mute do not disturb schedule",
     kind = HevalFeatureKind.HOURS,
@@ -117,7 +117,7 @@ private fun MutableMethod.addQuietHours(reads: List<Int>, helper: String) = read
 // of the quiet hours. Only the two places that decide about an alert ask; the setting's row, the quick tile and its
 // dialogs keep showing the user's own choice.
 @Suppress("unused")
-val quietHoursPatch = fotMobControls.featurePatch(QUIET_HOURS, default = false) {
+val quietHoursPatch = fotMobControls.featurePatch(QUIET_HOURS, default = true) {
     val wakeUp = mutableClassDefBy(QUIET_ALERTS).methods.single { it.name == "wakeUp" }
     val schedule = LiveUpdateWakeUpFingerprint.method
     if (!AccessFlags.STATIC.isSet(schedule.accessFlags)) throw PatchException("$schedule is not static")

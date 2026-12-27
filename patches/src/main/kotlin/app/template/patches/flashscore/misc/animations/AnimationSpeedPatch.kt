@@ -65,7 +65,7 @@ private fun ReferenceInstruction.isDurationScaleRead(): Boolean {
 val animationSpeedPatch = bytecodePatch(
     name = "Animation speed",
     description = "Adds switches to turn off or speed up animations.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_FLASHSCORE)
 

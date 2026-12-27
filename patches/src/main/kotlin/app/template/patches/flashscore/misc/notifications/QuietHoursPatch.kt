@@ -48,7 +48,7 @@ private fun MutableMethod.quietGate(quiet: String) = addInstructionsWithLabelsCh
 val quietHoursPatch = flashscoreControls.featurePatch(
     FLASHSCORE_QUIET_HOURS,
     description = "Adds quiet hours for match and news alerts.",
-    default = false,
+    default = true,
 ) {
     classDefBy(QUIET_HOURS)
 

@@ -54,7 +54,7 @@ internal object PlayerSheetStateFingerprint : Fingerprint(
 val hidePlayerSheetSectionsPatch = bytecodePatch(
     name = "Hide player sheet sections",
     description = "Adds switches to hide the heatmap, rating breakdown and shot map of a player.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 

@@ -11,7 +11,7 @@ import app.template.patches.shared.misc.ads.neverShowRequiredConsentForm
 @Suppress("unused")
 val skipAdConsentFormPatch = bytecodePatch(
     name = "Skip ad consent form",
-    description = "Skips the ad consent form.",
+    description = "Skips the ad consent form and turns off ads.",
 ) {
     compatibleWith(COMPATIBILITY_FOTMOB)
 

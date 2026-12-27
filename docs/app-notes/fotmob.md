@@ -675,3 +675,6 @@ page's menu that copies the Stats tab as a text table.
 Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the stock comparison pass. On the emulator both
 copied tables equal the screen, the entry is only there once Stats was opened, and a match hidden by Spoiler-free mode is
 refused.
+
+**2026-12-26.** The row "Hide goal alerts" is "Hide alerts for marked matches" (same id): it always dropped kick-off, line-up and card
+alerts too. Section "Match filters" and the row names Hide competitions / Hide countries are the same as in the other sports apps.

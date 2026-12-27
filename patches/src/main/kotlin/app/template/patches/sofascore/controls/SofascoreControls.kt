@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_SOFASCORE
 import app.template.patches.shared.addInstructionsChecked
+import app.template.patches.shared.hevalcontrols.HevalGroup
 import app.template.patches.shared.hevalcontrols.hevalControlsPatch
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -91,7 +92,7 @@ internal const val SOFASCORE_DATE_ORDER = "Lapp/template/extension/sofascore/Dat
  */
 internal object SofascoreControlsCategory {
     const val SPOILER_FREE = "Scores and spoilers"
-    const val LEAGUES = "Leagues and countries"
+    const val LEAGUES = HevalGroup.MATCH_FILTERS
     const val SPORTS = "Sports"
     const val MATCH_PAGE = "Match page"
     const val PAGES = "Competition, team and player pages"
@@ -106,7 +107,6 @@ internal object SofascoreControlsCategory {
     // Heval Controls 2.0 (2026-12-19): sections that the home screen files under Navigation and behaviour
     // and Privacy. Only titles move; feature ids, and so saved choices, stay.
     const val BEHAVIOUR = "Behaviour"
-    const val START = "Start screen"
     const val PRIVACY = "Privacy"
 
     /** Added 2026-12-24 with "Quiet hours". */

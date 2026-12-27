@@ -72,7 +72,7 @@ private fun MutableMethod.result(call: Int, opcode: Opcode): Int {
 val quietHoursPatch = sofascoreControls.featurePatch(
     QUIET_HOURS,
     description = "Adds a setting that keeps alerts silent between two times you pick.",
-    default = false,
+    default = true,
 ) {
     classDefBy(SOFASCORE_ALERTS)
     val build = NotificationBuildFingerprint.method
@@ -120,7 +120,7 @@ val quietHoursPatch = sofascoreControls.featurePatch(
 val alertChannelsPatch = sofascoreControls.featurePatch(
     ALERT_CHANNELS,
     description = "Adds a switch that gives red card and penalty alerts their own Android channels.",
-    default = false,
+    default = true,
 ) {
     classDefBy(SOFASCORE_ALERTS)
     if (classDefBy(NOTIFICATION_SETTING).methods.none { it.name == "getName" && it.parameterTypes.isEmpty() }) {

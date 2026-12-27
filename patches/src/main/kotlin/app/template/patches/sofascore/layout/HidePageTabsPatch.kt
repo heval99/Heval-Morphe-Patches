@@ -87,7 +87,7 @@ private fun BytecodePatchContext.tabEnum(page: HideablePage): String {
 val hidePageTabsPatch = bytecodePatch(
     name = "Hide competition, team and player tabs",
     description = "Adds switches to hide tabs on competition, team and player pages.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 

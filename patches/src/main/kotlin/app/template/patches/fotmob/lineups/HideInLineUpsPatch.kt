@@ -110,7 +110,7 @@ private fun BytecodePatchContext.drawingMethods(wanted: (Method) -> Boolean): Li
 val hideInLineUpsPatch = bytecodePatch(
     name = "Hide in line-ups",
     description = "Adds switches that hide ratings and event icons in match line-ups.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_FOTMOB)
 

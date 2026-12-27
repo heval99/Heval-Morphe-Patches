@@ -140,7 +140,7 @@ internal fun BytecodePatchContext.listCopy(type: String): MethodReference {
 val hideInLineupsPatch = bytecodePatch(
     name = "Hide in line-ups",
     description = "Adds switches to hide ratings or goals, cards and subs in football line-ups.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 

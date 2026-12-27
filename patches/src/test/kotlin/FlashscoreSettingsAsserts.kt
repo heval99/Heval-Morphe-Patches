@@ -279,20 +279,25 @@ internal fun FlashscoreRun.assertRegistry() {
 internal fun FlashscoreRun.assertDefaults() {
     // Default review (owner 2026-11-23). Registered defaults: the quick-hide switch starts off, the
     // polls and marketing switches stay on. Manager defaults: polls off, marketing on (and Calm),
-    // competitions off.
+    // competitions on since 2026-12-27: a patch whose switch starts off is selected, so its row can be found.
     assertEquals(false, HIDE_COMPETITIONS.default, "flashscore.hide_competitions must register off")
+    // Every switch that moves the app to its older lists (SpoilerFree.legacyListsWanted) takes a restart.
+    for (feature in SPOILER_FEATURES + COMPETITION_FEATURES + FLASHSCORE_OPT_IN_FEATURES) {
+        val movesLists = feature.id.substringAfter('.') in setOf("spoiler_free", "hide_competitions", "copy_match", "calendar", "hidden_countries", "hide_finished", "start_times", "hide_names")
+        assertTrue(!movesLists || feature.restartRequired, "${feature.id} must ask for a restart")
+    }
     assertTrue(HIDE_MATCH_POLLS.default, "flashscore.hide_match_polls must register on")
     assertTrue(BLOCK_MARKETING_NOTIFICATIONS.default && BLOCK_MARKETING_NOTIFICATIONS.calm, "marketing blocker is on and Calm")
-    assertEquals(false, hideCompetitionsPatch.default, "Hide competitions Manager default")
+    assertEquals(true, hideCompetitionsPatch.default, "Hide competitions Manager default")
     assertEquals(false, hideMatchPollsPatch.default, "Hide match polls Manager default")
     // Hide TV listings (2026-12-15) is opt-in in Manager like the polls switch.
     assertEquals(false, hideTvListingsPatch.default, "Hide TV listings Manager default")
     assertEquals(true, blockMarketingNotificationsPatch.default, "Block marketing notifications Manager default")
-    // 2026-12-18 additions are opt-in in Manager. Keep screen on also registers off (like Sofascore's);
-    // the logo and link switches start on once their patch is selected.
+    // Keep screen on is selected and registers off (like Sofascore's); the logo switch starts on once its
+    // patch is selected, so that patch is opt-in in Manager; the link patch is selected (2026-12-27).
     assertEquals(false, hideTeamLogosPatch.default, "Hide team logos Manager default")
-    assertEquals(false, keepScreenOnPatch.default, "Keep screen on Manager default")
-    assertEquals(false, cleanSharedLinksPatch.default, "Clean shared links Manager default")
+    assertEquals(true, keepScreenOnPatch.default, "Keep screen on Manager default")
+    assertEquals(true, cleanSharedLinksPatch.default, "Clean shared links Manager default")
     assertEquals(false, KEEP_SCREEN_ON.default, "flashscore.keep_screen_on must register off")
     assertTrue(CLEAN_SHARE_LINKS.default && !CLEAN_SHARE_LINKS.restartRequired, "flashscore.clean_share_links registers on, live")
     assertEquals("Lists", HIDE_TEAM_LOGOS.category)
@@ -306,10 +311,10 @@ internal fun FlashscoreRun.assertDefaults() {
         "Flashscore Calm switches",
     )
 
-    // The additions since 2026-12-24 are off (or empty) in Patch settings, opt-in in Manager and not part of Calm mode.
+    // The additions since 2026-12-24 are off (or empty) in Patch settings, selected in Manager and not part of Calm mode.
     for (feature in FLASHSCORE_OPT_IN_FEATURES) assertTrue(!feature.default && !feature.calm, "${feature.id} must register off")
     for (patch in listOf(
         hideFinishedMatchesPatch, showMatchesByStartTimePatch, hideCompetitionTypesPatch, hideCompetitionsByNamePatch, quietHoursPatch, twelveHourTimePatch,
         flashscoreDateOrderPatch, copyMatchDetailsPatch, addToCalendarPatch, hideLineupRatingsPatch, separateAlertTypesPatch,
-    )) assertEquals(false, patch.default, "${patch.name} Manager default")
+    )) assertEquals(true, patch.default, "${patch.name} Manager default")
 }

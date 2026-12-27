@@ -785,7 +785,7 @@ class FotMobSmokeTest {
         assertEquals(setOf("filterLeagues", "filterLeagueSuggestions", "offerCompetitions"), reporters, "CompetitionFilter.reportSeen callers")
     }
 
-    /** The 2026-12-24 rows: opt-in, short, and one plain sentence (Quiet hours says in a second one what happens to the alerts). */
+    /** The 2026-12-24 rows: opt-in, short, and one plain sentence. */
     @Test
     fun `the new FotMob rows are opt-in and plain`() {
         val rows = COMPETITION_TYPE_FEATURES + HIDDEN_COMPETITION_NAMES + HIDE_FINISHED_MATCHES + QUIET_HOURS + COPY_MATCH_DETAILS + COPY_MATCH_STATISTICS + LINE_UP_FEATURES
@@ -797,7 +797,7 @@ class FotMobSmokeTest {
         rows.forEach { row ->
             assertTrue(!row.default && !row.calm, "${row.id} must be off by default")
             assertTrue(row.description.endsWith('.') && row.description.length <= 90 && row.name.length <= 40, "${row.id}: ${row.name} / ${row.description}")
-            assertTrue(row == QUIET_HOURS || ". " !in row.description, "${row.id}: not one sentence")
+            assertTrue(". " !in row.description, "${row.id}: not one sentence")
         }
         assertEquals(listOf("Hide competition types", "Hide in line-ups"), rows.map { it.checklist }.filter { it.isNotEmpty() }.distinct())
         encodeRegistry(rows)
@@ -1197,6 +1197,10 @@ class FotMobSmokeTest {
             encoded.first() == wanted.first() && encoded.size == wanted.size && encoded.toSet() == wanted.toSet(),
             "Registry.encoded() is\n${encoded.joinToString("\n")}\nexpected (any order)\n${wanted.joinToString("\n")}"
         )
+
+        // The "Animation speed" row shows the first option that is on. Both start on, and off wins in AnimationSpeed.
+        fun row(id: String) = encoded.indexOfFirst { id in it }.also { assertTrue(it > 0, "$id is not registered") }
+        assertTrue(row(DISABLE_ANIMATIONS.id) < row(FASTER_ANIMATIONS.id), "the animation row would show Faster animations while animations are off")
 
         // Manifest: the non-exported init provider (initOrder 1000) and the non-exported screen.
         val manifestFile = workDir.walkTopDown()

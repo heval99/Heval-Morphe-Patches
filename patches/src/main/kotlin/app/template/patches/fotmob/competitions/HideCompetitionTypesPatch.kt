@@ -52,7 +52,7 @@ internal val HIDDEN_COMPETITION_NAMES = HevalListFeature(
 val hideCompetitionTypesPatch = bytecodePatch(
     name = "Hide competition types",
     description = "Adds switches that hide women's, youth, reserve, friendly and lower league competitions.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_FOTMOB)
 
@@ -68,7 +68,7 @@ val hideCompetitionTypesPatch = bytecodePatch(
 val hideCompetitionsByNamePatch = fotMobControls.featurePatch(
     HIDDEN_COMPETITION_NAMES,
     description = "Hides competitions whose name has one of the words you type in Patch settings.",
-    default = false,
+    default = true,
     dependencies = setOf(fotMobListFiltersPatch),
 ) {
     classDefBy(COMPETITION_RULES)

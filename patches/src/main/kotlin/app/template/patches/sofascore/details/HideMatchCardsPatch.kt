@@ -42,7 +42,7 @@ internal val MATCH_CARD_FEATURES: List<Pair<List<String>, HevalFeature>> = MATCH
 val hideMatchCardsPatch = bytecodePatch(
     name = "Hide match cards",
     description = "Adds switches to hide cards on the match page.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 

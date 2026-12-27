@@ -60,7 +60,7 @@ private fun pageTabFeatures(prefix: String, page: String, choice: String, titles
         tab to HevalFeature(
             id = "sofascore.${prefix}_" + tab.lowercase(),
             name = title,
-            description = "$page pages open on $title when they have it.",
+            description = "$page pages open on $title when they have it and the tab is not hidden.",
             category = SofascoreControlsCategory.PAGES,
             default = false,
             icon = "tabs",
@@ -206,7 +206,7 @@ private fun BytecodePatchContext.seedTabField(
 val defaultCompetitionTabPatch = bytecodePatch(
     name = "Default competition tab",
     description = "Adds a setting to open competition pages on the tab you choose.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 
@@ -304,7 +304,7 @@ val defaultCompetitionTabPatch = bytecodePatch(
 val defaultTeamTabPatch = bytecodePatch(
     name = "Default team tab",
     description = "Adds a setting to open team pages on the tab you choose.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 
@@ -324,7 +324,7 @@ val defaultTeamTabPatch = bytecodePatch(
 val defaultPlayerTabPatch = bytecodePatch(
     name = "Default player tab",
     description = "Adds a setting to open player pages on the tab you choose.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 

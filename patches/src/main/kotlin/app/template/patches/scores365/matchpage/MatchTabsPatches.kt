@@ -194,7 +194,7 @@ internal fun BytecodePatchContext.refuseTabLinks(tab: String, arguments: String,
 val hideMatchTabs365Patch = bytecodePatch(
     name = "Hide match tabs",
     description = "Adds switches to hide tabs on the match page.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_365SCORES)
 
@@ -221,7 +221,7 @@ val hideMatchTabs365Patch = bytecodePatch(
 val defaultMatchTab365Patch = bytecodePatch(
     name = "Default match tab",
     description = "Adds a setting to open match pages on the tab you choose.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_365SCORES)
 

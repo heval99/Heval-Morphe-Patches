@@ -44,7 +44,7 @@ internal val MATCH_TAB_FEATURES: List<Pair<String, HevalFeature>> = listOf(
 val hideMatchTabsPatch = bytecodePatch(
     name = "Hide match tabs",
     description = "Adds switches to hide match page tabs.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 

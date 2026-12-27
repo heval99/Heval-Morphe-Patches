@@ -156,7 +156,7 @@ internal fun setCurrentItemSmooth(setCurrentItem: Method): MethodReference {
 val defaultMatchTabPatch = bytecodePatch(
     name = "Default match tab",
     description = "Adds a setting to open match pages on the tab you choose.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_FOTMOB)
 

@@ -905,3 +905,19 @@ something to copy. A country whose matches are all outside the times keeps its r
 needs a name, a list to pick from and a way to delete it, and an export carries only registered switches and lists (keys up to
 100 characters), so sets need a change of the shared settings core. Profiles in Patch settings already switch everything at
 once. First to find out on the emulator: whether pull to refresh rebuilds the Matches tab with changed hidden lists.
+
+**Patch interactions (2026-12-26, 26.12.14).** The app keeps the selected sport twice: the home sport cache and
+sport_order.isSelected. Its start coroutine (uv5, from the main ViewModel pue) writes the database only when no sport is selected there, so
+with Start sport the page showed the chosen sport while the sport row marked the last used one and ignored a tap on it.
+StartSport.selected answers "none" once after a start sport was given, so the stock code stores it; pue.O (tap, link,
+notification) takes that back. Glass bar: the grey limit is 0x30, because Material You "Tinted page" bars are up to 46 apart.
+Hide Ticket Tracker is in Bottom tabs and Start sport in Sports.
+Spoiler gaps closed the same day: alerts of a marked competition's matches (EventCompetitions remembers which match belongs to it;
+a match the app never listed still alerts), the text sent with a shared picture (g12.invokeSuspend) and the match card of team and
+competition pages (FeaturedMatchView.h). 26.12.14 has no ongoing match notification, so the notes above that list one are out of date.
+Runtime (2026-12-27, emulator, 26.12.14, no sign-in): the released dev.9 with Start sport Tennis marked Basketball in the sport row over a
+tennis list, this version marks Tennis; the team page's match card showed a marked live match's score and no longer does; an update over
+dev.9 kept "Only show picked countries" with its picks; a 3.6.0 backup with 208 hidden countries restored over it hides again, puts the two
+shown picks aside and keeps the one-sport list; a profile brings both lists back.
+Same day, both ways of the country list on screen: tick boxes react also right after a scroll, the row says what "Only show" does, and
+several picks count as one change. Shared picture text and alerts of a marked competition NOT_RUN on a device.

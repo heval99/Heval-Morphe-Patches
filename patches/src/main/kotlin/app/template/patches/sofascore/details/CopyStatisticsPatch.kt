@@ -117,7 +117,7 @@ private fun BytecodePatchContext.requireStatistics() {
 // patches work alone. The statistics come from the tab's own list, at the moment it is filled. The app's two
 // translation methods take the place of the bodies of CopyStatistics' stand-ins, which return the English name.
 @Suppress("unused")
-val copyStatisticsPatch = sofascoreControls.featurePatch(COPY_STATISTICS, default = false) {
+val copyStatisticsPatch = sofascoreControls.featurePatch(COPY_STATISTICS, default = true) {
     classDefBy(SOFASCORE_COPY_STATISTICS)
     requireStatistics()
     val (menu, match) = matchPageMethods("Copy match statistics")

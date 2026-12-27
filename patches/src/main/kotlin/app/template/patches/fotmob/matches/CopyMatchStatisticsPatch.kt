@@ -106,7 +106,7 @@ internal val STATISTICS_PERIODS = listOf("ALL", "FIRST", "SECOND", "EXTRA_TIME_F
 // whose old value is dead there. CopyStatistics asks the switch, keeps the rows of the last few matches and shows its
 // entry in the match page's menu (the builder that "Copy match details" and Spoiler-free use too) once it has some.
 @Suppress("unused")
-val copyMatchStatisticsPatch = fotMobControls.featurePatch(COPY_MATCH_STATISTICS, default = false) {
+val copyMatchStatisticsPatch = fotMobControls.featurePatch(COPY_MATCH_STATISTICS, default = true) {
     classDefBy(COPY_STATISTICS)
     val pageMenu = menuBuilder("activity_match_facts_v2")
     // CopyMatch.only finds these fields by their type.

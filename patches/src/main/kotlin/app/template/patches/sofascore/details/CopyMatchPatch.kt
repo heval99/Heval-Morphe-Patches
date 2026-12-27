@@ -66,7 +66,7 @@ internal fun BytecodePatchContext.matchPageMethods(what: String): Pair<MutableMe
 val copyMatchPatch = sofascoreControls.featurePatch(
     COPY_MATCH,
     description = "Adds a menu item to the match page that copies the match as text.",
-    default = false,
+    default = true,
 ) {
     classDefBy(SOFASCORE_COPY_MATCH)
     requireGetters("Copy match details", COPY_REFLECTED)

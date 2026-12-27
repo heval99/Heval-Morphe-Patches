@@ -96,7 +96,7 @@ private fun BytecodePatchContext.requireModel() {
 val copyMatchDetails365Patch = bytecodePatch(
     name = "Copy match details",
     description = "Adds a button to match pages that copies the match as text.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_365SCORES)
 
