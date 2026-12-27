@@ -1,11 +1,11 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "4.0.0-dev.9",
+  "version": "4.0.0-dev.10",
   "patches": [
     {
       "name": "12-hour time",
       "description": "Shows match times with AM and PM.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -41,7 +41,7 @@
     {
       "name": "24-hour time",
       "description": "Shows match times on a 24-hour clock whatever your phone is set to.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -77,7 +77,7 @@
     {
       "name": "24-hour time",
       "description": "Shows match times on a 24-hour clock whatever your phone is set to.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -539,8 +539,8 @@
     },
     {
       "name": "Add to calendar",
-      "description": "Lets you add an upcoming match to your calendar.",
-      "default": false,
+      "description": "Lets you add an upcoming match to your calendar. Uses the app's older match lists.",
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -611,7 +611,7 @@
     },
     {
       "name": "Allow free rotation",
-      "description": "Lets the video player turn to portrait as well as landscape.",
+      "description": "Lets the video player turn to portrait too, even when auto-rotate is off.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -645,7 +645,7 @@
     },
     {
       "name": "Allow free rotation",
-      "description": "Lets the video player turn to portrait as well as landscape.",
+      "description": "Lets the video player turn to portrait too when auto-rotate is on.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -679,7 +679,7 @@
     },
     {
       "name": "Allow incognito screenshots",
-      "description": "Allows screenshots, screen recording and recent-apps previews of incognito tabs.",
+      "description": "Allows screenshots, screen recording and recent-apps previews of incognito tabs. Brave has the same setting: \"Allow screenshots in private tabs\".",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -708,7 +708,7 @@
     },
     {
       "name": "Always incognito",
-      "description": "Never learns from what you type.",
+      "description": "Never learns from what you type; the clipboard and recent emojis are still kept.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -745,7 +745,7 @@
     {
       "name": "Animation speed",
       "description": "Adds switches to turn off or speed up animations.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -781,7 +781,7 @@
     {
       "name": "Animation speed",
       "description": "Adds switches to turn off or speed up animations.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -816,7 +816,7 @@
     },
     {
       "name": "App menu while locked",
-      "description": "Opens an app's menu with a long press while home screen editing is locked.",
+      "description": "Opens an app's menu with a long press while home screen editing is locked. Turn it on in Patch settings.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -1076,7 +1076,7 @@
     },
     {
       "name": "Bigger clipboard history",
-      "description": "Keeps more items in the clipboard history.",
+      "description": "Keeps more items in the clipboard history; some phones already keep 200.",
       "default": true,
       "dependencies": [
         "BytecodePatch",
@@ -1178,7 +1178,7 @@
     },
     {
       "name": "Bigger size range",
-      "description": "Lets the keyboard be resized smaller and taller.",
+      "description": "Lets the keyboard be resized smaller and taller. Turn it on in Patch settings.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -1606,7 +1606,7 @@
     },
     {
       "name": "Change version code",
-      "description": "Raises the app's version code so the Play Store stops offering updates.",
+      "description": "Raises the app's version code so the Play Store stops offering updates. Use it in every later build too, or the update will not install.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": null,
@@ -1625,7 +1625,7 @@
     {
       "name": "Clean shared links",
       "description": "Removes tracking from shared article links.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2023,7 +2023,7 @@
     },
     {
       "name": "Compact match lists",
-      "description": "Shortens the match rows in the player and manager lists.",
+      "description": "Shortens the match rows on player and manager pages, not in the main list.",
       "default": false,
       "dependencies": [
         "BytecodePatch",
@@ -2060,8 +2060,8 @@
     },
     {
       "name": "Copy match details",
-      "description": "Lets you copy a match's teams, score, start and link.",
-      "default": false,
+      "description": "Lets you copy a match's teams, score, start and link. Uses the app's older match lists.",
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -2099,7 +2099,7 @@
     {
       "name": "Copy match details",
       "description": "Adds an entry that copies the teams, score, date and link to the match menus.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2135,7 +2135,7 @@
     {
       "name": "Copy match details",
       "description": "Adds a button to match pages that copies the match as text.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2171,7 +2171,7 @@
     {
       "name": "Copy match details",
       "description": "Adds a menu item to the match page that copies the match as text.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2207,7 +2207,7 @@
     {
       "name": "Copy match statistics",
       "description": "Adds an entry to the match page's menu that copies the opened stats as a text table.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2243,7 +2243,7 @@
     {
       "name": "Copy match statistics",
       "description": "Adds a menu item to the match page that copies the statistics you opened as a text table.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2278,7 +2278,7 @@
     },
     {
       "name": "Custom new tab wallpaper",
-      "description": "Shows an image you choose as the new tab page background.",
+      "description": "Shows an image you choose as the new tab page background. Choose an image first and keep Brave's \"Show Background Images\" setting on.",
       "default": false,
       "dependencies": [
         "ResourcePatch"
@@ -2319,7 +2319,7 @@
     },
     {
       "name": "Custom weather provider",
-      "description": "Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account.",
+      "description": "Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. The tile needs Niagara Pro or Enable Premium.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -2485,7 +2485,7 @@
     },
     {
       "name": "DNS filter",
-      "description": "Forces a family-safe DNS filter and locks the browser's Secure DNS setting.",
+      "description": "Forces a family-safe DNS filter.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -2556,7 +2556,7 @@
     {
       "name": "Date order",
       "description": "Adds a setting to show dates in the order you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2592,7 +2592,7 @@
     {
       "name": "Date order",
       "description": "Adds a setting to show dates in the order you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2628,7 +2628,7 @@
     {
       "name": "Default Favorites tab",
       "description": "Adds a setting to open Favorites on the tab you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2664,7 +2664,7 @@
     {
       "name": "Default competition tab",
       "description": "Adds a setting to open competition pages on the tab you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2700,7 +2700,7 @@
     {
       "name": "Default league, team and player tabs",
       "description": "Adds settings to open league, team and player pages on the tab you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -2737,7 +2737,7 @@
     {
       "name": "Default match tab",
       "description": "Adds a setting to open matches on the tab you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2773,7 +2773,7 @@
     {
       "name": "Default match tab",
       "description": "Adds a setting to open match pages on the tab you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -2860,7 +2860,7 @@
     {
       "name": "Default match tab",
       "description": "Adds a setting to open match pages on the tab you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2896,7 +2896,7 @@
     {
       "name": "Default match tab",
       "description": "Adds a setting to open match pages on the tab you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2932,7 +2932,7 @@
     {
       "name": "Default player tab",
       "description": "Adds a setting to open player pages on the tab you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -3119,7 +3119,7 @@
         {
           "key": "teamTab",
           "title": "Team tab",
-          "description": "The tab team pages open on.",
+          "description": "The tab team pages open on. A hidden tab opens the first one instead.",
           "required": true,
           "type": "kotlin.String",
           "default": "MATCHES",
@@ -3135,7 +3135,7 @@
         {
           "key": "competitionTab",
           "title": "Competition tab",
-          "description": "The tab competition pages open on.",
+          "description": "The tab competition pages open on. A hidden tab opens the first one instead.",
           "required": true,
           "type": "kotlin.String",
           "default": "TABLE",
@@ -3201,7 +3201,7 @@
         {
           "key": "tournamentTab",
           "title": "Tournament tab",
-          "description": "The tab tournament pages open on.",
+          "description": "The tab tournament pages open on. A hidden tab opens the first one instead.",
           "required": true,
           "type": "kotlin.String",
           "default": "Table",
@@ -3217,7 +3217,7 @@
     {
       "name": "Default team tab",
       "description": "Adds a setting to open team pages on the tab you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -3253,7 +3253,7 @@
     {
       "name": "Delay alerts",
       "description": "Adds a setting that shows match alerts later, so a goal alert does not beat your TV stream.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -3289,7 +3289,7 @@
     {
       "name": "Delete unpinned clips",
       "description": "Lets you pick an age in Patch settings after which unpinned clipboard items are deleted.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -3397,7 +3397,7 @@
     },
     {
       "name": "Disable Who viewed me",
-      "description": "Stops Truecaller telling others you viewed their profile.",
+      "description": "Stops Truecaller telling others you viewed their profile. You no longer see who viewed yours.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -3467,7 +3467,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes ads.",
+      "description": "Removes ads, also the ones you can watch to unlock something.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -3603,7 +3603,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Stops every Google Mobile Ads banner, native, interstitial, rewarded and app-open load.",
+      "description": "Removes ads.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -3637,7 +3637,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Blocks the website's ad requests inside the article WebView.",
+      "description": "Blocks ads and trackers in articles.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -3902,7 +3902,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Stops every Google Mobile Ads banner, native, interstitial, rewarded and app-open load.",
+      "description": "Removes ads.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -3936,7 +3936,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads.",
+      "description": "Removes all ads. Rewarded videos no longer give rewards.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -4005,7 +4005,7 @@
     {
       "name": "Disable ads",
       "description": "Hides sponsored new tab images and the Brave Rewards ads popup.",
-      "default": false,
+      "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
@@ -4033,7 +4033,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Stops every CamScanner ad position from requesting an ad.",
+      "description": "Removes all ads.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -4069,7 +4069,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads.",
+      "description": "Removes ads.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -4205,7 +4205,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads.",
+      "description": "Removes all ads. Rewarded videos no longer give rewards.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -4409,7 +4409,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads and skips the Play license check.",
+      "description": "Removes ads.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -4716,7 +4716,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads.",
+      "description": "Removes all ads. Advanced search then needs Enable Premium.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -4750,7 +4750,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads.",
+      "description": "Removes ads. For article podcasts without ads, keep Disable telemetry on too.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -4852,7 +4852,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Blocks the website's ad requests inside the article WebView.",
+      "description": "Blocks ads and trackers in articles.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -4988,7 +4988,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads.",
+      "description": "Removes all ads. Rewarded videos no longer give rewards.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -5092,7 +5092,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Turns off the inbox ads, banners, native ads and interstitials and stops the ad tracking pixels. The promotional cards the server places in the inbox (storage and eSIM hints, for example) go away with them.",
+      "description": "Removes ads and stops their tracking pixels. Promo cards that come with the ads go away too.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -5194,7 +5194,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes ads.",
+      "description": "Removes ads, also the ones you can watch for batch credits.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -5601,7 +5601,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads.",
+      "description": "Removes ads.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -5635,7 +5635,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Blocks the website's ad requests inside the article WebView.",
+      "description": "Blocks ads and trackers in articles.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -6082,7 +6082,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Stops Google Mobile Ads and AppLovin MAX from loading or showing ads.",
+      "description": "Removes ads.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -6116,7 +6116,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads.",
+      "description": "Removes ads. Podcast ads stay.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -6426,7 +6426,7 @@
     },
     {
       "name": "Disable contact upload",
-      "description": "Stops uploading your contacts. Chat can no longer find which contacts use it.",
+      "description": "Stops uploading your contacts. Chat can no longer find which contacts use it, and Call Assistant no longer knows your contacts.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -6767,7 +6767,7 @@
     {
       "name": "Disable live match notification",
       "description": "Turns off the ongoing live match notification.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -6906,7 +6906,7 @@
     {
       "name": "Disable nags",
       "description": "Hides start-up surveys, offers and tips, and the rating prompt.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -7372,7 +7372,7 @@
     },
     {
       "name": "Disable nags",
-      "description": "Hides marketing pop-ups, the campaign bar and the welcome tour.",
+      "description": "Hides pop-up messages, the campaign bar and the welcome tour.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -7440,7 +7440,7 @@
     },
     {
       "name": "Disable native signature check",
-      "description": "Skips the native check that kills the app when it is re-signed.",
+      "description": "Stops the video engine from closing the patched app. Keep this on.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -8331,7 +8331,7 @@
     },
     {
       "name": "Disable signature check",
-      "description": "Stops the \"not an original version\" launch block and the license error when saving tags.",
+      "description": "Lets the patched app start and save tags. Keep this on.",
       "default": true,
       "dependencies": [
         "RawResourcePatch"
@@ -8544,7 +8544,7 @@
     },
     {
       "name": "Disable telemetry",
-      "description": "Turns off analytics, crash reporting and tracking.",
+      "description": "Turns off analytics, crash reporting and tracking. The app's own switches for usage statistics and crash reports then do nothing.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -8950,7 +8950,7 @@
     {
       "name": "Disable telemetry",
       "description": "Disables usage analytics and crash reports.",
-      "default": false,
+      "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
@@ -8978,7 +8978,7 @@
     },
     {
       "name": "Disable telemetry",
-      "description": "Stops CamScanner's LogAgent telemetry from starting.",
+      "description": "Turns off CamScanner's own usage reports.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -9048,7 +9048,7 @@
     },
     {
       "name": "Disable telemetry",
-      "description": "Disables analytics and crash reporting.",
+      "description": "Turns off Google analytics and crash reporting. Avast's own usage reports stay.",
       "default": true,
       "dependencies": [
         "ResourcePatch"
@@ -9705,7 +9705,7 @@
     },
     {
       "name": "Disable telemetry",
-      "description": "Disables analytics, tracking and crash reporting.",
+      "description": "Disables analytics, tracking and crash reporting. Also hides some promo banners and picks ad-free article podcasts.",
       "default": true,
       "dependencies": [
         "ResourcePatch"
@@ -10013,7 +10013,7 @@
     },
     {
       "name": "Disable telemetry",
-      "description": "Turns off analytics and crash reporting.",
+      "description": "Turns off analytics and crash reporting. The ad SDK's own tracking stops with Disable ads.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -10047,7 +10047,7 @@
     },
     {
       "name": "Disable telemetry",
-      "description": "Disables the app's usage tracking (Tracking2, Brain), INFOnline audience measurement, app monitoring and Sentry crash reporting. Push notifications keep working.",
+      "description": "Turns off usage tracking, audience measurement and crash reporting. The app's own crash log switch then stays off.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -12602,7 +12602,7 @@
     },
     {
       "name": "Enable Premium",
-      "description": "Reports a local VIP account and lifetime expiry for the on-device premium gates.",
+      "description": "Unlocks Premium features that are checked on the device.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -12638,7 +12638,7 @@
     },
     {
       "name": "Enable Premium",
-      "description": "Unlocks the premium features.",
+      "description": "Unlocks the premium features. Some home cards still act as in the free version.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -13767,7 +13767,7 @@
     },
     {
       "name": "Enable Premium",
-      "description": "Unlocks TimeTune Premium locally.",
+      "description": "Unlocks the premium features.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -14074,7 +14074,7 @@
     },
     {
       "name": "Enable Pro",
-      "description": "Unlocks premium features and plugins.",
+      "description": "Unlocks premium features, plugins and the ad-free option.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -14480,7 +14480,7 @@
     },
     {
       "name": "Faster backspace",
-      "description": "Backspace deletes twice as fast at every speed.",
+      "description": "Backspace deletes twice as fast. Turn it on in Patch settings.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -14516,7 +14516,7 @@
     },
     {
       "name": "Faster suggestion animations",
-      "description": "Halves the suggestion bar's animation time.",
+      "description": "Halves the suggestion bar's animation time. Turn it on in Patch settings.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -14696,7 +14696,7 @@
     {
       "name": "Floating navigation bar",
       "description": "Turns the bottom bar into a floating glass bar.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -15082,7 +15082,7 @@
     },
     {
       "name": "Frosted glass",
-      "description": "Makes the keyboard background see-through and blurred.",
+      "description": "Makes the keyboard background see-through and blurred. Turn it on in Patch settings.",
       "default": true,
       "dependencies": [
         "BytecodePatch",
@@ -15120,7 +15120,7 @@
     {
       "name": "Full standings details",
       "description": "Adds a switch for team logos and the goal difference in the full standings on a phone.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -15155,7 +15155,7 @@
     },
     {
       "name": "Fullscreen mode",
-      "description": "Adds a menu switch that hides the toolbars and system bars while you browse.",
+      "description": "Adds a menu switch that hides the toolbars and system bars while you browse. With an accessibility app on, it also needs \"Auto-hide toolbar with accessibility services\".",
       "default": false,
       "dependencies": [
         "BytecodePatch",
@@ -15226,7 +15226,8 @@
       "description": "Makes Google sign-in and Google services work. Requires MicroG 8.",
       "default": false,
       "dependencies": [
-        "ResourcePatch"
+        "ResourcePatch",
+        "BytecodePatch"
       ],
       "compatiblePackages": [
         {
@@ -15306,7 +15307,7 @@
     },
     {
       "name": "GmsCore support",
-      "description": "Makes Google sign-in and Google services work. Requires MicroG 8. Sign in with the Sign in with Google button.",
+      "description": "Makes the Sign in with Google button and Google services work. Needs MicroG 8 and also applies Spoof signature.",
       "default": false,
       "dependencies": [
         "ResourcePatch",
@@ -15553,7 +15554,7 @@
     {
       "name": "Group calls",
       "description": "Lets you choose how the new call log groups calls.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -15904,7 +15905,7 @@
     },
     {
       "name": "Hide Galaxy AI",
-      "description": "Removes Galaxy AI from the toolbar, stickers and settings.",
+      "description": "Removes Galaxy AI from the toolbar, stickers and settings. The Translate button is not part of it.",
       "default": false,
       "dependencies": [
         "BytecodePatch",
@@ -16050,7 +16051,7 @@
     },
     {
       "name": "Hide Premium buttons",
-      "description": "Hides the Premium buttons, cards and sections.",
+      "description": "Hides the Premium button at the top and the Premium parts of your profile and the settings.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -16084,7 +16085,7 @@
     },
     {
       "name": "Hide Premium offers",
-      "description": "Hides the Premium sale campaigns on the lists screen.",
+      "description": "Hides Premium sales on the lists screen, such as Black Friday offers.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -16222,7 +16223,7 @@
     },
     {
       "name": "Hide Rewards tab",
-      "description": "Hides the Rewards tab in the bottom bar.",
+      "description": "Hides the Rewards tab in the bottom bar. The Spam tab then shows again, unless you hide it too.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -16438,7 +16439,7 @@
     {
       "name": "Hide TV channels",
       "description": "Hides where to watch a match and the TV schedule link.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -16513,7 +16514,7 @@
     {
       "name": "Hide Ticket Tracker",
       "description": "Hides the Ticket Tracker page from Favorites.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -16656,7 +16657,7 @@
     {
       "name": "Hide What's new",
       "description": "Stops the What's new screen from opening after an update.",
-      "default": false,
+      "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
@@ -17006,7 +17007,7 @@
     },
     {
       "name": "Hide betting content",
-      "description": "Hides odds and betting content.",
+      "description": "Hides odds, betting content and surveys.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -17145,7 +17146,7 @@
     },
     {
       "name": "Hide betting promotions",
-      "description": "Hides sportsbook promotions.",
+      "description": "Hides sportsbook promotions. The Betting tab is in Hide main tabs.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -17282,7 +17283,7 @@
     },
     {
       "name": "Hide caller ID notifications",
-      "description": "Hides the 'Caller ID is active' and 'Starting caller ID' notifications.",
+      "description": "Hides the 'Caller ID is active' and 'Starting caller ID' notifications. Android may then stop caller ID sooner in the background.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -17316,8 +17317,8 @@
     },
     {
       "name": "Hide clipboard previews",
-      "description": "Hides copied text and pictures in the clipboard and on the suggestion strip.",
-      "default": false,
+      "description": "Hides copied text and pictures in the clipboard and on the suggestion strip. Turn it on in Patch settings.",
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -17353,7 +17354,7 @@
     {
       "name": "Hide competition cards",
       "description": "Adds switches to hide cards on competition pages.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -17389,7 +17390,7 @@
     {
       "name": "Hide competition cards",
       "description": "Adds switches to hide cards on the competition page.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -17425,7 +17426,7 @@
     {
       "name": "Hide competition types",
       "description": "Adds switches to hide women's, youth, reserve, friendly and lower league competitions.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -17463,7 +17464,7 @@
     {
       "name": "Hide competition types",
       "description": "Adds switches that hide women's, youth, reserve, friendly and lower league competitions.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -17500,7 +17501,7 @@
     {
       "name": "Hide competition types",
       "description": "Adds switches that hide women's, youth, reserve, friendly and lower league competitions.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -17537,7 +17538,7 @@
     {
       "name": "Hide competition types",
       "description": "Adds a list to hide women's, youth and friendly matches.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -17573,7 +17574,7 @@
     {
       "name": "Hide competition, team and player tabs",
       "description": "Adds switches to hide tabs on competition, team and player pages.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -17609,7 +17610,7 @@
     {
       "name": "Hide competitions",
       "description": "Hides matches of the competitions you pick.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -17647,7 +17648,7 @@
     {
       "name": "Hide competitions",
       "description": "Hides the competitions you pick in Patch settings from match lists, leagues and search.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -17684,7 +17685,7 @@
     {
       "name": "Hide competitions",
       "description": "Hides the competitions you pick in Patch settings from the match lists.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -17721,7 +17722,7 @@
     {
       "name": "Hide competitions",
       "description": "Hides the competitions you pick in Patch settings from match lists, leagues and search.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -17758,7 +17759,7 @@
     {
       "name": "Hide competitions by name",
       "description": "Hides competitions whose name has one of your words.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -17796,7 +17797,7 @@
     {
       "name": "Hide competitions by name",
       "description": "Hides competitions whose name has one of the words you type in Patch settings.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -17833,7 +17834,7 @@
     {
       "name": "Hide competitions by name",
       "description": "Hides competitions whose name has one of your words.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -17906,7 +17907,7 @@
     {
       "name": "Hide countries",
       "description": "Hides the countries you pick in Patch settings from the match lists.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -17944,7 +17945,7 @@
     {
       "name": "Hide countries",
       "description": "Hides the countries you pick in Patch settings from match lists, leagues and search.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -17981,7 +17982,7 @@
     {
       "name": "Hide countries",
       "description": "Hides every competition of the countries you pick in Patch settings from the match lists.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -18018,7 +18019,7 @@
     {
       "name": "Hide countries",
       "description": "Hides the countries you pick in Patch settings from match lists, leagues and search.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -18125,7 +18126,7 @@
     {
       "name": "Hide finished matches",
       "description": "Adds a switch to hide today's finished matches.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -18163,7 +18164,7 @@
     {
       "name": "Hide finished matches",
       "description": "Hides today's finished matches from the match list, except favourites.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -18200,7 +18201,7 @@
     {
       "name": "Hide finished matches",
       "description": "Hides today's finished matches on All Scores.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -18236,7 +18237,7 @@
     {
       "name": "Hide finished matches",
       "description": "Adds a switch that hides today's finished matches in the Matches tab.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -18309,7 +18310,7 @@
     {
       "name": "Hide gambling warning pop-up",
       "description": "Skips the responsible-gambling pop-up (Spain) when you open a match with odds.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -18551,7 +18552,7 @@
     {
       "name": "Hide in line-ups",
       "description": "Adds switches that hide ratings and event icons in match line-ups.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -18587,7 +18588,7 @@
     {
       "name": "Hide in line-ups",
       "description": "Adds switches to hide ratings or goals, cards and subs in football line-ups.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -18623,7 +18624,7 @@
     {
       "name": "Hide in recent apps",
       "description": "Hides what Truecaller shows in the recent apps screen. Needs Android 13 or newer.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -18694,7 +18695,7 @@
     },
     {
       "name": "Hide inbox categories",
-      "description": "Hides the Categories section on the Messages tab.",
+      "description": "Hides the Categories section in the Messages tab.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -18767,7 +18768,7 @@
     {
       "name": "Hide league, team and player tabs",
       "description": "Adds switches to hide tabs on league, team and player pages.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -18804,7 +18805,7 @@
     {
       "name": "Hide line-up ratings",
       "description": "Adds a switch to hide player ratings in line-ups.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -19257,7 +19258,7 @@
     {
       "name": "Hide main tabs",
       "description": "Adds switches to hide tabs from the bottom bar.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -19490,7 +19491,7 @@
     {
       "name": "Hide main tabs",
       "description": "Adds switches to hide tabs from the bottom bar.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -19526,7 +19527,7 @@
     {
       "name": "Hide main tabs",
       "description": "Adds switches to hide tabs from the bottom bar.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch"
@@ -19801,7 +19802,7 @@
     },
     {
       "name": "Hide match and tournament tabs",
-      "description": "Hides the tabs you choose on match and tournament pages.",
+      "description": "Hides the tabs you choose on match and tournament pages. Odds are in Hide betting content.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -19918,7 +19919,7 @@
     {
       "name": "Hide match cards",
       "description": "Adds switches to hide cards on the match page.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -20064,7 +20065,7 @@
     {
       "name": "Hide match tabs",
       "description": "Adds switches to hide tabs on the match page.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -20100,7 +20101,7 @@
     },
     {
       "name": "Hide match tabs",
-      "description": "Hides the tabs you choose on football match pages; the row goes too when fewer than two are left.",
+      "description": "Hides the tabs you choose on football match pages; the row goes too when fewer than two are left. Odds are in Hide betting content.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -20190,7 +20191,7 @@
     {
       "name": "Hide match tabs",
       "description": "Adds switches to hide tabs on the match page.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -20226,7 +20227,7 @@
     {
       "name": "Hide match tabs",
       "description": "Adds switches to hide match page tabs.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -20407,7 +20408,7 @@
     },
     {
       "name": "Hide news",
-      "description": "Hides news, match previews and match reports.",
+      "description": "Hides news, match previews and match reports, but not news alerts.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -20558,7 +20559,7 @@
     {
       "name": "Hide notification permission prompt",
       "description": "Stops the app asking for notification permission.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -20664,7 +20665,7 @@
     {
       "name": "Hide partner promotions",
       "description": "Hides the \"Watch on\" streaming partner banners.",
-      "default": false,
+      "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
@@ -20696,45 +20697,9 @@
       "options": []
     },
     {
-      "name": "Hide piracy warning",
-      "description": "Removes the not-genuine dialog and toast.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.intsig.camscanner",
-          "name": "CamScanner",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#19BCAA",
-          "signatures": [
-            "7fb4c4f789b7258fc63d300a8e94f393a6a8ec2f29d86dd0cafd1f36347ea23f"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "7.31.5.2612090000",
-              "versionCodes": {
-                "ARM64_V8A": 73151,
-                "ARMEABI_V7A": 73151,
-                "X86_64": 73151,
-                "X86": 73151
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Hide player sheet sections",
       "description": "Adds switches to hide the heatmap, rating breakdown and shot map of a player.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -20840,7 +20805,7 @@
     {
       "name": "Hide predictions and challenges",
       "description": "Hides fan predictions, Pick'em and the weekly challenge reminders.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -21061,7 +21026,7 @@
     {
       "name": "Hide promotional prompts",
       "description": "Hides the recurring default browser, rating and promo prompts.",
-      "default": false,
+      "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
@@ -21189,7 +21154,7 @@
     {
       "name": "Hide promotions",
       "description": "Hides the Pro offer, changelog, price change and survey tiles on the home screen.",
-      "default": false,
+      "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
@@ -21292,7 +21257,7 @@
     },
     {
       "name": "Hide promotions",
-      "description": "Hides promo banners, referral offers, share and invite cards and Who viewed me promos.",
+      "description": "Hides promo banners, referral offers, share and invite cards and the Who viewed me banner after calls.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -21617,7 +21582,7 @@
     {
       "name": "Hide sports",
       "description": "Adds switches to hide sports you don't follow.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -21689,7 +21654,7 @@
     },
     {
       "name": "Hide subscription offers",
-      "description": "Hides the plan purchase buttons in Premium settings.",
+      "description": "Hides the plan purchase buttons in Settings > Premium.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -22067,7 +22032,7 @@
     },
     {
       "name": "Hide upsells",
-      "description": "Hides the upgrade offers.",
+      "description": "Hides the upgrade offers in the mail list. Upgrade in Settings stays.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -22269,7 +22234,7 @@
     {
       "name": "Keep screen on",
       "description": "Keeps the screen on while the app is open.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -22305,7 +22270,7 @@
     {
       "name": "Keep screen on",
       "description": "Keeps the screen on while a match page is open.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -22377,7 +22342,7 @@
     {
       "name": "Keep screen on in matches",
       "description": "Keeps the screen on while a match page is open.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -22413,7 +22378,7 @@
     },
     {
       "name": "Keep toolbar visible",
-      "description": "Stops the toolbars from hiding while you scroll.",
+      "description": "Stops the toolbars from hiding while you scroll, so \"Auto-hide toolbar with accessibility services\" has no effect.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -22444,8 +22409,8 @@
     },
     {
       "name": "Key vibration length",
-      "description": "Adds a key vibration length slider to Key-tap feedback.",
-      "default": false,
+      "description": "Adds a key vibration length slider to Touch feedback. Non-Samsung phones also need Restore key vibration.",
+      "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
@@ -22902,8 +22867,8 @@
       "options": [
         {
           "key": "pinnedClips",
-          "title": "Pinned clips",
-          "description": "How many clipboard items can be pinned (stock: 20). 20 places in the clipboard history always stay free.",
+          "title": "Pinned items",
+          "description": "How many clipboard items can be pinned (stock: 20). Pinning stops 20 places before the clipboard history is full.",
           "required": true,
           "type": "kotlin.Int",
           "default": 50,
@@ -22917,7 +22882,7 @@
     {
       "name": "Move address bar to the bottom",
       "description": "Moves the address bar to the bottom of the screen.",
-      "default": true,
+      "default": false,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -23145,7 +23110,7 @@
     {
       "name": "Only show matches between two times",
       "description": "Adds a setting that only shows matches between two times in the match lists.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -23183,7 +23148,7 @@
     {
       "name": "Only show matches between two times",
       "description": "Adds a setting that only shows matches between two times in the Matches tab.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -23288,7 +23253,7 @@
     {
       "name": "Open articles in browser",
       "description": "Opens news articles from other sites in your browser instead of inside the app.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -23392,7 +23357,7 @@
     {
       "name": "Open links in browser",
       "description": "Opens links in your default browser instead of the in-app browser.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -23461,8 +23426,8 @@
     },
     {
       "name": "Own swipe gestures",
-      "description": "Lets you pick what a swipe with two or three fingers over the keys does.",
-      "default": false,
+      "description": "Lets you pick what a swipe with two or three fingers over the keys does. Turn it on in Patch settings.",
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -23498,8 +23463,8 @@
     },
     {
       "name": "Paste as plain text",
-      "description": "Pastes text from the clipboard without its formatting. Images are pasted as before.",
-      "default": false,
+      "description": "Pastes an item you tap in the clipboard without its formatting. Turn it on in Patch settings.",
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -23865,7 +23830,7 @@
     },
     {
       "name": "Preserve last active tab",
-      "description": "Keeps your last open tab on start instead of opening a new tab page after a break.",
+      "description": "Keeps your last open tab on start instead of opening a new tab page after a break. Brave has the same setting: \"Last open tab\" under \"Opening Screen\".",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -24001,7 +23966,7 @@
     {
       "name": "Quiet hours",
       "description": "Adds quiet hours for match and news alerts.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -24036,8 +24001,8 @@
     },
     {
       "name": "Quiet hours",
-      "description": "Drops alerts between two times you pick. They don't arrive later.",
-      "default": false,
+      "description": "Between two times you pick, alerts are dropped and the live match notification pauses.",
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -24073,7 +24038,7 @@
     {
       "name": "Quiet hours",
       "description": "Adds a setting that keeps alerts silent between two times you pick.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -24144,7 +24109,7 @@
     },
     {
       "name": "Remove PDF watermark",
-      "description": "Stops the Scanned with CamScanner watermark from being drawn into PDFs.",
+      "description": "Leaves the \"Scanned with CamScanner\" mark out of PDFs.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -24282,7 +24247,7 @@
     },
     {
       "name": "Remove screenshot restriction",
-      "description": "Allows screenshots and screen recording in apps that block them.",
+      "description": "Allows screenshots and screen recording in apps that block them, also on password screens. The app's own setting for this then has no effect.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": null,
@@ -24568,7 +24533,7 @@
     {
       "name": "Separate alert types",
       "description": "Lets you set a sound for each kind of match alert.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -24604,7 +24569,7 @@
     {
       "name": "Separate red card and penalty alerts",
       "description": "Adds a switch that gives red card and penalty alerts their own Android channels.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -24817,7 +24782,7 @@
     },
     {
       "name": "Simpler match rows",
-      "description": "Adds switches to hide team logos, the bell and small icons in match lists.",
+      "description": "Adds switches to hide team logos, the bell and small icons in the main match lists.",
       "default": false,
       "dependencies": [
         "BytecodePatch",
@@ -24888,7 +24853,7 @@
     },
     {
       "name": "Skip ad consent form",
-      "description": "Skips the ad consent form.",
+      "description": "Skips the ad consent form. Leave this off if you keep ads or live stream ads.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -24922,7 +24887,7 @@
     },
     {
       "name": "Skip ad consent form",
-      "description": "Skips the ad consent form.",
+      "description": "Skips the ad consent form and turns off ads.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -24958,7 +24923,7 @@
     },
     {
       "name": "Skip ad consent form",
-      "description": "Skips the ad consent form.",
+      "description": "Skips the ad consent form. Also turns on \"Disable ads\".",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -25169,7 +25134,7 @@
     {
       "name": "Slower widget refresh",
       "description": "Refreshes home screen widgets every hour instead of every 30 minutes.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -25241,7 +25206,7 @@
     },
     {
       "name": "Spoiler-free mode",
-      "description": "Hides live scores and goal alerts for matches and competitions you mark.",
+      "description": "Hides live scores and alerts for matches and competitions you mark.",
       "default": true,
       "dependencies": [
         "BytecodePatch",
@@ -25314,7 +25279,7 @@
     },
     {
       "name": "Spoiler-free mode",
-      "description": "Lets you hide scores for matches and competitions you mark, and goal alerts for matches you mark.",
+      "description": "Lets you hide scores and goal alerts for matches and competitions you mark.",
       "default": true,
       "dependencies": [
         "BytecodePatch",
@@ -25915,7 +25880,7 @@
     {
       "name": "Start sport",
       "description": "Adds a setting to start the app on the sport you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -26064,7 +26029,7 @@
     {
       "name": "Stop promo notifications",
       "description": "Stops Brave's reminder notifications and the notification opt-in prompt.",
-      "default": false,
+      "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
@@ -26850,7 +26815,7 @@
     {
       "name": "Turn off video autoplay",
       "description": "Highlight videos wait for a tap instead of playing on their own.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -27197,7 +27162,7 @@
     },
     {
       "name": "Use custom font",
-      "description": "Replaces FotMob's font with TTF or OTF files you choose.",
+      "description": "Replaces FotMob's font with TTF or OTF files you choose. Use system font wins while it is on.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -27366,7 +27331,7 @@
     },
     {
       "name": "Use system font",
-      "description": "Uses the system font instead of the app's own font.",
+      "description": "Uses the system font instead of the app's own or your custom font.",
       "default": false,
       "dependencies": [
         "BytecodePatch",
@@ -27435,7 +27400,7 @@
     },
     {
       "name": "Voice input without navigation bar button",
-      "description": "Starts voice input without asking for the keyboard button on the navigation bar.",
+      "description": "Starts voice input without asking for the keyboard button on the navigation bar. Turn it on in Patch settings.",
       "default": true,
       "dependencies": [
         "BytecodePatch"

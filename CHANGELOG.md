@@ -1,3 +1,92 @@
+## 4.0.0-dev.10 (2026-12-27)
+
+> Pre-release on the dev channel. Changes since v4.0.0-dev.9. Stable users get these changes with the next stable release.
+
+In this release: changes to 12 of the 118 supported apps. Removed: 1 patch.
+
+Needs Morphe Manager 2.11.0 or newer.
+
+### Highlights
+- Most optional patches of Sofascore, FotMob, Flashscore, 365Scores, Samsung Keyboard and Truecaller are now selected in Manager, so you can find them in Patch settings. Their switches start off: the apps stay the same until you turn one on
+- **In several apps:** Hide countries and Only show picked countries keep their own picks now, so switching between them no longer turns hidden countries into the only ones shown
+
+### Shared changes
+- Improved: Hide countries and Only show picked countries keep their own picks now, so switching between them no longer turns hidden countries into the only ones shown. Restoring an older backup keeps its meaning
+- Fixed: Tick boxes in long lists of Patch settings react to a tap again; before, only a tap on the name did
+
+### 365Scores · 15.0.4
+
+- **365Scores - Improved:** The filters for the match lists are together in one section, Match filters, in the same order as in the other sports apps
+- **365Scores - Fixed:** The app's own alert banner no longer gives away the score of a match you marked as spoiler-free
+- **365Scores - Changed:** 10 patches are now on by default: Copy match details, Default match tab, Hide competition cards, Hide competition types, Hide competitions, Hide competitions by name, Hide countries, Hide finished matches, Hide main tabs, Hide match tabs
+
+### Brave Browser · 1.101.68
+
+- **Brave Browser - Fixed:** The Brave Origin page shows analytics, statistics reporting and Web Discovery as off when they are off
+- **Brave Browser - Changed:** Disable ads, Disable telemetry, Hide promotional prompts and Stop promo notifications are now on by default
+
+### Business Calendar 2 · 2.56.0
+
+- **Business Calendar 2 - Changed:** Hide What's new is now on by default
+
+### CamScanner · 7.31.5.2612090000
+
+- **CamScanner - Fixed:** GmsCore support now brings the signature patches along, which the filters need
+- **CamScanner - Changed:** Disable nags is now on by default
+- **CamScanner - Changed:** The signature patches already keep the not-genuine message away, so Hide piracy warning is no longer needed
+- **CamScanner - Removed:** Hide piracy warning
+
+### Eurosport · 8.36.0
+
+- **Eurosport - Changed:** Hide partner promotions is now on by default
+
+### Firefox Focus · 162.0.2
+
+- **Firefox Focus - Changed:** Move address bar to the bottom is now off by default
+
+### Flashscore · 26.12.2
+
+- **Flashscore - Improved:** The filters for the match lists are together in one section, Match filters, in the same order as in the other sports apps
+- **Flashscore - Fixed:** The long-press menu says when a competition is hidden with its whole group, and only promises hidden scores and alerts when both are hidden
+- **Flashscore - Changed:** 17 patches are now on by default: 12-hour time, Add to calendar, Animation speed, Clean shared links, Copy match details, Date order, Default match tab, Hide competition types, Hide competitions, Hide competitions by name, Hide countries, Hide finished matches, Hide line-up ratings, Keep screen on, Only show matches between two times, Quiet hours, Separate alert types
+
+### FotMob · 246.18986.20261214
+
+- **FotMob - Improved:** The filters for the match lists are together in one section, Match filters, in the same order as in the other sports apps
+- **FotMob - Fixed:** Turn off animations now always wins when Faster animations is on too
+- **FotMob - Changed:** 20 patches are now on by default: 24-hour time, Copy match details, Copy match statistics, Default league, team and player tabs, Default match tab, Disable live match notification, Floating navigation bar, Hide competition types, Hide competitions, Hide competitions by name, Hide countries, Hide finished matches, Hide in line-ups, Hide league, team and player tabs, Hide main tabs, Hide match tabs, Hide notification permission prompt, Keep screen on in matches, Open articles in browser, Quiet hours
+
+### Niagara Launcher · 1.16.42
+
+- **Niagara Launcher - Changed:** Hide promotions is now on by default
+
+### Samsung Keyboard · 5.9.50.48
+
+- **Samsung Keyboard - Fixed:** The text editing row keeps the keyboard theme's colour when Frosted glass is on
+- **Samsung Keyboard - Changed:** Delete unpinned clips, Hide clipboard previews, Key vibration length, Own swipe gestures and Paste as plain text are now on by default
+
+### Sofascore · 26.12.14
+
+- **Sofascore - Improved:** The filters for the match lists are together in one section, Match filters, in the same order as in the other sports apps
+- **Sofascore - Fixed:** Start sport also marks the chosen sport at the top; before, the row could mark another sport and ignore a tap on it
+- **Sofascore - Fixed:** Glass navigation bar also works with the tinted page backgrounds of Material You
+- **Sofascore - Fixed:** Spoiler-free mode also hides the score on the match card of team and competition pages and in the text of a shared picture, and stops alerts for matches of a marked competition
+- **Sofascore - Changed:** 36 patches are now on by default: 24-hour time, Animation speed, Copy match details, Copy match statistics, Date order, Default competition tab, Default Favorites tab, Default match tab, Default player tab, Default team tab, Delay alerts, Full standings details, Hide competition cards, Hide competition types, Hide competition, team and player tabs, Hide competitions, Hide countries, Hide finished matches, Hide gambling warning pop-up, Hide in line-ups, Hide main tabs, Hide match cards, Hide match tabs, Hide player sheet sections, Hide predictions and challenges, Hide sports, Hide Ticket Tracker, Hide TV channels, Keep screen on, Only show matches between two times, Open links in browser, Quiet hours, Separate red card and penalty alerts, Slower widget refresh, Start sport, Turn off video autoplay
+
+### Truecaller · 26.49.9
+
+- **Truecaller - Fixed:** Hide promotions no longer turns off profile view alerts you switched on yourself; Privacy defaults decides about them
+- **Truecaller - Changed:** Group calls and Hide in recent apps are now on by default
+
+### Other changes
+- Fixed: Change version code is no longer offered for root mount installs, where it had no effect
+
+### Download and verify
+
+[patches-4.0.0-dev.10.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.10/patches-4.0.0-dev.10.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.10/SHA256SUMS.txt) · [All changes since v4.0.0-dev.9](https://github.com/heval99/Heval-Morphe-Patches/compare/v4.0.0-dev.9...v4.0.0-dev.10)
+
+Build provenance: `gh attestation verify patches-4.0.0-dev.10.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 4.0.0-dev.9 (2026-12-26)
 
 > Pre-release on the dev channel. Changes since v4.0.0-dev.8. Stable users get these changes with the next stable release.

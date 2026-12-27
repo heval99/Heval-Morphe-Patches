@@ -45,13 +45,13 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 [open an issue](https://github.com/heval99/Heval-Morphe-Patches/issues/new/choose).
 
 <!-- PATCHES_START EXPANDED -->
-> **[v4.0.0-dev.9](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v4.0.0-dev.9)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**118** apps&nbsp;&nbsp;•&nbsp;&nbsp;**751** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-26
+> **[v4.0.0-dev.10](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v4.0.0-dev.10)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**118** apps&nbsp;&nbsp;•&nbsp;&nbsp;**750** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-27
 
 🚫 ads&nbsp;&nbsp;🛡️ telemetry / tracking&nbsp;&nbsp;💎 premium / pro&nbsp;&nbsp;🔑 license check&nbsp;&nbsp;🔕 prompts / notifications&nbsp;&nbsp;🧪 experimental
 
 ⚽ Sports & scores · 📰 News & finance · 💬 Messaging, email & calls · 🎵 Music, podcasts & radio · 📺 Video & TV · 📚 Books & reading · 🏋️ Health & fitness · 🗺️ Maps, weather & outdoors · 📝 Productivity & notes · 🌐 Browsers · 🏠 Launchers · 🛠️ Tools & utilities · 🎮 Games
 
-#### ⚽ Sports & scores <sub>20 apps</sub>
+#### ⚽ Sports & scores <sub>21 apps</sub>
 
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
@@ -60,6 +60,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/com.onesports.score.png" width="20" height="20" alt=""> | **AiScore** | 🚫 🛡️ 💎 🧩 6 | `4.3.5` | APKM | [Play](https://play.google.com/store/apps/details?id=com.onesports.score) |
 | <img src="assets/icons/com.resultadosfutbol.mobile.png" width="20" height="20" alt=""> | **BeSoccer** | 🚫 🛡️ 🔑 🧩 6 | `6.8.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.resultadosfutbol.mobile) |
 | <img src="assets/icons/com.bleacherreport.android.teamstream.png" width="20" height="20" alt=""> | **Bleacher Report** | 🚫 🛡️ 🔕 🧩 5 | `11.16.0.40` | APKM | [Play](https://play.google.com/store/apps/details?id=com.bleacherreport.android.teamstream) |
+| <img src="assets/icons/dk.bold.png" width="20" height="20" alt=""> | **Bold** | 🚫 🛡️ 🧩 4 | `6.5.2` | APKS | [Play](https://play.google.com/store/apps/details?id=dk.bold) |
 | <img src="assets/icons/club.boxbox.android.png" width="20" height="20" alt=""> | **BoxBox** | 🚫 🛡️ 💎 3 | `5.4.21` | APKM | [Play](https://play.google.com/store/apps/details?id=club.boxbox.android) |
 | <img src="assets/icons/in.cricketexchange.app.cricketexchange.png" width="20" height="20" alt=""> | **CREX** | 🚫 💎 2 | `26.12.06` | APKM | [Play](https://play.google.com/store/apps/details?id=in.cricketexchange.app.cricketexchange) |
 | <img src="assets/icons/ro.rcsrds.digisport.png" width="20" height="20" alt=""> | **Digi Sport** | 🚫 🛡️ 🔕 🧩 9 | `1.1.17` | APK | [Play](https://play.google.com/store/apps/details?id=ro.rcsrds.digisport) |
@@ -76,29 +77,25 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/de.transfermarkt.v2.png" width="20" height="20" alt=""> | **Transfermarkt** | 🚫 🛡️ 🔕 🧩 8 | `4.4.2` | APKM | [Play](https://play.google.com/store/apps/details?id=de.transfermarkt.v2) |
 | <img src="assets/icons/com.yahoo.mobile.client.android.sportacular.png" width="20" height="20" alt=""> | **Yahoo Sports** | 🚫 🛡️ 🧩 5 | `12.31.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.yahoo.mobile.client.android.sportacular) |
 
-#### 📰 News & finance <sub>20 apps</sub>
+#### 📰 News & finance <sub>16 apps</sub>
 
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
-| <img src="https://img.shields.io/badge/-%20-0096D6?style=flat-square" height="14" alt=""> | **Allente** | 🛡️ 1 | `6.3.0.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.canaldigital.go) |
 | <img src="https://img.shields.io/badge/-%20-E30613?style=flat-square" height="14" alt=""> | **B.T.** | 🚫 🛡️ 🧩 3 | `4.5.8` | APK | [Play](https://play.google.com/store/apps/details?id=com.mecom.bt) |
 | <img src="assets/icons/bbc.mobile.news.ww.png" width="20" height="20" alt=""> | **BBC News** | 🚫 🛡️ 🔕 🧩 4 | `2026.12.0` | APKM | [Play](https://play.google.com/store/apps/details?id=bbc.mobile.news.ww) |
 | <img src="https://img.shields.io/badge/-%20-002B5C?style=flat-square" height="14" alt=""> | **Berlingske** | 🚫 🛡️ 🧩 3 | `4.5.8` | APKM | [Play](https://play.google.com/store/apps/details?id=com.mecom.Berlingske) |
-| <img src="https://img.shields.io/badge/-%20-0057B8?style=flat-square" height="14" alt=""> | **Blockbuster** | 🛡️ 1 | `7.1.29` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.tdc.blockbuster.nordic) |
 | <img src="https://img.shields.io/badge/-%20-E30613?style=flat-square" height="14" alt=""> | **Ekstra Bladet** | 🛡️ 🧩 3 | `2026.09.20` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.ekstrabladet.breakingnews) |
 | <img src="https://img.shields.io/badge/-%20-E30613?style=flat-square" height="14" alt=""> | **Fyens Stiftstidende** | 🚫 🛡️ 🧩 4 | `15.32` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.fyensstifts.areader) |
 | <img src="https://img.shields.io/badge/-%20-E30613?style=flat-square" height="14" alt=""> | **JydskeVestkysten** | 🚫 🛡️ 🧩 4 | `15.32` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.jydskevestkystenmain.areader) |
 | <img src="https://img.shields.io/badge/-%20-C8102E?style=flat-square" height="14" alt=""> | **Jyllands Posten** | 🚫 🛡️ 2 | `2026.11.20` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.jyllandsposten.jp) |
 | <img src="assets/icons/com.monefy.app.lite.png" width="20" height="20" alt=""> | **Monefy** | 🛡️ 💎 🧩 3 | `1.23.7` | APKM | [Play](https://play.google.com/store/apps/details?id=com.monefy.app.lite) |
 | <img src="assets/icons/com.divum.MoneyControl.png" width="20" height="20" alt=""> | **Moneycontrol** | 🚫 🧪 1 | `14.6.4` | APKM | [Play](https://play.google.com/store/apps/details?id=com.divum.MoneyControl) |
-| <img src="https://img.shields.io/badge/-%20-0B1F3A?style=flat-square" height="14" alt=""> | **Nordisk Film+** | 🛡️ 1 | `1.5.4` | APKM | [Play](https://play.google.com/store/apps/details?id=com.nordiskfilmplus.android) |
 | <img src="https://img.shields.io/badge/-%20-E20110?style=flat-square" height="14" alt=""> | **Nordjyske** | 🚫 🛡️ 🧩 4 | `8.0.21` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.nordjyske.reader) |
 | <img src="https://img.shields.io/badge/-%20-E30613?style=flat-square" height="14" alt=""> | **Politiken** | 🚫 🛡️ 2 | `4.1.6` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.pol.news) |
 | <img src="assets/icons/ie.rte.news.png" width="20" height="20" alt=""> | **RTÉ News** | 🚫 🛡️ 🔕 3 | `10.0.5` | APKM | [Play](https://play.google.com/store/apps/details?id=ie.rte.news) |
 | <img src="assets/icons/com.guardian.png" width="20" height="20" alt=""> | **The Guardian** | 🚫 🛡️ 🧩 7 | `6.244.23717` | APKM | [Play](https://play.google.com/store/apps/details?id=com.guardian) |
 | <img src="assets/icons/wsj.reader_sp.png" width="20" height="20" alt=""> | **The Wall Street Journal** | 🚫 🛡️ 🔕 🧩 6 | `15.15.0.46456` | APK | [Play](https://play.google.com/store/apps/details?id=wsj.reader_sp) |
 | <img src="https://img.shields.io/badge/-%20-E30613?style=flat-square" height="14" alt=""> | **TV 2 Nyheder** | 🚫 🛡️ 🧩 3 | `2026.12.1-10191:RELEASE` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.tv2.nyhedscenter) |
-| <img src="https://img.shields.io/badge/-%20-E30613?style=flat-square" height="14" alt=""> | **TV 2 Play** | 🚫 🛡️ 🔕 🧩 5 | `2026.12-1` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.tv2.tv2play) |
 | <img src="https://img.shields.io/badge/-%20-00539B?style=flat-square" height="14" alt=""> | **Århus Stiftstidende** | 🚫 🛡️ 🧩 4 | `15.32` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.aasmain.areader) |
 
 #### 💬 Messaging, email & calls <sub>6 apps</sub>
@@ -127,12 +124,16 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/com.streema.simpleradio.png" width="20" height="20" alt=""> | **Simple Radio** | 🚫 🛡️ 💎 🔕 🧩 5 | `6.3.2` | APKM | [Play](https://play.google.com/store/apps/details?id=com.streema.simpleradio) |
 | <img src="assets/icons/com.melodis.midomiMusicIdentifier.freemium.png" width="20" height="20" alt=""> | **SoundHound** | 🚫 🛡️ 🧩 4 | `10.5.8` | APK | [Play](https://play.google.com/store/apps/details?id=com.melodis.midomiMusicIdentifier.freemium) |
 
-#### 📺 Video & TV <sub>7 apps</sub>
+#### 📺 Video & TV <sub>11 apps</sub>
 
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
 | <img src="https://img.shields.io/badge/-%20-E94122?style=flat-square" height="14" alt=""> | **Add Music** | 🚫 🛡️ 💎 3 | `9.9` | APKM | [Play](https://play.google.com/store/apps/details?id=kgs.com.addmusictovideos) |
+| <img src="https://img.shields.io/badge/-%20-0096D6?style=flat-square" height="14" alt=""> | **Allente** | 🛡️ 1 | `6.3.0.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.canaldigital.go) |
+| <img src="https://img.shields.io/badge/-%20-0057B8?style=flat-square" height="14" alt=""> | **Blockbuster** | 🛡️ 1 | `7.1.29` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.tdc.blockbuster.nordic) |
 | <img src="assets/icons/dk.dr.webplayer.png" width="20" height="20" alt=""> | **DRTV** | 🚫 🛡️ 🧩 6 | `4.40.6` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.dr.webplayer) |
+| <img src="https://img.shields.io/badge/-%20-0B1F3A?style=flat-square" height="14" alt=""> | **Nordisk Film+** | 🛡️ 1 | `1.5.4` | APKM | [Play](https://play.google.com/store/apps/details?id=com.nordiskfilmplus.android) |
+| <img src="https://img.shields.io/badge/-%20-E30613?style=flat-square" height="14" alt=""> | **TV 2 Play** | 🚫 🛡️ 🔕 🧩 5 | `2026.12-1` | APKM | [Play](https://play.google.com/store/apps/details?id=dk.tv2.tv2play) |
 | <img src="assets/icons/app.expert.player.png" width="20" height="20" alt=""> | **TV Smarters Player Expert** | 🚫 💎 2 | `11.9.0` | APK | [Play](https://play.google.com/store/apps/details?id=app.expert.player) |
 | <img src="assets/icons/com.viaplay.android.png" width="20" height="20" alt=""> | **Viaplay** | 🚫 🛡️ 🔕 🧩 🧪 4 | `26.50.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.viaplay.android) |
 | <img src="https://img.shields.io/badge/-%20-F48FB1?style=flat-square" height="14" alt=""> | **Wink** | 🚫 🛡️ 2 | `3.24.5` | APKM | [Play](https://play.google.com/store/apps/details?id=com.meitu.wink) |
@@ -146,11 +147,10 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/com.foobnix.pdf.reader.png" width="20" height="20" alt=""> | **Librera** | 🚫 1 | `10.2.51` | APK | [Play](https://play.google.com/store/apps/details?id=com.foobnix.pdf.reader) |
 | <img src="assets/icons/com.flyersoft.moonreader.png" width="20" height="20" alt=""> | **Moon+ Reader** | 🚫 💎 2 | `11.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.flyersoft.moonreader) |
 
-#### 🏋️ Health & fitness <sub>5 apps</sub>
+#### 🏋️ Health & fitness <sub>4 apps</sub>
 
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
-| <img src="assets/icons/dk.bold.png" width="20" height="20" alt=""> | **Bold** | 🚫 🛡️ 🧩 4 | `6.5.2` | APKS | [Play](https://play.google.com/store/apps/details?id=dk.bold) |
 | <img src="assets/icons/com.hevy.png" width="20" height="20" alt=""> | **Hevy** | 🛡️ 💎 🔕 🧩 5 | `3.6.2` | APKM | [Play](https://play.google.com/store/apps/details?id=com.hevy) |
 | <img src="assets/icons/cc.dreamspark.intervaltimer.png" width="20" height="20" alt=""> | **Interval Timer** | 🚫 🛡️ 🧩 3 | `2.3.31` | APK | [Play](https://play.google.com/store/apps/details?id=cc.dreamspark.intervaltimer) |
 | <img src="assets/icons/com.myfitnesspal.android.png" width="20" height="20" alt=""> | **MyFitnessPal** | 🚫 🛡️ 💎 🧩 6 | `26.50.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.myfitnesspal.android) |
@@ -173,7 +173,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/com.alarmclock.xtreme.free.png" width="20" height="20" alt=""> | **Alarm Clock Xtreme** | 🚫 1 | `26.06.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.alarmclock.xtreme.free) |
 | <img src="assets/icons/com.twodoor.bookly.png" width="20" height="20" alt=""> | **Bookly** | 🚫 🛡️ 💎 🧩 5 | `2.4.7` | APKM | [Play](https://play.google.com/store/apps/details?id=com.twodoor.bookly) |
 | <img src="assets/icons/com.appgenix.bizcal.png" width="20" height="20" alt=""> | **Business Calendar 2** | 🚫 🛡️ 💎 🔕 🧩 5 | `2.56.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.appgenix.bizcal) |
-| <img src="https://img.shields.io/badge/-%20-19BCAA?style=flat-square" height="14" alt=""> | **CamScanner** | 🚫 🛡️ 💎 🧩 10 | `7.31.5.2612090000` | APKM | [Play](https://play.google.com/store/apps/details?id=com.intsig.camscanner) |
+| <img src="https://img.shields.io/badge/-%20-19BCAA?style=flat-square" height="14" alt=""> | **CamScanner** | 🚫 🛡️ 💎 🧩 9 | `7.31.5.2612090000` | APKM | [Play](https://play.google.com/store/apps/details?id=com.intsig.camscanner) |
 | <img src="assets/icons/easynotes.notes.notepad.notebook.privatenotes.note.png" width="20" height="20" alt=""> | **EasyNotes** | 🚫 🛡️ 💎 🧩 4 | `1.3.69.1223` | APKM | [Play](https://play.google.com/store/apps/details?id=easynotes.notes.notepad.notebook.privatenotes.note) |
 | <img src="https://img.shields.io/badge/-%20-E8472C?style=flat-square" height="14" alt=""> | **Listonic** | 🚫 🛡️ 💎 🔕 🧩 12 | `9.27.1` | APKM | [Play](https://play.google.com/store/apps/details?id=com.l) |
 | <img src="assets/icons/com.ztnstudio.notepad.png" width="20" height="20" alt=""> | **#Notepad** | 🚫 🛡️ 💎 🧩 4 | `5.4.4.19080` | APKM | [Play](https://play.google.com/store/apps/details?id=com.ztnstudio.notepad) |
@@ -246,22 +246,22 @@ Verified on: `15.0.4`
 | Patch | What it does | Default |
 |---|---|:-:|
 | 🧩 **AMOLED black** | Makes the dark theme pure black on OLED screens. | ➖ |
-| 🧩 **Copy match details** | Adds a button to match pages that copies the match as text. | ➖ |
-| 🧩 **Default match tab** | Adds a setting to open match pages on the tab you choose. | ➖ |
+| 🧩 **Copy match details** | Adds a button to match pages that copies the match as text. | ✅ |
+| 🧩 **Default match tab** | Adds a setting to open match pages on the tab you choose. | ✅ |
 | 🚫 **Disable ads** | Removes all ads. | ✅ |
 | 🧩 **Disable nags** | Stops the rating, tournament, follow, notification and onboarding pop-ups. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics, tracking and crash reports. | ✅ |
 | 🔕 **Disable update prompts** | Disables the update prompts. | ✅ |
 | 💎 **Enable Premium** | Unlocks premium features. | ✅ |
 | 🧩 **GmsCore support** | Makes Google sign-in and Google services work. Requires MicroG 8. | ➖ |
-| 🧩 **Hide competition cards** | Adds switches to hide cards on competition pages. | ➖ |
-| 🧩 **Hide competition types** | Adds switches that hide women's, youth, reserve, friendly and lower league competitions. | ➖ |
-| 🧩 **Hide competitions** | Hides the competitions you pick in Patch settings from the match lists. | ➖ |
-| 🧩 **Hide competitions by name** | Hides competitions whose name has one of your words. | ➖ |
-| 🧩 **Hide countries** | Hides every competition of the countries you pick in Patch settings from the match lists. | ➖ |
-| 🧩 **Hide finished matches** | Hides today's finished matches on All Scores. | ➖ |
-| 🧩 **Hide main tabs** | Adds switches to hide tabs from the bottom bar. | ➖ |
-| 🧩 **Hide match tabs** | Adds switches to hide tabs on the match page. | ➖ |
+| 🧩 **Hide competition cards** | Adds switches to hide cards on competition pages. | ✅ |
+| 🧩 **Hide competition types** | Adds switches that hide women's, youth, reserve, friendly and lower league competitions. | ✅ |
+| 🧩 **Hide competitions** | Hides the competitions you pick in Patch settings from the match lists. | ✅ |
+| 🧩 **Hide competitions by name** | Hides competitions whose name has one of your words. | ✅ |
+| 🧩 **Hide countries** | Hides every competition of the countries you pick in Patch settings from the match lists. | ✅ |
+| 🧩 **Hide finished matches** | Hides today's finished matches on All Scores. | ✅ |
+| 🧩 **Hide main tabs** | Adds switches to hide tabs from the bottom bar. | ✅ |
+| 🧩 **Hide match tabs** | Adds switches to hide tabs on the match page. | ✅ |
 | 🧩 **Keep screen on during matches** | Keeps the screen on while a match page is open. | ✅ |
 | 🧩 **Patch settings** | Adds a screen to turn supported features on or off. | ✅ |
 | 🧩 **Spoiler-free mode** | Hides the scores and alerts of matches and competitions you mark, until full time. | ✅ |
@@ -325,6 +325,19 @@ Verified on: `11.16.0.40`
 
 </details>
 <details>
+<summary><img src="assets/icons/dk.bold.png" width="16" height="16" alt=""> <b>Bold</b> &nbsp;·&nbsp; 4 patches &nbsp;·&nbsp; <code>dk.bold</code></summary>
+
+Verified on: `6.5.2`
+
+| Patch | What it does | Default |
+|---|---|:-:|
+| 🚫 **Disable ads** | Removes ads. | ✅ |
+| 🛡️ **Disable telemetry** | Disables analytics, crash reporting and performance monitoring. | ✅ |
+| 🧩 **Hide betting content** | Hides odds and betting content. | ✅ |
+| 🧩 **Keep screen on** | Keeps the screen on while a match page is open. | ➖ |
+
+</details>
+<details>
 <summary><img src="assets/icons/club.boxbox.android.png" width="16" height="16" alt=""> <b>BoxBox</b> &nbsp;·&nbsp; 3 patches &nbsp;·&nbsp; <code>club.boxbox.android</code></summary>
 
 Verified on: `5.4.21`
@@ -362,7 +375,7 @@ Verified on: `1.1.17`
 | 🧩 **Hide main tabs** | Hides the tabs you choose from the bottom bar. | ➖ |
 | 🧩 **Hide promotions** | Hides cross-promotion articles and the live bar on Home. | ✅ |
 | 🧩 **Hide sponsored articles** | Hides sponsored articles. | ✅ |
-| 🧩 **Skip ad consent form** | Skips the ad consent form. | ✅ |
+| 🧩 **Skip ad consent form** | Skips the ad consent form. Leave this off if you keep ads or live stream ads. | ✅ |
 
 </details>
 <details>
@@ -376,7 +389,7 @@ Verified on: `8.36.0`
 | 🛡️ **Disable telemetry** | Disables analytics, tracking and crash reporting. | ✅ |
 | 🔕 **Disable update prompts** | Disables the optional update prompt. | ✅ |
 | 🧩 **Hide main tabs** | Hides the tabs you choose from the bottom bar. | ➖ |
-| 🧩 **Hide partner promotions** | Hides the "Watch on" streaming partner banners. | ➖ |
+| 🧩 **Hide partner promotions** | Hides the "Watch on" streaming partner banners. | ✅ |
 
 </details>
 <details>
@@ -386,17 +399,17 @@ Verified on: `26.12.2`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🧩 **12-hour time** | Shows match times with AM and PM. | ➖ |
+| 🧩 **12-hour time** | Shows match times with AM and PM. | ✅ |
 | 🧩 **AMOLED black** | Makes the dark theme pure black on OLED screens. | ➖ |
-| 🧩 **Add to calendar** | Lets you add an upcoming match to your calendar. | ➖ |
-| 🧩 **Animation speed** | Adds switches to turn off or speed up animations. | ➖ |
+| 🧩 **Add to calendar** | Lets you add an upcoming match to your calendar. Uses the app's older match lists. | ✅ |
+| 🧩 **Animation speed** | Adds switches to turn off or speed up animations. | ✅ |
 | 🔕 **Block marketing notifications** | Drops promotional push notifications. | ✅ |
 | 🧩 **Block marketing popups** | Blocks promo popups. | ✅ |
-| 🧩 **Clean shared links** | Removes tracking from shared article links. | ➖ |
+| 🧩 **Clean shared links** | Removes tracking from shared article links. | ✅ |
 | 🧩 **Colour-blind palette** | Recolours ratings and good or bad marks so they are easier to tell apart with colour blindness. | ➖ |
-| 🧩 **Copy match details** | Lets you copy a match's teams, score, start and link. | ➖ |
-| 🧩 **Date order** | Adds a setting to show dates in the order you choose. | ➖ |
-| 🧩 **Default match tab** | Adds a setting to open matches on the tab you choose. | ➖ |
+| 🧩 **Copy match details** | Lets you copy a match's teams, score, start and link. Uses the app's older match lists. | ✅ |
+| 🧩 **Date order** | Adds a setting to show dates in the order you choose. | ✅ |
+| 🧩 **Default match tab** | Adds a setting to open matches on the tab you choose. | ✅ |
 | 🚫 **Disable ads** | Removes all ads. | ✅ |
 | 🔕 **Disable rating prompts** | Disables the rating prompts. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
@@ -405,20 +418,20 @@ Verified on: `26.12.2`
 | 🧩 **Force edge-to-edge** | Blends the navigation bar area into the bottom tab bar. | ➖ |
 | 🧩 **Hide TV listings** | Hides TV listings on match pages. | ➖ |
 | 🧩 **Hide betting content** | Hides odds and betting content. | ➖ |
-| 🧩 **Hide competition types** | Adds switches to hide women's, youth, reserve, friendly and lower league competitions. | ➖ |
-| 🧩 **Hide competitions** | Hides matches of the competitions you pick. | ➖ |
-| 🧩 **Hide competitions by name** | Hides competitions whose name has one of your words. | ➖ |
-| 🧩 **Hide countries** | Hides the countries you pick in Patch settings from the match lists. | ➖ |
-| 🧩 **Hide finished matches** | Adds a switch to hide today's finished matches. | ➖ |
-| 🧩 **Hide line-up ratings** | Adds a switch to hide player ratings in line-ups. | ➖ |
+| 🧩 **Hide competition types** | Adds switches to hide women's, youth, reserve, friendly and lower league competitions. | ✅ |
+| 🧩 **Hide competitions** | Hides matches of the competitions you pick. | ✅ |
+| 🧩 **Hide competitions by name** | Hides competitions whose name has one of your words. | ✅ |
+| 🧩 **Hide countries** | Hides the countries you pick in Patch settings from the match lists. | ✅ |
+| 🧩 **Hide finished matches** | Adds a switch to hide today's finished matches. | ✅ |
+| 🧩 **Hide line-up ratings** | Adds a switch to hide player ratings in line-ups. | ✅ |
 | 🧩 **Hide match polls** | Hides the polls on match pages. | ➖ |
-| 🧩 **Hide news** | Hides news, match previews and match reports. | ➖ |
+| 🧩 **Hide news** | Hides news, match previews and match reports, but not news alerts. | ➖ |
 | 🧩 **Hide team logos** | Hides team logos and player photos. | ➖ |
-| 🧩 **Keep screen on** | Keeps the screen on while the app is open. | ➖ |
-| 🧩 **Only show matches between two times** | Adds a setting that only shows matches between two times in the match lists. | ➖ |
+| 🧩 **Keep screen on** | Keeps the screen on while the app is open. | ✅ |
+| 🧩 **Only show matches between two times** | Adds a setting that only shows matches between two times in the match lists. | ✅ |
 | 🧩 **Patch settings** | Adds a screen to turn supported features on or off. | ✅ |
-| 🧩 **Quiet hours** | Adds quiet hours for match and news alerts. | ➖ |
-| 🧩 **Separate alert types** | Lets you set a sound for each kind of match alert. | ➖ |
+| 🧩 **Quiet hours** | Adds quiet hours for match and news alerts. | ✅ |
+| 🧩 **Separate alert types** | Lets you set a sound for each kind of match alert. | ✅ |
 | 🧩 **Spoiler-free mode** | Lets you hide scores and alerts for matches you mark. | ✅ |
 | 🧩 **Spoof signature** | Fixes Google features that check the app's original signature. | ➖ |
 | 🧩 **Use system font** | Uses the device's system font instead of Flashscore's custom font. | ➖ |
@@ -436,7 +449,7 @@ Verified on: `7.0.1`
 | 🛡️ **Disable telemetry** | Disables analytics, tracking and crash reporting. | ✅ |
 | 💎 **Enable Premium** | Unlocks Forza Legend, the ad-free premium subscription. | ✅ |
 | 🧩 **Hide betting content** | Hides gambling ads and betting content. | ➖ |
-| 🧩 **Hide match and tournament tabs** | Hides the tabs you choose on match and tournament pages. | ➖ |
+| 🧩 **Hide match and tournament tabs** | Hides the tabs you choose on match and tournament pages. Odds are in Hide betting content. | ➖ |
 | 🧩 **Spoof signature** | Fixes push notifications. | ✅ |
 | 🧩 **Themed icon** | Lets the app icon follow Android's themed icons. | ✅ |
 
@@ -448,54 +461,54 @@ Verified on: `246.18986.20261214`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🧩 **24-hour time** | Shows match times on a 24-hour clock whatever your phone is set to. | ➖ |
+| 🧩 **24-hour time** | Shows match times on a 24-hour clock whatever your phone is set to. | ✅ |
 | 🧩 **AMOLED black** | Makes the dark theme pure black on OLED screens, with a switch in Patch settings. | ➖ |
 | 🧩 **Accent colours** | Recolours the app's accent with your club's colours or a colour you choose. | ➖ |
 | 🧩 **Colour-blind palette** | Recolours ratings so they are easier to tell apart with colour blindness. | ➖ |
-| 🧩 **Copy match details** | Adds an entry that copies the teams, score, date and link to the match menus. | ➖ |
-| 🧩 **Copy match statistics** | Adds an entry to the match page's menu that copies the opened stats as a text table. | ➖ |
-| 🧩 **Default league, team and player tabs** | Adds settings to open league, team and player pages on the tab you choose. | ➖ |
-| 🧩 **Default match tab** | Adds a setting to open match pages on the tab you choose. | ➖ |
+| 🧩 **Copy match details** | Adds an entry that copies the teams, score, date and link to the match menus. | ✅ |
+| 🧩 **Copy match statistics** | Adds an entry to the match page's menu that copies the opened stats as a text table. | ✅ |
+| 🧩 **Default league, team and player tabs** | Adds settings to open league, team and player pages on the tab you choose. | ✅ |
+| 🧩 **Default match tab** | Adds a setting to open match pages on the tab you choose. | ✅ |
 | 💎 **Disable FotMob+ promo popup** | Disables the FotMob+ promo popup. | ✅ |
 | 🚫 **Disable ads** | Turns off FotMob's ads, as for FotMob+ members. | ✅ |
-| 🔕 **Disable live match notification** | Turns off the ongoing live match notification. | ➖ |
+| 🔕 **Disable live match notification** | Turns off the ongoing live match notification. | ✅ |
 | 🔕 **Disable rating prompts** | Disables the rating prompt. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
 | 🔕 **Disable update prompts** | Stops FotMob from asking you to update the app. | ✅ |
 | 💎 **Enable FotMob+** | Unlocks FotMob+ features and its ad-free mode in the app, without a real subscription. | ✅ |
 | 🧩 **Faster animations** | Plays animations at twice the speed. | ➖ |
-| 🧩 **Floating navigation bar** | Turns the bottom bar into a floating glass bar. | ➖ |
-| 🧩 **GmsCore support** | Makes Google sign-in and Google services work. Requires MicroG 8. Sign in with the Sign in with Google button. | ➖ |
+| 🧩 **Floating navigation bar** | Turns the bottom bar into a floating glass bar. | ✅ |
+| 🧩 **GmsCore support** | Makes the Sign in with Google button and Google services work. Needs MicroG 8 and also applies Spoof signature. | ➖ |
 | 🧩 **Hide Predictor promos** | Hides the Predictor game link on match polls. | ✅ |
 | 🧩 **Hide betting content** | Hides odds the same way as turning odds off in FotMob's settings, and hides the betting insight on match pages. | ➖ |
-| 🧩 **Hide competition types** | Adds switches that hide women's, youth, reserve, friendly and lower league competitions. | ➖ |
-| 🧩 **Hide competitions** | Hides the competitions you pick in Patch settings from match lists, leagues and search. | ➖ |
-| 🧩 **Hide competitions by name** | Hides competitions whose name has one of the words you type in Patch settings. | ➖ |
+| 🧩 **Hide competition types** | Adds switches that hide women's, youth, reserve, friendly and lower league competitions. | ✅ |
+| 🧩 **Hide competitions** | Hides the competitions you pick in Patch settings from match lists, leagues and search. | ✅ |
+| 🧩 **Hide competitions by name** | Hides competitions whose name has one of the words you type in Patch settings. | ✅ |
 | 🧩 **Hide cookie banners** | Hides cookie banners on news articles opened in the app. | ➖ |
-| 🧩 **Hide countries** | Hides the countries you pick in Patch settings from match lists, leagues and search. | ➖ |
-| 🧩 **Hide finished matches** | Hides today's finished matches from the match list, except favourites. | ➖ |
-| 🧩 **Hide in line-ups** | Adds switches that hide ratings and event icons in match line-ups. | ➖ |
-| 🧩 **Hide league, team and player tabs** | Adds switches to hide tabs on league, team and player pages. | ➖ |
-| 🧩 **Hide main tabs** | Adds switches to hide tabs from the bottom bar. | ➖ |
+| 🧩 **Hide countries** | Hides the countries you pick in Patch settings from match lists, leagues and search. | ✅ |
+| 🧩 **Hide finished matches** | Hides today's finished matches from the match list, except favourites. | ✅ |
+| 🧩 **Hide in line-ups** | Adds switches that hide ratings and event icons in match line-ups. | ✅ |
+| 🧩 **Hide league, team and player tabs** | Adds switches to hide tabs on league, team and player pages. | ✅ |
+| 🧩 **Hide main tabs** | Adds switches to hide tabs from the bottom bar. | ✅ |
 | 🧩 **Hide match facts cards** | Adds switches to hide cards on the match Facts tab. | ✅ |
-| 🧩 **Hide match tabs** | Adds switches to hide tabs on the match page. | ➖ |
-| 🔕 **Hide notification permission prompt** | Stops the app asking for notification permission. | ➖ |
+| 🧩 **Hide match tabs** | Adds switches to hide tabs on the match page. | ✅ |
+| 🔕 **Hide notification permission prompt** | Stops the app asking for notification permission. | ✅ |
 | 🧩 **Hide onboarding sheets** | Hides the welcome, onboarding and offer pop-ups. | ✅ |
 | 🧩 **Hide promo cards** | Hides the promotional cards FotMob shows in its lists. | ✅ |
 | 🧩 **Hide social and advertising rows** | Hides the social media and advertising rows on FotMob's Settings screen. | ✅ |
-| 🧩 **Keep screen on in matches** | Keeps the screen on while a match page is open. | ➖ |
-| 🧩 **Open articles in browser** | Opens news articles from other sites in your browser instead of inside the app. | ➖ |
+| 🧩 **Keep screen on in matches** | Keeps the screen on while a match page is open. | ✅ |
+| 🧩 **Open articles in browser** | Opens news articles from other sites in your browser instead of inside the app. | ✅ |
 | 🧩 **Patch settings** | Adds a screen to turn supported features on or off. | ✅ |
-| 🧩 **Quiet hours** | Drops alerts between two times you pick. They don't arrive later. | ➖ |
+| 🧩 **Quiet hours** | Between two times you pick, alerts are dropped and the live match notification pauses. | ✅ |
 | 💎 **Show FotMob+ logo** | Shows the FotMob+ wordmark in the home header. | ✅ |
-| 🧩 **Skip ad consent form** | Skips the ad consent form. | ✅ |
+| 🧩 **Skip ad consent form** | Skips the ad consent form and turns off ads. | ✅ |
 | 🧩 **Slower live refresh** | Refreshes an open live match every 30 seconds instead of every 15. | ➖ |
-| 🧩 **Spoiler-free mode** | Hides live scores and goal alerts for matches and competitions you mark. | ✅ |
+| 🧩 **Spoiler-free mode** | Hides live scores and alerts for matches and competitions you mark. | ✅ |
 | 🧩 **Spoof signature** | Fixes Google features that check the app's original signature. | ➖ |
 | 🧩 **Start tab** | Adds a setting to choose the tab FotMob opens on. | ✅ |
 | 🧩 **Turn off animations** | Turns off animations in the app. | ➖ |
-| 🧩 **Use custom font** | Replaces FotMob's font with TTF or OTF files you choose. | ➖ |
-| 🧩 **Use system font** | Uses the system font instead of the app's own font. | ➖ |
+| 🧩 **Use custom font** | Replaces FotMob's font with TTF or OTF files you choose. Use system font wins while it is on. | ➖ |
+| 🧩 **Use system font** | Uses the system font instead of the app's own or your custom font. | ➖ |
 
 </details>
 <details>
@@ -535,8 +548,8 @@ Verified on: `10.7`
 | 🛡️ **Disable telemetry** | Disables analytics, tracking and crash reporting. | ✅ |
 | 🔕 **Disable update prompts** | Disables the optional update prompts. | ✅ |
 | 🧩 **Exact times** | Shows real dates and times instead of times like "5m ago". | ➖ |
-| 🧩 **Hide betting content** | Hides odds and betting content. | ➖ |
-| 🧩 **Hide match tabs** | Hides the tabs you choose on football match pages; the row goes too when fewer than two are left. | ➖ |
+| 🧩 **Hide betting content** | Hides odds, betting content and surveys. | ➖ |
+| 🧩 **Hide match tabs** | Hides the tabs you choose on football match pages; the row goes too when fewer than two are left. Odds are in Hide betting content. | ➖ |
 | 🧩 **Open on Favourites** | Opens the app on Favourites instead of Scores. | ➖ |
 
 </details>
@@ -578,24 +591,24 @@ Verified on: `26.12.14`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🧩 **24-hour time** | Shows match times on a 24-hour clock whatever your phone is set to. | ➖ |
+| 🧩 **24-hour time** | Shows match times on a 24-hour clock whatever your phone is set to. | ✅ |
 | 🧩 **AMOLED black** | Makes the dark theme darker. | ➖ |
 | 🧩 **Accent colours** | Recolours the app's accent with your club's colours, Material You or a colour you choose. | ➖ |
 | 🧩 **Add the stadium to calendar entries** | Fills in the stadium when you add a match to your calendar. | ➖ |
-| 🧩 **Animation speed** | Adds switches to turn off or speed up animations. | ➖ |
+| 🧩 **Animation speed** | Adds switches to turn off or speed up animations. | ✅ |
 | 🔕 **Block marketing notifications** | Hides promo banners, pop-ups and promotional notifications. | ✅ |
 | 🧩 **Clean shared links** | Removes tracking codes from image-share text and highlight links. | ✅ |
 | 🧩 **Colour-blind palette** | Recolours ratings and good or bad marks so they are easier to tell apart with colour blindness. | ➖ |
-| 🧩 **Compact match lists** | Shortens the match rows in the player and manager lists. | ➖ |
-| 🧩 **Copy match details** | Adds a menu item to the match page that copies the match as text. | ➖ |
-| 🧩 **Copy match statistics** | Adds a menu item to the match page that copies the statistics you opened as a text table. | ➖ |
-| 🧩 **Date order** | Adds a setting to show dates in the order you choose. | ➖ |
-| 🧩 **Default Favorites tab** | Adds a setting to open Favorites on the tab you choose. | ➖ |
-| 🧩 **Default competition tab** | Adds a setting to open competition pages on the tab you choose. | ➖ |
-| 🧩 **Default match tab** | Adds a setting to open match pages on the tab you choose. | ➖ |
-| 🧩 **Default player tab** | Adds a setting to open player pages on the tab you choose. | ➖ |
-| 🧩 **Default team tab** | Adds a setting to open team pages on the tab you choose. | ➖ |
-| 🧩 **Delay alerts** | Adds a setting that shows match alerts later, so a goal alert does not beat your TV stream. | ➖ |
+| 🧩 **Compact match lists** | Shortens the match rows on player and manager pages, not in the main list. | ➖ |
+| 🧩 **Copy match details** | Adds a menu item to the match page that copies the match as text. | ✅ |
+| 🧩 **Copy match statistics** | Adds a menu item to the match page that copies the statistics you opened as a text table. | ✅ |
+| 🧩 **Date order** | Adds a setting to show dates in the order you choose. | ✅ |
+| 🧩 **Default Favorites tab** | Adds a setting to open Favorites on the tab you choose. | ✅ |
+| 🧩 **Default competition tab** | Adds a setting to open competition pages on the tab you choose. | ✅ |
+| 🧩 **Default match tab** | Adds a setting to open match pages on the tab you choose. | ✅ |
+| 🧩 **Default player tab** | Adds a setting to open player pages on the tab you choose. | ✅ |
+| 🧩 **Default team tab** | Adds a setting to open team pages on the tab you choose. | ✅ |
+| 🧩 **Delay alerts** | Adds a setting that shows match alerts later, so a goal alert does not beat your TV stream. | ✅ |
 | 🛡️ **Disable Facebook SDK** | Disables Facebook tracking. | ✅ |
 | 🚫 **Disable ads** | Removes all ads. | ✅ |
 | 🔕 **Disable rating prompts** | Disables the rating prompt. | ✅ |
@@ -603,47 +616,47 @@ Verified on: `26.12.14`
 | 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
 | 🔕 **Disable update prompts** | Disables the update prompts. | ✅ |
 | 💎 **Enable Premium** | Unlocks premium features. AI insights stay locked. | ✅ |
-| 🧩 **Full standings details** | Adds a switch for team logos and the goal difference in the full standings on a phone. | ➖ |
+| 🧩 **Full standings details** | Adds a switch for team logos and the goal difference in the full standings on a phone. | ✅ |
 | 🧩 **Glass navigation bar** | Makes the bottom bar slightly see-through in dark mode. | ➖ |
 | 🧩 **GmsCore support** | Only for phones without Google Play services; notifications stop unless MicroG 8 is installed. | ➖ |
 | 🧩 **Hide AI insights** | Hides AI insights on match pages. | ➖ |
-| 🧩 **Hide TV channels** | Hides where to watch a match and the TV schedule link. | ➖ |
-| 🧩 **Hide Ticket Tracker** | Hides the Ticket Tracker page from Favorites. | ➖ |
+| 🧩 **Hide TV channels** | Hides where to watch a match and the TV schedule link. | ✅ |
+| 🧩 **Hide Ticket Tracker** | Hides the Ticket Tracker page from Favorites. | ✅ |
 | 🧩 **Hide betting content** | Hides odds and betting content. | ➖ |
-| 🧩 **Hide competition cards** | Adds switches to hide cards on the competition page. | ➖ |
-| 🧩 **Hide competition types** | Adds a list to hide women's, youth and friendly matches. | ➖ |
-| 🧩 **Hide competition, team and player tabs** | Adds switches to hide tabs on competition, team and player pages. | ➖ |
-| 🧩 **Hide competitions** | Hides the competitions you pick in Patch settings from match lists, leagues and search. | ➖ |
-| 🧩 **Hide countries** | Hides the countries you pick in Patch settings from match lists, leagues and search. | ➖ |
-| 🧩 **Hide finished matches** | Adds a switch that hides today's finished matches in the Matches tab. | ➖ |
-| 🧩 **Hide gambling warning pop-up** | Skips the responsible-gambling pop-up (Spain) when you open a match with odds. | ➖ |
-| 🧩 **Hide in line-ups** | Adds switches to hide ratings or goals, cards and subs in football line-ups. | ➖ |
+| 🧩 **Hide competition cards** | Adds switches to hide cards on the competition page. | ✅ |
+| 🧩 **Hide competition types** | Adds a list to hide women's, youth and friendly matches. | ✅ |
+| 🧩 **Hide competition, team and player tabs** | Adds switches to hide tabs on competition, team and player pages. | ✅ |
+| 🧩 **Hide competitions** | Hides the competitions you pick in Patch settings from match lists, leagues and search. | ✅ |
+| 🧩 **Hide countries** | Hides the countries you pick in Patch settings from match lists, leagues and search. | ✅ |
+| 🧩 **Hide finished matches** | Adds a switch that hides today's finished matches in the Matches tab. | ✅ |
+| 🧩 **Hide gambling warning pop-up** | Skips the responsible-gambling pop-up (Spain) when you open a match with odds. | ✅ |
+| 🧩 **Hide in line-ups** | Adds switches to hide ratings or goals, cards and subs in football line-ups. | ✅ |
 | 🧩 **Hide inbox tips** | Stops the app from adding its own tips to your inbox. | ➖ |
-| 🧩 **Hide main tabs** | Adds switches to hide tabs from the bottom bar. | ➖ |
-| 🧩 **Hide match cards** | Adds switches to hide cards on the match page. | ➖ |
+| 🧩 **Hide main tabs** | Adds switches to hide tabs from the bottom bar. | ✅ |
+| 🧩 **Hide match cards** | Adds switches to hide cards on the match page. | ✅ |
 | 🧩 **Hide match chat** | Hides the Chat button on match and league pages. | ➖ |
-| 🧩 **Hide match tabs** | Adds switches to hide match page tabs. | ➖ |
-| 🧩 **Hide player sheet sections** | Adds switches to hide the heatmap, rating breakdown and shot map of a player. | ➖ |
-| 🧩 **Hide predictions and challenges** | Hides fan predictions, Pick'em and the weekly challenge reminders. | ➖ |
+| 🧩 **Hide match tabs** | Adds switches to hide match page tabs. | ✅ |
+| 🧩 **Hide player sheet sections** | Adds switches to hide the heatmap, rating breakdown and shot map of a player. | ✅ |
+| 🧩 **Hide predictions and challenges** | Hides fan predictions, Pick'em and the weekly challenge reminders. | ✅ |
 | 🧩 **Hide promo pop-ups** | Stops promotional pop-ups. | ✅ |
 | 🧩 **Hide promo sections** | Adds switches to hide promotional sections. | ➖ |
 | 🧩 **Hide shorts and influencer videos** | Hides shorts and influencer videos in the Never Miss tab. | ➖ |
-| 🧩 **Hide sports** | Adds switches to hide sports you don't follow. | ➖ |
+| 🧩 **Hide sports** | Adds switches to hide sports you don't follow. | ✅ |
 | 🧩 **Hide trending matches** | Hides the Trending matches block on the main screen. | ➖ |
-| 🧩 **Keep screen on** | Keeps the screen on while a match page is open. | ➖ |
+| 🧩 **Keep screen on** | Keeps the screen on while a match page is open. | ✅ |
 | 🧩 **Material You backgrounds** | Tints the backgrounds with your wallpaper colours on Android 12+. | ➖ |
-| 🧩 **Only show matches between two times** | Adds a setting that only shows matches between two times in the Matches tab. | ➖ |
-| 🧩 **Open links in browser** | Opens links in your default browser instead of the in-app browser. | ➖ |
+| 🧩 **Only show matches between two times** | Adds a setting that only shows matches between two times in the Matches tab. | ✅ |
+| 🧩 **Open links in browser** | Opens links in your default browser instead of the in-app browser. | ✅ |
 | 🧩 **Patch settings** | Adds a screen to turn supported features on or off. | ✅ |
-| 🧩 **Quiet hours** | Adds a setting that keeps alerts silent between two times you pick. | ➖ |
-| 🧩 **Separate red card and penalty alerts** | Adds a switch that gives red card and penalty alerts their own Android channels. | ➖ |
-| 🧩 **Simpler match rows** | Adds switches to hide team logos, the bell and small icons in match lists. | ➖ |
+| 🧩 **Quiet hours** | Adds a setting that keeps alerts silent between two times you pick. | ✅ |
+| 🧩 **Separate red card and penalty alerts** | Adds a switch that gives red card and penalty alerts their own Android channels. | ✅ |
+| 🧩 **Simpler match rows** | Adds switches to hide team logos, the bell and small icons in the main match lists. | ➖ |
 | 🧩 **Skip tips** | Skips the one-time tips that point out features. | ✅ |
-| 🧩 **Slower widget refresh** | Refreshes home screen widgets every hour instead of every 30 minutes. | ➖ |
-| 🧩 **Spoiler-free mode** | Lets you hide scores for matches and competitions you mark, and goal alerts for matches you mark. | ✅ |
+| 🧩 **Slower widget refresh** | Refreshes home screen widgets every hour instead of every 30 minutes. | ✅ |
+| 🧩 **Spoiler-free mode** | Lets you hide scores and goal alerts for matches and competitions you mark. | ✅ |
 | 🧩 **Spoof signature** | Needed for match notifications and Google sign-in. | ✅ |
-| 🧩 **Start sport** | Adds a setting to start the app on the sport you choose. | ➖ |
-| 🧩 **Turn off video autoplay** | Highlight videos wait for a tap instead of playing on their own. | ➖ |
+| 🧩 **Start sport** | Adds a setting to start the app on the sport you choose. | ✅ |
+| 🧩 **Turn off video autoplay** | Highlight videos wait for a tap instead of playing on their own. | ✅ |
 | 🧩 **Unlock developer options** | Opens the hidden developer menu without the password. | ➖ |
 | 🧩 **Use custom font** | Replaces Sofascore's fonts with TTF or OTF files you choose. | ➖ |
 
@@ -675,7 +688,7 @@ Verified on: `12.31.0`
 | 🚫 **Disable ads** | Removes all ads. | ✅ |
 | 🧩 **Disable nags** | Hides the rating prompt and the survey popup. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics, tracking and crash reporting. | ✅ |
-| 🧩 **Hide betting promotions** | Hides sportsbook promotions. | ✅ |
+| 🧩 **Hide betting promotions** | Hides sportsbook promotions. The Betting tab is in Hide main tabs. | ✅ |
 | 🧩 **Hide main tabs** | Hides the tabs you choose from the bottom bar. Links to a hidden tab open Home. | ➖ |
 
 </details>
@@ -683,23 +696,13 @@ Verified on: `12.31.0`
 #### 📰 News & finance
 
 <details>
-<summary><b>Allente</b> &nbsp;·&nbsp; 1 patch &nbsp;·&nbsp; <code>com.canaldigital.go</code></summary>
-
-Verified on: `6.3.0.0`
-
-| Patch | What it does | Default |
-|---|---|:-:|
-| 🛡️ **Disable telemetry** | Disables analytics and app monitoring. | ✅ |
-
-</details>
-<details>
 <summary><b>B.T.</b> &nbsp;·&nbsp; 3 patches &nbsp;·&nbsp; <code>com.mecom.bt</code></summary>
 
 Verified on: `4.5.8`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🚫 **Disable ads** | Blocks the website's ad requests inside the article WebView. | ✅ |
+| 🚫 **Disable ads** | Blocks ads and trackers in articles. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
 | 🧩 **Follow system text size** | Shows articles in the text size set on your phone. | ✅ |
 
@@ -711,7 +714,7 @@ Verified on: `2026.12.0`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🚫 **Disable ads** | Stops every Google Mobile Ads banner, native, interstitial, rewarded and app-open load. | ✅ |
+| 🚫 **Disable ads** | Removes ads. | ✅ |
 | 🔕 **Disable rating prompts** | Disables the rating prompt. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics, tracking and crash reporting. | ✅ |
 | 🧩 **Spoof signature** | Fixes push notifications. | ✅ |
@@ -724,19 +727,9 @@ Verified on: `4.5.8`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🚫 **Disable ads** | Blocks the website's ad requests inside the article WebView. | ✅ |
+| 🚫 **Disable ads** | Blocks ads and trackers in articles. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
 | 🧩 **Follow system text size** | Shows articles in the text size set on your phone. | ✅ |
-
-</details>
-<details>
-<summary><b>Blockbuster</b> &nbsp;·&nbsp; 1 patch &nbsp;·&nbsp; <code>dk.tdc.blockbuster.nordic</code></summary>
-
-Verified on: `7.1.29`
-
-| Patch | What it does | Default |
-|---|---|:-:|
-| 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
 
 </details>
 <details>
@@ -784,7 +777,7 @@ Verified on: `2026.11.20`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🚫 **Disable ads** | Blocks the website's ad requests inside the article WebView. | ✅ |
+| 🚫 **Disable ads** | Blocks ads and trackers in articles. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
 
 </details>
@@ -811,16 +804,6 @@ Verified on: `14.6.4`
 
 </details>
 <details>
-<summary><b>Nordisk Film+</b> &nbsp;·&nbsp; 1 patch &nbsp;·&nbsp; <code>com.nordiskfilmplus.android</code></summary>
-
-Verified on: `1.5.4`
-
-| Patch | What it does | Default |
-|---|---|:-:|
-| 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
-
-</details>
-<details>
 <summary><b>Nordjyske</b> &nbsp;·&nbsp; 4 patches &nbsp;·&nbsp; <code>dk.nordjyske.reader</code></summary>
 
 Verified on: `8.0.21`
@@ -840,7 +823,7 @@ Verified on: `4.1.6`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🚫 **Disable ads** | Blocks the website's ad requests inside the article WebView. | ✅ |
+| 🚫 **Disable ads** | Blocks ads and trackers in articles. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
 
 </details>
@@ -863,10 +846,10 @@ Verified on: `6.244.23717`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🚫 **Disable ads** | Removes all ads. | ✅ |
+| 🚫 **Disable ads** | Removes ads. For article podcasts without ads, keep Disable telemetry on too. | ✅ |
 | 🧩 **Disable article limit** | Removes the article limit. | ✅ |
 | 🧩 **Disable nags** | Hides onboarding screens, tooltips, nudge cards, promo offers and the review request. | ✅ |
-| 🛡️ **Disable telemetry** | Disables analytics, tracking and crash reporting. | ✅ |
+| 🛡️ **Disable telemetry** | Disables analytics, tracking and crash reporting. Also hides some promo banners and picks ad-free article podcasts. | ✅ |
 | 🧩 **Hide headlines with chosen words** | Hides articles in sections and topic lists when the headline or summary has a word you choose. | ➖ |
 | 🧩 **Hide main tabs** | Hides the tabs you choose from the bottom bar. | ➖ |
 | 🧩 **Spoof signature** | Fixes push notifications. | ✅ |
@@ -879,8 +862,8 @@ Verified on: `15.15.0.46456`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🚫 **Disable ads** | Removes all ads. | ✅ |
-| 🧩 **Disable nags** | Hides marketing pop-ups, the campaign bar and the welcome tour. | ✅ |
+| 🚫 **Disable ads** | Removes ads. Podcast ads stay. | ✅ |
+| 🧩 **Disable nags** | Hides pop-up messages, the campaign bar and the welcome tour. | ✅ |
 | 🔕 **Disable rating prompts** | Disables the rating prompt. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics and crash reporting. | ✅ |
 | 🧩 **Hide prediction markets** | Removes prediction market odds from story cards. | ✅ |
@@ -897,20 +880,6 @@ Verified on: `2026.12.1-10191:RELEASE`
 | 🚫 **Disable ads** | Removes display and video ads. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
 | 🧩 **Turn off video autoplay** | Videos wait for a tap instead of playing on their own. | ✅ |
-
-</details>
-<details>
-<summary><b>TV 2 Play</b> &nbsp;·&nbsp; 5 patches &nbsp;·&nbsp; <code>dk.tv2.tv2play</code></summary>
-
-Verified on: `2026.12-1`
-
-| Patch | What it does | Default |
-|---|---|:-:|
-| 🚫 **Disable ads** | Removes the ads played before videos. | ✅ |
-| 🔕 **Disable rating prompts** | Disables the rating prompt. | ✅ |
-| 🛡️ **Disable telemetry** | Disables analytics. | ✅ |
-| 🔕 **Disable update prompts** | Disables the optional update prompt. | ✅ |
-| 🧩 **Hide main tabs** | Hides the tabs you choose from the bottom bar. | ➖ |
 
 </details>
 <details>
@@ -938,7 +907,7 @@ Verified on: `2.8.4`
 |---|---|:-:|
 | 🧩 **Clean tracking links** | Removes tracking parameters from links you open, copy or share in emails. | ✅ |
 | 🚫 **Disable ads** | Removes ads. | ✅ |
-| 🛡️ **Disable telemetry** | Turns off analytics, crash reporting and tracking. | ✅ |
+| 🛡️ **Disable telemetry** | Turns off analytics, crash reporting and tracking. The app's own switches for usage statistics and crash reports then do nothing. | ✅ |
 | 💎 **Enable Premium** | Unlocks Pro features. | ✅ |
 | 🧩 **Warn about forgotten attachments** | Asks before sending when your message mentions an attachment but has none. | ➖ |
 
@@ -972,10 +941,10 @@ Verified on: `4.2026.12.21.1423`
 | 🧩 **Hide AI chat button** | Hides the AI chat button on the main screen. | ➖ |
 | 💎 **Hide ID+ tab** | Hides the ID+ tab in the bottom bar. | ➖ |
 | 🧩 **Hide Premium tab** | Hides the Premium tab in the bottom bar. | ➖ |
-| 🧩 **Hide Rewards tab** | Hides the Rewards tab in the bottom bar. | ➖ |
+| 🧩 **Hide Rewards tab** | Hides the Rewards tab in the bottom bar. The Spam tab then shows again, unless you hide it too. | ➖ |
 | 🧩 **Hide SMS tab** | Hides the SMS tab in the bottom bar. | ➖ |
 | 🧩 **Hide Spam tab** | Hides the Spam tab in the bottom bar. | ➖ |
-| 🔕 **Hide caller ID notifications** | Hides the 'Caller ID is active' and 'Starting caller ID' notifications. | ➖ |
+| 🔕 **Hide caller ID notifications** | Hides the 'Caller ID is active' and 'Starting caller ID' notifications. Android may then stop caller ID sooner in the background. | ➖ |
 | 🔕 **Skip contacts consent prompt** | Skips the 'How Eyecon works' consent dialog during setup. | ➖ |
 
 </details>
@@ -996,11 +965,11 @@ Verified on: `9.23.4`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🚫 **Disable ads** | Turns off the inbox ads, banners, native ads and interstitials and stops the ad tracking pixels. The promotional cards the server places in the inbox (storage and eSIM hints, for example) go away with them. | ✅ |
+| 🚫 **Disable ads** | Removes ads and stops their tracking pixels. Promo cards that come with the ads go away too. | ✅ |
 | 🔕 **Disable rating prompts** | Disables the rating prompt. | ✅ |
-| 🛡️ **Disable telemetry** | Disables the app's usage tracking (Tracking2, Brain), INFOnline audience measurement, app monitoring and Sentry crash reporting. Push notifications keep working. | ✅ |
+| 🛡️ **Disable telemetry** | Turns off usage tracking, audience measurement and crash reporting. The app's own crash log switch then stays off. | ✅ |
 | 🧩 **Hide Files** | Hides the bottom bar with the Photos/Files tab. | ➖ |
-| 🧩 **Hide upsells** | Hides the upgrade offers. | ✅ |
+| 🧩 **Hide upsells** | Hides the upgrade offers in the mail list. Upgrade in Settings stays. | ✅ |
 
 </details>
 <details>
@@ -1011,11 +980,11 @@ Verified on: `26.49.9`
 | Patch | What it does | Default |
 |---|---|:-:|
 | 🧩 **Block number patterns** | Blocks calls from numbers that match your patterns of 3 or more digits, like +1800555#### or 0140*, but never contacts. | ✅ |
-| 🧩 **Disable Who viewed me** | Stops Truecaller telling others you viewed their profile. | ✅ |
+| 🧩 **Disable Who viewed me** | Stops Truecaller telling others you viewed their profile. You no longer see who viewed yours. | ✅ |
 | 🚫 **Disable ads** | Removes all ads. | ✅ |
 | 🧩 **Disable auto-launch** | Stops Truecaller from opening itself in the background. | ✅ |
 | 🧩 **Disable call button haptics** | Stops the vibration when you answer or decline a call. | ✅ |
-| 🧩 **Disable contact upload** | Stops uploading your contacts. Chat can no longer find which contacts use it. | ✅ |
+| 🧩 **Disable contact upload** | Stops uploading your contacts. Chat can no longer find which contacts use it, and Call Assistant no longer knows your contacts. | ✅ |
 | 🧩 **Disable nags** | Hides default app, permission, survey and profile reminders and the call log promo cards. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics, tracking and crash reporting. | ✅ |
 | 🔕 **Disable update prompts** | Disables the update prompts. | ✅ |
@@ -1023,7 +992,7 @@ Verified on: `26.49.9`
 | 🧩 **Fix T9 contact search** | Fixes T9 search not finding new contacts. | ✅ |
 | 🧩 **Floating navigation bar** | Turns the bottom bar into a floating glass bar. | ✅ |
 | 🧩 **GmsCore support** | Makes Google sign-in and Google services work. Requires MicroG 8. Needed for Google Drive backup. | ✅ |
-| 🧩 **Group calls** | Lets you choose how the new call log groups calls. | ➖ |
+| 🧩 **Group calls** | Lets you choose how the new call log groups calls. | ✅ |
 | 🧩 **Hide Assistant tab** | Turns off Call Assistant and hides its tab. | ✅ |
 | 🧩 **Hide Blocking tab** | Hides the Blocking tab from the bottom navigation bar. | ✅ |
 | 🧩 **Hide Messages tab** | Hides the Messages tab from the bottom navigation bar. | ✅ |
@@ -1040,13 +1009,13 @@ Verified on: `26.49.9`
 | 🧩 **Hide family button** | Turns off Family Protection and the Family plan and hides their button. | ✅ |
 | 🧩 **Hide frequently called contacts** | Hides the row of frequently called contacts above the call log. | ✅ |
 | 🧩 **Hide important senders** | Hides the Important senders section in the Messages tab. | ✅ |
-| 🧩 **Hide in recent apps** | Hides what Truecaller shows in the recent apps screen. Needs Android 13 or newer. | ➖ |
+| 🧩 **Hide in recent apps** | Hides what Truecaller shows in the recent apps screen. Needs Android 13 or newer. | ✅ |
 | 🧩 **Hide inbox cards** | Hides the info and promo cards above the Messages inbox. | ✅ |
-| 🧩 **Hide inbox categories** | Hides the Categories section on the Messages tab. | ✅ |
+| 🧩 **Hide inbox categories** | Hides the Categories section in the Messages tab. | ✅ |
 | 🧩 **Hide poor network warning** | Hides the "Your network is poor" tooltip on the in-call screen. | ✅ |
 | 🧩 **Hide profile menu items** | Adds switches to hide items in the profile menu. | ✅ |
-| 🧩 **Hide promotions** | Hides promo banners, referral offers, share and invite cards and Who viewed me promos. | ✅ |
-| 🧩 **Hide subscription offers** | Hides the plan purchase buttons in Premium settings. | ✅ |
+| 🧩 **Hide promotions** | Hides promo banners, referral offers, share and invite cards and the Who viewed me banner after calls. | ✅ |
+| 🧩 **Hide subscription offers** | Hides the plan purchase buttons in Settings > Premium. | ✅ |
 | 🧩 **Hide surveys** | Hides Truecaller's feedback surveys, such as "Did we show the right name?". | ✅ |
 | 🧩 **Hide typing status** | Stops chats showing others that you are typing. | ✅ |
 | 🧩 **Patch settings** | Adds a screen to turn supported features on or off. | ✅ |
@@ -1074,9 +1043,9 @@ Verified on: `2.4.8`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🚫 **Disable ads** | Removes ads. | ✅ |
+| 🚫 **Disable ads** | Removes ads, also the ones you can watch for batch credits. | ✅ |
 | 🧩 **Disable nags** | Hides the rate-the-app prompt. | ✅ |
-| 🧩 **Disable signature check** | Stops the "not an original version" launch block and the license error when saving tags. | ✅ |
+| 🧩 **Disable signature check** | Lets the patched app start and save tags. Keep this on. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics and crash reporting. | ✅ |
 | 💎 **Enable Premium** | Unlocks the premium features that are checked on the device. | ✅ |
 
@@ -1088,7 +1057,7 @@ Verified on: `11.27.0-261014339`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🚫 **Disable ads** | Removes all ads. | ✅ |
+| 🚫 **Disable ads** | Removes ads. | ✅ |
 | 🔕 **Disable rating prompts** | Disables the rating prompt. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics, crash reporting and tracking. | ✅ |
 | 🧩 **Hide Community tab** | Hides the Community tab from the bottom bar. | ➖ |
@@ -1124,7 +1093,7 @@ Verified on: `13.2.0`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 💎 **Enable Pro** | Unlocks premium features and plugins. | ✅ |
+| 💎 **Enable Pro** | Unlocks premium features, plugins and the ad-free option. | ✅ |
 
 </details>
 <details>
@@ -1147,7 +1116,7 @@ Verified on: `9.17.0-260909124`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🚫 **Disable ads** | Removes all ads. | ✅ |
+| 🚫 **Disable ads** | Removes ads. | ✅ |
 | 🔕 **Disable rating prompts** | Disables the rating and share prompts. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics, crash reporting and tracking. | ✅ |
 | 🧩 **Let the screen turn off in the player** | Stops the audio player from keeping the screen on. | ➖ |
@@ -1195,7 +1164,7 @@ Verified on: `10.5.8`
 | 🚫 **Disable ads** | Removes all ads. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics, crash reporting and tracking. | ✅ |
 | 🧩 **Hide main tabs** | Hides the tabs you choose from the bottom bar. | ➖ |
-| 🧩 **Skip ad consent form** | Skips the ad consent form. | ✅ |
+| 🧩 **Skip ad consent form** | Skips the ad consent form. Also turns on "Disable ads". | ✅ |
 
 </details>
 
@@ -1208,9 +1177,29 @@ Verified on: `9.9`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🚫 **Disable ads** | Removes ads. | ✅ |
+| 🚫 **Disable ads** | Removes ads, also the ones you can watch to unlock something. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics and crash reporting. | ✅ |
 | 💎 **Enable Premium** | Unlocks the premium features. | ✅ |
+
+</details>
+<details>
+<summary><b>Allente</b> &nbsp;·&nbsp; 1 patch &nbsp;·&nbsp; <code>com.canaldigital.go</code></summary>
+
+Verified on: `6.3.0.0`
+
+| Patch | What it does | Default |
+|---|---|:-:|
+| 🛡️ **Disable telemetry** | Disables analytics and app monitoring. | ✅ |
+
+</details>
+<details>
+<summary><b>Blockbuster</b> &nbsp;·&nbsp; 1 patch &nbsp;·&nbsp; <code>dk.tdc.blockbuster.nordic</code></summary>
+
+Verified on: `7.1.29`
+
+| Patch | What it does | Default |
+|---|---|:-:|
+| 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
 
 </details>
 <details>
@@ -1220,12 +1209,36 @@ Verified on: `4.40.6`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🧩 **Allow free rotation** | Lets the video player turn to portrait as well as landscape. | ➖ |
+| 🧩 **Allow free rotation** | Lets the video player turn to portrait too, even when auto-rotate is off. | ➖ |
 | 🧩 **Auto skip intro** | Skips intros and recaps automatically. | ✅ |
 | 🚫 **Disable ads** | Removes the promo banners on the front and sports pages. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics, tracking and crash reporting. | ✅ |
 | 🧩 **Keep autoplaying episodes** | Keeps playing the next episode when you have not touched the player for a while. | ✅ |
 | 🧩 **Next episode countdown** | Sets how many seconds the countdown to the next episode lasts. | ➖ |
+
+</details>
+<details>
+<summary><b>Nordisk Film+</b> &nbsp;·&nbsp; 1 patch &nbsp;·&nbsp; <code>com.nordiskfilmplus.android</code></summary>
+
+Verified on: `1.5.4`
+
+| Patch | What it does | Default |
+|---|---|:-:|
+| 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
+
+</details>
+<details>
+<summary><b>TV 2 Play</b> &nbsp;·&nbsp; 5 patches &nbsp;·&nbsp; <code>dk.tv2.tv2play</code></summary>
+
+Verified on: `2026.12-1`
+
+| Patch | What it does | Default |
+|---|---|:-:|
+| 🚫 **Disable ads** | Removes the ads played before videos. | ✅ |
+| 🔕 **Disable rating prompts** | Disables the rating prompt. | ✅ |
+| 🛡️ **Disable telemetry** | Disables analytics. | ✅ |
+| 🔕 **Disable update prompts** | Disables the optional update prompt. | ✅ |
+| 🧩 **Hide main tabs** | Hides the tabs you choose from the bottom bar. | ➖ |
 
 </details>
 <details>
@@ -1235,7 +1248,7 @@ Verified on: `11.9.0`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🚫 **Disable ads** | Removes all ads and skips the Play license check. | ✅ |
+| 🚫 **Disable ads** | Removes ads. | ✅ |
 | 💎 **Enable Premium** | Experimental: unlocks premium features. Server features stay locked. | ➖ |
 
 </details>
@@ -1246,7 +1259,7 @@ Verified on: `26.50.0`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🧩 **Allow free rotation** | Lets the video player turn to portrait as well as landscape. | ➖ |
+| 🧩 **Allow free rotation** | Lets the video player turn to portrait too when auto-rotate is on. | ➖ |
 | 🔕 **Disable rating prompts** | Disables the prompt to rate the app. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics, tracking and crash reporting. | ✅ |
 | 🚫 **Skip ads** 🧪 | Skips the ad breaks in on-demand videos. | ✅ |
@@ -1259,7 +1272,7 @@ Verified on: `3.24.5`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🚫 **Disable ads** | Stops Google Mobile Ads and AppLovin MAX from loading or showing ads. | ✅ |
+| 🚫 **Disable ads** | Removes ads. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics and event tracking. | ✅ |
 
 </details>
@@ -1271,7 +1284,7 @@ Verified on: `1.730.1226`
 | Patch | What it does | Default |
 |---|---|:-:|
 | 🚫 **Disable ads** | Disables ads. | ✅ |
-| 🧩 **Disable native signature check** | Skips the native check that kills the app when it is re-signed. | ✅ |
+| 🧩 **Disable native signature check** | Stops the video engine from closing the patched app. Keep this on. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
 | 💎 **Enable Premium** | Unlocks the Pro features. | ✅ |
 
@@ -1314,19 +1327,6 @@ Verified on: `11.0`
 
 #### 🏋️ Health & fitness
 
-<details>
-<summary><img src="assets/icons/dk.bold.png" width="16" height="16" alt=""> <b>Bold</b> &nbsp;·&nbsp; 4 patches &nbsp;·&nbsp; <code>dk.bold</code></summary>
-
-Verified on: `6.5.2`
-
-| Patch | What it does | Default |
-|---|---|:-:|
-| 🚫 **Disable ads** | Stops every Google Mobile Ads banner, native, interstitial, rewarded and app-open load. | ✅ |
-| 🛡️ **Disable telemetry** | Disables analytics, crash reporting and performance monitoring. | ✅ |
-| 🧩 **Hide betting content** | Hides odds and betting content. | ✅ |
-| 🧩 **Keep screen on** | Keeps the screen on while a match page is open. | ➖ |
-
-</details>
 <details>
 <summary><img src="assets/icons/com.hevy.png" width="16" height="16" alt=""> <b>Hevy</b> &nbsp;·&nbsp; 5 patches &nbsp;·&nbsp; <code>com.hevy</code></summary>
 
@@ -1465,7 +1465,7 @@ Verified on: `2.4.7`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🚫 **Disable ads** | Removes all ads. | ✅ |
+| 🚫 **Disable ads** | Removes all ads. Rewarded videos no longer give rewards. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics and crash reporting. | ✅ |
 | 💎 **Enable Premium** | Unlocks Bookly Pro. | ✅ |
 | 🧩 **Hide main tabs** | Hides the tabs you choose from the bottom bar. | ➖ |
@@ -1482,25 +1482,24 @@ Verified on: `2.56.0`
 | 🚫 **Disable ads** | Removes all ads and the "ads or Pro" dialog. | ✅ |
 | 🔕 **Disable rating prompts** | Disables the rating prompt. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics, crash reporting and sale promo notifications. | ✅ |
-| 🧩 **Hide What's new** | Stops the What's new screen from opening after an update. | ➖ |
+| 🧩 **Hide What's new** | Stops the What's new screen from opening after an update. | ✅ |
 | 💎 **Unlock Pro** | Unlocks Pro features. | ✅ |
 
 </details>
 <details>
-<summary><b>CamScanner</b> &nbsp;·&nbsp; 10 patches &nbsp;·&nbsp; <code>com.intsig.camscanner</code></summary>
+<summary><b>CamScanner</b> &nbsp;·&nbsp; 9 patches &nbsp;·&nbsp; <code>com.intsig.camscanner</code></summary>
 
 Verified on: `7.31.5.2612090000`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🚫 **Disable ads** | Stops every CamScanner ad position from requesting an ad. | ✅ |
-| 🧩 **Disable nags** | Hides start-up surveys, offers and tips, and the rating prompt. | ➖ |
-| 🛡️ **Disable telemetry** | Stops CamScanner's LogAgent telemetry from starting. | ✅ |
-| 💎 **Enable Premium** | Reports a local VIP account and lifetime expiry for the on-device premium gates. | ✅ |
+| 🚫 **Disable ads** | Removes all ads. | ✅ |
+| 🧩 **Disable nags** | Hides start-up surveys, offers and tips, and the rating prompt. | ✅ |
+| 🛡️ **Disable telemetry** | Turns off CamScanner's own usage reports. | ✅ |
+| 💎 **Enable Premium** | Unlocks Premium features that are checked on the device. | ✅ |
 | 🧩 **Fix cloud sync** | Lets the file list sync in a re-signed app. | ✅ |
 | 🧩 **GmsCore support** | Makes Google sign-in and Google services work. Requires MicroG 8. | ➖ |
-| 🧩 **Hide piracy warning** | Removes the not-genuine dialog and toast. | ✅ |
-| 🧩 **Remove PDF watermark** | Stops the Scanned with CamScanner watermark from being drawn into PDFs. | ✅ |
+| 🧩 **Remove PDF watermark** | Leaves the "Scanned with CamScanner" mark out of PDFs. | ✅ |
 | 🧩 **Spoof install source** | Makes CamScanner think it was installed from the Play Store, so its cloud scanner accepts the re-signed build. | ✅ |
 | 🧩 **Spoof signature** | Fixes CamScanner's signature checks and its cloud scanner after re-signing. | ✅ |
 
@@ -1525,15 +1524,15 @@ Verified on: `9.27.1`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🚫 **Disable ads** | Removes all ads. | ✅ |
+| 🚫 **Disable ads** | Removes all ads. Rewarded videos no longer give rewards. | ✅ |
 | 🧩 **Disable in-app messages** | Hides the marketing pop-ups shown inside the app. | ✅ |
 | 🔕 **Disable rating prompts** | Disables the rating prompt and the rating card on the profile screen. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics, crash reporting and tracking. | ✅ |
 | 🔕 **Disable update prompts** | Stops Listonic from asking you to update the app. | ✅ |
 | 🧩 **Hide Assistant suggestions** | Hides the Assistant suggestions below your lists. | ➖ |
 | 🧩 **Hide Broccoli coins** | Hides the Broccoli coins button and the coins card. | ➖ |
-| 💎 **Hide Premium buttons** | Hides the Premium buttons, cards and sections. | ➖ |
-| 💎 **Hide Premium offers** | Hides the Premium sale campaigns on the lists screen. | ✅ |
+| 💎 **Hide Premium buttons** | Hides the Premium button at the top and the Premium parts of your profile and the settings. | ➖ |
+| 💎 **Hide Premium offers** | Hides Premium sales on the lists screen, such as Black Friday offers. | ✅ |
 | 🧩 **Hide partner offers** | Hides the shop leaflets and partner offers on the lists screen and inside lists. | ✅ |
 | 🧩 **Remove location access** | Removes the location permissions; nearby shops and offers stop using your location. | ➖ |
 | 🧩 **Remove unneeded permissions** | Removes the advertising, ad attribution and phone state permissions. | ➖ |
@@ -1586,7 +1585,7 @@ Verified on: `5.6.3`
 |---|---|:-:|
 | 🧩 **Disable nags** | Hides the support-the-developer heart and prompt. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics. | ✅ |
-| 💎 **Enable Premium** | Unlocks TimeTune Premium locally. | ✅ |
+| 💎 **Enable Premium** | Unlocks the premium features. | ✅ |
 
 </details>
 <details>
@@ -1624,27 +1623,27 @@ Verified on: `1.101.68`
 | Patch | What it does | Default |
 |---|---|:-:|
 | 🧩 **AMOLED black theme** 🧪 | Turns the dark theme's grey backgrounds pure black. | ➖ |
-| 🧩 **Allow incognito screenshots** 🧪 | Allows screenshots, screen recording and recent-apps previews of incognito tabs. | ➖ |
+| 🧩 **Allow incognito screenshots** 🧪 | Allows screenshots, screen recording and recent-apps previews of incognito tabs. Brave has the same setting: "Allow screenshots in private tabs". | ➖ |
 | 🧩 **Auto-hide toolbar with accessibility services** 🧪 | Lets the toolbars hide while you scroll when an accessibility app other than a screen reader is on. | ✅ |
 | 🧩 **Block motion sensors** 🧪 | Stops websites from reading the motion and orientation sensors. | ➖ |
 | 🧩 **Bookmark speed dial** 🧪 | Shows your mobile bookmarks as a grid of tiles on the new tab page. | ➖ |
 | 💎 **Brave Origin** | Unlocks Brave Origin. | ✅ |
-| 🧩 **Custom new tab wallpaper** 🧪 | Shows an image you choose as the new tab page background. | ➖ |
+| 🧩 **Custom new tab wallpaper** 🧪 | Shows an image you choose as the new tab page background. Choose an image first and keep Brave's "Show Background Images" setting on. | ➖ |
 | 🧩 **DNS filter** | Forces a family-safe DNS filter and locks the browser's Secure DNS setting. | ➖ |
-| 🚫 **Disable ads** 🧪 | Hides sponsored new tab images and the Brave Rewards ads popup. | ➖ |
-| 🛡️ **Disable telemetry** 🧪 | Disables usage analytics and crash reports. | ➖ |
+| 🚫 **Disable ads** 🧪 | Hides sponsored new tab images and the Brave Rewards ads popup. | ✅ |
+| 🛡️ **Disable telemetry** 🧪 | Disables usage analytics and crash reports. | ✅ |
 | 🧩 **External download manager** | Lets you send downloads to another app, such as a download manager. | ➖ |
 | 🧩 **Force copy and paste** 🧪 | Lets you select, copy and paste text on pages that block it. | ➖ |
 | 🧩 **Force max refresh rate** 🧪 | Runs Brave at your screen's highest refresh rate. | ➖ |
 | 🧩 **Force picture-in-picture** 🧪 | Allows picture-in-picture on videos that disable it. | ➖ |
 | 🧩 **Four-column new tab tiles** 🧪 | Shows the new tab page tiles as a four-column grid instead of one scrolling row. | ➖ |
-| 🧩 **Fullscreen mode** 🧪 | Adds a menu switch that hides the toolbars and system bars while you browse. | ➖ |
-| 🔕 **Hide promotional prompts** 🧪 | Hides the recurring default browser, rating and promo prompts. | ➖ |
-| 🧩 **Keep toolbar visible** 🧪 | Stops the toolbars from hiding while you scroll. | ➖ |
-| 🧩 **Preserve last active tab** 🧪 | Keeps your last open tab on start instead of opening a new tab page after a break. | ➖ |
+| 🧩 **Fullscreen mode** 🧪 | Adds a menu switch that hides the toolbars and system bars while you browse. With an accessibility app on, it also needs "Auto-hide toolbar with accessibility services". | ➖ |
+| 🔕 **Hide promotional prompts** 🧪 | Hides the recurring default browser, rating and promo prompts. | ✅ |
+| 🧩 **Keep toolbar visible** 🧪 | Stops the toolbars from hiding while you scroll, so "Auto-hide toolbar with accessibility services" has no effect. | ➖ |
+| 🧩 **Preserve last active tab** 🧪 | Keeps your last open tab on start instead of opening a new tab page after a break. Brave has the same setting: "Last open tab" under "Opening Screen". | ➖ |
 | 🧩 **Scroll with volume keys** | Scrolls the page with the volume keys while no sound is playing. | ➖ |
 | 🧩 **Stop background sync wakeups** 🧪 | Stops websites from waking Brave to sync in the background, so offline sync waits until you open them. | ➖ |
-| 🔕 **Stop promo notifications** 🧪 | Stops Brave's reminder notifications and the notification opt-in prompt. | ➖ |
+| 🔕 **Stop promo notifications** 🧪 | Stops Brave's reminder notifications and the notification opt-in prompt. | ✅ |
 | 🧩 **Strip menu and settings bloat** 🧪 | Hides Wallet, Leo, News and VPN from the menu and settings, and Rewards from the menu. | ➖ |
 | 🧩 **Strip tracking parameters** 🧪 | Removes tracking parameters from links you copy or share. | ➖ |
 | 🧩 **Turn off Brave News** 🧪 | Removes the Brave News feed from the new tab page. | ➖ |
@@ -1680,13 +1679,13 @@ Verified on: `162.0.2`
 | Patch | What it does | Default |
 |---|---|:-:|
 | 🧩 **Add-on support** | Adds an Extensions menu to install and manage uBlock Origin, Violentmonkey, Tampermonkey, Dark Reader and Cookie-Editor, and shows their popups. Add-ons run in private mode, like every Focus tab; their data survives Erase. Installed add-ons are checked for updates from addons.mozilla.org at most once a day. | ✅ |
-| 🧩 **DNS filter** | Forces a family-safe DNS filter and locks the browser's Secure DNS setting. | ➖ |
+| 🧩 **DNS filter** | Forces a family-safe DNS filter. | ➖ |
 | 🔕 **Disable rating prompts** | Disables the rating prompt. | ✅ |
 | 🛡️ **Disable telemetry** | Disables the usage ping and experiments. | ✅ |
 | 🧩 **Enable about:config** | Enables about:config. | ✅ |
 | 🧩 **External download manager** | Lets you send downloads to another app, such as a download manager. | ➖ |
 | 🔕 **Hide promotional prompts** | Hides the search widget promo and tip bubbles. | ✅ |
-| 🧩 **Move address bar to the bottom** | Moves the address bar to the bottom of the screen. | ✅ |
+| 🧩 **Move address bar to the bottom** | Moves the address bar to the bottom of the screen. | ➖ |
 | 🧩 **Strip tracking parameters** | Removes tracking parameters from links you copy or share. | ➖ |
 
 </details>
@@ -1791,11 +1790,11 @@ Verified on: `1.16.42`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🧩 **Custom weather provider** | Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. | ➖ |
+| 🧩 **Custom weather provider** | Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. The tile needs Niagara Pro or Enable Premium. | ➖ |
 | 🛡️ **Disable telemetry** | Disables analytics, tracking and crash reporting. | ✅ |
 | 💎 **Enable Premium** | Unlocks Niagara Pro and skips the 7-day trial prompt. | ✅ |
 | 🧩 **Fix home screen numbers tile** | Hides the Channels diagnostic tip that shows up as a tile of giant numbers. | ✅ |
-| 🧩 **Hide promotions** | Hides the Pro offer, changelog, price change and survey tiles on the home screen. | ➖ |
+| 🧩 **Hide promotions** | Hides the Pro offer, changelog, price change and survey tiles on the home screen. | ✅ |
 | 🧩 **Larger font sizes** | Adds 160% and 180% to the font size setting. | ➖ |
 | 🧩 **Open Breezy Weather** | Long-pressing the hourly weather opens Breezy Weather instead of OpenWeather. | ➖ |
 | 🧩 **Raise widget stack limit** | Allows up to 20 widgets in the widget stack. | ➖ |
@@ -1820,7 +1819,7 @@ Verified on: `6.6 build 031`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🧩 **App menu while locked** | Opens an app's menu with a long press while home screen editing is locked. | ✅ |
+| 🧩 **App menu while locked** | Opens an app's menu with a long press while home screen editing is locked. Turn it on in Patch settings. | ✅ |
 | 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
 | 💎 **Enable Premium** | Unlocks the Pro features. | ✅ |
 | 💎 **Fix Galaxy Buds3 Pro widget** | Fixes widget configuration on Samsung One UI 8.5 and keeps the widget layout in sync with its size. | ✅ |
@@ -1887,8 +1886,8 @@ Verified on: `26.16.1`
 | Patch | What it does | Default |
 |---|---|:-:|
 | 🚫 **Disable ads** | Disables ads. | ✅ |
-| 🛡️ **Disable telemetry** | Disables analytics and crash reporting. | ✅ |
-| 💎 **Enable Premium** | Unlocks the premium features. | ✅ |
+| 🛡️ **Disable telemetry** | Turns off Google analytics and crash reporting. Avast's own usage reports stay. | ✅ |
+| 💎 **Enable Premium** | Unlocks the premium features. Some home cards still act as in the free version. | ✅ |
 
 </details>
 <details>
@@ -1898,7 +1897,7 @@ Verified on: `10.0`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🚫 **Disable ads** | Removes all ads. | ✅ |
+| 🚫 **Disable ads** | Removes all ads. Rewarded videos no longer give rewards. | ✅ |
 
 </details>
 <details>
@@ -1930,7 +1929,7 @@ Verified on: `1.0.35`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🚫 **Disable ads** | Removes all ads. | ✅ |
+| 🚫 **Disable ads** | Removes all ads. Advanced search then needs Enable Premium. | ✅ |
 | 🔑 **Disable license check** | Disables the Play Store license check so the app starts. | ✅ |
 | 💎 **Enable Premium** | Unlocks premium features and removes ads. | ✅ |
 | 🧩 **GmsCore support** | Makes Google sign-in and Google services work. Requires MicroG 8. Needed to show the map. | ➖ |
@@ -1956,7 +1955,7 @@ Verified on: `3.83`
 | Patch | What it does | Default |
 |---|---|:-:|
 | 🚫 **Disable ads** | Removes ads. | ✅ |
-| 🛡️ **Disable telemetry** | Turns off analytics and crash reporting. | ✅ |
+| 🛡️ **Disable telemetry** | Turns off analytics and crash reporting. The ad SDK's own tracking stops with Disable ads. | ✅ |
 | 💎 **Enable Premium** | Unlocks the ad-free purchase. | ✅ |
 
 </details>
@@ -2002,38 +2001,38 @@ Verified on: `5.9.50.48`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| 🧩 **Always incognito** | Never learns from what you type. | ➖ |
+| 🧩 **Always incognito** | Never learns from what you type; the clipboard and recent emojis are still kept. | ➖ |
 | 🧩 **Autofill in any field** | Shows password and autofill suggestions even when the field already has text. | ➖ |
-| 🧩 **Bigger clipboard history** | Keeps more items in the clipboard history. | ✅ |
+| 🧩 **Bigger clipboard history** | Keeps more items in the clipboard history; some phones already keep 200. | ✅ |
 | 🧩 **Bigger emoji history** | Keeps more emojis in the Recent tab. | ✅ |
-| 🧩 **Bigger size range** | Lets the keyboard be resized smaller and taller. | ✅ |
+| 🧩 **Bigger size range** | Lets the keyboard be resized smaller and taller. Turn it on in Patch settings. | ✅ |
 | 🧩 **Change app name** | Renames Samsung Keyboard, so the two keyboards can be told apart. | ✅ |
 | 🧩 **Change package name** | Installs next to the system Samsung Keyboard under its own package name. | ✅ |
 | 🧩 **Clipboard columns** | Sets how many columns the clipboard panel has, and how many recent items its top row shows. | ➖ |
-| 🧩 **Delete unpinned clips** | Lets you pick an age in Patch settings after which unpinned clipboard items are deleted. | ➖ |
+| 🧩 **Delete unpinned clips** | Lets you pick an age in Patch settings after which unpinned clipboard items are deleted. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off Samsung Analytics, crash reports and typed-text collection. | ✅ |
 | 🧩 **Enable non-One UI ROM support** | Makes Samsung Keyboard usable on non-One UI ROMs. | ✅ |
-| 🧩 **Faster backspace** | Backspace deletes twice as fast at every speed. | ✅ |
-| 🧩 **Faster suggestion animations** | Halves the suggestion bar's animation time. | ✅ |
-| 🧩 **Frosted glass** | Makes the keyboard background see-through and blurred. | ✅ |
+| 🧩 **Faster backspace** | Backspace deletes twice as fast. Turn it on in Patch settings. | ✅ |
+| 🧩 **Faster suggestion animations** | Halves the suggestion bar's animation time. Turn it on in Patch settings. | ✅ |
+| 🧩 **Frosted glass** | Makes the keyboard background see-through and blurred. Turn it on in Patch settings. | ✅ |
 | 🧩 **Hide Bitmoji** | Removes the Bitmoji sticker service. | ➖ |
-| 🧩 **Hide Galaxy AI** | Removes Galaxy AI from the toolbar, stickers and settings. | ➖ |
+| 🧩 **Hide Galaxy AI** | Removes Galaxy AI from the toolbar, stickers and settings. The Translate button is not part of it. | ➖ |
 | 🧩 **Hide Samsung Pass** | Removes the Samsung Pass button from the toolbar. | ➖ |
 | 🧩 **Hide Translate** | Removes the Translate button from the toolbar. | ➖ |
-| 🧩 **Hide clipboard previews** | Hides copied text and pictures in the clipboard and on the suggestion strip. | ➖ |
+| 🧩 **Hide clipboard previews** | Hides copied text and pictures in the clipboard and on the suggestion strip. Turn it on in Patch settings. | ✅ |
 | 🧩 **Hide new badges** | Removes the "new" dots from the toolbar and emoji tabs. | ✅ |
 | 🔕 **Hide predictive text download prompt** | Stops asking to download predictive text on phones other than Galaxy. | ✅ |
 | 🧩 **Hide space bar label** | Removes the language name from the space bar. | ➖ |
 | 🧩 **Hide store links** | Removes the Galaxy Store sticker button and Contact us. | ➖ |
 | 🧩 **Hide tips** | Stops the keyboard's pop-up tips. | ➖ |
-| 🧩 **Key vibration length** | Adds a key vibration length slider to Key-tap feedback. | ➖ |
+| 🧩 **Key vibration length** | Adds a key vibration length slider to Touch feedback. Non-Samsung phones also need Restore key vibration. | ✅ |
 | 🧩 **Keyboard Lab** | Unlocks Samsung's hidden Keyboard Lab: tap the app name in About Samsung Keyboard six times. | ➖ |
 | 🧩 **More pinned clips** | Lets you pin more than 20 clipboard items; phones that keep only 40 also need Bigger clipboard history. | ➖ |
 | 🧩 **No GIF tracking** | Stops GIPHY view and share pings. | ✅ |
 | 🧩 **No contacts access** | Removes the contacts permission (names in suggestions). | ➖ |
 | 🧩 **One-handed keyboard** | Offers the one-handed keyboard, for non-Samsung phones. | ✅ |
-| 🧩 **Own swipe gestures** | Lets you pick what a swipe with two or three fingers over the keys does. | ➖ |
-| 🧩 **Paste as plain text** | Pastes text from the clipboard without its formatting. Images are pasted as before. | ➖ |
+| 🧩 **Own swipe gestures** | Lets you pick what a swipe with two or three fingers over the keys does. Turn it on in Patch settings. | ✅ |
+| 🧩 **Paste as plain text** | Pastes an item you tap in the clipboard without its formatting. Turn it on in Patch settings. | ✅ |
 | 🧩 **Patch settings** | Adds a screen to turn supported features on or off. | ✅ |
 | 🧩 **Pure black theme** | Makes the Dark and Solid dark themes pure black. | ➖ |
 | 🧩 **Remove internet permission** | Keeps the keyboard offline. GIFs, stickers, translation, AI tools and language downloads stop working. | ➖ |
@@ -2044,7 +2043,7 @@ Verified on: `5.9.50.48`
 | 🧩 **Swipe down to dismiss** | Swipe down on the suggestion strip or toolbar to hide the keyboard. | ➖ |
 | 🧩 **Text editing buttons** | Adds a toolbar item with cursor, select, copy and paste buttons. | ➖ |
 | 🧩 **Toolbar item count** | Lets you place more items in the toolbar's top row; rearrange them in the toolbar editor. | ➖ |
-| 🧩 **Voice input without navigation bar button** | Starts voice input without asking for the keyboard button on the navigation bar. | ✅ |
+| 🧩 **Voice input without navigation bar button** | Starts voice input without asking for the keyboard button on the navigation bar. Turn it on in Patch settings. | ✅ |
 | 🧩 **Volume keys move the cursor** | Moves the cursor with the volume keys while the keyboard is open. | ➖ |
 
 </details>
@@ -2093,8 +2092,8 @@ Verified on: `47`
 
 | Patch | What it does | Default |
 |---|---|:-:|
-| **Change version code** | Raises the app's version code so the Play Store stops offering updates. | ➖ |
-| **Remove screenshot restriction** | Allows screenshots and screen recording in apps that block them. | ➖ |
+| **Change version code** | Raises the app's version code so the Play Store stops offering updates. Use it in every later build too, or the update will not install. | ➖ |
+| **Remove screenshot restriction** | Allows screenshots and screen recording in apps that block them, also on password screens. The app's own setting for this then has no effect. | ➖ |
 
 </details>
 
