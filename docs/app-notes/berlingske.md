@@ -30,3 +30,5 @@ seen on the emulator. B.T. runs the same code and is not covered.
 2026-12-25: "Follow system text size" also covers B.T. (same patch, see [bt.md](bt.md)).
 
 2026-12-26 (4.5.8, seen on the emulator, "Follow system text size"): text is larger at 1.3 and the layout holds.
+
+**2026-12-26.** The smoke test applies all patches of the app in one run (before: one run per patch).

@@ -50,3 +50,6 @@ Smoke PASS; CLI 2.7.0 without -f Applied Enable Premium; bytecode comparison PAS
 NOT_RUN (Dart premium UI unverified).
 
 ## Newer notes
+
+**2026-12-26.** The smoke test applies all patches in one run (before: one run per patch). The description of Disable ads no
+longer names the license step, which is skipped on 11.9.0.

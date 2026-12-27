@@ -15,3 +15,5 @@ same three patches apply. Smoke-tested; not run on a device.
 Not in stock: the dex has the app's font size key and no string with "linespac", "line_spac" or "line_height".
 Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the stock comparison pass. On the emulator 2.0
 is clearly wider, with the same text size.
+
+**2026-12-26.** The smoke test applies all patches of the app in one run (before: one run per patch).

@@ -19,3 +19,5 @@ and no text size setting of its own; whether bt.dk has one was not checked. Smok
 
 2026-12-26 (4.5.8, seen on the emulator, "Follow system text size"): the same article at 1.0 and 1.3 has larger headline, intro and
 caption, lines wrap and nothing is cut off. At 1.3 "Log ind" and "Menu" nearly touch.
+
+**2026-12-26.** The smoke test applies all patches of the app in one run (before: one run per patch).

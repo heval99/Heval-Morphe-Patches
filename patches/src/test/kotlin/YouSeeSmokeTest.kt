@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertAll
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
@@ -26,7 +27,8 @@ class YouSeeSmokeTest {
     lateinit var workDir: File
 
     @Test
-    fun `Disable telemetry sets the Firebase switches, drops the analytics component and stops Mixpanel and Nielsen`() {
+    fun `all patches of the app work together`() {
+        assertEquals(false, app.template.patches.yousee.player.turnOffNextEpisodeAutoplayPatch.default, "Manager default")
         val root = repoRoot()
         val apk = File(root, "apks/yousee/base.apk")
 
@@ -39,10 +41,22 @@ class YouSeeSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = VERSION,
-            patchNames = setOf("Disable telemetry"),
+            patchNames = setOf(
+                "Disable telemetry",
+                "Turn off next episode autoplay",
+            ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
+        // One patch run for all of them; every failing check is reported.
+        assertAll(
+            { checkTelemetry(classes) },
+            { checkNextEpisode(classes) },
+        )
+    }
+
+    /** Disable telemetry sets the Firebase switches, drops the analytics component and stops Mixpanel and Nielsen. */
+    private fun checkTelemetry(classes: List<ClassDef>) {
         // 1. The analytics component registers nothing.
         val registrar = classes.singleOrNull { it.type == ANALYTICS_REGISTRAR }
             ?: error("$ANALYTICS_REGISTRAR not found in emitted dexes")
@@ -112,22 +126,8 @@ class YouSeeSmokeTest {
         readers.forEach { assertReturnsEarlyVoid(it, label = "${wrapper.type}->${it.name}(${it.parameterTypes.joinToString()})") }
     }
 
-    @Test
-    fun `Turn off next episode autoplay keeps the banner instead of starting the next episode`() {
-        assertEquals(false, app.template.patches.yousee.player.turnOffNextEpisodeAutoplayPatch.default, "Manager default")
-        val root = repoRoot()
-        val apk = File(root, "apks/yousee/base.apk")
-        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
-
-        val classes = applyPatches(
-            apk = apk,
-            workDir = workDir,
-            pkg = PKG,
-            version = VERSION,
-            patchNames = setOf("Turn off next episode autoplay"),
-            allPatches = loadAllPatches(newestPatchBundle(root)),
-        )
-
+    /** Turn off next episode autoplay keeps the banner instead of starting the next episode. */
+    private fun checkNextEpisode(classes: List<ClassDef>) {
         // The banner's state: auto is its first value and cancelled its fourth.
         val toString = classes.theMethod("banner state") { m -> m.name == "toString" && m.strings().any { it.startsWith("BingeViewState(auto=") } }
         val state = toString.definingClass

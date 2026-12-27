@@ -48,3 +48,5 @@ Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the st
 same article): 66 px between lines at 1.4, 95 px at 2.0 and 90 px without the patch, text size the same. So Nordjyske's own
 spacing is about 1.9 (the other three papers: 1.5), and the first default, 1.8, made it tighter. The default is 2.0 since
 then, 2.2 was added and the options have no names like "Wide" any more. 1.6, 1.8 and 2.2 were not looked at on screen.
+
+**2026-12-26.** The smoke test applies all patches of the app in one run (before: one run per patch).

@@ -82,3 +82,5 @@ shows the patch is not in the app. AdGuardSmokeTest and AdGuardTvSmokeTest asser
 warn fingerprint is OK-unique on both builds; CLI without -f applied it on both. Runtime NOT_RUN.
 
 ## Newer notes
+2026-12-26: a smoke test applies all four patches together; "Retry failed filter downloads" and "Log filter update errors" hook the same two
+update methods.

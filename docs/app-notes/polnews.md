@@ -23,3 +23,5 @@ app-signing key); anchors unchanged; PolnewsSmokeTest passes.
 without -f and the full stock-vs-patched comparison verified; runtime NOT_RUN.
 
 ## Newer notes
+
+**2026-12-26.** The smoke test applies all patches of the app in one run (before: one run per patch).

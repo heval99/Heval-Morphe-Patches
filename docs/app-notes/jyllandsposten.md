@@ -53,3 +53,5 @@ scan, so the scan skips ads_mobile_sdk/. JyllandspostenSmokeTest, CLI without -f
 stock-vs-patched comparison (7 methods: 6 telemetry + the wrapper hook) verified; runtime NOT_RUN.
 
 ## Newer notes
+
+**2026-12-26.** The smoke test applies all patches of the app in one run (before: one run per patch).

@@ -60,3 +60,5 @@ classes, manifest unchanged. Opened on the emulator without a crash; the patched
 there.
 
 ## Newer notes
+
+**2026-12-26.** The smoke test applies all patches of the app in one run (before: one run per patch).

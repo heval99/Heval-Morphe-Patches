@@ -49,3 +49,5 @@ Not in stock: none of the Settings strings (channels, PIN, rentals, home device,
 next episode; "autoplay" is only in the Cast library, and the unused label "Automatisk fortsættelse" has no user in the code.
 Unit and smoke tests, CLI apply without -f (defaults and all opt-ins) and the stock comparison pass. Emulator: starts and
 shows the same login page as stock. The feature itself is NOT_RUN, it needs a signed-in account: let an episode end, see that nothing starts, then tap Start.
+
+**2026-12-26.** The smoke test applies all patches of the app in one run (before: one run per patch).
