@@ -26,7 +26,7 @@ val hideInRecentAppsPatch = truecallerControls.featurePatch(
         default = false,
         icon = "eye_off",
     ),
-    default = false,
+    default = true,
 ) {
     // The host's entry patch merges extensions/truecaller.mpe; fail loudly if the class is missing.
     classDefBy(RECENTS_PREVIEW)

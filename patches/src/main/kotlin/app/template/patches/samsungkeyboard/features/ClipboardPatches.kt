@@ -81,12 +81,13 @@ val pasteAsPlainTextPatch = samsungKeyboardControls.featurePatch(
     HevalFeature(
         id = PASTE_PLAIN,
         name = "Paste as plain text",
-        description = "Pastes text from the clipboard without its formatting. Images are pasted as before.",
+        description = "Pastes an item you tap in the clipboard without its formatting. Images and other ways to paste stay as they are.",
         category = SamsungKeyboardControlsCategory.CLIPBOARD,
         default = false,
         icon = "text",
     ),
-    default = false,
+    description = "Pastes an item you tap in the clipboard without its formatting. Turn it on in Patch settings.",
+    default = true,
 ) {
     val what = "Paste as plain text"
 
@@ -189,8 +190,8 @@ val hideClipboardPreviewsPatch = samsungKeyboardControls.featurePatch(
         default = false,
         icon = "eye_off",
     ),
-    description = "Hides copied text and pictures in the clipboard and on the suggestion strip.",
-    default = false,
+    description = "Hides copied text and pictures in the clipboard and on the suggestion strip. Turn it on in Patch settings.",
+    default = true,
 ) {
     val what = "Hide clipboard previews"
 
@@ -310,7 +311,7 @@ val hideClipboardPreviewsPatch = samsungKeyboardControls.featurePatch(
 val deleteUnpinnedClipsPatch = bytecodePatch(
     name = "Delete unpinned clips",
     description = "Lets you pick an age in Patch settings after which unpinned clipboard items are deleted.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SAMSUNG_KEYBOARD)
     dependsOn(samsungKeyboardControls.patch)

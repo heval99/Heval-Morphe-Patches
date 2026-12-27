@@ -77,7 +77,7 @@ internal val GROUP_CALLS_FEATURES: List<HevalFeature> = listOf(
 val groupCallsPatch = bytecodePatch(
     name = "Group calls",
     description = "Lets you choose how the new call log groups calls.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_TRUECALLER)
 

@@ -68,16 +68,18 @@ private fun Method.sig() = "$definingClass->$name"
 val ownSwipeGesturesPatch = samsungKeyboardControls.featurePatch(
     HevalFeature(
         id = SWIPE_GESTURES,
-        name = "Own swipe gestures",
-        description = "Uses the actions you pick under \"Swipes and their actions\" for swipes with two or three fingers over the keys.",
+        name = "Swipes with two or three fingers",
+        description = "Uses the actions you pick under \"Swipes and their actions\" for these swipes over the keys.",
         category = SamsungKeyboardControlsCategory.TYPING,
         default = false,
         // The keyboard reads its gestures when it builds its view.
         restartRequired = true,
         icon = "sliders",
     ),
-    description = "Lets you pick what a swipe with two or three fingers over the keys does.",
-    default = false,
+    // The Manager name stays; saved selections go by it.
+    name = "Own swipe gestures",
+    description = "Lets you pick what a swipe with two or three fingers over the keys does. Turn it on in Patch settings.",
+    default = true,
     dependencies = setOf(keyboardServiceHookPatch),
 ) {
     val what = "Own swipe gestures"

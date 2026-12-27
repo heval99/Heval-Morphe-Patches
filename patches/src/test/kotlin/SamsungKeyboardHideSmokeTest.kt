@@ -302,6 +302,12 @@ class SamsungKeyboardHideSmokeTest {
         // --- Patch settings lists every hide switch ---
         val registry = byType.getValue("Lapp/template/extension/hevalcontrols/Registry;").methods.single { it.name == "encoded" }.instructions()[0].stringRef()!!
         for (id in HIDE_IDS) assertTrue(id in registry, "$id is not registered in Patch settings")
+        // The section each of these is found under; the toolbar and sticker switches share one list.
+        val sections = registry.lines().filter { it.startsWith("samsungkeyboard.") }.map { it.split("\t") }.associate { it[0] to it[3] }
+        for ((id, section) in mapOf(
+            "hide_predictive_prompt" to "Pop-ups and banners", "hide_tips" to "Pop-ups and banners", "hide_space_label" to "Appearance",
+        )) assertEquals(section, sections["samsungkeyboard.$id"], id)
+        assertEquals(5, registry.lines().count { "\tHide buttons and links\t" in it }, "the list Hide buttons and links")
     }
 
     private fun assertFilterStart(code: List<Instruction>, label: String) {

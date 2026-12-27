@@ -297,7 +297,7 @@ class SamsungKeyboardSmokeTest {
             HevalFeature(
                 id = "samsungkeyboard.one_handed", name = "One-handed keyboard",
                 description = "Offers the one-handed keyboard, for non-Samsung phones.",
-                category = "Typing & gestures", default = true, restartRequired = true,
+                category = "Appearance", default = true, restartRequired = true,
             ),
             HevalFeature(
                 id = "samsungkeyboard.key_vibration", name = "Restore key vibration",
@@ -311,7 +311,7 @@ class SamsungKeyboardSmokeTest {
             ),
             HevalFeature(
                 id = "samsungkeyboard.always_incognito", name = "Always use incognito mode",
-                description = "Makes the keyboard's own incognito check always say yes, so it never learns from what you type.",
+                description = "Stops the keyboard learning from what you type. The clipboard and recent emojis are still kept.",
                 category = "Privacy", default = true, icon = "eye_off",
             ),
             HevalFeature(
@@ -326,7 +326,7 @@ class SamsungKeyboardSmokeTest {
             ),
         ) + choice(
             "samsungkeyboard.clipboard_size_", "Clipboard history size", "Clipboard", "list", listOf(100, 200, 500, 1000), 200, true,
-            { "$it items" }, { "Keeps up to $it items in the clipboard history." },
+            { "$it items" }, { "Keeps up to $it items, pinned ones included. A list that is already longer does not get shorter." },
         ) + choice(
             "samsungkeyboard.clipboard_columns_", "Clipboard columns", "Clipboard", "list", (1..6).toList(), 3, false,
             { if (it == 1) "1 column" else "$it columns" }, { "Shows the clipboard panel in $it ${if (it == 1) "column" else "columns"}." },

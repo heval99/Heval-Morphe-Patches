@@ -215,3 +215,9 @@ data comes from Galaxy Store only).
     keyboard remembers a given list in a static flag, so the helper answers "not given" for ours and it is made again each
     time the view is built. One finger is left out (stock ignores it while swipe typing is on), and so are HEADER_TOGGLE
     (it can leave the toolbar hidden once the gesture is gone), voice, translation and writing assist (not on every phone).
+
+**2026-12-26.** Rows renamed and moved (ids and Manager names unchanged): Hide tips and the predictive text prompt to Pop-ups and
+banners; One-handed keyboard and Hide space bar label to Appearance; list "Hide buttons and links". Frosted glass sets plain
+backgrounds to opacity 0, so the text editing row fell back to the phone's light or dark mode; it now takes the remembered colour from
+Glass.ownColor. More pinned clips x Clipboard history size: a history made smaller than the pins keeps only the last copy (open).
+Smoke tests PASS, runtime NOT_RUN.

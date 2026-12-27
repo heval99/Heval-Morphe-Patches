@@ -78,7 +78,7 @@ class SamsungKeyboardClipboardSmokeTest {
 
         val patches = setOf("Paste as plain text", "Hide clipboard previews", "Delete unpinned clips", "Own swipe gestures")
         val all = loadAllPatches(newestPatchBundle(root))
-        for (name in patches) assertEquals(false, all.single { it.name == name }.default, "$name is not opt-in")
+        for (name in patches) assertEquals(true, all.single { it.name == name }.default, "$name is not selected in Manager")
         val classes = applyPatches(
             apk = apk,
             workDir = workDir,

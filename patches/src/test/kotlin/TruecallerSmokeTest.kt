@@ -2138,7 +2138,7 @@ class TruecallerSmokeTest {
         // Disable ads five (incl. the Offer Hub), Hide business media the seven verified business
         // campaign toggles, Disable contact upload the Call Assistant number sync and the contact
         // editor name suggestion, Disable auto-launch one, Disable nags eleven (incl. the call-log tabs tooltip), Hide promotions six
-        // (incl. the Verified Business / priority call awareness announcements) plus the Firebase experiment "DisableWVMNotifications_65487" (on), Hide after-call
+        // (incl. the Verified Business / priority call awareness announcements), Hide after-call
         // screen for contacts two, Disable Who viewed me one and Disable telemetry four
         // (installed-apps and app process heartbeats, telecom operator name upload, CleverTap
         // notification tracking). 2026-12-14 added Hide promotions +2 experiments, Hide family button
@@ -2184,7 +2184,6 @@ class TruecallerSmokeTest {
             "featureBizPriorityCallAwareness" to 0,
             "featureShowACSAllIncoming" to 0,
             "featureShowACSAllOutgoing" to 0,
-            "DisableWVMNotifications_65487" to 1,
             "featureInvalidProfileNotification" to 0,
             "featureCtTabsMigrationTooltip" to 0,
             "featureWhoViewedMe" to 0,
@@ -2202,13 +2201,14 @@ class TruecallerSmokeTest {
             // 2026-12-19 (#268): GmsCore support keeps Drive backup on the renewable GoogleSignIn token.
             "backupGoogleLoginCredManager_61687" to 0,
         ) + TELEMETRY_TOGGLE_KEYS.associateWith { 0 }
+        // Not here on purpose: "DisableWVMNotifications_65487" (2026-12-26). Read as on, it also stops the profile view
+        // notifications a user turned on in Privacy Center; the resolvers must hold exactly the keys above.
         // The overrides of Heval Controls features apply only while their feature is on; the rest
         // (Disable ads, Disable contact upload, Disable telemetry) are unconditional.
         val gates = mapOf(
             "featureFamilyProtect" to HIDE_FAMILY_BUTTON,
             "featureCallLogRevamp" to RESTORE_CLASSIC_CALL_LOG,
             "featureAutoAppLaunchPassive" to DISABLE_AUTO_LAUNCH,
-            "DisableWVMNotifications_65487" to HIDE_PROMOTIONS,
             "featureInvalidProfileNotification" to DISABLE_NAGS,
             "featureCtTabsMigrationTooltip" to DISABLE_NAGS,
             "featureWhoViewedMe" to DISABLE_WHO_VIEWED_ME,

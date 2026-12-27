@@ -190,7 +190,7 @@ internal val emptyClipboardListGuardPatch = bytecodePatch(
 @Suppress("unused")
 val biggerClipboardHistoryPatch = bytecodePatch(
     name = "Bigger clipboard history",
-    description = "Keeps more items in the clipboard history.",
+    description = "Keeps more items in the clipboard history; some phones already keep 200.",
 ) {
     compatibleWith(COMPATIBILITY_SAMSUNG_KEYBOARD)
     dependsOn(samsungKeyboardControls.patch, emptyClipboardListGuardPatch)
@@ -234,7 +234,7 @@ val biggerClipboardHistoryPatch = bytecodePatch(
         choiceFeatures(
             idPrefix = CLIPBOARD_SIZE_PREFIX, choice = "Clipboard history size", category = SamsungKeyboardControlsCategory.CLIPBOARD,
             values = sizes, selected = limit, restartRequired = true, icon = "list",
-            name = { "$it items" }, description = { "Keeps up to $it items in the clipboard history." },
+            name = { "$it items" }, description = { "Keeps up to $it items, pinned ones included. A list that is already longer does not get shorter." },
         ).forEach(samsungKeyboardControls::register)
     }
 }
@@ -301,7 +301,7 @@ val oneHandedKeyboardPatch = samsungKeyboardControls.featurePatch(
     runtimeSwitch(
         "samsungkeyboard.one_handed", "One-handed keyboard",
         "Offers the one-handed keyboard, for non-Samsung phones.",
-        SamsungKeyboardControlsCategory.TYPING, restartRequired = true,
+        SamsungKeyboardControlsCategory.APPEARANCE, restartRequired = true,
     ),
 ) {
     gateFloatingFlag(FLOATING_ONEHAND_KEY, window = 16, id = "samsungkeyboard.one_handed", helperName = "morpheHevalOneHanded", what = "One-handed keyboard")

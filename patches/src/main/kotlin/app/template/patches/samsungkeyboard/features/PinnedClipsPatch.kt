@@ -111,8 +111,8 @@ val morePinnedClipsPatch = bytecodePatch(
         key = "pinnedClips",
         default = 50,
         values = PINNED_CLIPS_LIMITS.associateBy { "$it" },
-        title = "Pinned clips",
-        description = "How many clipboard items can be pinned (stock: 20). 20 places in the clipboard history always stay free.",
+        title = "Pinned items",
+        description = "How many clipboard items can be pinned (stock: 20). Pinning stops 20 places before the clipboard history is full.",
         required = true,
     ) { it != null && it in PINNED_CLIPS_LIMITS }
 
@@ -170,10 +170,10 @@ val morePinnedClipsPatch = bytecodePatch(
         }
 
         choiceFeatures(
-            idPrefix = PINNED_CLIPS_PREFIX, choice = "Pinned clips", category = SamsungKeyboardControlsCategory.CLIPBOARD,
+            idPrefix = PINNED_CLIPS_PREFIX, choice = "Pinned items", category = SamsungKeyboardControlsCategory.CLIPBOARD,
             values = PINNED_CLIPS_LIMITS, selected = limit, restartRequired = false, icon = "list",
             name = { "$it items" },
-            description = { "Pins up to $it items; 20 places in the clipboard history stay free." },
+            description = { "Pins up to $it items. If pinned items fill the clipboard history, only your last copy stays besides them." },
         ).forEach(samsungKeyboardControls::register)
     }
 }
