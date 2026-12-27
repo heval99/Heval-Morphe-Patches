@@ -27,6 +27,7 @@ private const val EDITING_SETTINGS = "Lapp/template/extension/hevalcontrols/Heva
 private const val EDITING_SERVICE = "Lcom/samsung/android/honeyboard/service/HoneyBoardService;"
 private const val EDITING_BEE = "${EDITING_CONTROLS}TextEditingBee;"
 private const val EDITING_CONTEXT = "Landroid/content/Context;"
+private const val EDITING_LANGUAGE = "Lcom/samsung/android/honeyboard/base/languagepack/language/Language;"
 private const val EDITING_VIEW_MODEL = "Lcom/samsung/android/honeyboard/icecone/clipboard/viewmodel/ClipboardViewModel;"
 
 /** Volume keys move the cursor, More pinned clips and Text editing buttons. */
@@ -197,7 +198,22 @@ class SamsungKeyboardEditingSmokeTest {
             val at = m.instructions().indexOfFirst { it.refText() == "Ljava/util/ArrayList;->isEmpty()Z" }
             assertEquals("Ljava/util/ArrayList;->get(I)Ljava/lang/Object;", m.instructions()[at + 3].refText())
             assertEquals(Opcode.RETURN_VOID, m.instructions()[jump(m.instructions(), at + 2)].opcode, "an empty list does not end the clean-up")
-            assertStockBesides(m, stockOf(m), setOf(at, at + 1, at + 2), "clean-up")
+            // Before that it compares with the history's size, or with 20 more than the pinned clips when that is more.
+            val code = m.instructions()
+            val room = code.indices.single { code[it].methodRef()?.name == "room" }
+            assertEquals("${EDITING_CONTROLS}PinnedClips;->room(ILjava/util/List;)I", code[room].refText())
+            assertEquals(Opcode.SGET, code[room - 1].opcode)
+            assertEquals(cap, code[room - 1].refText(), "clean-up: not the size of the clipboard history")
+            assertEquals("Ljava/util/List;->size()I", code[room - 3].refText())
+            val size = code[room - 1].reg()
+            assertEquals(listOf(size) + code[room - 3].registers(), code[room].registers(), "room(size, clips)")
+            assertEquals(Opcode.MOVE_RESULT, code[room + 1].opcode)
+            assertEquals(size, code[room + 1].reg())
+            assertEquals(Opcode.IF_LT, code[room + 2].opcode)
+            assertEquals(listOf(code[room - 2].reg(), size), code[room + 2].registers(), "clean-up: the comparison does not use the answer")
+            assertStockBesides(m, stockOf(m), setOf(room, room + 1, at, at + 1, at + 2), "clean-up")
+            val entity = m.params()[1]
+            assertEquals(listOf(entity, "$entity->getPinned()Z", null, null), java("PinnedClips", "pinned").instructions().map { it.refText() })
         }
 
         // --- 3. Text editing: our toolbar item is a complete item of the keyboard ---
@@ -306,6 +322,31 @@ class SamsungKeyboardEditingSmokeTest {
             assertTrue(at >= 0 && press[at + 1].refText() == "${EDITING_CONTROLS}TextEditing;->gesture(Ljava/lang/String;)V", "$name is not handed to the keyboard")
             assertTrue(stockByType.getValue(action).staticFields.any { it.name == name }, "the keyboard has no action $name")
         }
+
+        // Volume keys select while the row's Select is on, and Change case follows the keyboard's language.
+        assertTrue(java("VolumeCursor", "down").instructions().zipWithNext().any { (a, b) -> a.refText() == "${EDITING_CONTROLS}TextEditing;->isSelecting()Z" && b.opcode == Opcode.MOVE_RESULT }, "volume keys never select")
+        java("TextEditing", "language").let { language ->
+            val code = language.instructions()
+            val config = service.methods.single { it.name == "getBoardConfig" }.returnType
+            val holder = stockByType.getValue(EDITING_SERVICE).methods.single { it.name == "getBoardConfig" }.instructions().first { it.opcode == Opcode.IGET_OBJECT }.refText()
+            val getter = code[5].methodRef()!!
+            assertEquals(
+                listOf(EDITING_SERVICE, holder, "Lkotlin/Lazy;->getValue()Ljava/lang/Object;", null, config, getter.toString(), null, "$EDITING_LANGUAGE->getLanguageCode()Ljava/lang/String;", null, null),
+                code.map { it.refText() },
+            )
+            assertTrue(code.all { it.registers().all { r -> r == 0 } }, "language: registers")
+            assertEquals(listOf(config, EDITING_LANGUAGE), listOf(getter.definingClass, getter.returnType))
+            // The property behind the getter is the third of the class, the one Kotlin calls currentLang.
+            val names = stockByType.getValue(config).methods.single { it.name == "<clinit>" }.instructions().mapNotNull { it.stringRef() }.filter { "()" in it }
+            val index = stockByType.getValue(config).methods.single { it.name == getter.name && it.params().isEmpty() }.instructions().filterIsInstance<NarrowLiteralInstruction>().single().narrowLiteral
+            assertEquals("getCurrentLang()$EDITING_LANGUAGE", names[index], "another property of the keyboard's settings")
+            val field = service.fields.single { it.name == holder!!.substringAfter("->").substringBefore(":") }
+            assertTrue(AccessFlags.PUBLIC.isSet(field.accessFlags) && !AccessFlags.PRIVATE.isSet(field.accessFlags), "the settings holder is not public")
+        }
+        val changeCase = java("TextEditing", "changeCase").instructions().mapNotNull { it.methodRef()?.name }
+        assertEquals(listOf("getSelectedText", "next", "beginBatchEdit", "finishComposingText", "commitText", "setSelection"), changeCase.filter { it in setOf("getSelectedText", "next", "beginBatchEdit", "finishComposingText", "commitText", "setSelection") })
+        assertTrue(java("TextEditing", "paste").instructions().any { it.refText()?.startsWith("${EDITING_CONTROLS}PlainPaste;->forButton(") == true }, "the row's Paste does not ask the plain text switch")
+        assertAsks(java("PlainPaste", "forButton"), "samsungkeyboard.paste_plain")
 
         // The buttons close with the keyboard, and the extension knows the running keyboard.
         for ((name, call) in listOf(

@@ -12,7 +12,7 @@ internal const val FLOATING_ONEHAND_KEY = "SEC_FLOATING_FEATURE_COMMON_CONFIG_ON
 internal const val CUSTOM_GESTURES_LOG = "createGestureDetectInfoList by custom gesture"
 internal const val DEFAULT_GESTURES_LOG = "createGestureDetectInfoList by default gesture"
 
-private const val CLIP = "Lcom/samsung/android/honeyboard/icecone/clipboard/data/entity/Clip;"
+internal const val CLIP = "Lcom/samsung/android/honeyboard/icecone/clipboard/data/entity/Clip;"
 
 /*
  * Anchors are Samsung/Android names the keyboard keeps (its clipboard data classes, floating-feature keys, a log line),

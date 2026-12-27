@@ -18,12 +18,17 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.inputmethod.ExtractedText;
+import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.SurroundingText;
 import android.widget.Button;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
+
+import java.util.Locale;
 
 import app.template.extension.hevalcontrols.HevalSettings;
 import app.template.extension.samsungkeyboard.look.Glass;
@@ -51,10 +56,17 @@ public final class TextEditing {
     private static final int REPEAT_DELAY_MS = 400;
     private static final int REPEAT_INTERVAL_MS = 50;
 
+    private static final int OTHER_LENGTH = -2;
+
     private static PopupWindow shown;
 
     /** Whether the arrows select text (the Select button is on). */
     private static boolean selecting;
+
+    /** Whether an arrow selects text now: Select is on, so the row is open. The volume keys ask this too. */
+    static boolean isSelecting() {
+        return selecting;
+    }
 
     /** Opens the buttons, or closes them when they are open. */
     static void toggle() {
@@ -181,7 +193,7 @@ public final class TextEditing {
                 setSelecting(select, false);
                 break;
             case PASTE:
-                action(service, android.R.id.paste);
+                paste(service);
                 setSelecting(select, false);
                 break;
             case UNDO:
@@ -189,6 +201,9 @@ public final class TextEditing {
                 break;
             case REDO:
                 gesture("REDO");
+                break;
+            case CHANGE_CASE:
+                changeCase(service);
                 break;
         }
     }
@@ -208,6 +223,71 @@ public final class TextEditing {
     private static void action(InputMethodService service, int id) {
         InputConnection field = service.getCurrentInputConnection();
         if (field != null) field.performContextMenuAction(id);
+    }
+
+    /** Formatted text loses its formatting while "Paste as plain text" is on; the app pastes everything else itself. */
+    private static void paste(InputMethodService service) {
+        InputConnection field = service.getCurrentInputConnection();
+        String plain = field == null ? null : PlainPaste.forButton(service);
+        if (plain == null) {
+            action(service, android.R.id.paste);
+            return;
+        }
+        // A word that is still being typed would be replaced otherwise.
+        field.finishComposingText();
+        field.commitText(plain, 1);
+    }
+
+    /** Writes the selected text in its next case ({@link TextCase}) and selects it again. Without a selection nothing happens. */
+    private static void changeCase(InputMethodService service) {
+        InputConnection field = service.getCurrentInputConnection();
+        CharSequence selected = field == null ? null : field.getSelectedText(0);
+        if (selected == null || selected.length() == 0) return;
+        String changed = TextCase.next(selected.toString(), locale(service));
+        if (changed == null) return;
+        int start = selectionStart(field, selected.length());
+        if (start == OTHER_LENGTH) {
+            Log.w(TAG, "Change case: the app gave only a part of the selection");
+            return;
+        }
+        field.beginBatchEdit();
+        try {
+            field.finishComposingText();
+            field.commitText(changed, 1);
+            // An app that does not say where the selection is keeps the new text, with the cursor behind it.
+            if (start >= 0) field.setSelection(start, start + changed.length());
+        } finally {
+            field.endBatchEdit();
+        }
+    }
+
+    /** Where the selection starts in the whole text, -1 when the app does not say, OTHER_LENGTH when it is not [length] long. */
+    private static int selectionStart(InputConnection field, int length) {
+        SurroundingText around = field.getSurroundingText(0, 0, 0);
+        if (around != null) {
+            if (Math.abs(around.getSelectionEnd() - around.getSelectionStart()) != length) return OTHER_LENGTH;
+            if (around.getOffset() >= 0) return around.getOffset() + Math.min(around.getSelectionStart(), around.getSelectionEnd());
+        }
+        ExtractedText text = field.getExtractedText(new ExtractedTextRequest(), 0);
+        if (text == null || text.selectionStart < 0 || text.selectionEnd < 0) return -1;
+        if (Math.abs(text.selectionEnd - text.selectionStart) != length) return OTHER_LENGTH;
+        return text.startOffset + Math.min(text.selectionStart, text.selectionEnd);
+    }
+
+    /** The language the keyboard is set to, for the rules of its letters (the Turkish i); else the phone's. */
+    private static Locale locale(InputMethodService service) {
+        try {
+            String code = language(service);
+            if (code != null && !code.isEmpty()) return new Locale(code);
+        } catch (Throwable failure) {
+            HevalSettings.reportFailure(FEATURE, failure);
+        }
+        return Locale.getDefault();
+    }
+
+    /** Replaced by the patch: the code of the keyboard's language, for example "en". */
+    private static String language(InputMethodService service) {
+        throw new IllegalStateException("not finished by the patch");
     }
 
     /** Turns selecting on or off. [button] is the Select button, null when it is hidden. */

@@ -24,7 +24,8 @@ import java.util.Map;
 public final class TextEditingPage extends KeyboardPage {
     private static final String TITLE = "Text editing buttons and their order";
     private static final String INTRO = "Tick the buttons you want and use the arrows to move them. The first one is on the left. "
-            + "Close always stays, so you can get back to the toolbar. Undo and Redo work in apps that support them.";
+            + "Close always stays, so you can get back to the toolbar. Undo and Redo work in apps that support them. "
+            + "Change case turns selected text into small letters, Capitals At Each Word or ALL CAPITALS.";
 
     private final LinearLayout list;
     private final Map<EditButton, Row> rows = new EnumMap<>(EditButton.class);
@@ -140,7 +141,7 @@ public final class TextEditingPage extends KeyboardPage {
     private View resetButton() {
         return outlineButton("Reset the buttons", view -> new AlertDialog.Builder(activity)
                 .setTitle("Reset the buttons?")
-                .setMessage("The usual buttons are shown again, in the usual order. Undo and Redo are hidden again.")
+                .setMessage("The usual buttons are shown again, in the usual order. Undo, Redo and Change case are hidden again.")
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton("Reset", (dialog, which) -> {
                     show(EditOrder.parse(null));

@@ -221,3 +221,30 @@ banners; One-handed keyboard and Hide space bar label to Appearance; list "Hide 
 backgrounds to opacity 0, so the text editing row fell back to the phone's light or dark mode; it now takes the remembered colour from
 Glass.ownColor. More pinned clips x Clipboard history size: a history made smaller than the pins keeps only the last copy (open).
 Smoke tests PASS, runtime NOT_RUN.
+
+2026-12-27 (5.9.50.48): Change case, Clipboard filters, Paste several clips, and the pin limit remark. Anchors read with dexindex on
+5e08de32...9814. Emulator, clone build: the case button goes round and does nothing without a selection; All, Phone, Websites and Emails sort
+right; two ticked clips are pasted in tick order, one per line; with all three off it looks like stock. After a reboot the keyboard works on the
+password screen, and the filters are there after the unlock (Samsung ends the process itself then). Pictures filter not tried.
+  - Change case: one more button of the text editing row, hidden until ticked. TextCase (Java) picks the next form; the text is
+    written with commitText and selected again from getSurroundingText's offset, or the extracted text's. An app that tells neither
+    keeps the new text without a selection; one that gives only a part of a long selection is left alone. Formatting inside the
+    selection is lost. The rules of the letters follow the keyboard's language: HoneyBoardService.boardConfig$delegate (made public)
+    -> the settings class's only Language getter (its Kotlin property "currentLang") -> Language.getLanguageCode. xg/a.b() is no
+    source for it, it only returns the phone's locale.
+  - Not a swipe action: the executor only knows the values of Samsung's OreoShakeAction, so ours would have to take over an
+    unrelated one (HEADER_TOGGLE) and hook the executor as well.
+  - Volume keys select text while the row's Select is on. The row's Paste writes a formatted copy as text while "Paste as plain text"
+    is on; a copy without formatting, a picture or a file is still pasted by the app. The context menu action pasteAsPlainText was
+    not used, because an app without it does nothing and does not say so.
+  - Clipboard filters: ClipboardViewModel.getCategoryLayoutVisibility asks one flag (features class, 11 callers, all in the
+    clipboard). True also means Samsung's sorter (ClipEntity.setExtraStr3 from its AI writer) and a history of 200; both places get
+    Samsung's own answer back. The clip class reads its kinds from the sorter's note (bits 2 address, 4 phone, 8 website, 16 email,
+    32 picture); our rules set them from the clip's text (first 2000 characters), so older clips are sorted too. The once-only
+    database pass reads the field itself and stays off. A list of files is only under All. Numbers of 7 to 15 digits count as phone
+    numbers unless they look like a date, an amount or a network address, so an order number can be among them.
+  - Paste several clips: a button in the frame around the clipboard's bar, left of the number of ticked items, updated from the
+    bar's two methods ("this selection is not exist: " and the "%d" counter). It commits through the same callback as a tap, then
+    ends the selection like the pin buttons (mode 0, ticks off, refresh). Hardware keys do not reach the button.
+  - Pinned clips x history size: the clean-up now compares with max(size, pinned + 20), so a history made smaller than the pins keeps
+    20 other copies (was: only the last one).

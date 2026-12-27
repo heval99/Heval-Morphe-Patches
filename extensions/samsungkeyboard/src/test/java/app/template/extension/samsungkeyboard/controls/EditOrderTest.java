@@ -16,8 +16,8 @@ import java.util.Set;
 public class EditOrderTest {
     private static final List<EditButton> DEFAULT = Arrays.asList(EditButton.CLOSE, EditButton.START, EditButton.LEFT,
             EditButton.RIGHT, EditButton.END, EditButton.SELECT, EditButton.SELECT_ALL, EditButton.COPY, EditButton.PASTE);
-    /** What the two buttons of 2026-12-26 add to an order that does not name them. */
-    private static final String NEW = ",-undo,-redo";
+    /** What the later buttons (Undo and Redo of 2026-12-26, Change case of 2026-12-27) add to an order that does not name them. */
+    private static final String NEW = ",-undo,-redo,-change_case";
 
     @Test
     public void withoutASavedOrderTheRowIsAsItWas() {
@@ -54,11 +54,20 @@ public class EditOrderTest {
         }
         EditOrder order = EditOrder.parse(null);
         order.show(EditButton.UNDO, true);
-        assertEquals("close,start,left,right,end,select,select_all,copy,paste,undo,-redo", order.format());
+        assertEquals("close,start,left,right,end,select,select_all,copy,paste,undo,-redo,-change_case", order.format());
         assertEquals(order.visible(), EditOrder.parse(order.format()).visible());
         // A place the user gave them stays.
         assertEquals(Arrays.asList(EditButton.UNDO, EditButton.REDO, EditButton.CLOSE),
                 EditOrder.parse("undo,redo,close").visible().subList(0, 3));
+    }
+
+    /** An order saved by the version with Undo and Redo does not change by itself either. */
+    @Test
+    public void changeCaseStaysHiddenUntilItIsTicked() {
+        for (String saved : new String[] {null, "close,start,left,right,end,select,select_all,copy,paste,undo,redo", "redo,close,-undo"}) {
+            assertFalse(saved, EditOrder.parse(saved).visible().contains(EditButton.CHANGE_CASE));
+        }
+        assertTrue(EditOrder.parse("close,change_case").visible().contains(EditButton.CHANGE_CASE));
     }
 
     @Test
@@ -97,7 +106,7 @@ public class EditOrderTest {
         assertTrue(order.move(EditButton.CLOSE, 1));
         assertEquals("start,close,left,right,end,select,copy,select_all,paste" + NEW, order.format());
         assertFalse(order.move(EditButton.START, -1));
-        assertFalse(order.move(EditButton.REDO, 1));
+        assertFalse(order.move(EditButton.CHANGE_CASE, 1));
         assertEquals("start,close,left,right,end,select,copy,select_all,paste" + NEW, order.format());
     }
 
@@ -120,7 +129,7 @@ public class EditOrderTest {
     @Test
     public void iconsWithoutTextAreNeverMirrored() {
         for (EditButton button : EnumSet.of(EditButton.CLOSE, EditButton.START, EditButton.LEFT, EditButton.RIGHT, EditButton.END,
-                EditButton.SELECT_ALL, EditButton.COPY, EditButton.UNDO, EditButton.REDO)) {
+                EditButton.SELECT_ALL, EditButton.COPY, EditButton.UNDO, EditButton.REDO, EditButton.CHANGE_CASE)) {
             assertFalse(button.id, button.mirrors());
         }
         assertTrue(EditButton.SELECT.mirrors());

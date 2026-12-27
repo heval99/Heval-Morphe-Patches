@@ -70,13 +70,17 @@ class SamsungKeyboardClipboardSmokeTest {
         return -1
     }
 
+    /** The field with the text the card of a formatted clip commits. */
+    private fun commitText(card: com.android.tools.smali.dexlib2.iface.ClassDef) =
+        card.methods.flatMap { it.instructions().zipWithNext() }.single { it.second.methodRef()?.name == "commitText" }.first.refText()
+
     @Test
     fun `Samsung Keyboard clipboard and gesture patches emit their hooks`() {
         val root = repoRoot()
         val apk = File(root, "apks/samsungkeyboard/base.apk")
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
-        val patches = setOf("Paste as plain text", "Hide clipboard previews", "Delete unpinned clips", "Own swipe gestures")
+        val patches = setOf("Paste as plain text", "Hide clipboard previews", "Delete unpinned clips", "Own swipe gestures", "Clipboard filters", "Paste several clips")
         val all = loadAllPatches(newestPatchBundle(root))
         for (name in patches) assertEquals(true, all.single { it.name == name }.default, "$name is not selected in Manager")
         val classes = applyPatches(
@@ -287,11 +291,115 @@ class SamsungKeyboardClipboardSmokeTest {
             assertTrue(known.containsAll(GESTURE_ACTIONS))
         }
 
+        // --- 5. Filters: the keyboard's one question passes our helper, and only the panel follows it ---
+        val (flag, flagged) = calls("ClipFilters;->on").single()
+        assertEquals(listOf(Opcode.SGET_BOOLEAN, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.RETURN), flag.instructions().map { it.opcode })
+        assertEquals(List(4) { listOf(flag.instructions()[0].reg()) }, flag.instructions().map { it.registers() })
+        assertStockBesides(flag, stockOf(flag), setOf(flagged, flagged + 1), "filters: the question")
+        val own = flag.instructions()[0].refText()
+        fun asks(c: Collection<com.android.tools.smali.dexlib2.iface.ClassDef>) = c.flatMap { it.methods }.filter { m -> m.instructions().any { it.methodRef()?.let { r -> r.definingClass == flag.definingClass && r.name == flag.name && r.params().isEmpty() } == true } }
+        assertEquals(asks(stockByType.values).map { it.key() }.toSet(), asks(app).map { it.key() }.toSet())
+        // Every place that asks is the clipboard's; a new one has to be read before the next version ships.
+        assertEquals(11, asks(app).size, "places that ask for the filters: ${asks(app).map { it.key() }}")
+
+        val (sort, sorted) = calls("ClipFilters;->sort").single()
+        sort.instructions().let { code ->
+            val self = sort.implementation!!.registerCount - 2
+            assertEquals(clip, sort.definingClass)
+            assertEquals(1, sorted)
+            assertTrue(self >= 1, "v0 is the clip")
+            assertEquals(listOf(Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_LTZ, Opcode.IPUT, Opcode.RETURN_VOID), code.take(6).map { it.opcode })
+            assertEquals(listOf(listOf(0, self), listOf(0), listOf(0), listOf(0), listOf(0, self), emptyList()), code.take(6).map { it.registers() })
+            assertEquals(commitText(byType.getValue(paste.definingClass)), code[0].refText(), "another text is sorted than the one that is pasted")
+            assertEquals(setOf(code[4].refText()), stockOf(sort).instructions().filter { it.opcode == Opcode.IPUT }.map { it.refText() }.toSet(), "not the clip's kinds")
+            assertEquals(6, jump(code, 3), "-1 does not reach the stock code")
+            assertStockBesides(sort, stockOf(sort), (0..5).toSet(), "filters: kinds")
+            // Our bits are the ones the keyboard gives the same kinds.
+            val stock = stockOf(sort).instructions()
+            for ((kind, bit) in mapOf("map_address" to 2, "phone_number" to 4, "url" to 8, "email_address" to 16)) {
+                val or = stock.drop(stock.indexOfFirst { it.stringRef() == kind }).first { it.opcode == Opcode.OR_INT_LIT8 }
+                assertEquals(bit, (or as NarrowLiteralInstruction).narrowLiteral, kind)
+            }
+        }
+        // Samsung's sorter and the size of the history still go by the keyboard's own answer.
+        fun assertOwnAnswer(method: Method, more: Set<Int>, label: String) {
+            val code = method.instructions()
+            val asked = code.indices.single { code[it].methodRef()?.let { r -> r.definingClass == flag.definingClass && r.name == flag.name } == true }
+            assertEquals(listOf(Opcode.MOVE_RESULT, Opcode.SGET_BOOLEAN, Opcode.IF_EQZ), (asked + 1..asked + 3).map { code[it].opcode }, label)
+            assertEquals(own, code[asked + 2].refText(), "$label: not Samsung's own answer")
+            assertEquals(1, (asked + 1..asked + 3).map { code[it].reg() }.toSet().size, "$label: registers")
+            assertStockBesides(method, stockOf(method), more + (asked + 2), label)
+        }
+        val writer = asks(app).single { it.params().singleOrNull()?.endsWith("/data/entity/Clip;") == true && it.name != "<init>" }
+        assertTrue(writer.instructions().any { it.methodRef()?.name == "setExtraStr3" })
+        assertOwnAnswer(writer, emptySet(), "filters: Samsung's sorter")
+        val chips = calls("ClipFilters;->chips")
+        assertEquals(2, chips.size)
+        val holder = chips.map { it.first }.distinctBy { it.key() }.single()
+        holder.instructions().let { code ->
+            assertEquals("<clinit>", holder.name)
+            for ((_, at) in chips) {
+                assertEquals(listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.SPUT_OBJECT), (at - 1..at + 2).map { code[it].opcode })
+                assertEquals(1, (at - 1..at + 2).map { code[it].registers() }.toSet().size, "chips: registers")
+                val array = code.take(at).last { it.methodRef()?.name == "listOf" }.let { code[code.indexOf(it) - 2] }
+                assertEquals(6, array.registers().size, "the keyboard has another number of chips")
+            }
+            val numbers = code.take(chips.minOf { it.second }).filter { it.methodRef()?.name == "valueOf" }.size
+            assertEquals(6, numbers)
+            val bits = code.subList(code.indexOfFirst { it.methodRef()?.name == "valueOf" } - 1, chips.minOf { it.second }).filterIsInstance<NarrowLiteralInstruction>().map { it.narrowLiteral }
+            assertEquals(listOf(0, 2, 4, 8, 16, 32), bits, "the chips are in another order")
+            assertOwnAnswer(holder, chips.flatMap { listOf(it.second, it.second + 1) }.toSet(), "filters: chips and history size")
+        }
+        // The panel still counts pinned clips apart from the size of the history.
+        assertEquals(1, calls("PinnedClips;->room").size)
+
+        // --- 6. Paste several clips: the bar over the clipboard tells our button about every change ---
+        val updates = calls("ClipPaste;->update")
+        assertEquals(2, updates.size, "hooks: ${updates.map { it.first.key() }}")
+        val bar = updates.map { it.first.definingClass }.toSet().single()
+        for ((method, at) in updates) {
+            assertEquals(0, at)
+            assertEquals("V", method.returnType)
+            assertEquals(listOf(method.implementation!!.registerCount - 1), method.instructions()[0].registers(), "update(bar)")
+            assertStockBesides(method, stockOf(method), setOf(0), "bar over the clipboard")
+        }
+        val (count, show) = updates.map { it.first }.partition { m -> m.instructions().any { it.stringRef() == "%d" } }.let { it.first.single() to it.second.single() }
+        assertTrue(show.instructions().any { it.stringRef() == "this selection is not exist: " })
+        assertTrue(show.instructions().any { it.refText() == count.key() }, "opening the selection does not count")
+        val model = "Lcom/samsung/android/honeyboard/icecone/clipboard/viewmodel/ClipboardViewModel;"
+        val modelField = byType.getValue(bar).fields.single { it.type == model }.toString()
+        for ((bridge, method) in listOf("mode" to "getSelectionMode()I", "checked" to "getCheckedItems()Ljava/util/List;", "clips" to "getClipItems()Ljava/util/List;")) {
+            assertEquals(listOf(bar, modelField, "$model->$method", null, null), java("ClipPaste", bridge).instructions().map { it.refText() }, bridge)
+        }
+        assertEquals(listOf(bar, count.instructions()[1].refText(), null), java("ClipPaste", "counter").instructions().map { it.refText() })
+        assertTrue(count.instructions()[1].refText()!!.endsWith(":Landroid/widget/TextView;"))
+        assertEquals(listOf(clip, commitText(byType.getValue(paste.definingClass)), null), java("ClipPaste", "text").instructions().map { it.refText() })
+        // The end of the selection: the same steps as the keyboard's own unpin and pin buttons.
+        val endings = byType.getValue(bar).methods.filter { m -> m.instructions().any { it.refText() == "$model->updateSelectionMode(I)V" } && m.instructions().any { it.opcode == Opcode.IPUT_BOOLEAN } }
+        assertTrue(endings.isNotEmpty())
+        java("ClipPaste", "leave").instructions().let { code ->
+            assertEquals(listOf(bar, modelField, null, "$model->updateSelectionMode(I)V"), code.take(4).map { it.refText() })
+            assertEquals(0, (code[2] as NarrowLiteralInstruction).narrowLiteral)
+            assertEquals(listOf(0, 1), code[3].registers())
+            for (ending in endings) assertEquals(ending.instructions().takeLast(4).map { it.refText() }, code.takeLast(4).map { it.refText() }, ending.key())
+            assertEquals(List(3) { 2 }, code.takeLast(4).take(3).map { it.registers().last() })
+        }
+        java("ClipPaste", "untick").instructions().let { code ->
+            assertEquals(listOf(clip, null, endings.flatMap { it.instructions() }.filter { it.opcode == Opcode.IPUT_BOOLEAN }.map { it.refText() }.distinct().single(), null), code.map { it.refText() })
+            assertEquals(0, (code[1] as NarrowLiteralInstruction).narrowLiteral)
+            assertEquals(listOf(0, 1), code[2].registers())
+        }
+        java("ClipPaste", "commit").instructions().let { code ->
+            assertEquals(listOf("playTouchFeedback", "commitText"), code.mapNotNull { it.methodRef()?.name })
+            assertEquals(listOf(0, 1), code[3].registers())
+        }
+
         // --- Each switch is read and registered, and all are off at first ---
         val registry = byType.getValue("Lapp/template/extension/hevalcontrols/Registry;").methods.single { it.name == "encoded" }.instructions()[0].stringRef()!!
         fun row(id: String) = registry.lines().single { it.startsWith("$id\t") }.split("\t")
         for ((id, type) in listOf(
             "samsungkeyboard.paste_plain" to "PlainPaste", "samsungkeyboard.hide_clip_previews" to "ClipPreviews", SWIPE_GESTURES to "SwipeGestures",
+            "samsungkeyboard.clip_filters" to "ClipFilters", "samsungkeyboard.paste_several" to "ClipPaste",
         )) {
             assertEquals("0", row(id)[4], "$id is on at first")
             val code = byType.getValue("$CLIPS_CONTROLS$type;").methods.flatMap { it.instructions() }
@@ -303,6 +411,7 @@ class SamsungKeyboardClipboardSmokeTest {
             assertEquals("0", row("samsungkeyboard.clip_expiry_$hours")[4], "clips are deleted after $hours hours at first")
         }
         assertEquals("1", row(SWIPE_GESTURES)[5], "the gestures need a restart")
+        assertEquals("1", row("samsungkeyboard.clip_filters")[5], "the filters need a restart")
 
         // The page row, found by reflection.
         assertEquals(listOf(SWIPE_GESTURES), SWIPE_GESTURES_PAGE.dependencies)

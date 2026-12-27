@@ -76,12 +76,27 @@ private fun MutableMethod.untouchedParameter(index: Int, what: String, until: In
     return register
 }
 
+/** The text of a clip in the clipboard panel: what the card of a formatted clip commits without its formatting. */
+internal fun BytecodePatchContext.clipTextField(what: String): FieldReference {
+    val paste = FormattedClipPasteFingerprint.method
+    val clip = paste.parameterNames()[0]
+    val texts = classDefBy(paste.definingClass).methods.flatMap { method ->
+        val body = method.code()
+        body.indices.filter { it > 0 && body[it].call()?.let { c -> c.name == "commitText" && c.params() == listOf(STRING) } == true }
+            .map { body[it - 1].takeIf { read -> read.opcode == Opcode.IGET_OBJECT }?.fieldRef() }
+    }
+    val text = texts.singleOrNull()?.takeIf { it.definingClass == clip && it.type == STRING }
+        ?: throw PatchException("$what: ${paste.definingClass} does not commit one text field of $clip")
+    classDefBy(clip).requirePublic(what, fields = listOf(text.name))
+    return text
+}
+
 @Suppress("unused")
 val pasteAsPlainTextPatch = samsungKeyboardControls.featurePatch(
     HevalFeature(
         id = PASTE_PLAIN,
         name = "Paste as plain text",
-        description = "Pastes an item you tap in the clipboard without its formatting. Images and other ways to paste stay as they are.",
+        description = "Pastes an item you tap in the clipboard without its formatting, also with the Paste button of Text editing buttons.",
         category = SamsungKeyboardControlsCategory.CLIPBOARD,
         default = false,
         icon = "text",
@@ -107,15 +122,7 @@ val pasteAsPlainTextPatch = samsungKeyboardControls.featurePatch(
     paste.requireNoBranchTargetAt(ask, what)
 
     // 2. The text that branch commits is a field of the clip.
-    val clip = paste.parameterNames()[0]
-    val texts = classDefBy(paste.definingClass).methods.flatMap { method ->
-        val body = method.code()
-        body.indices.filter { it > 0 && body[it].call()?.let { c -> c.name == "commitText" && c.params() == listOf(STRING) } == true }
-            .map { body[it - 1].takeIf { read -> read.opcode == Opcode.IGET_OBJECT }?.fieldRef() }
-    }
-    val text = texts.singleOrNull()?.takeIf { it.definingClass == clip && it.type == STRING }
-        ?: throw PatchException("$what: ${paste.definingClass} does not commit one text field of $clip")
-    classDefBy(clip).requirePublic(what, fields = listOf(text.name))
+    val text = clipTextField(what)
 
     val scratch = paste.findFreeRegister(ask, item, mode)
     if (scratch > 15 || scratch >= paste.implementation!!.registerCount - 3 || mode > 15) {

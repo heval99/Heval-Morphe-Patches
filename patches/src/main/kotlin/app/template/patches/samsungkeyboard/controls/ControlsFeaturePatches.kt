@@ -62,7 +62,7 @@ val volumeKeysCursorPatch = samsungKeyboardControls.featurePatch(
     HevalFeature(
         id = VOLUME_CURSOR,
         name = "Volume keys move the cursor",
-        description = "Moves the cursor with the volume keys while the keyboard is open.",
+        description = "Moves the cursor with the volume keys while the keyboard is open. With Select on in the text editing row they select text.",
         category = SamsungKeyboardControlsCategory.TYPING,
         default = true,
     ),

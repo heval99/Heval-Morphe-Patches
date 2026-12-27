@@ -30,6 +30,9 @@ final class EditGlyph extends Drawable {
     /** An arrow that turns back to the left, and the same one to the right. */
     static final String UNDO = "8,4.5-4,8.5-8,12.5 4,8.5-18,8.5,4.5-18,17.5,4.5-9,17.5";
     static final String REDO = "14,4.5-18,8.5-14,12.5 18,8.5-4,8.5,4.5-4,17.5,4.5-13,17.5";
+    /** "Aa". */
+    static final String CHANGE_CASE = "3,17.5-7.5,5.5-12,17.5 4.6,13.3-10.4,13.3 "
+            + "18.5,10-18.5,17.5 16,10-13.5,10,2.5-13.5,17.5,2.5-18.5,17.5,2.5-18.5,10,2.5-16,10";
 
     /** The "move up" and "move down" buttons of the settings page. */
     static final String UP = "6,13.5-11,8.5-16,13.5";

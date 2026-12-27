@@ -23,6 +23,7 @@ import app.template.patches.shared.hevalcontrols.addHevalValueHelper
 import app.template.patches.shared.hevalcontrols.featurePatch
 import app.template.patches.shared.hevalcontrols.filterThroughHevalHelper
 import app.template.patches.shared.isWide
+import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -31,6 +32,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -144,10 +146,15 @@ internal fun BytecodePatchContext.clipboardCapField(what: String): FieldReferenc
     } ?: throw PatchException("$what: no int static read from another class in ${enforcer.sig()}")
 }
 
-/** Keeps the clipboard's clean-up from failing when every clip in a full history is pinned. */
+/**
+ * Keeps the clipboard's clean-up from failing when every clip in a full history is pinned, and lets a history with many
+ * pinned clips keep 20 others.
+ */
 internal val emptyClipboardListGuardPatch = bytecodePatch(
     description = "Lets the clipboard history hold only pinned items.",
 ) {
+    dependsOn(samsungKeyboardControls.patch)
+
     execute {
         val what = "Clipboard history"
         val enforcer = ClipEnforcerFingerprint.method
@@ -174,6 +181,19 @@ internal val emptyClipboardListGuardPatch = bytecodePatch(
         } ?: throw PatchException("$what: no free register in ${enforcer.sig()} ($locals locals)")
         val done = code.indexOfLast { it.opcode == Opcode.RETURN_VOID }
         if (done < 0) throw PatchException("$what: ${enforcer.sig()} has no return-void")
+        // Where it compares the number of clips with the size: List.size(), then the size from its static, then if-lt.
+        val cap = clipboardCapField(what)
+        val sizeRead = code.indexOfFirst { it.opcode == Opcode.SGET && it.field()?.key() == cap.key() }
+        val counted = (code.getOrNull(sizeRead - 2) as? FiveRegisterInstruction)?.takeIf {
+            (it as? ReferenceInstruction)?.reference.toString() == "Ljava/util/List;->size()I" && it.registerCount == 1
+        }?.registerC ?: throw PatchException("$what: ${enforcer.sig()} does not count the clips right before their limit")
+        val capRegister = code[sizeRead].register()
+        val test = code[sizeRead + 1] as? TwoRegisterInstruction
+        if (code[sizeRead + 1].opcode != Opcode.IF_LT || test?.registerB != capRegister || counted == capRegister || capRegister > 15 || sizeRead > getIndex) {
+            throw PatchException("$what: ${enforcer.sig()} compares the number of clips in another way")
+        }
+        enforcer.requireNoBranchTargetAt(sizeRead + 1, what)
+        classDefBy(CLIP).requirePublic(what, methods = listOf("getPinned()Z"))
         enforcer.addInstructionsAtControlFlowLabelChecked(
             getIndex,
             """
@@ -183,7 +203,25 @@ internal val emptyClipboardListGuardPatch = bytecodePatch(
             """,
             ExternalLabel("morphe_history_done", enforcer.getInstruction(done)),
         )
-        log.info("$what: empty list guarded in ${enforcer.sig()}")
+        // Pinned clips never leave less than 20 places for others, so a history full of them still keeps new copies.
+        // With the stock sizes (40 or 200, 20 pinned) this is the keyboard's own number.
+        enforcer.addInstructionsChecked(
+            sizeRead + 1,
+            """
+                invoke-static {v$capRegister, v$counted}, $PINNED_CLIPS->room(ILjava/util/List;)I
+                move-result v$capRegister
+            """,
+        )
+        finishStub(
+            PINNED_CLIPS, "pinned(Ljava/lang/Object;)Z", 0,
+            """
+                check-cast p0, $CLIP
+                invoke-virtual {p0}, $CLIP->getPinned()Z
+                move-result p0
+                return p0
+            """,
+        )
+        log.info("$what: empty list guarded and pinned clips counted in ${enforcer.sig()}")
     }
 }
 
