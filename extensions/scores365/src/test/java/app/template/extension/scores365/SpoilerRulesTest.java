@@ -22,6 +22,7 @@ import org.junit.Test;
 
 import com.scores365.entitys.GameObj;
 
+import app.template.extension.hevalcontrols.HevalSettings;
 import app.template.extension.hevalcontrols.TestSettings;
 
 /** When a marked match hides, and what is left of its tabs, scores and standings. */
@@ -224,6 +225,74 @@ public class SpoilerRulesTest {
                 assertEquals("only the header has fouls", "fouls", SpoilerScores.teamFouls(LIVE, "fouls"));
             }
         }, SpoilerFree.SURFACE_LISTS);
+    }
+
+    @Test
+    public void theAppsOwnBannerFollowsTheAlertSwitch() {
+        withSwitches(new Runnable() {
+            @Override
+            public void run() {
+                assertTrue("a marked match", SpoilerFree.blocksInAppAlert(1, 5));
+                assertFalse("another match", SpoilerFree.blocksInAppAlert(7, 5));
+                assertFalse("no match", SpoilerFree.blocksInAppAlert(0, 0));
+                SpoilerFree.useMarks(NONE, Collections.singleton("5"), false);
+                assertTrue("a marked competition", SpoilerFree.blocksInAppAlert(7, 5));
+                assertFalse("another competition", SpoilerFree.blocksInAppAlert(7, 6));
+            }
+        }, SpoilerFree.SURFACE_NOTIFICATIONS);
+        withSwitches(new Runnable() {
+            @Override
+            public void run() {
+                assertFalse("its switch is off", SpoilerFree.blocksInAppAlert(1, 5));
+            }
+        }, SpoilerFree.SURFACE_LISTS, SpoilerFree.SURFACE_MATCH_HEADER);
+    }
+
+    /** What a competition page shows: the app's CompetitionObj or CompObj. */
+    public static final class Entity {
+        private final int id;
+        private final String name;
+
+        Entity(int id, String name) {
+            this.id = id;
+            this.name = name;
+        }
+
+        public int getID() {
+            return id;
+        }
+
+        public String getName() {
+            return name;
+        }
+    }
+
+    @Test
+    public void aMarkedCompetitionHasANameWithoutHideCompetitions() {
+        assertEquals("Premier League", SpoilerFree.competitionName(7, new Entity(7, " Premier League ")));
+        assertNull("another page", SpoilerFree.competitionName(7, new Entity(8, "Serie A")));
+        assertNull(SpoilerFree.competitionName(7, new Entity(7, " ")));
+        assertNull(SpoilerFree.competitionName(7, new Entity(7, null)));
+        assertNull(SpoilerFree.competitionName(7, null));
+        assertNull("not patched in", SpoilerFree.pageEntity(new Entity(7, "Premier League")));
+    }
+
+    @Test
+    public void theNameHideCompetitionsKnowsComesFirst() {
+        TestSettings.start(new String[0], new String[]{ListFilters.COMPETITIONS}, new TestSettings.OnSave() {
+            @Override
+            public boolean save() {
+                return true;
+            }
+        });
+        try {
+            HevalSettings.setHidden(ListFilters.COMPETITIONS, "8", true);
+            assertEquals("its number is no name", "Serie A", SpoilerFree.competitionName(8, new Entity(8, "Serie A")));
+            HevalSettings.reportOptionsSeen(ListFilters.COMPETITIONS, "7", "England - Premier League");
+            assertEquals("England - Premier League", SpoilerFree.competitionName(7, new Entity(7, "Premier League")));
+        } finally {
+            TestSettings.reset();
+        }
     }
 
     @Test

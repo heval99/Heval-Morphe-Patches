@@ -7,6 +7,7 @@ import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 
 internal const val GAME_OBJ = "Lcom/scores365/entitys/GameObj;"
+internal const val BASE_OBJ = "Lcom/scores365/entitys/BaseObj;"
 internal const val GCM_NOTIFICATION = "Lcom/scores365/entitys/GCMNotificationObj;"
 internal const val ABNORMAL_TEXTS = "Lcom/scores365/entitys/extensions/AbnormalGameStatusTexts;"
 internal const val GAME_CENTER_ACTIVITY = "Lcom/scores365/gameCenter/GameCenterBaseActivity;"
@@ -26,6 +27,16 @@ internal object NotificationHandlerFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(GCM_NOTIFICATION, "Ljava/lang/Boolean;"),
     filters = listOf(string("IAA silencing push notification", StringComparisonType.STARTS_WITH)),
+)
+
+/**
+ * Shows the app's own alert banner over the open screen (15.0.4: ci9.e(Context, InAppAlertEvent)): a new alert and one
+ * that had to wait both come here. The analytics names are those of the event it sends for the banner.
+ */
+internal object InAppAlertFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;", "L"),
+    strings = listOf("in_app_alerts_show", "game_id", "competition_id"),
 )
 
 /**

@@ -108,6 +108,8 @@ private fun BytecodePatchContext.requireModel() {
     requireMethod(GAME_OBJ, "getComps", "[$COMP_OBJ")
     requireMethod(COMP_OBJ, "getID", "I")
     requireMethod(COMP_OBJ, "getName", "Ljava/lang/String;")
+    requireMethod(BASE_OBJ, "getID", "I")
+    requireMethod(BASE_OBJ, "getName", "Ljava/lang/String;")
     requireField(GCM_NOTIFICATION, "Game", NOTIFICATION_GAME)
     requireField(GCM_NOTIFICATION, "competitionId", "I")
     requireField(NOTIFICATION_GAME, "GameID", "I")
@@ -194,6 +196,76 @@ private fun BytecodePatchContext.fillCompetitionType() {
     )
 }
 
+/**
+ * The register of the entity page's fragment (15.0.4: jfi) at the bell's addView call [add]: the bell comes from its
+ * ImageView field right before the call. Also writes SpoilerFree.pageEntity(): the fragment's one getter of its team
+ * or competition.
+ */
+private fun BytecodePatchContext.entityPage(header: MutableMethod, add: Int): Int {
+    val code = header.instructions.toList()
+    val (group, bell) = code[add].callRegisters()
+    val read = code[add - 1] as? TwoRegisterInstruction
+    val field = read?.field()
+    if (read == null || field == null || read.opcode != Opcode.IGET_OBJECT || field.type != IMAGE_VIEW || read.registerA != bell) {
+        throw PatchException("${header.where()} does not add the bell of its page")
+    }
+    val page = read.registerB
+    if (page == bell || page == group || page > 15 || group > 15) {
+        throw PatchException("${header.where()}: registers v$group and v$page do not fit the competition toggle")
+    }
+    val type = classDefBy(field.definingClass)
+    val getters = type.methods.filter { it.returnType == BASE_OBJ && it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags) }
+    val getter = getters.singleOrNull() ?: throw PatchException("${type.type} has ${getters.size} getters of its entity, expected one")
+    if (!AccessFlags.PUBLIC.isSet(getter.accessFlags) || !AccessFlags.PUBLIC.isSet(type.accessFlags)) {
+        throw PatchException("${getter.where()} is not public")
+    }
+    fillStub(
+        SPOILER_FREE, "pageEntity",
+        """
+            check-cast p0, ${type.type}
+            invoke-virtual { p0 }, ${type.type}->${getter.name}()$BASE_OBJ
+            move-result-object p0
+            return-object p0
+        """,
+    )
+    return page
+}
+
+/** The number field of the alert that [show] sends to analytics as [key]. */
+private fun alertNumber(show: MutableMethod, key: String): FieldReference {
+    val code = show.instructions.toList()
+    val named = code.indices.singleOrNull { code[it].string() == key } ?: throw PatchException("${show.where()} does not send $key once")
+    val boxed = (0 until named).lastOrNull { code[it].callee() == BOX } ?: throw PatchException("${show.where()} sends no number as $key")
+    val number = code[boxed].callRegisters().single()
+    val read = code.take(boxed).lastOrNull { it.writes(number) }
+    val field = read?.field()
+    if (read == null || field == null || read.opcode != Opcode.IGET || field.type != "I" || field.definingClass != show.parameterTypes[1].toString()) {
+        throw PatchException("${show.where()} does not read $key from its alert")
+    }
+    return field
+}
+
+/** The app's own banner (in-app alerts) shows nothing about a marked match. */
+private fun hideInAppAlerts(show: MutableMethod) {
+    val game = alertNumber(show, "game_id")
+    val competition = alertNumber(show, "competition_id")
+    if (game.name == competition.name) throw PatchException("${show.where()} has one field for the match and its competition")
+    if (show.implementation!!.registerCount - show.insCount() < 2) throw PatchException("${show.where()} has no two local registers")
+    show.addInstructionsWithLabelsChecked(
+        0,
+        """
+            move-object/from16 v0, v${show.p(2)}
+            iget v1, v0, ${competition.definingClass}->${competition.name}:I
+            iget v0, v0, ${game.definingClass}->${game.name}:I
+            invoke-static { v0, v1 }, $SPOILER_FREE->blocksInAppAlert(II)Z
+            move-result v0
+            if-eqz v0, :spoiler_stock
+            return-void
+        """,
+        ExternalLabel("spoiler_stock", show.getInstruction(0)),
+    )
+}
+
 private fun Instruction.field() = (this as? ReferenceInstruction)?.reference as? FieldReference
 private fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
@@ -235,12 +307,16 @@ private fun MutableMethod.addViewCall(descriptor: String): Pair<Int, Int> {
 //    entry when the GCMNotificationObj's Game (NotificationGameObj GameID/CompetitionID) or its
 //    competitionId is marked. Notifications without a game pass. The server writes the score into
 //    the title and text, so the notification is dropped, never edited.
+// 1a. In-app alerts (surface 0, 2026-12-26): the app's own banner over any open screen is not a push but made from the
+//    live update of the match (GamesObj.getNotifications()), so it needs its own hook, with the same rule: the one
+//    method that shows a banner returns at entry when the alert's match or competition is marked.
 // 2. Match page toggle: right after GameCenterBaseActivity's toolbar builder adds the follow bell,
 //    the eye goes into the same group; the activity is the group's context and the game is its one
 //    GameObj field.
 // 3. Competition page toggle: the "SingleEntityMainPage" header observer adds the eye right after
 //    it adds the follow bell; the extension acts only on SingleEntityDashboardActivity showing a
-//    competition (intent "entityIdTag"/"entityTypeTag"; the type is read from the app's page enum).
+//    competition (intent "entityIdTag"/"entityTypeTag"; the type is read from the app's page enum). The page fragment
+//    goes along: it knows the name of the competition for the "Marked competitions" list.
 // 4. List rows (surface 1): the row score formatter (GameObj, boolean, AbnormalGameStatusTexts)
 //    returns the kickoff time at entry for a marked match; the row binder sizes the text from the
 //    same formatter, so the layout follows.
@@ -262,6 +338,7 @@ val spoilerFreeModePatch = scores365Controls.featurePatch(
     // Find every site before the first edit.
     requireModel()
     val handler = single(NotificationHandlerFingerprint, "the notification handler")
+    val alert = single(InAppAlertFingerprint, "the in-app alert banner")
     val matchToolbar = single(MatchToolbarFingerprint, "the match page toolbar builder")
     val entityHeader = single(EntityHeaderFingerprint, "the entity page header observer")
     val formatter = single(RowScoreFormatterFingerprint, "the row score formatter")
@@ -293,6 +370,9 @@ val spoilerFreeModePatch = scores365Controls.featurePatch(
         ExternalLabel("spoiler_stock", handler.getInstruction(0)),
     )
 
+    // 1a. In-app alerts.
+    hideInAppAlerts(alert)
+
     // 2. Match page toggle, right after the bell is added to the toolbar group.
     matchToolbar.addInstructionsChecked(
         bellAdd + 1,
@@ -301,9 +381,10 @@ val spoilerFreeModePatch = scores365Controls.featurePatch(
 
     // 3. Competition page toggle, right after the bell is added to the header group.
     fillCompetitionType()
+    val page = entityPage(entityHeader, headerAdd)
     entityHeader.addInstructionsChecked(
         headerAdd + 1,
-        "invoke-static/range { v$headerGroup .. v$headerGroup }, $SPOILER_FREE->addCompetitionToggle($VIEW_GROUP)V",
+        "invoke-static { v$headerGroup, v$page }, $SPOILER_FREE->addCompetitionToggle(${VIEW_GROUP}Ljava/lang/Object;)V",
     )
 
     // 4. List row score text.

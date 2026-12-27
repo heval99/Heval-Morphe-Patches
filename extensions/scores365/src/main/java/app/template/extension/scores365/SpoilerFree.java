@@ -66,7 +66,7 @@ public final class SpoilerFree {
     /** The Patch settings switch that keeps marked matches hidden after full time. */
     static final String KEEP_FINAL = "scores365.spoiler_keep_final";
 
-    /** Goal, card and result notifications of a marked match. */
+    /** Every notification and in-app alert about a marked match. */
     public static final int SURFACE_NOTIFICATIONS = 0;
     /** The score text of the match list rows. */
     public static final int SURFACE_LISTS = 1;
@@ -462,6 +462,20 @@ public final class SpoilerFree {
     }
 
     /**
+     * Patched at the entry of the method that shows the app's own alert banner over any screen (a goal, a card):
+     * true shows nothing. The same rule as {@link #blocksNotification}: every alert of a marked match.
+     */
+    public static boolean blocksInAppAlert(int game, int competition) {
+        try {
+            return isSurfaceOn(SURFACE_NOTIFICATIONS) && isSpoilerGame(game, competition);
+        } catch (Throwable failure) {
+            // Never drop an alert because of an error.
+            SpoilerFailures.report("blocksInAppAlert", SURFACE_FEATURES[SURFACE_NOTIFICATIONS], failure);
+            return false;
+        }
+    }
+
+    /**
      * Patched at the entry of the list rows' score formatter (GameObj, boolean, abnormal texts):
      * the kickoff time for a match that is hidden right now, else null (the stock text).
      */
@@ -613,9 +627,9 @@ public final class SpoilerFree {
      * bell). Acts only on SingleEntityDashboardActivity showing a competition: the entity id and
      * type come from its intent ("entityIdTag"/"entityTypeTag"). The activity writes both there for a
      * deep link too, before it builds the page. The type is the app's own enum of pages, not
-     * eDashboardEntityType: {@link #competitionType()}.
+     * eDashboardEntityType: {@link #competitionType()}. {@code page} is the app's page fragment, for the name.
      */
-    public static void addCompetitionToggle(ViewGroup group) {
+    public static void addCompetitionToggle(ViewGroup group, final Object page) {
         try {
             if (group == null || !isMasterOn()) return;
             final Activity host = activityOf(group.getContext());
@@ -624,6 +638,7 @@ public final class SpoilerFree {
             if (intent == null) return;
             final int competition = intent.getIntExtra("entityIdTag", -1);
             if (!isCompetitionPage(competition, intent.getIntExtra("entityTypeTag", -1), competitionType())) return;
+            if (isSpoilerComp(competition)) nameMark(competition, page);
             addToggle(group, new Toggle() {
                 @Override
                 public boolean isOn() {
@@ -632,7 +647,7 @@ public final class SpoilerFree {
 
                 @Override
                 public void flip() {
-                    report(host, toggle(COMPETITIONS, competition, competitionName(competition)));
+                    report(host, toggle(COMPETITIONS, competition, competitionName(competition, pageEntity(page))));
                 }
             });
         } catch (Throwable failure) {
@@ -640,9 +655,34 @@ public final class SpoilerFree {
         }
     }
 
-    /** The name "Hide competitions" has seen for {@code competition}, or null without that patch. */
-    private static String competitionName(int competition) {
-        return HevalSettings.options("scores365.hidden_competitions").get(Integer.toString(competition));
+    /** Names a competition that was marked without a name, so its row in Patch settings is no bare number. */
+    private static void nameMark(int competition, Object page) {
+        String name = competitionName(competition, pageEntity(page));
+        if (name != null) HevalSettings.reportOptionsSeen(COMPETITIONS, Integer.toString(competition), name);
+    }
+
+    /**
+     * The name of {@code competition}: the one "Hide competitions" has seen (with its country), else that of
+     * {@code entity}, the competition its page shows; null when neither knows it.
+     */
+    static String competitionName(int competition, Object entity) {
+        String key = Integer.toString(competition);
+        String seen = HevalSettings.options(ListFilters.COMPETITIONS).get(key);
+        // A picked competition without a name is listed by its number.
+        if (seen != null && !seen.equals(key)) return seen;
+        try {
+            if (entity == null || idOf(entity) != competition) return null;
+            String name = (String) entity.getClass().getMethod("getName").invoke(entity);
+            return name == null || name.trim().isEmpty() ? null : name.trim();
+        } catch (Throwable failure) {
+            SpoilerFailures.report("competitionName", FEATURE_MASTER, failure);
+            return null;
+        }
+    }
+
+    /** The team or competition a page fragment shows. Empty here; the patch writes the app's own getter call. */
+    static Object pageEntity(Object page) {
+        return null;
     }
 
     /** Runs the open match page's own update, so its score, tabs and cards follow the mark at once. */

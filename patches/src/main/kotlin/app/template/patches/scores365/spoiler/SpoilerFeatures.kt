@@ -28,8 +28,8 @@ private fun spoilerSurface(id: String, name: String, description: String) = Heva
 // user chooses what gets hidden. A hook checks its own surface (SpoilerFree.isSurfaceOn): the ids
 // and the SURFACE_* order must match SpoilerFree.SURFACE_FEATURES in extensions/scores365.
 internal val SPOILER_NOTIFICATIONS = spoilerSurface(
-    "scores365.spoiler_notifications", "Hide goal alerts",
-    "Drops goal, card and result alerts for marked matches and competitions.",
+    "scores365.spoiler_notifications", "Hide alerts for marked matches",
+    "Blocks every alert about marked matches and competitions, the full-time one too.",
 )
 internal val SPOILER_LISTS = spoilerSurface(
     "scores365.spoiler_lists", "Hide scores in match lists",

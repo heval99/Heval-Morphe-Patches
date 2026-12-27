@@ -270,7 +270,7 @@ class Scores365SmokeTest {
             }.toSet()
         }
         val expectedSurfaces = mapOf(
-            "blocksNotification" to setOf(0), "rowScoreText" to setOf(1),
+            "blocksNotification" to setOf(0), "blocksInAppAlert" to setOf(0), "rowScoreText" to setOf(1),
             "afterRowBound" to setOf(3, 4), "afterScoreBox" to setOf(2, 3, 4), "statusText" to setOf(3),
         )
         for ((name, surfaces) in expectedSurfaces) {
@@ -294,15 +294,43 @@ class Scores365SmokeTest {
         )
         assertEquals(4, h.branchTarget(2), "notification handler: an unmarked notification does not reach the stock code")
 
+        // 1a. The banner of the app's own alerts returns at entry when the alert's match or competition is marked. The
+        // two numbers are the fields the alert's own toString calls gameId and competitionId, in that order.
+        val banner = all.single {
+            it.returnType == "V" && it.params().let { p -> p.size == 2 && p[0] == "Landroid/content/Context;" } && "in_app_alerts_show" in it.strings()
+        }
+        val b = banner.instructions()
+        assertEquals(
+            listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.IGET, Opcode.IGET, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID),
+            b.take(7).map { it.opcode }, "in-app alert: spoiler path",
+        )
+        assertEquals(listOf(0, banner.p(2)), (b[0] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) }, "in-app alert: the alert's register")
+        assertEquals(listOf(1, 0, 0, 0), b.subList(1, 3).flatMap { (it as TwoRegisterInstruction).let { r -> listOf(r.registerA, r.registerB) } }, "in-app alert: field registers")
+        assertTrue(b[3].isSpoilerCall("blocksInAppAlert"), "in-app alert: ${b[3].methodRef()}")
+        assertEquals(listOf(0, 1), b[3].args(), "in-app alert: (match, competition)")
+        assertEquals(listOf(0, 0), b.subList(4, 6).map { (it as OneRegisterInstruction).registerA }, "in-app alert: answer register")
+        assertEquals(7, b.branchTarget(5), "in-app alert: an unmarked match does not reach the stock code")
+        assertEquals(1, all.sumOf { m -> m.instructions().count { it.isSpoilerCall("blocksInAppAlert") } }, "in-app alert hooks")
+        val described = byType.getValue(banner.params()[1]).methods.single { it.name == "toString" }.instructions()
+        assertTrue(described.any { it.stringRef() == "InAppAlertEvent(gameId=" } && described.any { it.stringRef() == ", competitionId=" }, "the alert's toString")
+        val numbers = described.filter { it.opcode == Opcode.IGET }.take(2).map { it.fieldRef()!!.name }
+        assertEquals(numbers, listOf(b[2], b[1]).map { it.fieldRef()!!.name }, "in-app alert: match and competition fields")
+
         // 2. and 3. Both toggles go into the bell's group right after the bell's addView: the match
-        // page toolbar builder and the entity page header observer.
-        fun assertToggleAfterBell(method: Method, bellArgs: Int, helper: String, label: String) {
+        // page toolbar builder and the entity page header observer. The latter also hands over its page, whose field the
+        // bell was just read from.
+        fun assertToggleAfterBell(method: Method, bellArgs: Int, helper: String, label: String, withPage: Boolean = false) {
             val insns = method.instructions()
             val bell = insns.indices.single {
                 insns[it].methodRef()?.let { r -> r.name == "addView" && r.parameterTypes.size == bellArgs } == true
             }
             val group = (insns[bell] as? FiveRegisterInstruction)?.registerC ?: (insns[bell] as RegisterRangeInstruction).startRegister
-            assertRangeCall(insns[bell + 1], helper, group..group, label)
+            if (withPage) {
+                assertTrue(insns[bell + 1].opcode == Opcode.INVOKE_STATIC && insns[bell + 1].isSpoilerCall(helper), "$label: ${insns[bell + 1].methodRef()}")
+                assertEquals(listOf(group, (insns[bell - 1] as TwoRegisterInstruction).registerB), insns[bell + 1].args(), "$label: (group, page)")
+            } else {
+                assertRangeCall(insns[bell + 1], helper, group..group, label)
+            }
             assertEquals(1, insns.count { it.isSpoilerCall(helper) }, "$label: $helper calls")
         }
         val toolbar = byType.getValue(GATE_ACTIVITY).methods.single {
@@ -312,7 +340,19 @@ class Scores365SmokeTest {
         val header = all.single {
             it.name == "onChanged" && it.hasString("SingleEntityMainPage") && it.hasString("Error adding notification bell")
         }
-        assertToggleAfterBell(header, 3, "addCompetitionToggle", "entity header")
+        assertToggleAfterBell(header, 3, "addCompetitionToggle", "entity header", withPage = true)
+
+        // The name of a marked competition comes from the page's own getter of what it shows.
+        val entity = extension.methods.single { it.name == "pageEntity" }.instructions()
+        assertEquals(
+            listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), entity.take(4).map { it.opcode },
+            "pageEntity body",
+        )
+        val getter = entity[1].methodRef()!!
+        assertEquals("Lcom/scores365/entitys/BaseObj;", getter.returnType, "pageEntity getter")
+        val headerCode = header.instructions()
+        val hook = headerCode.indexOfFirst { it.isSpoilerCall("addCompetitionToggle") }
+        assertEquals(headerCode[hook - 2].fieldRef()!!.definingClass, getter.definingClass, "pageEntity asks another page")
 
         // The toggle knows a competition page by the number the app puts in the intent: LEAGUE of its page enum, 1 in
         // 15.0.4 (eDashboardEntityType, where 1 is a sport, is another enum).

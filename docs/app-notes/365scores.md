@@ -251,3 +251,14 @@ hidden" and shows its result without. Not seen: a live tennis match, matches lis
 Known gaps, not fixed: a finished match has no eye on its page, so it cannot be un-marked there; its header says that the match is
 over although "Hide match status" is on; the win-loss record under the team names goes up after the match, which gives the winner
 away; the live spread chip hints at who leads.
+
+**2026-12-26.** The app's own in-app alert banner follows Spoiler-free mode: the hook is at the one method that shows it (15.0.4:
+ci9.e(Context, gi9), called from ai9.emit and the queue in hz1.invoke); it is made from GamesObj.getNotifications(), not from a push. With
+two banners up, a blocked alert still dismisses the oldest. Default match tab and Copy match details ask "Hide scores on match pages"
+instead of the master switch, a main tab failure shows on the rows that are on, and marked competitions get their name from the
+page (jfi.w0()).
+
+2026-12-27 (owner): "Spoof signature" stays unselected for now; the owner decides after the test below.
+Runtime (2026-12-27, emulator, fresh installs, no sign-in): without "Spoof signature" Firebase Installations answers 403 and the app stores
+no push token, the same as the re-signed stock app; with it the app stores one. An alert itself was not seen. FotMob and Flashscore
+store a push token without any signature patch.

@@ -95,7 +95,7 @@ public final class MatchCopy {
     private static void copy(Context context, Object game, Object competition) {
         boolean copied = false;
         try {
-            boolean hidden = SpoilerFree.isMasterOn() && SpoilerFree.hidesGame(game);
+            boolean hidden = SpoilerTabs.hides(game);
             Date start = (Date) call(game, "getSTime");
             Object venue = call(game, "getVenueObj");
             copied = MatchText.copy(context, team(game, 0), team(game, 1), score(game, hidden), competitionName(game, competition),

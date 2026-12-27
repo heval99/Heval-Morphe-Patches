@@ -130,7 +130,7 @@ private fun ClassDef.tabIds(): Map<String, Int> {
 val hideMainTabsPatch = bytecodePatch(
     name = "Hide main tabs",
     description = "Adds switches to hide tabs from the bottom bar.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_365SCORES)
 

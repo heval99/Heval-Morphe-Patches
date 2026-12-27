@@ -29,7 +29,7 @@ internal enum class ScoreText(val stock: String, val masked: String, val value: 
     ),
 }
 
-private const val BOX = "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;"
+internal const val BOX = "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;"
 private val MOVES = setOf(
     Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16,
     Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16,
