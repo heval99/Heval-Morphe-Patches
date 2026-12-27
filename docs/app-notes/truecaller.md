@@ -919,3 +919,8 @@ an account): "Hide in recent apps" (off by
 default). Truecaller never calls setRecentsScreenshotEnabled. RecentsPreview is registered first in TruecallerApp.onCreate,
 only on Android 13 and newer, and tells the system on create, resume and pause, only when the answer changes. No FLAG_SECURE,
 so screenshots still work.
+
+**Patch interactions (2026-12-26, 26.49.9).** Hide promotions no longer reads DisableWVMNotifications_65487 as on: it stopped every
+profile view notification, also for users who turned them on in Privacy Center. "No profile view notifications" (Privacy
+defaults) now decides alone. With Hide promotions but without that row the notification is back (stock default on). Smoke tests PASS, runtime NOT_RUN.
+**2026-12-27.** "Group calls" and "Hide in recent apps" are selected in Manager like every patch whose switch starts off (#254).
