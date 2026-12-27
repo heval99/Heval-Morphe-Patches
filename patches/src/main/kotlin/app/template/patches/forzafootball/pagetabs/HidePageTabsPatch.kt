@@ -79,7 +79,7 @@ private fun matchTabAdds(method: MutableMethod): Map<String, Int> {
 @Suppress("unused")
 val hidePageTabsPatch = bytecodePatch(
     name = PATCH,
-    description = "Hides the tabs you choose on match and tournament pages.",
+    description = "Hides the tabs you choose on match and tournament pages. Odds are in Hide betting content.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_FORZA_FOOTBALL)

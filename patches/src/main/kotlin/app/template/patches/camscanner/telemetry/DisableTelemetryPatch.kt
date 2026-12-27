@@ -19,7 +19,7 @@ import app.template.patches.shared.Constants.COMPATIBILITY_CAMSCANNER
 @Suppress("unused")
 val disableTelemetryPatch = bytecodePatch(
     name = "Disable telemetry",
-    description = "Stops CamScanner's LogAgent telemetry from starting.",
+    description = "Turns off CamScanner's own usage reports.",
 ) {
     compatibleWith(COMPATIBILITY_CAMSCANNER)
     dependsOn(resignedBuildPatch)

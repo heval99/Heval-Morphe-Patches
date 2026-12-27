@@ -14,7 +14,7 @@ import app.template.patches.shared.Constants.COMPATIBILITY_CAMSCANNER
 @Suppress("unused")
 val removeWatermarkPatch = bytecodePatch(
     name = "Remove PDF watermark",
-    description = "Stops the Scanned with CamScanner watermark from being drawn into PDFs.",
+    description = "Leaves the \"Scanned with CamScanner\" mark out of PDFs.",
 ) {
     compatibleWith(COMPATIBILITY_CAMSCANNER)
     dependsOn(resignedBuildPatch)

@@ -62,7 +62,7 @@ private val fullscreenModeResourcePatch = resourcePatch {
 @Suppress("unused")
 val fullscreenModePatch = bytecodePatch(
     name = "Fullscreen mode",
-    description = "Adds a menu switch that hides the toolbars and system bars while you browse.",
+    description = "Adds a menu switch that hides the toolbars and system bars while you browse. With an accessibility app on, it also needs \"Auto-hide toolbar with accessibility services\".",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_BRAVE_EXPERIMENTAL)

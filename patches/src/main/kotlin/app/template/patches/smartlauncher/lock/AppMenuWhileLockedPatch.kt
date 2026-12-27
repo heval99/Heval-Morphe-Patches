@@ -207,7 +207,10 @@ private fun BytecodePatchContext.placeholder(name: String): MutableMethod {
  * drawer's touch listener only after reading it at each touch, stays blocked, as do widgets, folders and categories.
  */
 @Suppress("unused")
-val appMenuWhileLockedPatch = smartLauncherControls.featurePatch(APP_MENU_WHILE_LOCKED) {
+val appMenuWhileLockedPatch = smartLauncherControls.featurePatch(
+    APP_MENU_WHILE_LOCKED,
+    description = "Opens an app's menu with a long press while home screen editing is locked. Turn it on in Patch settings.",
+) {
     // 1. The two long press handlers.
     val lock = lockField(SettingsRegistryFingerprint.method)
     val found = mutableListOf<Pair<String, Method>>()

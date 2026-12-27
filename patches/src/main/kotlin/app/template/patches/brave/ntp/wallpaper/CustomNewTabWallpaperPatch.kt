@@ -87,7 +87,7 @@ private val newTabWallpaperAssetPatch = resourcePatch(
 @Suppress("unused")
 val customNewTabWallpaperPatch = bytecodePatch(
     name = "Custom new tab wallpaper",
-    description = "Shows an image you choose as the new tab page background.",
+    description = "Shows an image you choose as the new tab page background. Choose an image first and keep Brave's \"Show Background Images\" setting on.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_BRAVE_EXPERIMENTAL)

@@ -61,7 +61,7 @@ private fun MethodReference.signature() =
 @Suppress("unused")
 val allowIncognitoScreenshotsPatch = bytecodePatch(
     name = "Allow incognito screenshots",
-    description = "Allows screenshots, screen recording and recent-apps previews of incognito tabs.",
+    description = "Allows screenshots, screen recording and recent-apps previews of incognito tabs. Brave has the same setting: \"Allow screenshots in private tabs\".",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_BRAVE_EXPERIMENTAL)

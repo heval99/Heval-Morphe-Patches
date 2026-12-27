@@ -18,7 +18,7 @@ import app.template.patches.shared.misc.ads.neuterAdHooks
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
     name = "Disable ads",
-    description = "Removes all ads and skips the Play license check."
+    description = "Removes ads."
 ) {
     compatibleWith(COMPATIBILITY_EXPERTPLAYER)
 

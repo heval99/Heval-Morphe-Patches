@@ -18,7 +18,7 @@ import app.template.patches.shared.Constants.COMPATIBILITY_CAMSCANNER
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
     name = "Disable ads",
-    description = "Stops every CamScanner ad position from requesting an ad.",
+    description = "Removes all ads.",
 ) {
     compatibleWith(COMPATIBILITY_CAMSCANNER)
     dependsOn(resignedBuildPatch)

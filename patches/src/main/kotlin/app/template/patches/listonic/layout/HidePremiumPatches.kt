@@ -61,7 +61,7 @@ internal val BroccoliCoinsButtonFingerprint =
 @Suppress("unused")
 val hidePremiumOffersPatch = bytecodePatch(
     name = "Hide Premium offers",
-    description = "Hides the Premium sale campaigns on the lists screen.",
+    description = "Hides Premium sales on the lists screen, such as Black Friday offers.",
 ) {
     compatibleWith(COMPATIBILITY_LISTONIC)
 
@@ -88,7 +88,7 @@ val hidePremiumOffersPatch = bytecodePatch(
 @Suppress("unused")
 val hidePremiumButtonsPatch = bytecodePatch(
     name = "Hide Premium buttons",
-    description = "Hides the Premium buttons, cards and sections.",
+    description = "Hides the Premium button at the top and the Premium parts of your profile and the settings.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_LISTONIC)

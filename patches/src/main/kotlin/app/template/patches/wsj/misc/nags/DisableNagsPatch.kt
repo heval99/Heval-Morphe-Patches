@@ -60,7 +60,7 @@ internal val needsToShowFingerprint = tooltipCheck("needsToShow", listOf("Lcom/d
 @Suppress("unused")
 val disableNagsPatch = bytecodePatch(
     name = "Disable nags",
-    description = "Hides marketing pop-ups, the campaign bar and the welcome tour.",
+    description = "Hides pop-up messages, the campaign bar and the welcome tour.",
 ) {
     compatibleWith(COMPATIBILITY_WSJ)
 

@@ -122,7 +122,7 @@ private fun BytecodePatchContext.addHiddenTabCheck(hidden: List<String>) {
 @Suppress("unused")
 val hideMatchTabsPatch = bytecodePatch(
     name = PATCH,
-    description = "Hides the tabs you choose on football match pages; the row goes too when fewer than two are left.",
+    description = "Hides the tabs you choose on football match pages; the row goes too when fewer than two are left. Odds are in Hide betting content.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_LIVESCORE)

@@ -46,7 +46,7 @@ private const val WEATHER_RESPONSE = "Lbitpit/launcher/backend/weather/model/Wea
 @Suppress("unused")
 val customWeatherProviderPatch = bytecodePatch(
     name = "Custom weather provider",
-    description = "Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account.",
+    description = "Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. The tile needs Niagara Pro or Enable Premium.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_NIAGARA)

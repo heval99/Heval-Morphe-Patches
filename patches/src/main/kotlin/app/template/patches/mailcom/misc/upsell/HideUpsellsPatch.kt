@@ -61,7 +61,7 @@ internal val UpsellCardFingerprint = toStringFingerprint("UpsellPcl(corePcl=")
 @Suppress("unused")
 val hideUpsellsPatch = bytecodePatch(
     name = "Hide upsells",
-    description = "Hides the upgrade offers.",
+    description = "Hides the upgrade offers in the mail list. Upgrade in Settings stays.",
 ) {
     compatibleWith(COMPATIBILITY_MAILCOM)
 
