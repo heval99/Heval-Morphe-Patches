@@ -1,3 +1,61 @@
+## 4.0.0-dev.11 (2026-12-27)
+
+> Pre-release on the dev channel. Changes since v4.0.0-dev.10. Stable users get these changes with the next stable release.
+
+In this release: 9 new patches and changes to 10 of the 118 supported apps (7 with patch changes, 3 with a new supported version).
+
+Needs Morphe Manager 2.11.0 or newer.
+
+### Highlights
+- In Sofascore, FotMob, Flashscore and 365Scores, "Show hidden matches for now" in Patch settings turns your match filters off until the app closes
+- **Most new patches:** Sofascore (3)
+
+### 365Scores · 15.0.4
+
+- **365Scores - Improved:** Patch settings can show hidden matches until the app closes, and lists what will change before a profile or backup replaces your settings
+
+### Brave Browser · 1.101.68
+
+- **Brave Browser - New patch:** Choose long-press menu entries — Adds a page menu entry where you choose what the menu for links, pictures and videos shows
+
+### Firefox · 162.0.2
+
+- **Firefox - New patch:** Close tabs from tab search — Adds a close button to each result of the tab search
+
+### Flashscore · 26.12.2
+
+- **Flashscore - New patch:** Hide news with chosen words — Hides articles whose headline has one of your words
+- **Flashscore - Improved:** Patch settings can show hidden matches until the app closes, and lists what will change before a profile or backup replaces your settings
+
+### FotMob · 246.18986.20261214
+
+- **FotMob - New patch:** Add TV channels to calendar entries — Adds a switch that puts your TV channels in calendar entries
+- **FotMob - Improved:** Patch settings can show hidden matches until the app closes, and lists what will change before a profile or backup replaces your settings
+
+### Samsung Keyboard · 5.9.50.48
+
+- **Samsung Keyboard - New patch:** Clipboard filters — Adds filters for phone numbers, websites, emails and images to the clipboard. Turn it on in Patch settings
+- **Samsung Keyboard - New patch:** Paste several clips — Adds a paste button for the items you tick in the clipboard. Turn it on in Patch settings
+- **Samsung Keyboard - Improved:** Text editing buttons has a new button that changes the case of the selected text, and a small clipboard history no longer drops new copies when many clips are pinned
+
+### Sofascore · 26.12.14
+
+- **Sofascore - New patch:** Add TV channels to calendar entries — Adds a switch that puts the match page's TV channels in calendar entries
+- **Sofascore - New patch:** Hide news with chosen words — Hides news whose headline or text has one of your words
+- **Sofascore - New patch:** Low memory mode — Experimental: adds a switch for Sofascore's own mode for weak phones. Leaves out some videos and live extras
+- **Sofascore - Improved:** Patch settings can show hidden matches until the app closes, and lists what will change before a profile or backup replaces your settings
+
+### Compatibility updates
+- **Eyecon:** `4.2026.12.21.1423` → `4.2026.12.24.1446`
+- **Monefy:** `1.23.7` → `1.23.9`
+- **TV Smarters Player Expert:** `11.9.0` → `12.0.2`
+
+### Download and verify
+
+[patches-4.0.0-dev.11.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.11/patches-4.0.0-dev.11.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.11/SHA256SUMS.txt) · [All changes since v4.0.0-dev.10](https://github.com/heval99/Heval-Morphe-Patches/compare/v4.0.0-dev.10...v4.0.0-dev.11)
+
+Build provenance: `gh attestation verify patches-4.0.0-dev.11.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 4.0.0-dev.10 (2026-12-27)
 
 > Pre-release on the dev channel. Changes since v4.0.0-dev.9. Stable users get these changes with the next stable release.
