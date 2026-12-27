@@ -223,3 +223,18 @@ opened; now they show as off, and a tap on analytics or statistics leaves them o
 2026-12-27 (owner): Disable ads, Disable telemetry, Hide promotional prompts and Stop promo notifications are selected in Manager.
 Checked on 1.101.68: the retention publisher and its scheduler (`fdg`) only post Brave's own reminders, and `qqk.onResult` only shows the
 "tips notifications" opt-in. Site notifications go through NotificationPlatformBridge, which is not touched.
+
+2026-12-27 (1.101.68): "Choose long-press menu entries" (opt-in) added. A row "Long-press menu" in the page menu opens a list with ticks;
+unticked entries are left out from the next long press on. Nothing is hidden until the user picks something. Unit and
+smoke tests pass and both new fingerprints are unique. Emulator (the x86-64 build, the arm64 one does not start there): unticked entries are gone
+from the menu of links and pictures, also after a restart; with nothing ticked the full menu comes back.
+
+- Place: `ContextMenuHelper.showContextMenu` asks its populator for a List of groups. The list goes through `LongPressMenu.filter` before
+  Brave checks whether it is empty, so both populators are covered.
+- An entry is known by the resource name of its menu id (`contextmenu_copy_image`), read at runtime. String names are obfuscated in this
+  app, id names are not. An entry we do not know stays, and so do entries that another patch might add.
+- If every entry of a menu would go, the whole stock menu is shown: Brave opens nothing for an empty list.
+- A group that ends up empty is taken out too. Brave draws the line before a group first and only then looks whether it is empty.
+- Without a choice (always shown): Load image, Copy (phone and email), Show details, Open in Brave browser and the shared highlight entries.
+- The smoke test compares the app's whole table of menu ids, so a new entry in an update fails there and can be offered.
+- The page entries (back, reload, print) only appear where Brave shows a menu for an empty spot, mostly with a mouse.
