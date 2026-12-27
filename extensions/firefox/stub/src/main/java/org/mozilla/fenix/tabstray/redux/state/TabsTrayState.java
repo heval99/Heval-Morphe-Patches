@@ -27,6 +27,10 @@ public final class TabsTrayState {
         throw new UnsupportedOperationException();
     }
 
+    public TabSearchState getTabSearchState() {
+        throw new UnsupportedOperationException();
+    }
+
     public static final class NormalTabsState {
         private NormalTabsState() {
         }

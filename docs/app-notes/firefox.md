@@ -159,3 +159,20 @@ private and normal tabs stay apart and a tab in a group stays.
 - Custom tabs and web apps are not in the tab manager's lists, so they are never counted or closed.
 - R8 renames the menu entry, text and function types: they are read from the stock "Tab settings" entry, whose left-out-argument
   mask is copied too. The entry's text is English only.
+
+2026-12-27 (162.0.2): "Close tabs from tab search" (opt-in) added. Unit and smoke
+tests pass. Emulator: a cross closes the tab and the search stays open, Undo brings it back, a double tap closes only one, also with private
+tabs and the last tab; tab groups not tried. The Firefox patches have no fingerprints, so there is nothing for the probe to check.
+
+- Each result row is the app's `BasicTabListItem`, which already has a close cross. The search leaves out three arguments (mask 200 = shape 8,
+  show the cross 64, close 128, read from the row's own default tests). The patch passes the last two, so the mask is 8.
+- A tap calls the controller's `handleTabDeletion`, as the cross in the tab list does: same undo message, same warning for the last private
+  tab with a running download, same behaviour for the last tab.
+- Only tab of a group: the app's own question "close tab and delete group". Bigger groups: the tab closes at once. Undo brings the tab
+  back outside its group, because `TabGroupMiddleware` forgets the group when a tab goes (stock).
+- The results come from `TabSearchMiddleware`, which only ran when the text changed. It now runs again with the same text on every
+  `TabDataUpdateReceived`, so a closed tab leaves and Undo brings it back. Without a search text nothing is added.
+- The tab manager's messages were only drawn by the tab list. The search screen now draws the same ones, or Undo would show up
+  after going back. The keyboard closes on a tap on the cross, because the message sits at the bottom.
+- "Close all results" was left out: it needs new Compose elements, and those function names change with every version.
+- `TabManager.java` holds the open tab manager's controller for this patch and "Close duplicate tabs".

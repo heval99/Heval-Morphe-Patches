@@ -7,20 +7,12 @@ import org.mozilla.fenix.tabstray.redux.state.TabsTrayState;
 
 import android.util.Log;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
 /** The entry "Close N duplicate tabs" in the menu of the tab manager. All calls come from the main thread. */
 public final class CloseDuplicateTabs {
-    private static WeakReference<DefaultTabManagerController> controller = new WeakReference<>(null);
-
     private CloseDuplicateTabs() {
-    }
-
-    /** The tab manager is being opened. */
-    public static void opened(DefaultTabManagerController opened) {
-        controller = new WeakReference<>(opened);
     }
 
     /** The text of the entry, or null when the open page has no duplicates. */
@@ -86,7 +78,7 @@ public final class CloseDuplicateTabs {
         }
 
         public Object invoke() {
-            DefaultTabManagerController open = controller.get();
+            DefaultTabManagerController open = TabManager.controller();
             if (open != null) open.morpheCloseDuplicateTabs();
             return null;
         }

@@ -85,7 +85,7 @@ class FirefoxSmokeTest {
     }
 
     @Test
-    fun `Firefox telemetry, sponsored content, about-config, secret settings, prompts, background tabs, duplicate tabs, DNS, OLED theme and VPN are patched`() {
+    fun `Firefox telemetry, sponsored content, about-config, secret settings, prompts, background tabs, duplicate tabs, tab search, DNS, OLED theme and VPN are patched`() {
         val root = repoRoot()
         val apk = File(root, "apks/firefox/base.apk")
 
@@ -106,6 +106,7 @@ class FirefoxSmokeTest {
                 "Hide promotional prompts",
                 "Keep background tabs loaded",
                 "Close duplicate tabs",
+                "Close tabs from tab search",
                 DNS_FILTER,
                 "Enable OLED theme",
                 "Hide built-in VPN",
@@ -402,6 +403,9 @@ class FirefoxSmokeTest {
 
         // ── Close duplicate tabs ───────────────────────────────────────────────────────────
         assertDuplicatesEntry(::classDef)
+
+        // ── Close tabs from tab search ─────────────────────────────────────────────────────
+        assertSearchCloseButtons(classes, ::classDef)
 
         // ── DNS filter ─────────────────────────────────────────────────────────────────────
         // Default options: GeckoView TRR only (3) with the default resolver, the stored choice

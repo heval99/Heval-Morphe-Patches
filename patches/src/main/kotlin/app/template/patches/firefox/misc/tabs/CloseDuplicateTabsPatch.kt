@@ -33,10 +33,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 private const val EXTENSION = "Lapp/template/extension/firefox/CloseDuplicateTabs;"
 private const val CLICK = "Lapp/template/extension/firefox/CloseDuplicateTabs\$Click;"
 
-private const val TABS_TRAY = "Lorg/mozilla/fenix/tabstray"
 private const val TOOLBAR = "$TABS_TRAY/ui/fab/TabManagerFloatingToolbarKt;"
-private const val CONTROLLER = "$TABS_TRAY/controller/DefaultTabManagerController;"
-private const val STATE = "$TABS_TRAY/redux/state/TabsTrayState;"
 private const val PAGE = "$TABS_TRAY/redux/state/Page;"
 
 private const val TAG_PREFIX = "tabstray.banner.threeDotButton."
@@ -73,6 +70,7 @@ val closeDuplicateTabsPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_FIREFOX)
 
+    dependsOn(tabManagerControllerPatch)
     extendWith("extensions/firefox.mpe")
 
     execute {
@@ -89,15 +87,7 @@ val closeDuplicateTabsPatch = bytecodePatch(
         // ── 2. Closing: the app's own bulk close and its undo message, like "close selected tabs" ──
         addCloseMethod()
 
-        // ── 3. The extension knows the open tab manager's controller (weakly) ───────────────
-        val constructor = firefoxClass(CONTROLLER).methods.singleOrNull { it.name == "<init>" }
-            ?: throw PatchException("$CONTROLLER has not exactly one constructor")
-        val end = constructor.insns().withIndex().singleOrNull { it.value.opcode == Opcode.RETURN_VOID }?.index
-            ?: throw PatchException("$CONTROLLER-><init> has not exactly one return")
-        constructor.requireNoBranchTargetAt(end, "Close duplicate tabs")
-        constructor.addInstructionsChecked(end, "invoke-static/range {p0 .. p0}, $EXTENSION->opened($CONTROLLER)V")
-
-        // ── 4. The menu entry ───────────────────────────────────────────────────────────────
+        // ── 3. The menu entry ───────────────────────────────────────────────────────────────
         addMenuEntry()
     }
 }

@@ -85,7 +85,7 @@ internal fun assertDuplicatesEntry(classDef: (String) -> ClassDef) {
     assertInserted(
         "tab manager controller",
         constructor,
-        mapOf(stockOf(constructor).instructions().lastIndex to listOf("invoke-static/range v$self..+1 $EXTENSION->opened($CONTROLLER)V")),
+        mapOf(stockOf(constructor).instructions().lastIndex to listOf("invoke-static/range v$self..+1 Lapp/template/extension/firefox/TabManager;->opened($CONTROLLER)V")),
         takesJumps = false,
     )
 
