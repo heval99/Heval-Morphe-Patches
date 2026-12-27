@@ -115,5 +115,14 @@ class CamScannerSignInOnlySmokeTest {
         val c2dm = "com.google.android.c2dm.intent.REGISTER"
         assertTrue(stock.methodsHolding(c2dm).isNotEmpty(), "stock has no c2dm REGISTER constant: wrong anchor")
         assertEquals(stock.methodsHolding(c2dm), classes.methodsHolding(c2dm), "c2dm REGISTER holders changed")
+
+        // 6. "GmsCore support" alone brings both spoofs along, like CamScanner's other patches (#287).
+        assertSpoofSignature(
+            classes,
+            CS_PKG,
+            "3573b53feb45b6bc34f56abcae5584c0071df854",
+            "Lcom/intsig/camscanner/launch/CsApplication;",
+        )
+        assertInstallSourceSpoofed(classes, "com.android.vending")
     }
 }
