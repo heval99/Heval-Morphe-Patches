@@ -143,4 +143,16 @@ public class HistoryTest {
         assertEquals(Collections.singletonList(60L), History.tooOld(Arrays.asList(6L, 100L, 90L, 80L, 70L, 60L), 6));
         assertEquals(Collections.singletonList(80L), History.tooOld(Arrays.asList(6L, 100L, 90L, 80L, 5L, 4L), 6));
     }
+
+    @Test
+    public void aListAndItsKeptPicksAreOneChange() {
+        java.util.Map<String, Object> before = new java.util.HashMap<>(), after = new java.util.HashMap<>();
+        before.put("l.app.countries", java.util.Collections.singleton("ES"));
+        after.put("x.app.countries", java.util.Collections.singleton("ES"));
+        after.put("f.app.countries_only", true);
+        org.junit.Assert.assertEquals(java.util.Arrays.asList("app.countries", "app.countries_only"), History.changed(before, after));
+        before.clear();
+        after.remove("f.app.countries_only");
+        org.junit.Assert.assertEquals(java.util.Collections.singletonList("app.countries"), History.changed(before, after));
+    }
 }

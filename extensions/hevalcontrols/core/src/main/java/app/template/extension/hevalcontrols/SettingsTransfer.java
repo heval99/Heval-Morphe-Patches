@@ -74,6 +74,10 @@ public final class SettingsTransfer {
                 for (String key : new TreeSet<>(HevalSettings.pickedHidden(feature.id))) {
                     out.append("l\t").append(feature.id).append('\t').append(key).append('\n');
                 }
+                // What a turned around list keeps for the other way: a setting older versions skip.
+                for (String key : new TreeSet<>(HevalSettings.pickedOtherWay(feature.id))) {
+                    out.append("l\t").append(feature.id).append(HevalSettings.OTHER_SUFFIX).append('\t').append(key).append('\n');
+                }
             } else {
                 out.append("f\t").append(feature.id).append('\t').append(HevalSettings.isChosen(feature.id) ? '1' : '0').append('\n');
             }
@@ -173,20 +177,32 @@ public final class SettingsTransfer {
                     unreadable++;
                     continue;
                 }
-                Feature feature = registry.feature(fields[1]);
+                boolean other = fields[1].endsWith(HevalSettings.OTHER_SUFFIX);
+                Feature feature = registry.feature(other
+                        ? fields[1].substring(0, fields[1].length() - HevalSettings.OTHER_SUFFIX.length()) : fields[1]);
                 if (feature == null || feature.buildTimeOnly) {
                     skipped++;
                     note(ignored, fields[1]);
-                } else if ("f".equals(fields[0]) && feature.isSwitch() && ("1".equals(fields[2]) || "0".equals(fields[2]))) {
+                } else if ("f".equals(fields[0]) && !other && feature.isSwitch() && ("1".equals(fields[2]) || "0".equals(fields[2]))) {
                     switches.put(feature.id, "1".equals(fields[2]));
                 } else if ("l".equals(fields[0]) && feature.isList() && HevalSettings.isValidKey(fields[2])) {
-                    Set<String> keys = lists.get(feature.id);
-                    if (keys != null) keys.add(fields[2]);
+                    Set<String> keys = lists.get(fields[1]);
+                    // Only named when there are any: a text without them leaves the user's alone.
+                    if (keys == null) lists.put(fields[1], keys = new TreeSet<>());
+                    keys.add(fields[2]);
                 } else {
                     // This app has the setting, but the record's kind or value is wrong.
                     skipped++;
                     unreadable++;
                 }
+            }
+            for (Feature feature : registry.features()) {
+                // "Hide countries in one sport" is as old as "Only show ...", which every export names since. A text from
+                // before cannot know what is picked there, so it is not named and stays as it is.
+                String sport = feature.id + "_sport";
+                if (feature.isList() && registry.feature(feature.id + HevalSettings.ONLY_SUFFIX) != null
+                        && !switches.containsKey(feature.id + HevalSettings.ONLY_SUFFIX)
+                        && lists.containsKey(sport) && lists.get(sport).isEmpty()) lists.remove(sport);
             }
             return new Parsed(true, switches, lists, skipped, ignored, meta, "", unreadable);
         } catch (RuntimeException unexpected) {
@@ -203,26 +219,62 @@ public final class SettingsTransfer {
         if (ignored.size() < MAX_IGNORED_NAMES && Feature.isValidId(id) && !ignored.contains(id)) ignored.add(id);
     }
 
+    /**
+     * The switches of {@code parsed}, and "Only show ..." off for a list whose text doesn't name that switch. Every
+     * export names it, so such a text is older than the switch, when a list could only hide: read with the switch on,
+     * the hidden countries would become the only ones shown.
+     */
+    static Map<String, Boolean> switchesOf(Parsed parsed) {
+        Map<String, Boolean> switches = new LinkedHashMap<>(parsed.switches);
+        for (String id : parsed.lists.keySet()) {
+            String only = id + HevalSettings.ONLY_SUFFIX;
+            if (HevalSettings.turnedAroundBy(Registry.get(), only) != null && !switches.containsKey(only)) switches.put(only, false);
+        }
+        return switches;
+    }
+
+    /** The list that {@code name} of a text is about: the picks of the other way are part of the same row. */
+    private static String listOf(String name) {
+        return name.endsWith(HevalSettings.OTHER_SUFFIX) ? name.substring(0, name.length() - HevalSettings.OTHER_SUFFIX.length()) : name;
+    }
+
+    /** The user's picks that {@code name} of {@code parsed} replaces: of the way the text uses, which may be the one that is aside. */
+    private static Set<String> replacedBy(Parsed parsed, String name) {
+        String list = listOf(name), only = list + HevalSettings.ONLY_SUFFIX;
+        Boolean next = switchesOf(parsed).get(only);
+        boolean turned = next != null && next != HevalSettings.isChosen(only);
+        return turned == name.equals(list) ? HevalSettings.pickedOtherWay(list) : HevalSettings.pickedHidden(list);
+    }
+
+    /** How many lists the user filled {@code parsed} empties. */
+    public static int emptied(Parsed parsed) {
+        Set<String> emptied = new java.util.HashSet<>();
+        for (Map.Entry<String, Set<String>> entry : parsed.lists.entrySet()) {
+            if (entry.getValue().isEmpty() && !replacedBy(parsed, entry.getKey()).isEmpty()) emptied.add(listOf(entry.getKey()));
+        }
+        return emptied.size();
+    }
+
     /** Applies {@code parsed} in one write. False for an invalid text or a failed write. */
     public static boolean apply(Parsed parsed) {
         if (parsed == null || !parsed.valid) return false;
-        return HevalSettings.applyChoices(parsed.switches, parsed.lists);
+        return HevalSettings.applyChoices(switchesOf(parsed), parsed.lists);
     }
 
     /**
      * How many rows applying {@code parsed} would change, or -1 for an invalid text. The options of one
-     * choice ({@link Feature#choice}) count once.
+     * choice ({@link Feature#choice}) count once, and so do a list, its other picks and the switch that turns it around.
      */
     public static int changes(Parsed parsed) {
         if (parsed == null || !parsed.valid) return -1;
         Set<String> changed = new java.util.HashSet<>();
-        for (Map.Entry<String, Boolean> entry : parsed.switches.entrySet()) {
+        for (Map.Entry<String, Boolean> entry : switchesOf(parsed).entrySet()) {
             Feature feature = Registry.get().feature(entry.getKey());
             if (feature == null || HevalSettings.isChosen(feature.id) == entry.getValue()) continue;
-            changed.add(feature.choice.isEmpty() ? feature.id : feature.category + '\t' + feature.choice);
+            changed.add(HevalSettings.rowOf(feature));
         }
         for (Map.Entry<String, Set<String>> entry : parsed.lists.entrySet()) {
-            if (!HevalSettings.pickedHidden(entry.getKey()).equals(entry.getValue())) changed.add(entry.getKey());
+            if (!replacedBy(parsed, entry.getKey()).equals(entry.getValue())) changed.add(listOf(entry.getKey()));
         }
         return changed.size();
     }

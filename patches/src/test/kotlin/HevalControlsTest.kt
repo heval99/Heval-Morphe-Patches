@@ -257,6 +257,32 @@ class HevalControlsTest {
     }
 
     @Test
+    fun sectionsAndFilterRowsHaveOneOrder() {
+        fun row(id: String, category: String = HevalGroup.MATCH_FILTERS) = HevalFeature(id = id, name = "Row", description = "Does it.", category = category)
+        // As the patcher registers them today: patches by name, each after what it needs.
+        val registered = listOf(
+            row("app.hide_women"), row("app.hide_youth"), row("app.tab_b", "Match page"), row("app.quick_hide"), row("app.hidden_competitions"),
+            row("app.tab_a", "Match page"), row("app.hidden_countries"), row("app.hidden_countries_only"), row("app.hidden_countries_sport"),
+            row("app.hide_finished"), row("app.kickoff_hours"), row("app.other", "Unheard of"),
+        )
+        val expected = listOf(
+            "hidden_competitions", "hide_women", "hide_youth", "hidden_countries", "hidden_countries_only", "hidden_countries_sport",
+            "hide_finished", "kickoff_hours", "quick_hide", "tab_b", "tab_a", "other",
+        ).map { "app.$it" }
+        assertEquals(expected, HevalGroup.filed(registered).map { it.id })
+        assertEquals(expected.toSet(), HevalGroup.filed(registered.reversed()).map { it.id }.toSet())
+        assertEquals("app.hidden_competitions", HevalGroup.filed(registered.reversed()).first().id)
+        // The four sports apps use the same section, so that the same filter is in the same place.
+        assertEquals(
+            setOf(HevalGroup.MATCH_FILTERS),
+            setOf(
+                app.template.patches.sofascore.controls.SofascoreControlsCategory.LEAGUES, app.template.patches.fotmob.controls.FotMobControlsCategory.LEAGUES,
+                app.template.patches.flashscore.controls.FlashscoreControlsCategory.LEAGUES, app.template.patches.scores365.controls.Scores365ControlsCategory.LEAGUES,
+            ),
+        )
+    }
+
+    @Test
     fun pageFeatureValidation() {
         assertEquals(HevalFeatureKind.PAGE, HevalPageFeature("demo.p", "P", "", "X", page = "a.B").kind)
         assertThrows<IllegalArgumentException> { HevalPageFeature("demo.p", "P", "", "X", page = "NoPackage") }

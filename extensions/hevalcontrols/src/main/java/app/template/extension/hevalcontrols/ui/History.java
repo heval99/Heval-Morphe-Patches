@@ -166,8 +166,11 @@ final class History {
             if (Objects.equals(before.get(key), after.get(key))) continue;
             if (key.startsWith(HevalSettings.FEATURE_PREFIX)) ids.add(key.substring(HevalSettings.FEATURE_PREFIX.length()));
             else if (key.startsWith(HevalSettings.LIST_PREFIX)) ids.add(key.substring(HevalSettings.LIST_PREFIX.length()));
+            // The picks a list keeps for its other way are part of that list's row.
+            else if (key.startsWith(HevalSettings.OTHER_PREFIX) && !ids.contains(key.substring(HevalSettings.OTHER_PREFIX.length()))) {
+                ids.add(key.substring(HevalSettings.OTHER_PREFIX.length()));
+            }
         }
-        Collections.sort(ids);
-        return ids;
+        return new ArrayList<>(new java.util.TreeSet<>(ids));
     }
 }

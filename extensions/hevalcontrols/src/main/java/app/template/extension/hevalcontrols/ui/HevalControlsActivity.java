@@ -429,6 +429,12 @@ public final class HevalControlsActivity extends Activity {
         undoBar.setVisibility(View.GONE);
     }
 
+    /** The open list's name, which says how it is used. */
+    void pickerTitle(String title) {
+        appBarTitle.setText(title);
+        paneTitle(title);
+    }
+
     /** The list picker saved a change. */
     void pickerChanged() {
         dropUndo();
@@ -527,13 +533,14 @@ public final class HevalControlsActivity extends Activity {
         if (screen.startsWith(LIST)) {
             Feature feature = Registry.get().feature(screen.substring(LIST.length()));
             appBar.setVisibility(View.VISIBLE);
-            appBarTitle.setText(feature.name);
+            String title = layout.item(feature.id).shownTitle();
+            appBarTitle.setText(title);
             showBarTitle(true);
             picker = new ListPicker(this, views, palette, feature);
             body.addView(picker.panel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             picker.start(pickerQuery);
             pickerQuery = null;
-            paneTitle(feature.name);
+            paneTitle(title);
         } else if (screen.startsWith(PAGE)) {
             Feature feature = Registry.get().feature(screen.substring(PAGE.length()));
             View page = buildPage(feature);
@@ -1624,13 +1631,20 @@ public final class HevalControlsActivity extends Activity {
             @Override
             public void run() {
                 HevalSettings.State state = HevalSettings.stateOf(feature);
+                Feature only = item.only();
+                if (state != HevalSettings.State.UNSUPPORTED && only != null
+                        && HevalSettings.stateOf(only) == HevalSettings.State.RESTART_REQUIRED) state = HevalSettings.State.RESTART_REQUIRED;
+                String title = item.shownTitle();
+                parts.title.setText(title);
+                Feature way = shownWay(feature);
+                if (parts.description != null) parts.description.setText(way.description);
                 int count = HevalSettings.pickedHidden(feature.id).size();
                 String text = statusText(feature, state, count > 0);
                 String summary = feature.isHours() ? hours(feature) : feature.isWords() ? words(feature) : hiddenSummary(feature, count);
                 parts.status(text == null ? summary : summary + ". " + text,
                         text != null ? statusColor(state) : count > 0 ? palette.accent : palette.secondary);
                 parts.row.setAlpha(inactive() || state == HevalSettings.State.UNSUPPORTED ? 0.6f : 1f);
-                describe(parts.row, what(feature), summary + (text == null ? "" : ". " + text));
+                describe(parts.row, what(way), summary + (text == null ? "" : ". " + text));
             }
         });
     }
@@ -1791,7 +1805,7 @@ public final class HevalControlsActivity extends Activity {
      * own focus stop and click target, so a tap on the rest of the row does what it always did.
      */
     private void infoButton(LinearLayout row, final TextView description, final Feature feature) {
-        final ImageView info = iconButton(Icons.INFO, RowInfo.label(feature.name), palette.secondary);
+        final ImageView info = iconButton(Icons.INFO, RowInfo.label(shownWay(feature).name), palette.secondary);
         info.setImageDrawable(Icons.of(Icons.INFO, palette.secondary, views.dp(20)));
         boolean drawn = pictures.nameOf(feature.id) != null || PreviewScene.of(feature.id) != null;
         info.setVisibility(drawn ? View.VISIBLE : View.GONE);
@@ -1829,7 +1843,14 @@ public final class HevalControlsActivity extends Activity {
      * the full description and its notes (dependencies, restart).
      */
     private void showInfo(Feature feature) {
-        showInfo(feature, feature.name, feature.description, feature.buildTimeOnly || HevalSettings.isChosen(feature.id));
+        Feature way = shownWay(feature);
+        showInfo(feature, way.name, way.description, feature.buildTimeOnly || HevalSettings.isChosen(feature.id));
+    }
+
+    /** The switch that turns list {@code feature} around while it is on (it names and describes the row then), else the feature. */
+    private static Feature shownWay(Feature feature) {
+        Feature only = feature.isList() ? Registry.get().feature(feature.id + HevalSettings.ONLY_SUFFIX) : null;
+        return only != null && HevalSettings.isChosen(only.id) ? only : feature;
     }
 
     private void showInfo(Feature feature, String title, String description, boolean on) {
@@ -2553,10 +2574,7 @@ public final class HevalControlsActivity extends Activity {
         }
         StringBuilder summary = new StringBuilder("Apply ").append(named)
                 .append(named == 1 ? " setting?" : " settings?").append(" They replace your current ones; settings that aren't named stay as they are.");
-        int emptied = 0;
-        for (Map.Entry<String, Set<String>> list : parsed.lists.entrySet()) {
-            if (list.getValue().isEmpty() && !HevalSettings.pickedHidden(list.getKey()).isEmpty()) emptied++;
-        }
+        int emptied = SettingsTransfer.emptied(parsed);
         if (emptied > 0) {
             summary.append(emptied == 1 ? " One list you filled is emptied, because it is empty in the " + source + "."
                     : " " + emptied + " lists you filled are emptied, because they are empty in the " + source + ".");
@@ -2859,7 +2877,8 @@ public final class HevalControlsActivity extends Activity {
     }
 
     static String pickedWord(Feature list) {
-        if (HevalSettings.effectiveEnabled(list.id + HevalSettings.ONLY_SUFFIX)) return "shown";
+        // Also while paused: the list means the same then.
+        if (HevalSettings.isChosen(list.id + HevalSettings.ONLY_SUFFIX)) return "shown";
         return list.name.startsWith("Marked ") ? "marked" : "hidden";
     }
 

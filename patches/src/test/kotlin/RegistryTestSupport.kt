@@ -24,8 +24,8 @@ private val LIST_ROWS: Map<String, ListRow> = buildMap {
     row(profile, "truecaller.hide_profile_invite", "Invite friends", "app:ic_tcx_invite_outline_24dp")
     row(profile, "truecaller.hide_profile_connect", "Connect with us", "share")
     row(profile, "truecaller.hide_profile_help", "Help", "app:ic_help_24dp")
-    val toolbar = "Hide toolbar and sticker items"
-    row(toolbar, "samsungkeyboard.hide_galaxy_ai", "Galaxy AI, also in settings", "app:ic_intelligence_galaxyai_4point_star")
+    val toolbar = "Hide buttons and links"
+    row(toolbar, "samsungkeyboard.hide_galaxy_ai", "Galaxy AI, also in settings; not the Translate button", "app:ic_intelligence_galaxyai_4point_star")
     row(toolbar, "samsungkeyboard.hide_translate", "Translate", "app:ic_toolbar_translate")
     row(toolbar, "samsungkeyboard.hide_samsung_pass", "Samsung Pass", "lock")
     row(toolbar, "samsungkeyboard.hide_store_links", "Galaxy Store sticker button and Contact us", "app:ic_galaxy_store")
