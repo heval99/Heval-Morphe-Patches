@@ -171,7 +171,7 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x8BC34A,
         signatures = setOf("1648cbbe1517389ffbf1d6e0dd911dab52656d53ed01be670f9caf112dbeb85e"), // CN=Monefy App, O=www.monefy.me
-        targets = listOf(AppTarget(version = "1.23.7", versionCode = 2238))
+        targets = listOf(AppTarget(version = "1.23.9", versionCode = 2241))
     )
 
     val COMPATIBILITY_FLASHSCORE = Compatibility(
@@ -289,7 +289,7 @@ object Constants {
             "78601372350f222eed7007cd300a115fd215dacd7b2352c5077d6db026b4168a", // Google Play app signing key (11.6.3)
             "d27f7ca42f2fa8952c535d92368d6a60c2b62e8f0af206de5768d10d488041b0", // O=IPTV, official direct build (owner-trusted 2026-12-09)
         ),
-        targets = listOf(AppTarget(version = "11.9.0", versionCode = 323))
+        targets = listOf(AppTarget(version = "12.0.2", versionCode = 331))
     )
 
     val COMPATIBILITY_SIMPLERADIO = Compatibility(
@@ -1127,7 +1127,7 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x2196F3, // blue
         signatures = setOf("5e96ba4651af6183093d85ee5a9bbb4547446c40ff92f4be63fad1b21eb40778"), // CN=Yuval Samson, O=Eyecon Global Ltd
-        targets = listOf(AppTarget(version = "4.2026.12.21.1423", versionCode = 819))
+        targets = listOf(AppTarget(version = "4.2026.12.24.1446", versionCode = 820))
     )
 
     val COMPATIBILITY_YARAKIDS = Compatibility(

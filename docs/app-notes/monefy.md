@@ -47,3 +47,6 @@ premium checks forced (t()/F() true, j() false), Sentry init return-void; anchor
 onTouchEvent go through the monefy extension. Both class names are kept by R8.
 
 ## Newer notes
+
+2026-12-27: updated to version 1.23.9 (2241, Play arm64-v8a, same signer). Both smoke tests pass; CLI without -f applied the default patches
+(8 changed methods) and all three (36), manifest unchanged. Runtime NOT_RUN.

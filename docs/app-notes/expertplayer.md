@@ -53,3 +53,10 @@ NOT_RUN (Dart premium UI unverified).
 
 **2026-12-26.** The smoke test applies all patches in one run (before: one run per patch). The description of Disable ads no
 longer names the license step, which is skipped on 11.9.0.
+
+**2026-12-27.** Updated to version 12.0.2 (versionCode 331, official direct link, same O=IPTV signer, sha256 6bc41dfc...9dc). No PairIP class, so the
+license step is still skipped. Smoke test, CLI without -f and both comparisons (defaults 21 changed methods, with Enable Premium 25) pass, manifest unchanged.
+- morphe-test, stock against Disable ads: start, theme, rotation, scroll, three fresh starts, adding a playlist, all six tabs and playback work, no crash.
+  Stock requests ads (HTTP 403 on the emulator, "Ad failed to load"); patched requests none, only the ad SDK's own start line is left in the log.
+- One of the two test streams says "Content not available" in stock as well. The offer page at the start is the app's own and stays.
+- Enable Premium on 12.0.2: runtime NOT_RUN.

@@ -189,3 +189,6 @@ patched features were not tried there.
 
 2026-12-27 (owner): "Disable contact upload" stays unselected until a device test shows caller ID still works. Emulator, same day: with it and
 stock both open to the registration page and declare the same call screening service. Caller ID itself needs an account: NOT_RUN.
+
+2026-12-27: updated to version 4.2026.12.24.1446 (versionCode 820, Play, same signer). Smoke test passes; CLI without -f applied the 5 default
+patches (77 changed methods, as before) and all 15 (83), manifest unchanged. Runtime NOT_RUN.

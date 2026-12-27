@@ -42,7 +42,7 @@ class MonefySmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.23.7",
+            version = "1.23.9",
             patchNames = setOf("Enable Premium", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -98,7 +98,7 @@ class MonefySmokeTest {
         val apk = File(root, "apks/monefy/base.apk")
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
         val classes = applyPatches(
-            apk = apk, workDir = workDir, pkg = PKG, version = "1.23.7",
+            apk = apk, workDir = workDir, pkg = PKG, version = "1.23.9",
             patchNames = setOf("Hide amounts until tapped"), allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val hide = "Lapp/template/extension/monefy/HideAmounts;"
