@@ -7,11 +7,14 @@ import static org.junit.Assert.assertTrue;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.cert.CertPath;
 import java.security.cert.CertPathValidatorException;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
 
 import org.junit.Test;
 
@@ -43,6 +46,27 @@ public class DriveBackupLogTest {
                 factory.generateCertPath(Collections.singletonList(certificate)), -1)));
         assertTrue(text, text.contains("\n    certificate: CN=Example Filter CA,O=Example Filter / signed by: CN=Example Filter CA,O=Example Filter\n"));
         assertEquals("", DriveBackupLog.certificates(null));
+        assertEquals("\n    certificate: unreadable", DriveBackupLog.certificates(new CertPath("X.509") {
+            @Override
+            public Iterator<String> getEncodings() {
+                return null;
+            }
+
+            @Override
+            public byte[] getEncoded() {
+                return null;
+            }
+
+            @Override
+            public byte[] getEncoded(String encoding) {
+                return null;
+            }
+
+            @Override
+            public List<? extends Certificate> getCertificates() {
+                throw new IllegalArgumentException("bad name");
+            }
+        }));
     }
 
     @Test
@@ -56,6 +80,8 @@ public class DriveBackupLogTest {
     public void mailAddressesAndIdsAreLeftOut() {
         assertEquals("File not found: <id>. for <mail>",
                 DriveBackupLog.redact("File not found: 1aBcDeFgHiJkLmNoPqRsTuVwXyZ012345. for some.one@example.com"));
+        // A home-made certificate is often named after its user and computer.
+        assertEquals("CN=<mail>,O=Home", DriveBackupLog.redact("CN=someone@DESKTOP-ABC123,O=Home"));
         assertEquals("storageQuotaExceeded", DriveBackupLog.redact("storageQuotaExceeded"));
     }
 

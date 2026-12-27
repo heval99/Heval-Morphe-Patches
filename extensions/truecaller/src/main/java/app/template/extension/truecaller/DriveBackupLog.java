@@ -53,12 +53,16 @@ public final class DriveBackupLog {
     static String certificates(CertPath path) {
         StringBuilder text = new StringBuilder();
         if (path == null) return "";
-        int count = 0;
-        for (Certificate each : path.getCertificates()) {
-            if (!(each instanceof X509Certificate) || count++ == MAX_CERTIFICATES) break;
-            X509Certificate certificate = (X509Certificate) each;
-            text.append("\n    certificate: ").append(redact(certificate.getSubjectX500Principal().getName()))
-                    .append(" / signed by: ").append(redact(certificate.getIssuerX500Principal().getName()));
+        try {
+            int count = 0;
+            for (Certificate each : path.getCertificates()) {
+                if (!(each instanceof X509Certificate) || count++ == MAX_CERTIFICATES) break;
+                X509Certificate certificate = (X509Certificate) each;
+                text.append("\n    certificate: ").append(redact(certificate.getSubjectX500Principal().getName()))
+                        .append(" / signed by: ").append(redact(certificate.getIssuerX500Principal().getName()));
+            }
+        } catch (RuntimeException unreadable) {
+            text.append("\n    certificate: unreadable"); // The error itself must still reach the log.
         }
         return text.toString();
     }
@@ -66,7 +70,7 @@ public final class DriveBackupLog {
     /** The message without what only the user should have: addresses keep their host. */
     static String redact(String message) {
         String clean = message.replaceAll("(?i)\\b(https?://[^/\\s?#\"']+)[^\\s\"']*", "$1/...")
-                .replaceAll("[\\w.+-]+@[\\w-]+\\.[\\w.-]+", "<mail>")
+                .replaceAll("[\\w.+-]+@[\\w.-]+", "<mail>")
                 .replaceAll("[A-Za-z0-9_-]{24,}", "<id>");
         return clean.length() <= MAX_MESSAGE ? clean : clean.substring(0, MAX_MESSAGE) + "...";
     }
