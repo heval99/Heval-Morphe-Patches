@@ -1,3 +1,25 @@
+## 4.0.0-dev.12 (2026-12-28)
+
+> Pre-release on the dev channel. Changes since v4.0.0-dev.11. Stable users get these changes with the next stable release.
+
+In this release: 2 new patches and changes to 2 of the 118 supported apps.
+
+Needs Morphe Manager 2.11.0 or newer.
+
+### Firefox · 162.0.2
+
+- **Firefox - New patch:** Bypass paywalls — Bypasses paywalls on supported news websites (Bypass Paywalls Clean by magnolia1234)
+
+### Firefox Focus · 162.0.2
+
+- **Firefox Focus - New patch:** Bypass paywalls — Bypasses paywalls on supported news websites (Bypass Paywalls Clean by magnolia1234)
+
+### Download and verify
+
+[patches-4.0.0-dev.12.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.12/patches-4.0.0-dev.12.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0-dev.12/SHA256SUMS.txt) · [All changes since v4.0.0-dev.11](https://github.com/heval99/Heval-Morphe-Patches/compare/v4.0.0-dev.11...v4.0.0-dev.12)
+
+Build provenance: `gh attestation verify patches-4.0.0-dev.12.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 4.0.0-dev.11 (2026-12-27)
 
 > Pre-release on the dev channel. Changes since v4.0.0-dev.10. Stable users get these changes with the next stable release.

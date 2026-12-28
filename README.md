@@ -45,7 +45,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 [open an issue](https://github.com/heval99/Heval-Morphe-Patches/issues/new/choose).
 
 <!-- PATCHES_START EXPANDED -->
-> **[v4.0.0-dev.11](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v4.0.0-dev.11)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**118** apps&nbsp;&nbsp;•&nbsp;&nbsp;**759** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-27
+> **[v4.0.0-dev.12](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v4.0.0-dev.12)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**118** apps&nbsp;&nbsp;•&nbsp;&nbsp;**761** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-28
 
 🚫 ads&nbsp;&nbsp;🛡️ telemetry / tracking&nbsp;&nbsp;💎 premium / pro&nbsp;&nbsp;🔑 license check&nbsp;&nbsp;🔕 prompts / notifications&nbsp;&nbsp;🧪 experimental
 
@@ -188,8 +188,8 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
 | <img src="assets/icons/com.brave.browser.png" width="20" height="20" alt=""> | **Brave Browser** | 🚫 🛡️ 💎 🔕 🧩 🧪 27 | `1.101.68` | APKM | [Play](https://play.google.com/store/apps/details?id=com.brave.browser) |
-| <img src="assets/icons/org.mozilla.firefox.png" width="20" height="20" alt=""> | **Firefox** | 🛡️ 🔕 🧩 13 | `162.0.2` | APK | [Play](https://play.google.com/store/apps/details?id=org.mozilla.firefox) |
-| <img src="assets/icons/org.mozilla.focus.png" width="20" height="20" alt=""> | **Firefox Focus** | 🛡️ 🔕 🧩 9 | `162.0.2` | APKM | [Play](https://play.google.com/store/apps/details?id=org.mozilla.focus) |
+| <img src="assets/icons/org.mozilla.firefox.png" width="20" height="20" alt=""> | **Firefox** | 🛡️ 🔕 🧩 14 | `162.0.2` | APK | [Play](https://play.google.com/store/apps/details?id=org.mozilla.firefox) |
+| <img src="assets/icons/org.mozilla.focus.png" width="20" height="20" alt=""> | **Firefox Focus** | 🛡️ 🔕 🧩 10 | `162.0.2` | APKM | [Play](https://play.google.com/store/apps/details?id=org.mozilla.focus) |
 | <img src="https://img.shields.io/badge/-%20-F0C050?style=flat-square" height="14" alt=""> | **Lemur Browser** | 🚫 🛡️ 🧩 5 | `2.7.6.049` | APKM | [Play](https://play.google.com/store/apps/details?id=com.lemurbrowser.exts) |
 | <img src="assets/icons/mark.via.gp.png" width="20" height="20" alt=""> | **Via** | 🛡️ 🧩 2 | `7.7.0` | APK | [Play](https://play.google.com/store/apps/details?id=mark.via.gp) |
 
@@ -1657,12 +1657,13 @@ Verified on: `1.101.68`
 
 </details>
 <details>
-<summary><img src="assets/icons/org.mozilla.firefox.png" width="16" height="16" alt=""> <b>Firefox</b> &nbsp;·&nbsp; 13 patches &nbsp;·&nbsp; <code>org.mozilla.firefox</code></summary>
+<summary><img src="assets/icons/org.mozilla.firefox.png" width="16" height="16" alt=""> <b>Firefox</b> &nbsp;·&nbsp; 14 patches &nbsp;·&nbsp; <code>org.mozilla.firefox</code></summary>
 
 Verified on: `162.0.2`
 
 | Patch | What it does | Default |
 |---|---|:-:|
+| 🧩 **Bypass paywalls** | Bypasses paywalls on supported news websites (Bypass Paywalls Clean by magnolia1234). | ➖ |
 | 🧩 **Close duplicate tabs** | Adds an option to the tab list menu that closes tabs with the same address. | ➖ |
 | 🧩 **Close tabs from tab search** | Adds a close button to each result of the tab search. | ➖ |
 | 🧩 **DNS filter** | Forces a family-safe DNS filter and locks the browser's Secure DNS setting. | ➖ |
@@ -1679,13 +1680,14 @@ Verified on: `162.0.2`
 
 </details>
 <details>
-<summary><img src="assets/icons/org.mozilla.focus.png" width="16" height="16" alt=""> <b>Firefox Focus</b> &nbsp;·&nbsp; 9 patches &nbsp;·&nbsp; <code>org.mozilla.focus</code></summary>
+<summary><img src="assets/icons/org.mozilla.focus.png" width="16" height="16" alt=""> <b>Firefox Focus</b> &nbsp;·&nbsp; 10 patches &nbsp;·&nbsp; <code>org.mozilla.focus</code></summary>
 
 Verified on: `162.0.2`
 
 | Patch | What it does | Default |
 |---|---|:-:|
 | 🧩 **Add-on support** | Adds an Extensions menu to install and manage uBlock Origin, Violentmonkey, Tampermonkey, Dark Reader and Cookie-Editor, and shows their popups. Add-ons run in private mode, like every Focus tab; their data survives Erase. Installed add-ons are checked for updates from addons.mozilla.org at most once a day. | ✅ |
+| 🧩 **Bypass paywalls** | Bypasses paywalls on supported news websites (Bypass Paywalls Clean by magnolia1234). | ➖ |
 | 🧩 **DNS filter** | Forces a family-safe DNS filter. | ➖ |
 | 🔕 **Disable rating prompts** | Disables the rating prompt. | ✅ |
 | 🛡️ **Disable telemetry** | Disables the usage ping and experiments. | ✅ |

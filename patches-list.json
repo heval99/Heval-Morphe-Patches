@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "4.0.0-dev.11",
+  "version": "4.0.0-dev.12",
   "patches": [
     {
       "name": "12-hour time",
@@ -1574,6 +1574,75 @@
             {
               "version": "1.101.68",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass paywalls",
+      "description": "Bypasses paywalls on supported news websites (Bypass Paywalls Clean by magnolia1234).",
+      "default": false,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF7139",
+          "signatures": [
+            "a78b62a5165b4494b2fead9e76a280d22d937fee6251aece599446b2ea319b04"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "162.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016202823
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass paywalls",
+      "description": "Bypasses paywalls on supported news websites (Bypass Paywalls Clean by magnolia1234).",
+      "default": false,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.focus",
+          "name": "Firefox Focus",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#7542E5",
+          "signatures": [
+            "6203a473be36d64ee37f87fa500edbc79eab930610ab9b9fa4ca7d5c1f1b4ffc"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "162.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 403521649,
+                "ARMEABI_V7A": 403521649,
+                "X86_64": 403521649,
+                "X86": 403521649
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
