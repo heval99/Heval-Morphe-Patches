@@ -17,8 +17,11 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.util.zip.ZipFile
 
 private const val PKG = "org.mozilla.firefox"
+private const val PAYWALL_EXTENSION = "Lapp/template/extension/firefox/PaywallBypass;"
+private const val PAYWALL_ASSETS = "assets/extensions/bypasspaywalls"
 private const val SETTINGS = "Lorg/mozilla/fenix/utils/Settings;"
 private const val HTTP_STATUS = "Lmozilla/telemetry/glean/internal/UploadResult\$HttpStatus;"
 private const val PING_UPLOADER = "Lmozilla/telemetry/glean/net/PingUploader;"
@@ -93,6 +96,7 @@ class FirefoxSmokeTest {
         // absent, so CI stays green; locally it is present and the test really runs.
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
+        var patchedApk: File? = null
         val classes = applyPatches(
             apk = apk,
             workDir = workDir,
@@ -110,13 +114,56 @@ class FirefoxSmokeTest {
                 DNS_FILTER,
                 "Enable OLED theme",
                 "Hide built-in VPN",
+                "Bypass paywalls",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
+            onPatchedApk = { patchedApk = it },
         )
         val byType = classes.associateBy { it.type }
         fun classDef(type: String): ClassDef = byType[type] ?: error("$type not found in emitted dexes")
         fun method(type: String, name: String, params: List<String>): Method = classDef(type).method(name, params)
         val settings = classDef(SETTINGS)
+
+        // ── Bypass paywalls ────────────────────────────────────────────────────────────────────
+        ZipFile(patchedApk ?: error("patched APK was not captured")).use { zip ->
+            fun text(path: String): String {
+                val entry = zip.getEntry("$PAYWALL_ASSETS/$path") ?: error("$PAYWALL_ASSETS/$path not in the patched APK")
+                return zip.getInputStream(entry).use { it.readBytes().toString(Charsets.UTF_8) }
+            }
+            val manifest = text("manifest.json")
+            assertTrue(manifest.contains("\"name\": \"Bypass Paywalls Clean\""), "paywall manifest name")
+            assertTrue(manifest.contains("\"version\": \"4.5.1.5\""), "paywall manifest version")
+            assertTrue(!manifest.contains("update_url"), "paywall manifest still has update_url")
+            assertTrue(text("background.js").contains("var optin_update = false;"), "paywall update check is on by default")
+            for (file in listOf(
+                "sites.js", "contentScript.js", "contentScript_once.js", "contentScript_once_var.js",
+                "cs_local/contentScript_en.js", "cs_local/contentScript_fr.js", "cs_local/contentScript_de.js",
+                "options/options.html", "options/popup.html", "custom/sites_custom.json", "LICENSE",
+            )) {
+                assertTrue(zip.getEntry("$PAYWALL_ASSETS/$file") != null, "$PAYWALL_ASSETS/$file missing")
+            }
+        }
+        val paywallCreate = method(
+            "Lorg/mozilla/geckoview/GeckoRuntime;", "create",
+            listOf("Landroid/content/Context;", "Lorg/mozilla/geckoview/GeckoRuntimeSettings;"),
+        )
+        val paywallInsns = paywallCreate.instructions()
+        val paywallCall = paywallInsns.indexOfFirst { insn ->
+            insn.opcode == Opcode.INVOKE_STATIC && insn.methodRef()?.let {
+                it.definingClass == PAYWALL_EXTENSION && it.name == "install" &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;") && it.returnType == "V"
+            } == true
+        }
+        assertTrue(paywallCall >= 0, "GeckoRuntime.create does not install the paywall add-on")
+        val paywallHelper = classDef("Lapp/template/extension/firefox/PaywallBypass;")
+        assertTrue(
+            paywallHelper.methods.any { it.name == "install" && it.params() == listOf("Ljava/lang/Object;") && it.returnType == "V" },
+            "the paywall extension helper class or install method is missing",
+        )
+        assertTrue(
+            paywallInsns.drop(paywallCall + 1).firstOrNull { it.opcode == Opcode.RETURN_OBJECT } != null,
+            "the paywall add-on install is after GeckoRuntime.create's return",
+        )
 
         // ── Disable telemetry ──────────────────────────────────────────────────────────────
         // 1. Every PingUploader that builds an HttpStatus answers HttpStatus(200) at once.

@@ -135,3 +135,14 @@ patched features were not tried there.
 ## Newer notes
 
 2026-12-27 (owner): "Move address bar to the bottom" is no longer selected in Manager; it moved the bar for everyone.
+
+2026-12-28 (162.0.2): "Bypass paywalls" (opt-in) added for issue #310, shared with Firefox.
+The bundled Bypass Paywalls Clean 4.5.1.5 WebExtension by magnolia1234 (MIT, see NOTICE; release
+mirror nikolqyy/bypass-paywalls-firefox of 2026-12-15) is unpacked under
+`assets/extensions/bypasspaywalls/` from `patches/src/main/resources/paywalls/`. GeckoRuntime.create
+calls `PaywallBypass.install(v0)` before its success return; the helper reflects to
+`WebExtensionController.ensureBuiltIn("resource://android/assets/extensions/bypasspaywalls/", "magnolia@12.34")`
+and logs any failure without stopping Focus. Focus's add-on support skips built-ins for the
+private-browsing grant, so the built-in runs in Focus's private tabs. The manifest update_url is
+removed and the update check defaults off; language content scripts (en, fr, de, it, nl, es/pt,
+fi/se, pl) stay bundled. Smoke/bytecode checks only; runtime NOT_RUN.
