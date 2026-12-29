@@ -49,3 +49,14 @@ Verified 2026-12-03 on 11.0.158: fresh smoke test, CLI without -f accepted, whol
 plus the provider onCreate); the native Mapbox layer is not covered. Runtime NOT_RUN.
 
 ## Newer notes
+
+2026-12-29: **removed from the bundle by the owner** (`docs/patch-blocklist.md`). The update below was finished but never committed; the code in
+git history (`671d3be5`) is for 11.0.158.
+
+2026-12-29: worked out for version 11.0.163 (110163, Play arm64 via APKForge, same signer). User.hasPremium() is identical to 11.0.158 and the
+LogRocket and Mapbox anchors still match. New in this version: the application's first-activity callback starts Adjust (AdjustConfig
+"production" with first-session delay, then Adjust.initSdk), which in 11.0.158 had no caller. Disable telemetry then also emptied the static
+Adjust.initSdk, the only way in; the consent screens' enable, endFirstSessionDelay and getAdid calls then find no started SDK, as before.
+Matcher, smoke test, CLI apply without -f and the stock comparison pass (15 changed methods). Runtime BLOCKED on the emulator: patched and unpatched
+(both re-signed, installed by adb) stop at the splash screen with "Something went wrong. Check that Google Play is enabled". The APK has PairIP, as 11.0.158
+does; out of scope (owner rule). Not tried: a phone with the app installed from Play, and whether 11.0.158 stops the same way.

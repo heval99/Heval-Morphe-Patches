@@ -84,17 +84,6 @@ object Constants {
         targets = listOf(AppTarget(version = "10.7", versionCode = 2322))
     )
 
-    val COMPATIBILITY_FISHBUDDY = Compatibility(
-        name = "FishBuddy",
-        packageName = "no.fishbuddy_playground.app",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0288D1,
-        signatures = setOf("dad0c2bd5066aeaf984967fd562e98ec7b4cced799ec9aab2a256d930eff389a"), // Google Play app signing key
-        targets = listOf(
-            AppTarget(version = "11.0.158", versionCode = 110158)
-        )
-    )
-
     val COMPATIBILITY_BRAVE = Compatibility(
         name = "Brave Browser",
         packageName = "com.brave.browser",
