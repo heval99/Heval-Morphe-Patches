@@ -248,3 +248,14 @@ password screen, and the filters are there after the unlock (Samsung ends the pr
     ends the selection like the pin buttons (mode 0, ticks off, refresh). Hardware keys do not reach the button.
   - Pinned clips x history size: the clean-up now compares with max(size, pinned + 20), so a history made smaller than the pins keeps
     20 other copies (was: only the last one).
+
+2026-12-29 (GitHub #322, clipboard history empty on One UI 5.1, 5.9.50.48): the feed of #199 did reach RichcontentProvider.insert, which first
+asks for maintenance mode (user 77) through ActivityManager.semGetCurrentUser. One UI answers only apps with INTERACT_ACROSS_USERS, nothing
+there catches the refusal, and the copy was lost; the reporter's adb grant of that permission made it work. SystemAccess takes both calls of it
+and answers a refusal with the keyboard's own user. The other one (m7/c.a) asks for the phone's owner (user 0) too, not only in a work
+profile, Secure Folder or Dual Messenger: the clipboard list, deleting and pinning go through it, so it had to move as well. SystemAccess runs
+before the non-One UI patch's Sem shims, which passed the refusal on, so both selections have it. The only other cross-user questions found on
+the way to the store (Knox's clipboard restriction, am/a.h) are caught by the keyboard itself. The refusal itself needs a Galaxy phone: not reproduced here.
+Unit tests, the six smoke classes, CLI apply without -f (defaults and all opt-ins) and the stock comparison pass; against the v4.0.0 build only
+these two call sites and SystemAccess differ (the Sem helpers are renumbered). On the emulator (default patches, clone) three copies were
+stored and shown in the clipboard panel.

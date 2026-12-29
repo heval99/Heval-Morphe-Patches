@@ -1,5 +1,6 @@
 // Based on bearinmindcat/morphe-patches (GPL-3.0) @ 5f79152, extensions/samsungkeyboard/src/main/java/org/ungoogled/samsungkeyboard/SystemAccess.java.
 // Modified for Heval's Morphe Patches on 2026-11-13: package renamed to app.template.extension.samsungkeyboard.
+// Modified on 2026-12-29: a refused question for the phone's current user answers with the keyboard's own user.
 
 package app.template.extension.samsungkeyboard;
 
@@ -10,6 +11,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.os.Process;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.telephony.PhoneStateListener;
@@ -421,6 +423,26 @@ public final class SystemAccess {
 
     public static String telephonyManagerGetDeviceId(TelephonyManager manager, int slot) {
         return "";
+    }
+
+    // ActivityManager
+
+    private static final String CURRENT_USER = "Landroid/app/ActivityManager;->semGetCurrentUser()I";
+
+    /**
+     * Which user is on the screen. The keyboard asks before it keeps a copy (Samsung's maintenance mode is a user of its
+     * own) and before it lists, deletes or pins one, and One UI answers only apps with INTERACT_ACROSS_USERS: refused,
+     * every copy was lost. An ordinary app's
+     * keyboard only runs for its own user, so that one is the answer then, as it is off One UI (Fallbacks).
+     */
+    public static int activityManagerSemGetCurrentUser() {
+        try {
+            Object user = OneUi.call(null, CURRENT_USER, new Object[0]);
+            if (user instanceof Integer) return (Integer) user;
+        } catch (SecurityException e) {
+            refused("current user", e);
+        }
+        return Process.myUserHandle().hashCode();
     }
 
     // TelephonyManager

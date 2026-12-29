@@ -118,6 +118,36 @@ class SamsungKeyboardSmokeTest {
         )
     }
 
+    /** One UI does not tell an ordinary app who the current user is: asked directly, no copy reached the clipboard history (#322). */
+    private fun assertCurrentUserGuarded(stockClasses: List<ClassDef>, app: List<ClassDef>, systemAccess: ClassDef) {
+        fun List<ClassDef>.calls(owner: String, name: String) =
+            sumOf { c -> c.methods.sumOf { m -> m.instructions().count { it.methodRef()?.let { r -> r.definingClass == owner && r.name == name } == true } } }
+        val stockCalls = stockClasses.calls("Landroid/app/ActivityManager;", "semGetCurrentUser")
+        assertTrue(stockCalls > 0, "stock no longer asks for the current user")
+        assertEquals(0, app.calls("Landroid/app/ActivityManager;", "semGetCurrentUser"), "direct current user questions left in the app")
+        assertEquals(stockCalls, app.calls("${EXT}SystemAccess;", "activityManagerSemGetCurrentUser"), "guarded current user questions")
+        // A refusal is caught there and answered with the keyboard's own user.
+        val guard = systemAccess.methods.single { it.name == "activityManagerSemGetCurrentUser" }
+        assertTrue(
+            guard.implementation!!.tryBlocks.any { block -> block.exceptionHandlers.any { it.exceptionType == "Ljava/lang/SecurityException;" } },
+            "a refused current user question is not caught",
+        )
+        assertTrue(
+            guard.instructions().any { it.methodRef()?.let { r -> r.definingClass == "Landroid/os/Process;" && r.name == "myUserHandle" } == true },
+            "a refused current user question is not answered with the keyboard's own user",
+        )
+        // The clipboard's own insert asks through a small method: maintenance mode is user 77.
+        val maintenance = app.methodsWhere { m ->
+            m.returnType == "Z" && m.instructions().any { it.methodRef()?.name == "activityManagerSemGetCurrentUser" } &&
+                m.instructions().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == 77 }
+        }.single()
+        val insert = app.single { it.type == "Lcom/samsung/android/honeyboard/icecone/provider/RichcontentProvider;" }.methods.single { it.name == "insert" }
+        assertTrue(
+            insert.instructions().any { it.methodRef()?.let { r -> r.definingClass == maintenance.definingClass && r.name == maintenance.name } == true },
+            "the clipboard's insert does not ask the guarded maintenance mode check",
+        )
+    }
+
     @Test
     fun `Samsung Keyboard patches emit the ported bytecode, manifest and resources`() {
         val root = repoRoot()
@@ -181,6 +211,7 @@ class SamsungKeyboardSmokeTest {
         assertTrue(stockStatusBar > 0, "stock no longer calls SemStatusBarManager")
         assertEquals(0, invokes.count { it.definingClass == statusBar }, "direct SemStatusBarManager calls left in the app")
         assertEquals(stockStatusBar, systemAccess.count { it.name.startsWith("semStatusBarManager") }, "guarded SemStatusBarManager calls")
+        assertCurrentUserGuarded(stockByType.values.toList(), app, byType.getValue("${EXT}SystemAccess;"))
 
         // --- sem* members go to the generated Sem shims, and no direct One UI call is left in the app ---
         val shims = invokes.filter { it.definingClass == "${EXT}Sem;" }
@@ -762,6 +793,7 @@ class SamsungKeyboardSmokeTest {
                 .any { it.definingClass == "Landroid/view/Window;" && it.name == "setType" },
             "the stock APK has no direct Window.setType call",
         )
+        assertCurrentUserGuarded(stockClasses, app, byType.getValue("${EXT}SystemAccess;"))
         val callerChecks = app.methodsWhere {
             it.returnType == "Z" && it.params() == listOf(STRING) && ") can't access to clipboard." in it.strings()
         }
