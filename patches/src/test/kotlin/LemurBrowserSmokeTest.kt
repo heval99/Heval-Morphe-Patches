@@ -6,6 +6,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -15,10 +16,13 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.util.zip.ZipFile
 
 private const val LEMUR_PKG = "com.lemurbrowser.exts"
 private const val NEWS_ARTICLE = "Lorg/chromium/chrome/lemur/bean/NewsArticleBean;"
 private const val HOME_TILE = "Lorg/chromium/chrome/lemur/bean/HomeTileBean;"
+private const val MENU_EDITOR = "Lapp/template/extension/lemurmenu/MenuEditor;"
+private const val BUTTON_BEAN = "Lorg/chromium/chrome/lemur/bean/BottomMenuSettingBean;"
 private const val UMENG = "Lcom/umeng/commonsdk/UMConfigure;"
 
 class LemurBrowserSmokeTest {
@@ -138,4 +142,90 @@ class LemurBrowserSmokeTest {
         assertEquals(stock.method("Lorg/chromium/chrome/lemur/analyze/AnalyzeMode;", "load").instructions().map { it.shape() },
             load.instructions().map { it.shape() }, "AnalyzeMode.load (country lookup) changed")
     }
+
+    /** Applies Customize menu with [options] and checks both calls; [hidden] and [top] are what the menu call must hold. */
+    private fun checkCustomizeMenu(options: Map<String, Any?>, hidden: String, top: String) {
+        val root = repoRoot()
+        val apk = File(root, "apks/lemurbrowser/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        val stock = patchedApkClasses(apk)
+        val allPatches = loadAllPatches(newestPatchBundle(root))
+        // The tests share the loaded patches, so another test's options would still be set.
+        allPatches.filter { it.name == "Customize menu" }.forEach { patch -> patch.options.values.forEach { it.reset() } }
+        val classes = applyPatches(
+            apk = apk, workDir = workDir, pkg = LEMUR_PKG, version = "2.7.6.049",
+            patchNames = setOf("Customize menu"), allPatches = allPatches,
+            options = mapOf("Customize menu" to options),
+        )
+        fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
+        fun Method.menuCode(call: String) = instructions().map { it to it.call() }.filter { it.second?.definingClass == MENU_EDITOR && it.second?.name == call }
+
+        // 1. The rows added in code: tag(row, type) between the row's setText and the check of its type.
+        fun Method.addsToolbarRows() = returnType == "V" && params().isEmpty() && instructions().any { it.call()?.name == "isNeedRotationY" }
+        val rows = classes.single("toolbar button rows") { it.definingClass.startsWith("L") && it.addsToolbarRows() }
+        val stockRows = stock.single("stock toolbar button rows") { it.addsToolbarRows() }
+        val r = rows.instructions()
+        val tagAt = r.indexOfFirst { it.call()?.definingClass == MENU_EDITOR }
+        assertEquals(1, rows.menuCode("tag").size, "the rows are not named once")
+        val tag = r[tagAt] as Instruction35c
+        val created = r.single { it.opcode == Opcode.INVOKE_DIRECT && it.call()?.definingClass == BUTTON_BEAN } as Instruction35c
+        // Stock: the row that the layout inflater made is what addView puts into the card.
+        val inflated = r.indexOfFirst { it.call()?.name == "inflate" }
+        assertEquals((r[inflated + 1] as OneRegisterInstruction).registerA, tag.registerC, "tag() does not get the inflated row")
+        assertEquals(created.registerD, tag.registerD, "tag() does not get the button's number")
+        assertEquals("setText", r[tagAt - 1].call()?.name)
+        assertTrue(r[tagAt + 1].opcode == Opcode.IF_NE && (r[tagAt + 1] as TwoRegisterInstruction).registerA == tag.registerD, "tag() is not before the check of the type")
+        assertEquals(stockRows.instructions().map { it.shape() }, r.filterIndexed { i, _ -> i != tagAt }.map { it.shape() }, "the row code changed")
+
+        // 2. The finished menu: two strings and customize(menu, hidden, top) right before the only show().
+        fun Method.showsMenu() = "bottom_toolbar_menu" in strings()
+        val menu = classes.single("menu button") { it.showsMenu() }
+        val m = menu.instructions()
+        val show = m.indices.single { m[it].call()?.toString() == "Landroid/app/Dialog;->show()V" }
+        val customize = m[show - 1] as Instruction35c
+        assertEquals("$MENU_EDITOR->customize(Landroid/app/Dialog;Ljava/lang/String;Ljava/lang/String;)V", customize.reference.toString())
+        assertEquals((m[show] as Instruction35c).registerC, customize.registerC, "customize() does not get the menu that shows")
+        assertEquals(3, setOf(customize.registerC, customize.registerD, customize.registerE).size, "a string overwrites the menu")
+        for ((at, register, text) in listOf(Triple(show - 3, customize.registerD, hidden), Triple(show - 2, customize.registerE, top))) {
+            assertEquals(register, (m[at] as OneRegisterInstruction).registerA)
+            assertEquals(text, ((m[at] as ReferenceInstruction).reference as StringReference).string)
+        }
+        assertEquals(Opcode.RETURN_VOID, m[show + 1].opcode)
+        // A nop only aligns the switch table at the end, so it comes and goes with the length of the code.
+        fun List<Instruction>.withoutPadding() = filter { it.opcode != Opcode.NOP }.map { it.shape() }
+        assertEquals(
+            stock.single("stock menu button") { it.showsMenu() }.instructions().withoutPadding(),
+            (m.take(show - 3) + m.drop(show)).withoutPadding(),
+            "the menu button's code changed",
+        )
+
+        // 3. The extension finds the entries by the names of their view ids, so the app must still have each one.
+        val ids = stock.flatMap { it.staticFields }.filter { it.type == "I" }.groupBy({ it.definingClass }, { it.name }).values.map { it.toSet() }.single { "ll_menu_actions_card" in it && "menu_scroll" in it }
+        val source = File(root, "patches/src/main/kotlin/app/template/patches/lemurbrowser/menu/CustomizeMenuPatch.kt").readText()
+        val names = Regex("""MenuEntry\("((?:action|shortcut)_\w+)"""").findAll(source).map { it.groupValues[1] }.toList()
+        assertEquals(24, names.size, "entries with a view id: $names")
+        assertEquals(emptyList<String>(), names.filter { it !in ids }, "entries without a view id in the app")
+        // At run time the names come from the resource table, where this app has already lost its layout and string names.
+        val table = ZipFile(apk).use { zip -> zip.getInputStream(zip.getEntry("resources.arsc")).readBytes() }.toString(Charsets.ISO_8859_1)
+        // A UTF-8 string pool holds each name between its length and a zero byte.
+        val lost = (names + listOf("ll_menu_actions_card", "menu_scroll")).filter { "${it.length.toChar()}$it\u0000" !in table }
+        assertEquals(emptyList<String>(), lost, "names missing from the resource table")
+    }
+
+    @Test
+    fun `Customize menu hides and moves the default entries`() = checkCustomizeMenu(
+        options = emptyMap(),
+        hidden = "action_chrome_style,action_reader_mode,action_immersive_mode,action_video_enhance,type_122,action_window,type_120,type_8",
+        top = "action_extensions,action_bookmark_page,action_copy_link,type_6,type_7,action_add_home_shortcut",
+    )
+
+    @Test
+    fun `Customize menu follows its options`() = checkCustomizeMenu(
+        options = mapOf(
+            "hideUseDesktopMode" to false, "hideReadingMode" to false, "hideImmersiveMode" to false, "hideSuperVideo" to false,
+            "hideWindowManagement" to false, "hideDesktopModeIcon" to true, "topEntries" to " forward,COPY LINK, ,Forward",
+        ),
+        hidden = "type_8,shortcut_desktop",
+        top = "type_7,action_copy_link",
+    )
 }
