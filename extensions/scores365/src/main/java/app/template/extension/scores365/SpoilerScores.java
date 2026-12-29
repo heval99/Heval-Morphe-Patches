@@ -101,6 +101,11 @@ public final class SpoilerScores {
         return blank == null ? real : blank.toString();
     }
 
+    /** The clock of a suspended match in the match page header: the kickoff time when it is hidden. */
+    public static String suspendedClock(Object game, String real) {
+        return SpoilerFree.statusText(game) == null ? real : SpoilerFree.kickoff(game);
+    }
+
     /** Who has the ball, serves or bats. */
     public static int possession(Object game, int real) {
         return hidesPlay(game) ? NO_POSSESSION : real;

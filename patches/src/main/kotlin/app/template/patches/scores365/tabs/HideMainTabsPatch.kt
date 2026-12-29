@@ -31,6 +31,10 @@ internal const val DASHBOARD = "Lcom/scores365/dashboard/MainDashboardActivity;"
 internal const val MENU_ITEM = "Lcom/scores365/entitys/BottomNavigationMenuItem;"
 internal const val DASHBOARD_SECTION = "Lcom/scores365/entitys/eDashboardSection;"
 
+/** eDashboardSection.create(int): the enum's one lookup by number. */
+internal fun MethodReference.createsSection() =
+    definingClass == DASHBOARD_SECTION && returnType == DASHBOARD_SECTION && parameterTypes.map(CharSequence::toString) == listOf("I")
+
 private val CONST_STRINGS = setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO)
 private val CONST_LITERALS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
 
@@ -56,8 +60,8 @@ internal val MAIN_TAB_FEATURES: List<HevalFeature> = listOf(
         checklist = "Hide bottom bar tabs",
         label = title,
         icon = when (id) {
-            "news" -> "app:bottom_media_selector"
-            "following" -> "app:bottom_follow_selector"
+            "news" -> "app:ic_media_bottom_menu"
+            "following" -> "app:ic_star_bottom_menu"
             "picks" -> "app:ic_picks_target"
             "betting" -> "app:ic_betting_bottom_menu"
             else -> "tag"
@@ -185,7 +189,7 @@ val hideMainTabsPatch = bytecodePatch(
         val deepLinks = mutableClassDefBy(DASHBOARD).methods.filter { method ->
             method.implementation?.instructions?.any {
                 val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
-                ref?.definingClass == DASHBOARD_SECTION && ref.name == "create"
+                ref?.createsSection() == true
             } == true
         }
         // Several dashboard methods read a section; the deep link is the one (or ones: all are hooked)
@@ -198,7 +202,7 @@ val hideMainTabsPatch = bytecodePatch(
             val linkInsns = method.instructions.toList()
             val addresses = linkInsns.runningFold(0) { address, insn -> address + insn.codeUnits }
             val createAt = linkInsns.indexOfFirst {
-                ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref -> ref.definingClass == DASHBOARD_SECTION && ref.name == "create" } == true
+                ((it as? ReferenceInstruction)?.reference as? MethodReference)?.createsSection() == true
             }
             val selectAt = (createAt + 1..linkInsns.lastIndex).firstOrNull { index ->
                 val ref = (linkInsns[index] as? ReferenceInstruction)?.reference as? MethodReference

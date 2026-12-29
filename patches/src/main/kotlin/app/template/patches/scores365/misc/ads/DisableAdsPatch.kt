@@ -1,5 +1,6 @@
 package app.template.patches.scores365.misc.ads
 
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
@@ -7,6 +8,7 @@ import app.template.patches.shared.Constants.COMPATIBILITY_365SCORES
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 // 14.9.8 replaced the Google Mobile Ads classes with the next-gen Ads SDK, which is compiled
@@ -31,8 +33,53 @@ private const val PURCHASE_FLAG = "IsUserRemovedAdsPackageBuying"
 // activities (GameCenterBaseActivity, BottomNavigationActivity, WebViewActivity, ...) plus a few
 // R8-renamed classes. 14.9.8 renamed BaseActionBarActivity to u41, so the presence check uses
 // GameCenterBaseActivity, which still survives R8.
-private val APP_AD_GATES = setOf("showAdsForContext", "isBannerNeedToBeShown")
-private const val GATE_ACTIVITY = "Lcom/scores365/gameCenter/GameCenterBaseActivity;"
+// 15.0.5 renamed the methods too, so AdGates finds the interface and its two gates by what they do.
+internal const val GATE_ACTIVITY = "Lcom/scores365/gameCenter/GameCenterBaseActivity;"
+
+/** The reasons GameCenterBaseActivity gives for showing no ads (adsBlockReason() up to 15.0.4). */
+private val BLOCK_REASONS = setOf("ads_free", "landscape", "no_settings", "competition_blocked")
+
+/**
+ * The app's ad screen interface with its two gates: [show] (showAdsForContext up to 15.0.4), which the match page
+ * answers with "there is no reason to block ads", and [banner] (isBannerNeedToBeShown), which the base activity
+ * answers with another gate of the interface.
+ */
+internal class AdGates(val type: String, val show: String, val banner: String) {
+    fun isGate(method: Method) =
+        method.name in setOf(show, banner) && method.returnType == "Z" && method.parameterTypes.isEmpty() && method.implementation != null
+}
+
+private fun Method.callsOwn(names: Set<String>, returnType: String) = implementation?.instructions?.any { insn ->
+    ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+        it.name in names && it.returnType == returnType && it.parameterTypes.isEmpty()
+    } == true
+} == true
+
+/** The class [type] and the app's classes above it. */
+private fun BytecodePatchContext.withParents(type: String): List<ClassDef> =
+    generateSequence(classDefByOrNull(type)) { below -> below.superclass?.let { classDefByOrNull(it) } }.toList()
+
+private fun BytecodePatchContext.hasInterface(type: String, wanted: String): Boolean =
+    withParents(type).any { line -> line.interfaces.any { it == wanted || hasInterface(it, wanted) } }
+
+internal fun BytecodePatchContext.adGates(): AdGates {
+    val page = classDefBy(GATE_ACTIVITY)
+    val reason = page.methods.singleOrNull {
+        it.returnType == "Ljava/lang/String;" && it.parameterTypes.isEmpty() && it.strings().containsAll(BLOCK_REASONS)
+    } ?: throw PatchException("Disable ads: $GATE_ACTIVITY has no single method with the reasons $BLOCK_REASONS")
+    val (base, type) = withParents(GATE_ACTIVITY).flatMap { owner -> owner.interfaces.mapNotNull { classDefByOrNull(it) }.map { owner to it } }
+        .singleOrNull { (_, declared) ->
+            declared.methods.any { it.name == reason.name && it.returnType == reason.returnType && it.parameterTypes.isEmpty() }
+        } ?: throw PatchException("Disable ads: no single interface of $GATE_ACTIVITY declares ${reason.name}()")
+    val answers = type.methods.filter { it.returnType == "Z" && it.parameterTypes.isEmpty() }.map { it.name }.toSet()
+    fun ClassDef.gate(what: String, calls: (Method) -> Boolean) =
+        methods.filter { it.name in answers && it.returnType == "Z" && it.parameterTypes.isEmpty() && calls(it) }.map { it.name }.singleOrNull()
+            ?: throw PatchException("Disable ads: ${this.type} has no single $what gate of ${type.type}")
+    val show = page.gate("showAdsForContext") { it.callsOwn(setOf(reason.name), reason.returnType) }
+    val banner = base.gate("isBannerNeedToBeShown") { it.callsOwn(answers - it.name, "Z") }
+    if (show == banner) throw PatchException("Disable ads: one method of ${type.type} is both ad gates")
+    return AdGates(type.type, show, banner)
+}
 
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
@@ -63,21 +110,21 @@ val disableAdsPatch = bytecodePatch(
 
         // 2. The per-activity gates answer false, so no banner slot or interstitial is requested
         // and the layout keeps no empty ad space.
-        val owners = mutableListOf<ClassDef>()
+        val screens = adGates()
+        val named = mutableListOf<String>()
         classDefForEach { classDef ->
-            if (classDef.methods.any { it.isAppAdGate() }) owners += classDef
+            if (classDef.methods.any { screens.isGate(it) }) named += classDef.type
         }
-        if (owners.none { it.type == GATE_ACTIVITY }) {
+        // The names are short in 15.0.5: other classes have such a method too.
+        val owners = named.filter { hasInterface(it, screens.type) }
+        if (GATE_ACTIVITY !in owners) {
             throw PatchException("$GATE_ACTIVITY no longer implements the app ad gates")
         }
         for (owner in owners) {
-            mutableClassDefBy(owner).methods.filter { it.isAppAdGate() }.forEach { it.returnEarly(false) }
+            mutableClassDefBy(owner).methods.filter { screens.isGate(it) }.forEach { it.returnEarly(false) }
         }
     }
 }
-
-private fun Method.isAppAdGate() =
-    name in APP_AD_GATES && returnType == "Z" && parameterTypes.isEmpty() && implementation != null
 
 private fun Method.isEntitlementGate() =
     returnType == "Z" && parameterTypes.isEmpty() && implementation != null && strings().contains(ADS_REMOVED)

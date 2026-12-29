@@ -71,7 +71,7 @@ object Constants {
         appIconColor = 0xFFC107,
         signatures = setOf("08ab809258f8d7c0ac7451033d6b12c8ca70053ab4f37942fc988cb6571b963b"), // CN=Roe Aharoni, O=365 Scores
         targets = listOf(
-            AppTarget(version = "15.0.4", versionCode = 1504)
+            AppTarget(version = "15.0.5", versionCode = 1505)
         )
     )
 

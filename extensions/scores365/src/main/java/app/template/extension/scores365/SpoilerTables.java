@@ -163,10 +163,10 @@ public final class SpoilerTables {
     }
 
     private static void remember(String key, Object game) throws Exception {
-        Object[] teams = (Object[]) game.getClass().getMethod("getComps").invoke(game);
+        Object[] teams = (Object[]) Model.get(game, "GameObj.getComps");
         if (teams == null || teams.length < 2) return;
-        Date start = (Date) game.getClass().getMethod("getSTime").invoke(game);
-        int competition = (Integer) game.getClass().getMethod("getCompetitionID").invoke(game);
+        Date start = (Date) Model.get(game, "GameObj.getSTime");
+        int competition = (Integer) Model.get(game, "GameObj.getCompetitionID");
         Match match = new Match(SpoilerFree.idOf(teams[0]), SpoilerFree.idOf(teams[1]), competition, start == null ? 0 : start.getTime());
         MATCHES.put(key, match);
         SharedPreferences prefs = SpoilerFree.prefs();

@@ -13,6 +13,13 @@ import app.template.patches.scores365.matchpage.fillStub
 import app.template.patches.scores365.matchpage.matchTabFilter
 import app.template.patches.scores365.matchpage.refuseTabLinks
 import app.template.patches.scores365.matchpage.tabEnum
+import app.template.patches.scores365.model.ModelMember
+import app.template.patches.scores365.model.ModelMembers
+import app.template.patches.scores365.model.callsMethod
+import app.template.patches.scores365.model.modelFieldType
+import app.template.patches.scores365.model.modelMethod
+import app.template.patches.scores365.model.modelMethodOrNull
+import app.template.patches.scores365.model.mutableModelMethod
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.template.patches.shared.requireNoBranchTargetAt
@@ -44,51 +51,41 @@ private const val COMPETITION_OBJ = "Lcom/scores365/entitys/CompetitionObj;"
 private const val CHAR_SEQUENCE = "Ljava/lang/CharSequence;"
 
 /**
- * One GameObj getter the other classes read through a static bridge in GameObj instead: the bridge calls the
- * getter and hands the game and the answer to [hook] of [owner], which takes and returns [erased].
+ * One answer of GameObj the other classes read through a static bridge in GameObj instead: the bridge asks for [member]
+ * and hands the game and the answer to [hook] of [owner], which takes and returns [erased].
  */
-internal class ScoreRead(
-    val getter: String,
-    val parameters: String,
-    val returns: String,
-    val hook: String,
-    val erased: String = returns,
-    val owner: String = SPOILER_SCORES,
-) {
+internal class ScoreRead(val member: ModelMember, val hook: String, val erased: String = member.returns!!, val owner: String = SPOILER_SCORES) {
     val bridge = "morphe" + hook.replaceFirstChar(Char::uppercase)
-    val bridgeSmali get() = "$GAME_OBJ->$bridge($GAME_OBJ$parameters)$returns"
 }
 
 internal val SCORE_READS = listOf(
-    ScoreRead("getScores", "", "[$SCORE_OBJ", "scores", erased = "[$OBJECT"),
-    ScoreRead("getAggregatedScore", "", ARRAY_LIST, "aggregatedScore"),
-    ScoreRead("getSingleScore", "I", "I", "singleScore"),
-    ScoreRead("getSingleStringScore", "I", STRING, "singleStringScore"),
-    ScoreRead("getWinner", "", "I", "winner"),
-    ScoreRead("getToQualify", "", "I", "toQualify"),
-    ScoreRead("getWinDescription", "", STRING, "winDescription"),
-    ScoreRead("getMajorEvents", "", "Ljava/util/List;", "majorEvents"),
+    ScoreRead(ModelMembers.GAME_SCORES, "scores", erased = "[$OBJECT"),
+    ScoreRead(ModelMembers.AGGREGATED_SCORE, "aggregatedScore"),
+    ScoreRead(ModelMembers.SINGLE_SCORE, "singleScore"),
+    ScoreRead(ModelMembers.SINGLE_STRING_SCORE, "singleStringScore"),
+    ScoreRead(ModelMembers.WINNER, "winner"),
+    ScoreRead(ModelMembers.TO_QUALIFY, "toQualify"),
+    ScoreRead(ModelMembers.WIN_DESCRIPTION, "winDescription"),
+    ScoreRead(ModelMembers.MAJOR_EVENTS, "majorEvents", erased = "Ljava/util/List;"),
     // What the app shows when the ones above answer nothing, or next to them.
-    ScoreRead("getRedCardsCount", "", "[I", "redCards"),
-    ScoreRead("getLatestNotification", "", "Lcom/scores365/entitys/GameObj\$LatestNotifications;", "latestNotification", erased = OBJECT),
-    ScoreRead("getActiveVarEvents", "", ARRAY_LIST, "varEvents"),
-    ScoreRead("tournamentPenaltyScore", "I", STRING, "penaltyScore"),
-    ScoreRead("getGameSummaryPopupUrl", "", STRING, "gameSummary"),
+    ScoreRead(ModelMembers.RED_CARDS, "redCards"),
+    ScoreRead(ModelMembers.LATEST_NOTIFICATION, "latestNotification", erased = OBJECT),
+    ScoreRead(ModelMembers.VAR_EVENTS, "varEvents"),
+    ScoreRead(ModelMembers.PENALTY_SCORE, "penaltyScore"),
+    ScoreRead(ModelMembers.GAME_SUMMARY, "gameSummary"),
     // What the match page header draws next to the score; the first two are in match rows too.
-    ScoreRead("getPossession", "", "I", "possession"),
-    ScoreRead("getBaseballStatusObj", "", "Lcom/scores365/entitys/BaseballStatusObj;", "baseballStatus", erased = OBJECT),
-    ScoreRead("getHockeyStrength", "", "Lcom/scores365/entitys/HockeyStrength;", "hockeyStrength", erased = OBJECT),
+    ScoreRead(ModelMembers.POSSESSION, "possession"),
+    ScoreRead(ModelMembers.BASEBALL_STATUS, "baseballStatus", erased = OBJECT),
+    ScoreRead(ModelMembers.HOCKEY_STRENGTH, "hockeyStrength", erased = OBJECT),
+    // Basketball's fouls and "BONUS", in the header only.
+    ScoreRead(ModelMembers.TEAM_FOULS, "teamFouls", erased = OBJECT),
 )
 
-/** GameObj.getTeamFoulsObj, basketball's fouls and "BONUS" in the match page header, whose type R8 renames. */
-internal fun foulsRead(type: String) = ScoreRead("getTeamFoulsObj", "", type, "teamFouls", erased = OBJECT)
-
 /** Hockey's shots: only the match page header, which is the reader of getHockeyStrength, reads them through the bridge. */
-internal val HEADER_STATISTICS =
-    ScoreRead("getStatistics", "", "[Lcom/scores365/entitys/StatObj;", "headerStatistics", erased = "[$OBJECT")
+internal val HEADER_STATISTICS = ScoreRead(ModelMembers.STATISTICS, "headerStatistics", erased = "[$OBJECT")
 
 /** The status name, which the rows with set scores write themselves; every other reader keeps the real one. */
-internal val SET_ROW_STATUS = ScoreRead("getGameStatusName", "", STRING, "statusName")
+internal val SET_ROW_STATUS = ScoreRead(ModelMembers.GAME_STATUS_NAME, "statusName")
 
 /** The lists of GameObj the other classes read from the field, and the SpoilerScores method that gets (game, list). */
 internal val SCORE_FIELDS = mapOf("extraScore" to "extraScore", "stories" to "stories")
@@ -99,39 +96,65 @@ internal val ASKED_ONCE = setOf("stories")
 internal const val ADD_VIDEO = "$SPOILER_SCORES->addVideo($ARRAY_LIST$OBJECT)Z"
 private const val ADD_TO_LIST = "$ARRAY_LIST->add($OBJECT)Z"
 
-/** GameObj.getWinningProbabilityInsights, whose type R8 renames; only the Details cards read it through the bridge. */
-internal fun insightsRead(type: String) =
-    ScoreRead("getWinningProbabilityInsights", "", type, "insights", erased = OBJECT, owner = SPOILER_TABS)
+/** GameObj.getWinningProbabilityInsights; only the Details cards read it through the bridge. */
+internal val INSIGHTS = ScoreRead(ModelMembers.WINNING_CHANCES, "insights", erased = OBJECT, owner = SPOILER_TABS)
 
 private fun Method.parameterText() = parameterTypes.joinToString("")
 private fun Instruction.fieldRef() = (this as? ReferenceInstruction)?.reference as? FieldReference
 
-private fun Instruction.reads(read: ScoreRead) =
-    (opcode == Opcode.INVOKE_VIRTUAL || opcode == Opcode.INVOKE_VIRTUAL_RANGE) && methodRef()?.let {
-        it.definingClass == GAME_OBJ && it.name == read.getter && it.parameterTypes.joinToString("") == read.parameters && it.returnType == read.returns
-    } == true
+/**
+ * A [ScoreRead] in this version. R8 inlines a getter of a public field and drops it (15.0.5: getToQualify and
+ * getTeamFoulsObj), so its readers read the field: those reads go to the bridge too.
+ */
+private class FoundRead(val read: ScoreRead, val getter: Method?, val returns: String) {
+    val parameters = read.member.parameters
+    val bridge = "$GAME_OBJ->${read.bridge}($GAME_OBJ$parameters)$returns"
+    val kind = if (returns.length == 1) "" else "-object"
 
-/** Adds the bridge of [read] to GameObj. */
-private fun BytecodePatchContext.addBridge(read: ScoreRead) {
-    val game = mutableClassDefBy(GAME_OBJ)
-    if (game.methods.none { it.name == read.getter && it.parameterText() == read.parameters && it.returnType == read.returns }) {
-        throw PatchException("$GAME_OBJ has no ${read.getter}(${read.parameters})${read.returns}")
+    /** What the bridge asks the game in p0, into v0. */
+    val question = if (getter == null) "iget$kind v0, p0, $GAME_OBJ->${read.member.field}:$returns" else """
+        invoke-virtual { ${if (parameters.isEmpty()) "p0" else "p0, p1"} }, $GAME_OBJ->${getter.name}($parameters)$returns
+        move-result$kind v0
+    """
+
+    fun isCall(insn: Instruction) = (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+        getter != null && insn.callsMethod(getter)
+
+    fun isFieldRead(insn: Instruction) = (insn.opcode == Opcode.IGET || insn.opcode == Opcode.IGET_OBJECT) &&
+        read.member.field != null && insn.fieldRef()?.let { it.definingClass == GAME_OBJ && it.name == read.member.field } == true
+
+    fun isIn(insn: Instruction) = isCall(insn) || isFieldRead(insn)
+}
+
+private fun BytecodePatchContext.locate(read: ScoreRead): FoundRead {
+    val field = read.member.field
+    val getter = if (field == null) modelMethod(read.member) else modelMethodOrNull(read.member)
+    if (getter == null) {
+        val open = classDefBy(GAME_OBJ).fields.any {
+            it.name == field && AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                (read.member.returns ?: it.type) == it.type
+        }
+        if (!open) throw PatchException("$GAME_OBJ has no ${read.member.label}() and no public field $field")
     }
-    val kind = if (read.returns.length == 1) "" else "-object"
-    val arguments = if (read.parameters.isEmpty()) "p0" else "p0, p1"
-    val cast = if (read.returns == read.erased) "" else "check-cast v0, ${read.returns}"
-    game.methods.add(
+    return FoundRead(read, getter, read.member.returns ?: modelFieldType(GAME_OBJ, field!!))
+}
+
+/** Adds the bridge of [found] to GameObj. */
+private fun BytecodePatchContext.addBridge(found: FoundRead) {
+    val read = found.read
+    val kind = found.kind
+    val cast = if (found.returns == read.erased) "" else "check-cast v0, ${found.returns}"
+    mutableClassDefBy(GAME_OBJ).methods.add(
         ImmutableMethod(
             GAME_OBJ, read.bridge,
-            (listOf(GAME_OBJ) + read.parameters.map(Char::toString)).map { ImmutableMethodParameter(it, null, null) }, read.returns,
+            (listOf(GAME_OBJ) + found.parameters.map(Char::toString)).map { ImmutableMethodParameter(it, null, null) }, found.returns,
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.SYNTHETIC.value,
-            null, null, MutableMethodImplementation(2 + read.parameters.length),
+            null, null, MutableMethodImplementation(2 + found.parameters.length),
         ).toMutable().apply {
             addInstructionsChecked(
                 0,
                 """
-                    invoke-virtual { $arguments }, $GAME_OBJ->${read.getter}(${read.parameters})${read.returns}
-                    move-result$kind v0
+                    ${found.question}
                     invoke-static { p0, v0 }, ${read.owner}->${read.hook}($OBJECT${read.erased})${read.erased}
                     move-result$kind v0
                     $cast
@@ -142,11 +165,22 @@ private fun BytecodePatchContext.addBridge(read: ScoreRead) {
     )
 }
 
-/** Sends every call of [read] in this method to its bridge: same registers, same size. Returns the number of calls. */
-private fun MutableMethod.useBridge(read: ScoreRead): Int {
-    val calls = instructions.withIndex().filter { it.value.reads(read) }
-    for ((index, _) in calls) callInstead(index, read.bridgeSmali)
-    return calls.size
+/** Sends every read of [found] in this method to its bridge, with the same registers. Returns the number of reads. */
+private fun MutableMethod.useBridge(found: FoundRead): Int {
+    val reads = instructions.withIndex().filter { found.isIn(it.value) }.map { it.index }
+    // Last first: a field read becomes two instructions. A jump behind it brings its own answer, so it skips the second one.
+    for (index in reads.asReversed()) {
+        val insn = getInstruction(index)
+        if (found.isCall(insn)) {
+            callInstead(index, found.bridge)
+            continue
+        }
+        val field = insn as TwoRegisterInstruction
+        val (answer, game) = field.registerA to field.registerB
+        replaceInstruction(index, "invoke-static { v$game }, ${found.bridge}")
+        addInstructionsChecked(index + 1, "move-result${found.kind} v$answer")
+    }
+    return reads.size
 }
 
 /** Asks [call] (a boolean) at entry; when it says yes, [answer] (which returns) runs instead of the stock code. */
@@ -210,10 +244,8 @@ internal fun BytecodePatchContext.hideMatchPage() {
         """,
     )
 
-    val gameMethods = mutableClassDefBy(GAME_OBJ).methods
-    val signature = gameMethods.singleOrNull { it.name == "availabilitySignature" && it.parameterTypes.isEmpty() && it.returnType == "I" }
-        ?: throw PatchException("$GAME_OBJ has no availabilitySignature()I")
-    if (update.instructions.none { it.methodRef()?.let { ref -> ref.definingClass == GAME_OBJ && ref.name == signature.name } == true }) {
+    val signature = mutableModelMethod(ModelMembers.AVAILABILITY)
+    if (update.instructions.none { it.callsMethod(signature) }) {
         throw PatchException("${update.where()} does not compare the availability signature")
     }
     signature.requireUnwritten(signature.p(0)..signature.p(0), "this")
@@ -232,13 +264,13 @@ internal fun BytecodePatchContext.hideMatchPage() {
         """,
     )
 
-    val tracker = gameMethods.singleOrNull { it.name == "shouldShowLiveMatchTracker" && it.parameterTypes.isEmpty() && it.returnType == "Z" }
-        ?: throw PatchException("$GAME_OBJ has no shouldShowLiveMatchTracker()Z")
+    val tracker = mutableModelMethod(ModelMembers.LIVE_TRACKER)
     tracker.answerFirst("${tracker.passing(0)}, $SPOILER_TABS->hides($OBJECT)Z", "const/4 v0, 0x0\nreturn v0")
 
     val details = single(DetailsListFingerprint, "the Details card list")
     val code = details.instructions.toList()
-    val asked = code.indexOfFirst { it.methodRef()?.let { ref -> ref.definingClass == "Lcom/scores365/entitys/StatusObj;" && ref.name == "getIsNotStarted" } == true }
+    val notStarted = modelMethod(ModelMembers.STATUS_NOT_STARTED)
+    val asked = code.indexOfFirst { it.callsMethod(notStarted) }
     val gameRead = (0 until maxOf(asked, 0)).lastOrNull { code[it].opcode == Opcode.IGET_OBJECT && code[it].fieldRef()?.type == GAME_OBJ }
         ?: throw PatchException("${details.where()} does not ask the match state")
     val answer = (code[asked + 1] as? OneRegisterInstruction)?.takeIf { code[asked + 1].opcode == Opcode.MOVE_RESULT }?.registerA
@@ -257,9 +289,7 @@ internal fun BytecodePatchContext.hideMatchPage() {
             move-result v$answer
         """,
     )
-    val insights = insightsRead(
-        gameMethods.singleOrNull { it.name == "getWinningProbabilityInsights" }?.returnType ?: throw PatchException("$GAME_OBJ has no winning chances"),
-    )
+    val insights = locate(INSIGHTS)
     addBridge(insights)
     if (details.useBridge(insights) == 0) throw PatchException("${details.where()} does not read the winning chances")
 
@@ -268,6 +298,10 @@ internal fun BytecodePatchContext.hideMatchPage() {
         DetailsPlayersFingerprint to "the Details player cards",
     )) {
         val cards = single(fingerprint, what)
+        if (fingerprint == DetailsPlayersFingerprint) {
+            val goalies = modelMethod(ModelMembers.GAME_GOALIES)
+            if (cards.instructions.none { it.callsMethod(goalies) }) throw PatchException("${cards.where()} does not show the goalies")
+        }
         val parameter = cards.parameterTypes.indexOfFirst { it.toString() == GAME_OBJ }
         if (parameter < 0) throw PatchException("${cards.where()} does not take the game")
         cards.answerFirst(
@@ -284,8 +318,9 @@ internal fun BytecodePatchContext.hideMatchPage() {
 //    ScoreBoxView keep reading the real score: they have hooks and switches of their own.
 //    The match page header (15.0.4: c2b.j) also draws fouls, power play, shots, bases and who has the ball: the same
 //    bridges answer "none" for them, which leaves the header of a sport without them.
-//    Two lists are read from GameObj's field instead (a set's tie-break points, the stories button): each read hands
-//    the list over right after it.
+//    A getter R8 dropped (15.0.5: who goes through, team fouls) is read as a public field; those reads go to the bridge too.
+//    Two lists are read from GameObj's field in every version (a set's tie-break points, the stories button): each read
+//    hands the list over right after it.
 //    A missing score is -1 to the app. Its text is made empty, the shared "a - b" text shows only the dash, and the one
 //    text that turns -1 into 0 (GameExtensionsKt) shows the kickoff time. A screen that writes the number into a text
 //    itself gets a dash for it (ScoreTexts.kt).
@@ -293,45 +328,45 @@ internal fun BytecodePatchContext.maskScoreReads(rowFormatter: Method) {
     if (classDefBy(SCORE_OBJ).methods.none { it.name == "<init>" && it.parameterText() == "D" && AccessFlags.PUBLIC.isSet(it.accessFlags) }) {
         throw PatchException("$SCORE_OBJ has no public (double) constructor")
     }
-    val fouls = classDefBy(GAME_OBJ).methods.singleOrNull { it.name == "getTeamFoulsObj" }?.returnType
-        ?: throw PatchException("$GAME_OBJ has no team fouls")
-    val scoreReads = SCORE_READS + foulsRead(fouls)
+    val scoreReads = SCORE_READS.map { locate(it) }
+    val number = modelMethod(ModelMembers.SCORE_NUMBER)
     val readers = mutableListOf<String>()
     val writers = mutableListOf<String>()
     classDefForEach { classDef ->
         if (classDef.type != GAME_OBJ && classDef.type != SCORE_BOX && classDef.methods.any { method ->
-                method.implementation?.instructions?.any { it.readsScore() } == true
+                method.implementation?.instructions?.any { it.callsMethod(number) } == true
             }
         ) writers += classDef.type
         if (classDef.type != GAME_OBJ && classDef.type != SCORE_BOX && classDef.methods.any { method ->
-                method.implementation?.instructions?.any { insn -> scoreReads.any { insn.reads(it) } } == true
+                method.implementation?.instructions?.any { insn -> scoreReads.any { it.isIn(insn) } } == true
             }
         ) readers += classDef.type
     }
     scoreReads.forEach { addBridge(it) }
-    addBridge(HEADER_STATISTICS)
-    val hockey = scoreReads.single { it.getter == "getHockeyStrength" }
+    val statistics = locate(HEADER_STATISTICS)
+    addBridge(statistics)
+    val hockey = scoreReads.single { it.read.member === ModelMembers.HOCKEY_STRENGTH }
     val headers = mutableListOf<String>()
     val counts = scoreReads.associateWith { 0 }.toMutableMap()
     for (type in readers) {
         for (method in mutableClassDefBy(type).methods) {
             if (method.implementation == null) continue
             if (type == rowFormatter.definingClass && method.name == rowFormatter.name && method.parameterText() == rowFormatter.parameterText()) continue
-            if (method.instructions.any { it.reads(hockey) }) {
-                if (method.useBridge(HEADER_STATISTICS) == 0) throw PatchException("${method.where()} shows no hockey shots")
+            if (method.instructions.any { hockey.isIn(it) }) {
+                if (method.useBridge(statistics) == 0) throw PatchException("${method.where()} shows no hockey shots")
                 headers += method.where()
             }
             for (read in scoreReads) counts[read] = counts.getValue(read) + method.useBridge(read)
         }
     }
-    counts.filterValues { it == 0 }.keys.firstOrNull()?.let { throw PatchException("nothing reads $GAME_OBJ->${it.getter}") }
+    counts.filterValues { it == 0 }.keys.firstOrNull()?.let { throw PatchException("nothing reads $GAME_OBJ->${it.read.member.label}") }
     if (headers.size != 1) throw PatchException("$headers show hockey's power play, expected the match page header only")
 
     var texts = 0
     for (type in writers) {
         for (method in mutableClassDefBy(type).methods) {
             if (method.implementation == null) continue
-            for ((index, text) in scoreTexts(method.instructions.toList())) {
+            for ((index, text) in scoreTexts(method.instructions.toList(), number)) {
                 method.callInstead(index, text.masked)
                 texts++
             }
@@ -353,8 +388,7 @@ internal fun BytecodePatchContext.maskScoreReads(rowFormatter: Method) {
     if (!AccessFlags.STATIC.isSet(pair.accessFlags)) throw PatchException("${pair.where()} is not static")
     pair.answerFirst("invoke-static/range { v${pair.p(0)} .. v${pair.p(1)} }, $SPOILER_SCORES->bothHidden(II)Z", "return-object p2")
 
-    val stringScore = mutableClassDefBy(SCORE_OBJ).methods.singleOrNull { it.name == "getStringScore" && it.parameterTypes.isEmpty() && it.returnType == STRING }
-        ?: throw PatchException("$SCORE_OBJ has no getStringScore()")
+    val stringScore = mutableModelMethod(ModelMembers.SCORE_TEXT)
     stringScore.answerFirst("${stringScore.passing(0)}, $SPOILER_SCORES->isHidden($OBJECT)Z", "const-string v0, \"\"\nreturn-object v0")
 }
 
@@ -401,16 +435,19 @@ private fun BytecodePatchContext.maskField(field: String, hook: String) {
 // 8a. The status (surface 3) outside the row binder of 5.: the match page header, the rows of the other lists and the
 //     updates that write into a row later. All of them take GameExtensionsKt's status text, which is blank for a hidden
 //     match; so is its variant with baseball's inning. Two methods write a running clock themselves and are asked too,
-//     and the row with set scores (15.0.4: oy7.b, tennis and volleyball) writes the status name.
+//     and the row with set scores (15.0.4: oy7.b, tennis and volleyball) writes the status name. The clock of a
+//     suspended match is in texts of its own.
 internal fun BytecodePatchContext.hideStatus() {
-    fun Method.calls(owner: String, name: String) =
-        implementation?.instructions?.any { insn -> insn.methodRef()?.let { it.definingClass == owner && it.name == name } == true } == true
+    fun Method.calls(called: Method) = implementation?.instructions?.any { it.callsMethod(called) } == true
+    val time = modelMethod(ModelMembers.GAME_TIME)
+    val runningClock = modelMethod(ModelMembers.PRECISE_TIME)
     val texts = mutableClassDefBy(GAME_EXTENSIONS).methods.filter {
         AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == CHAR_SEQUENCE && it.parameterText() == GAME_OBJ
     }
-    val status = texts.singleOrNull { it.calls(GAME_OBJ, "getGameTimeToDisplay") } ?: throw PatchException("$GAME_EXTENSIONS has no single status text")
-    texts.firstOrNull { it != status && !it.calls(GAME_EXTENSIONS, status.name) }?.let { throw PatchException("${it.where()} is no status text") }
+    val status = texts.singleOrNull { it.calls(time) } ?: throw PatchException("$GAME_EXTENSIONS has no single status text")
+    texts.firstOrNull { it != status && !it.calls(status) }?.let { throw PatchException("${it.where()} is no status text") }
     val headerClock = single(HeaderClockFingerprint, "the match page header's clock")
+    if (!headerClock.calls(runningClock)) throw PatchException("${headerClock.where()} does not write the running clock")
     val rowClock = single(RowClockFingerprint, "the match rows' clock")
 
     for (text in texts) text.textFirst("${text.passing(0)}, $SPOILER_FREE->statusText($OBJECT)$CHAR_SEQUENCE")
@@ -419,14 +456,50 @@ internal fun BytecodePatchContext.hideStatus() {
     headerClock.blankClock(game = 2, clock = 1)
     rowClock.blankClock(game = 0, clock = 2)
 
-    addBridge(SET_ROW_STATUS)
+    val statusName = locate(SET_ROW_STATUS)
+    addBridge(statusName)
     fun Method.isSetRow() = parameterTypes.take(2).map(CharSequence::toString) == listOf(GAME_OBJ, COMPETITION_OBJ) &&
-        implementation?.instructions?.any { it.reads(SET_ROW_STATUS) } == true
+        implementation?.instructions?.any { statusName.isIn(it) } == true
     val setRows = mutableListOf<String>()
     classDefForEach { classDef -> if (classDef.methods.any { it.isSetRow() }) setRows += classDef.type }
     val setRow = setRows.singleOrNull()?.let { type -> mutableClassDefBy(type).methods.singleOrNull { it.isSetRow() } }
         ?: throw PatchException("expected one row with set scores, found them in $setRows")
-    if (setRow.useBridge(SET_ROW_STATUS) != 1) throw PatchException("${setRow.where()} reads its status more than once")
+    if (setRow.useBridge(statusName) != 1) throw PatchException("${setRow.where()} reads its status more than once")
+    hideSuspendedClock(time)
+}
+
+/**
+ * The texts of a suspended match (AbnormalGameStatusTexts, for the match page header) hold its clock since 15.0.5: from
+ * [time], or in football from the running clock. A hidden match gets the kickoff time there, which 15.0.4 showed.
+ */
+private fun BytecodePatchContext.hideSuspendedClock(time: Method) {
+    fun Method.makesTexts() = AccessFlags.STATIC.isSet(accessFlags) && returnType == ABNORMAL_TEXTS &&
+        parameterText() == "${GAME_OBJ}Z" && implementation != null
+    val owners = mutableListOf<String>()
+    classDefForEach { classDef -> if (classDef.methods.any { it.makesTexts() }) owners += classDef.type }
+    val texts = owners.singleOrNull()?.let { type -> mutableClassDefBy(type).methods.singleOrNull { it.makesTexts() } }
+        ?: throw PatchException("expected one maker of $ABNORMAL_TEXTS, found them in $owners")
+    val code = texts.instructions.toList()
+    val named = code.indices.filter { code[it].callsMethod(time) }
+    val running = code.indices.filter { index ->
+        code[index].methodRef()?.let { it.definingClass == GAME_EXTENSIONS && it.returnType == STRING && it.parameterTypes.joinToString("") == "D" } == true
+    }
+    if (named.size != 1 || running.size != 1) throw PatchException("${texts.where()} asks the clock ${named.size} and ${running.size} times, expected once each")
+    val game = texts.p(0)
+    for (index in (named + running).sortedDescending()) {
+        val text = (code[index + 1] as? OneRegisterInstruction)?.takeIf { code[index + 1].opcode == Opcode.MOVE_RESULT_OBJECT }?.registerA
+        if (text == null || text == game || (0..index).any { code[it].writes(game) }) {
+            throw PatchException("${texts.where()}: the game or its clock is not in a usable register at $index")
+        }
+        // The two ways to the text join right behind it; a jump to there brings its own answer.
+        texts.addInstructionsChecked(
+            index + 2,
+            """
+                invoke-static { v$game, v$text }, $SPOILER_SCORES->suspendedClock($OBJECT$STRING)$STRING
+                move-result-object v$text
+            """,
+        )
+    }
 }
 
 // 8b. The video highlights lists (surface 5): a card shows a match's video, its picture and its score. The card is the one
@@ -434,11 +507,12 @@ internal fun BytecodePatchContext.hideStatus() {
 //     when its match is not hidden. The list keeps its games, so loading more works as before. Runs before the score
 //     reads are redirected, because it looks for them.
 internal fun BytecodePatchContext.hideVideoCards() {
-    fun Method.asksGame(name: String) =
-        implementation?.instructions?.any { insn -> insn.methodRef()?.let { it.definingClass == GAME_OBJ && it.name == name } == true } == true
+    val videos = modelMethod(ModelMembers.GAME_VIDEOS)
+    val scores = modelMethod(ModelMembers.GAME_SCORES)
+    fun Method.asksGame(question: Method) = implementation?.instructions?.any { it.callsMethod(question) } == true
     val found = mutableListOf<String>()
     classDefForEach { classDef ->
-        if (classDef.type != GAME_OBJ && classDef.methods.any { it.asksGame("getVideos") && it.asksGame("getScores") }) found += classDef.type
+        if (classDef.type != GAME_OBJ && classDef.methods.any { it.asksGame(videos) && it.asksGame(scores) }) found += classDef.type
     }
     val card = found.singleOrNull() ?: throw PatchException("${found.size} video highlight cards, expected one")
     if (classDefBy(card).fields.count { it.type == GAME_OBJ && !AccessFlags.STATIC.isSet(it.accessFlags) } != 1) {
@@ -481,8 +555,7 @@ internal fun BytecodePatchContext.hideStandings() {
     requireField(TABLE_ROW_OBJ, "liveGameId", "I")
     requireField(TABLE_ROW_OBJ, "competitor", "Lcom/scores365/entitys/CompObj;")
     val table = mutableClassDefBy(TABLE_OBJ)
-    val getter = table.methods.singleOrNull { it.name == "getCompetitionTable" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/util/List;" }
-        ?: throw PatchException("$TABLE_OBJ has no getCompetitionTable()")
+    val getter = mutableModelMethod(ModelMembers.TABLE_ROWS)
     val read = getter.getInstruction(0) as? TwoRegisterInstruction
     val rows = getter.getInstruction(0).fieldRef()
     if (read == null || rows == null || rows.type != ARRAY_LIST || read.registerB != getter.p(0) ||

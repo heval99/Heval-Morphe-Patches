@@ -64,9 +64,9 @@ public final class FinishedMatches {
         if (game == null) return false;
         Method isFinished = finished, isAbnormal = abnormal, getStart = startTime;
         if (isFinished == null || isAbnormal == null || getStart == null) {
-            finished = isFinished = game.getClass().getMethod("isFinished");
-            abnormal = isAbnormal = game.getClass().getMethod("isAbnormal");
-            startTime = getStart = game.getClass().getMethod("getSTime");
+            finished = isFinished = Model.getter(game.getClass(), "GameObj.isFinished");
+            abnormal = isAbnormal = Model.getter(game.getClass(), "GameObj.isAbnormal");
+            startTime = getStart = Model.getter(game.getClass(), "GameObj.getSTime");
         }
         if (!(Boolean) isFinished.invoke(game) || (Boolean) isAbnormal.invoke(game)) return false;
         Date start = (Date) getStart.invoke(game);
@@ -83,13 +83,13 @@ public final class FinishedMatches {
 
     private static boolean isHalfExpanded(Object competition) throws Exception {
         Method method = halfExpanded;
-        if (method == null) halfExpanded = method = competition.getClass().getMethod("isHalfExpanded");
+        if (method == null) halfExpanded = method = Model.getter(competition.getClass(), "CompetitionObj.isHalfExpanded");
         return (Boolean) method.invoke(competition);
     }
 
     private static int gamesCountOf(Object competition) throws Exception {
         Method method = gamesCount;
-        if (method == null) gamesCount = method = competition.getClass().getMethod("getGamesCount");
+        if (method == null) gamesCount = method = Model.getter(competition.getClass(), "CompetitionObj.getGamesCount");
         return (Integer) method.invoke(competition);
     }
 
