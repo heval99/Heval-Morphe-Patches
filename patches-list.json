@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "4.0.0",
+  "version": "4.1.0-dev.1",
   "patches": [
     {
       "name": "12-hour time",
@@ -240,12 +240,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2396,12 +2396,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2594,6 +2594,320 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Customize menu",
+      "description": "Hides menu entries you choose and moves others to the top.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.lemurbrowser.exts",
+          "name": "Lemur Browser",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F0C050",
+          "signatures": [
+            "eb1e57d8d918e7a0b80cc57780b08e560d3e26e18e375910c2110fe2502b404a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.7.6.049",
+              "versionCodes": {
+                "ARM64_V8A": 276049,
+                "ARMEABI_V7A": 276049,
+                "X86_64": 276049,
+                "X86": 276049
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideUseDesktopMode",
+          "title": "Hide Use desktop mode",
+          "description": "Removes Use desktop mode from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideReadingMode",
+          "title": "Hide Reading mode",
+          "description": "Removes Reading mode from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideImmersiveMode",
+          "title": "Hide Immersive mode",
+          "description": "Removes Immersive mode from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideSuperVideo",
+          "title": "Hide Super Video",
+          "description": "Removes Super Video from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideWindowManagement",
+          "title": "Hide Window Management",
+          "description": "Removes Window Management from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideCommunity",
+          "title": "Hide Community",
+          "description": "Removes Community from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideExtensions",
+          "title": "Hide Extensions",
+          "description": "Removes Extensions from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideOpenInIncognito",
+          "title": "Hide Open in Incognito",
+          "description": "Removes Open in Incognito from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideBookmarkPage",
+          "title": "Hide Bookmark page",
+          "description": "Removes Bookmark page from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideAddToHomeShortcuts",
+          "title": "Hide Add to home shortcuts",
+          "description": "Removes Add to home shortcuts from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideCopyLink",
+          "title": "Hide Copy link",
+          "description": "Removes Copy link from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideAddToScreen",
+          "title": "Hide Add to screen",
+          "description": "Removes Add to screen from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideDevtools",
+          "title": "Hide Devtools",
+          "description": "Removes Devtools from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideHome",
+          "title": "Hide Home",
+          "description": "Removes Home from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTabs",
+          "title": "Hide Tabs",
+          "description": "Removes Tabs from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideBack",
+          "title": "Hide Back",
+          "description": "Removes Back from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideForward",
+          "title": "Hide Forward",
+          "description": "Removes Forward from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideOpenInApp",
+          "title": "Hide Open in app",
+          "description": "Removes Open in app from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideNewTab",
+          "title": "Hide New Tab",
+          "description": "Removes New Tab from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideIncognitoMode",
+          "title": "Hide Incognito Mode",
+          "description": "Removes Incognito Mode from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideDarkMode",
+          "title": "Hide Dark Mode",
+          "description": "Removes Dark Mode from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hidePasswordManagement",
+          "title": "Hide Password Management",
+          "description": "Removes Password Management from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideClearBrowsingHistory",
+          "title": "Hide Clear Browsing History",
+          "description": "Removes Clear Browsing History from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideBookmarksIcon",
+          "title": "Hide Bookmarks",
+          "description": "Removes Bookmarks (the icon) from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideHistoryIcon",
+          "title": "Hide History",
+          "description": "Removes History (the icon) from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideDownloadIcon",
+          "title": "Hide Download",
+          "description": "Removes Download (the icon) from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideDesktopModeIcon",
+          "title": "Hide Desktop mode",
+          "description": "Removes Desktop mode (the icon) from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTranslateIcon",
+          "title": "Hide Translate",
+          "description": "Removes Translate (the icon) from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideFindInPageIcon",
+          "title": "Hide Find in page",
+          "description": "Removes Find in page (the icon) from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideZoomIcon",
+          "title": "Hide Zoom",
+          "description": "Removes Zoom (the icon) from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "topEntries",
+          "title": "Entries at the top",
+          "description": "Entries to show first in the list, in this order, separated by commas. Use the English names of the options above. A hidden entry stays hidden, and the icons cannot move.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "Extensions, Bookmark page, Copy link, Back, Forward, Add to home shortcuts",
+          "values": null
+        }
+      ]
     },
     {
       "name": "DNS filter",
@@ -3121,12 +3435,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5963,12 +6277,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -7426,12 +7740,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -9673,40 +9987,6 @@
     },
     {
       "name": "Disable telemetry",
-      "description": "Disables analytics, session recording and crash reporting.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "no.fishbuddy_playground.app",
-          "name": "FishBuddy",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0288D1",
-          "signatures": [
-            "dad0c2bd5066aeaf984967fd562e98ec7b4cced799ec9aab2a256d930eff389a"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "11.0.158",
-              "versionCodes": {
-                "ARM64_V8A": 110158,
-                "ARMEABI_V7A": 110158,
-                "X86_64": 110158,
-                "X86": 110158
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Disable telemetry",
       "description": "Disables analytics and crash reporting.",
       "default": true,
       "dependencies": [],
@@ -10999,12 +11279,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -12328,12 +12608,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -13121,40 +13401,6 @@
     },
     {
       "name": "Enable Premium",
-      "description": "Unlocks premium features.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "no.fishbuddy_playground.app",
-          "name": "FishBuddy",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0288D1",
-          "signatures": [
-            "dad0c2bd5066aeaf984967fd562e98ec7b4cced799ec9aab2a256d930eff389a"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "11.0.158",
-              "versionCodes": {
-                "ARM64_V8A": 110158,
-                "ARMEABI_V7A": 110158,
-                "X86_64": 110158,
-                "X86": 110158
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable Premium",
       "description": "Unlocks premium features and removes ads.",
       "default": true,
       "dependencies": [],
@@ -13821,12 +14067,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -15654,12 +15900,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -17615,12 +17861,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -17763,12 +18009,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -17947,12 +18193,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -18096,12 +18342,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -18244,12 +18490,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -18462,12 +18708,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -19752,12 +19998,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -20452,12 +20698,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -22639,12 +22885,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -24019,12 +24265,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -25649,12 +25895,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -26075,12 +26321,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -26934,40 +27180,6 @@
                 "ARMEABI_V7A": 91,
                 "X86_64": 91,
                 "X86": 91
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Themed icon",
-      "description": "Lets the app icon follow Android's themed icons.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.scores365",
-          "name": "365Scores",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFC107",
-          "signatures": [
-            "08ab809258f8d7c0ac7451033d6b12c8ca70053ab4f37942fc988cb6571b963b"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "15.0.4",
-              "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
               },
               "isExperimental": false,
               "minSdk": null,
