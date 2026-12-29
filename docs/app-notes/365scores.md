@@ -264,3 +264,32 @@ no push token, the same as the re-signed stock app; with it the app stores one. 
 store a push token without any signature patch.
 2026-12-27: names in the Patch settings dialogs and typed text were white on white in this app; the dialogs now set their own text colour
 (checked on the emulator).
+
+**2026-12-29, 15.0.5 (1505).** R8 now renames the methods of the com.scores365.entitys classes and the classes, fields and methods of
+the viewslibrary databinding. Class names in entitys and the fields of the model classes stay (Gson fills them by name).
+- One resolver for all patches: scores365/model/Model.kt. A plain getter is the method that only returns its named field; the ones
+  that work something out are found by the fields, texts and calls they use. None or two that fit is a PatchException with the name up
+  to 15.0.4. The R8 names are written down nowhere, because they can change with every version.
+- The extension reaches the model by reflection. The patches write "GameObj.getID=<name>" entries into Model.load(), which it looks
+  names up in. The view ids it needs are in the same table, because the binding's fields have no usable names any more. Ids and not
+  resource names: the GmsCore patch can rename the package.
+- getToQualify and getTeamFoulsObj are gone; other classes read the public fields toQualify and teamFoulsObj. Those reads go through
+  the same bridges. In 15.0.4 seven methods read toQualify directly and were not masked, so more "who goes through" marks are hidden now.
+- GamesObj.getGames() returns LinkedHashMap instead of Map; ListFilters.filterGames follows. getMajorEvents() returns ArrayList.
+- StatusObj.isAbnormal has no getter; it is a public field.
+- New in this version: the texts of a suspended match (AbnormalGameStatusTexts.Companion) hold the match clock, in football the running
+  one, where 15.0.4 had the kickoff time. The match page header shows it, so a hidden suspended match would have shown its minute.
+  SpoilerScores.suspendedClock puts the kickoff time back for a hidden match ("Hide match status"). The word "Suspended" still shows.
+- The ad gates showAdsForContext and isBannerNeedToBeShown are renamed too. They are found on the interface of the ad screens: the one
+  GameCenterBaseActivity answers from its reasons to block ads, and the one its base activity answers with another gate.
+- "Themed icon" is gone for this app: every adaptive launcher icon now has a monochrome layer of its own, the same drawable the patch used.
+- AMOLED black: four of its five colours now point at @color/navy (still #151e22). They get their own value; navy stays, light theme
+  colours use it.
+- Renamed in 15.0.5: the bottom bar icons that Patch settings shows (`ic_media_bottom_menu`, `ic_star_bottom_menu`). Only
+  `HevalControlsTest` checks them, not the 365Scores smoke tests, so run it too after an update.
+- On the emulator (default patches, no account): starts, no crash or ad seen. A live match marked with the eye button lost its score, minute, events
+  and statistics tab on its page and in All Scores, also after a restart. "Hide finished matches" and "Lower leagues" took the right rows out,
+  "Copy match details" copied, Patch settings opened.
+- Small gap: some rows and cards (row card, finished header) still show the status word of a finished or abnormal match ("Ended", "Suspended") when
+  final scores stay hidden. No score or winner with it. Not checked whether 15.0.4 did the same in the row card.
+- Not looked at: a live suspended match, a finished match with a winner mark, and what else is new in 15.0.5 beyond the methods the patches touch.

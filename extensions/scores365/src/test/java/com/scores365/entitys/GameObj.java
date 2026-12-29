@@ -2,7 +2,7 @@ package com.scores365.entitys;
 
 import java.util.Date;
 
-/** A test stand-in for 365Scores' GameObj: the kept getters SpoilerFree reads by reflection. */
+/** A test stand-in for 365Scores' GameObj: the getters SpoilerFree reads by reflection, with the names up to 15.0.4 (Model). */
 public class GameObj {
     private final boolean statusThrows;
     private final Status status;
@@ -63,23 +63,20 @@ public class GameObj {
         private final boolean notStarted;
         private final boolean finished;
         private final boolean active;
-        private final boolean abnormal;
+        /** The app has no getter for this one. */
+        public final boolean isAbnormal;
         private final String alias;
 
         Status(boolean notStarted, boolean finished, boolean active, boolean abnormal, String alias) {
             this.notStarted = notStarted;
             this.finished = finished;
             this.active = active;
-            this.abnormal = abnormal;
+            this.isAbnormal = abnormal;
             this.alias = alias;
         }
 
         public boolean getIsActive() {
             return active;
-        }
-
-        public boolean getIsAbnormal() {
-            return abnormal;
         }
 
         public String getAliasName() {

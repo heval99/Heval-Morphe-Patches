@@ -27,3 +27,14 @@ share helper go through the extension, as in Brave's patch. BrowserExtrasSmokeTe
 (Lemur does not run on the emulator).
 
 ## Newer notes
+
+2026-12-29 (#321): "Customize menu" (opt-in), one hide option per entry and a list of entries for the top. The phone menu is the dialog
+`Ld37;`, built in the menu button's click handler (`Ls74;->onClick`, case 5) from `dialog_menu_bottom_web` or `dialog_menu_bottom`, new on every
+open. `BottomMenuItem.createMenus` and its neighbours look like the menu but nothing calls them. The extension `lemurmenu` gets the finished
+dialog right before `show()`, sets rows GONE and moves rows inside `ll_menu_actions_card`; clicks belong to the row views, so moving is safe.
+`Ld37;->f()` adds Home, Tabs, Community, Back, Forward and Open in app without a view id, so they are tagged there with the button's number.
+It does the same for a button the user chose for the toolbar that has no room there (numbers from 101): Window Management 120, Add to screen 121,
+Super Video 122 and Devtools 126 have the text of a normal row and go with it; the other such buttons cannot be hidden.
+The app pins the height of a long menu (72% of the screen) first; it is measured again after hiding. Tablets and custom tabs use Chromium's own
+menu and stay stock. Two "desktop" entries: the icon `shortcut_desktop` (page mode) and the row `action_chrome_style` ("Use desktop mode", the
+tab layout); the reporter wants the row gone. Runtime NOT_RUN (Lemur does not run on the emulator).

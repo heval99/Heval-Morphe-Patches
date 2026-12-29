@@ -2,6 +2,7 @@ package app.template.patches.scores365.spoiler
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -116,26 +117,27 @@ internal object DetailsStandingFingerprint : Fingerprint(
 
 /**
  * The player cards of Details before kickoff (15.0.4: t08.j): baseball's pitchers, hockey's goalies and the season
- * leaders (k), whose numbers the server replaces with those of the match once it runs.
+ * leaders (k), whose numbers the server replaces with those of the match once it runs. The pitchers are a public field
+ * of the match, whose name stays; the patch checks that the goalies are asked too.
  */
 internal object DetailsPlayersFingerprint : Fingerprint(
     returnType = "Ljava/util/ArrayList;",
     parameters = listOf(GAME_OBJ, "L", "Z", GAME_CENTER_ACTIVITY),
-    filters = listOf(methodCall(definingClass = GAME_OBJ, name = "getExpectedGoalies")),
+    filters = listOf(fieldAccess(definingClass = GAME_OBJ, name = "probablePitchers")),
 )
 
-/** Writes the running clock of the match page header, every second (15.0.4: c2b.a). */
+/** Writes the running clock of the match page header, every second (15.0.4: c2b.a): the one use of GameObj's (long)double. */
 internal object HeaderClockFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(TEXT_VIEW, GAME_OBJ),
-    filters = listOf(methodCall(definingClass = GAME_OBJ, name = "getPreciseGameTimeAt")),
+    filters = listOf(methodCall(definingClass = GAME_OBJ, parameters = listOf("J"), returnType = "D")),
 )
 
 /** Writes the status of a match row, its clock included (15.0.4: static fgh.w). */
 internal object RowClockFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(GAME_OBJ, STATUS_OBJ, TEXT_VIEW),
-    filters = listOf(methodCall(definingClass = STATUS_OBJ, name = "getHasGameTime")),
+    filters = listOf(fieldAccess(definingClass = GAME_OBJ, name = "preciseGameTime")),
     custom = { method, _ -> AccessFlags.STATIC.isSet(method.accessFlags) },
 )
 

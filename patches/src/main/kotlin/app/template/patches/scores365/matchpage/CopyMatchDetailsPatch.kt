@@ -10,6 +10,10 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import app.template.patches.scores365.controls.SCORES365_EXTENSION
 import app.template.patches.scores365.controls.Scores365ControlsCategory
 import app.template.patches.scores365.controls.scores365Controls
+import app.template.patches.scores365.model.ModelMembers
+import app.template.patches.scores365.model.callsMethod
+import app.template.patches.scores365.model.modelMethod
+import app.template.patches.scores365.model.nameModelMembers
 import app.template.patches.shared.Constants.COMPATIBILITY_365SCORES
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
@@ -18,7 +22,6 @@ import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
-import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -44,14 +47,15 @@ internal val COPY_MATCH = HevalFeature(
 /**
  * Shows the follow bell for a match that is not finished and takes it away otherwise (15.0.4:
  * GameCenterBaseActivity.W0). The page runs it after its first build and on every update, also for finished
- * matches; the method that adds the bell (MatchToolbarFingerprint) only runs for the others.
+ * matches; the method that adds the bell (MatchToolbarFingerprint) only runs for the others. The patch checks that the
+ * question it asks the match is GameObj.isFinished().
  */
 internal object MatchBellFingerprint : Fingerprint(
     definingClass = GAME_CENTER,
     returnType = "V",
     parameters = listOf(),
     filters = listOf(
-        methodCall(definingClass = GAME, name = "isFinished"),
+        methodCall(definingClass = GAME, parameters = listOf(), returnType = "Z"),
         methodCall(definingClass = VIEW_GROUP, name = "removeView"),
     ),
 )
@@ -62,27 +66,12 @@ private fun Instruction.field() = (this as? ReferenceInstruction)?.reference as?
 
 private val FieldReference.smali get() = "$definingClass->$name:$type"
 
-/** The names the extension calls by reflection: a rename fails the patch instead of the button. */
+/** The members the extension uses by reflection: one that is gone fails the patch instead of the button. */
 private fun BytecodePatchContext.requireModel() {
-    fun requireMethod(type: String, name: String, returnType: String) {
-        var current: ClassDef? = classDefByOrNull(type)
-        while (current != null) {
-            if (current.methods.any { it.name == name && it.returnType == returnType && it.parameterTypes.isEmpty() && AccessFlags.PUBLIC.isSet(it.accessFlags) }) return
-            current = current.superclass?.let { classDefByOrNull(it) }
-        }
-        throw PatchException("$type has no public $name()$returnType")
-    }
-    requireMethod(GAME, "getID", "I")
-    requireMethod(GAME, "getSTime", "Ljava/util/Date;")
-    requireMethod(GAME, "isNotStarted", "Z")
-    requireMethod(GAME, "getComps", "[Lcom/scores365/entitys/CompObj;")
-    requireMethod(GAME, "getScores", "[Lcom/scores365/entitys/ScoreObj;")
-    requireMethod(GAME, "getVenueObj", "Lcom/scores365/entitys/VenueObj;")
-    requireMethod(GAME, "getCompetitionDisplayNameTop", "Ljava/lang/String;")
-    requireMethod("Lcom/scores365/entitys/CompObj;", "getName", "Ljava/lang/String;")
-    requireMethod(COMPETITION, "getName", "Ljava/lang/String;")
-    requireMethod("Lcom/scores365/entitys/ScoreObj;", "getScore", "I")
-    requireMethod("Lcom/scores365/entitys/ScoreObj;", "getStringScore", "Ljava/lang/String;")
+    nameModelMembers(
+        ModelMembers.GAME_ID, ModelMembers.GAME_START, ModelMembers.GAME_NOT_STARTED, ModelMembers.GAME_TEAMS, ModelMembers.GAME_SCORES,
+        ModelMembers.GAME_VENUE, ModelMembers.GAME_TITLE, ModelMembers.ENTITY_NAME, ModelMembers.SCORE_NUMBER, ModelMembers.SCORE_TEXT,
+    )
     val venue = classDefBy("Lcom/scores365/entitys/VenueObj;").fields
     if (venue.none { it.name == "venueName" && it.type == "Ljava/lang/String;" && AccessFlags.PUBLIC.isSet(it.accessFlags) }) {
         throw PatchException("VenueObj has no public venueName")
@@ -109,6 +98,8 @@ val copyMatchDetails365Patch = bytecodePatch(
         val bell = MatchBellFingerprint.method
         val where = "${bell.definingClass}->${bell.name}"
         val code = bell.instructions.toList()
+        val finished = modelMethod(ModelMembers.GAME_FINISHED)
+        if (code.none { it.callsMethod(finished) }) throw PatchException("$where does not ask whether the match is finished")
 
         // The page's view model and its current match: the first two reads.
         val model = code[0].field() ?: throw PatchException("$where does not start with a field read")

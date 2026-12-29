@@ -70,7 +70,7 @@ jobs:
             :extensions:firefox:testDebugUnitTest :extensions:firefoxfocus:testDebugUnitTest :extensions:guardian:testDebugUnitTest :extensions:niagara:testDebugUnitTest \
             :extensions:shazam:testDebugUnitTest :extensions:smartlauncher:testDebugUnitTest \
             :extensions:monefy:testDebugUnitTest :extensions:samsungkeyboard:testDebugUnitTest \
-            :extensions:volumekeys:testDebugUnitTest
+            :extensions:volumekeys:testDebugUnitTest :extensions:lemurmenu:testDebugUnitTest
           python3 -m unittest discover -s .github/scripts/tests
           bundles=(patches/build/libs/patches-*.mpp)
           if [ "${#bundles[@]}" -ne 1 ] || [ ! -f "${bundles[0]}" ]; then

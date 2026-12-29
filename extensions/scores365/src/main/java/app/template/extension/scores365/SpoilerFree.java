@@ -280,26 +280,27 @@ public final class SpoilerFree {
     }
 
     // ---------------------------------------------------------------------------------------
-    // Model access (Gson model names the patch checks: they are kept by R8)
+    // Model access (the patch finds the getters' names, see Model; the fields are Gson's and keep theirs)
     // ---------------------------------------------------------------------------------------
 
     private static volatile Method gameId, gameCompetition, gameStartTime, gameStatus,
-            statusNotStarted, statusActive, statusAbnormal, statusAlias, statusFinished;
+            statusNotStarted, statusActive, statusAlias, statusFinished;
+    private static volatile Field statusAbnormal;
 
     private static void resolveGame(Object game) throws Exception {
         if (statusFinished != null) return;
         Class<?> type = Class.forName(GAME_OBJ, false, game.getClass().getClassLoader());
-        gameId = type.getMethod("getID");
-        gameCompetition = type.getMethod("getCompetitionID");
-        gameStartTime = type.getMethod("getSTime");
-        gameStatus = type.getMethod("getStatusObj");
+        gameId = Model.getter(type, "GameObj.getID");
+        gameCompetition = Model.getter(type, "GameObj.getCompetitionID");
+        gameStartTime = Model.getter(type, "GameObj.getSTime");
+        gameStatus = Model.getter(type, "GameObj.getStatusObj");
         Class<?> status = gameStatus.getReturnType();
-        statusNotStarted = status.getMethod("getIsNotStarted");
-        statusActive = status.getMethod("getIsActive");
-        statusAbnormal = status.getMethod("getIsAbnormal");
-        statusAlias = status.getMethod("getAliasName");
+        statusNotStarted = Model.getter(status, "StatusObj.getIsNotStarted");
+        statusActive = Model.getter(status, "StatusObj.getIsActive");
+        statusAbnormal = status.getField("isAbnormal");
+        statusAlias = Model.getter(status, "StatusObj.getAliasName");
         // Last: resolveGame() takes it as "all of them are there".
-        statusFinished = status.getMethod("getIsFinished");
+        statusFinished = Model.getter(status, "StatusObj.getIsFinished");
     }
 
     /** What a match is doing: before kickoff, playing (breaks and stoppages too), over, or not readable. */
@@ -353,7 +354,7 @@ public final class SpoilerFree {
             if (TO_FINISH.equals(alias)) return LIVE;
             if ((Boolean) statusFinished.invoke(status)) return FINISHED;
             if ((Boolean) statusActive.invoke(status)) return LIVE;
-            boolean abnormal = (Boolean) statusAbnormal.invoke(status);
+            boolean abnormal = statusAbnormal.getBoolean(status);
             int known = abnormal ? abnormalState(alias) : UNKNOWN;
             if (known != UNKNOWN) return known;
             if ((Boolean) statusNotStarted.invoke(status)) return NOT_STARTED;
@@ -389,7 +390,7 @@ public final class SpoilerFree {
 
     /** The id of one of the app's objects (a team), or 0 for none. */
     static int idOf(Object owner) throws Exception {
-        return owner == null ? 0 : (Integer) owner.getClass().getMethod("getID").invoke(owner);
+        return owner == null ? 0 : (Integer) Model.get(owner, "BaseObj.getID");
     }
 
     /**
@@ -410,11 +411,6 @@ public final class SpoilerFree {
             SpoilerFailures.report("kickoff", FEATURE_MASTER, failure);
             return NBSP;
         }
-    }
-
-    private static Object field(Object owner, String name) throws Exception {
-        Field field = owner.getClass().getField(name);
-        return field.get(owner);
     }
 
     private static Object declaredField(Object owner, String name) throws Exception {
@@ -487,26 +483,48 @@ public final class SpoilerFree {
     }
 
     /**
-     * Patched before the list row binder returns ({@code binding} is ScoresGameItemLayoutBinding):
-     * for a marked match the status line is blank, and the result description and the qualify
-     * icons are hidden. The binder sets each of these views again on every bind, so a recycled row
+     * Patched before the list row binder returns ({@code binding} is ScoresGameItemLayoutBinding, whose class and
+     * fields R8 renames, so the views are found by their ids): for a marked match the status line is blank, and the
+     * result description and the qualify icons are hidden. The binder sets each of these views again on every bind, so a recycled row
      * of another match is stock again.
      */
     public static void afterRowBound(Object binding, Object item, Object game) {
+        boolean status = isSurfaceOn(SURFACE_STATUS);
+        boolean winner = isSurfaceOn(SURFACE_WINNER);
+        if (binding == null || (!status && !winner) || !hidesGame(game)) return;
+        View row;
         try {
-            boolean status = isSurfaceOn(SURFACE_STATUS);
-            boolean winner = isSurfaceOn(SURFACE_WINNER);
-            if (binding == null || (!status && !winner) || !hidesGame(game)) return;
-            if (status) {
-                ((TextView) field(binding, "tvGameEnd")).setText(NBSP);
-            }
-            if (winner) {
-                ((View) field(binding, "tvWinDescription")).setVisibility(View.GONE);
-                ((View) field(binding, "scorePenaltyHome")).setVisibility(View.GONE);
-                ((View) field(binding, "scorePenaltyAway")).setVisibility(View.GONE);
-            }
+            row = (View) binding.getClass().getMethod("getRoot").invoke(binding);
         } catch (Throwable failure) {
-            Log.w(TAG, "row not hidden: " + failure.getClass().getName());
+            SpoilerFailures.report("afterRowBound", SURFACE_FEATURES[status ? SURFACE_STATUS : SURFACE_WINNER], failure);
+            return;
+        }
+        if (status) {
+            change(row, "tv_game_end", SURFACE_STATUS, view -> ((TextView) view).setText(NBSP));
+        }
+        if (winner) {
+            change(row, "tv_win_description", SURFACE_WINNER, GONE);
+            change(row, "score_penalty_home", SURFACE_WINNER, GONE);
+            change(row, "score_penalty_away", SURFACE_WINNER, GONE);
+        }
+    }
+
+    /** What to do to a view that gives something away. */
+    private interface Change {
+        void on(View view);
+    }
+
+    private static final Change GONE = view -> view.setVisibility(View.GONE);
+
+    /**
+     * Makes {@code change} to the view {@code name} in {@code root}. One that fails is reported under the switch of
+     * {@code surface} and does not keep the others from being changed.
+     */
+    private static void change(View root, String name, int surface, Change change) {
+        try {
+            change.on(Model.view(root, name));
+        } catch (Throwable failure) {
+            SpoilerFailures.report(name, SURFACE_FEATURES[surface], failure);
         }
     }
 
@@ -544,42 +562,36 @@ public final class SpoilerFree {
 
     /**
      * Patched before every return of ScoreBoxView.a(GameObj) (the score box of cards and pop-ups): for a marked
-     * match the score line (gameStateTitle) shows the kickoff time, the status label is blank and
+     * match the score line (game_state_title) shows the kickoff time, the status label is blank and
      * the winner marks (bold name, winner icons) are cleared.
      */
     public static void afterScoreBox() {
-        Object view = scoreBoxView;
+        View view = (View) scoreBoxView;
         Object game = scoreBoxGame;
         scoreBoxView = null;
         scoreBoxGame = null;
-        try {
-            boolean header = isSurfaceOn(SURFACE_MATCH_HEADER);
-            boolean status = isSurfaceOn(SURFACE_STATUS);
-            boolean winner = isSurfaceOn(SURFACE_WINNER);
-            if (view == null || (!header && !status && !winner) || !hidesGame(game)) return;
-            Method getBinding = view.getClass().getDeclaredMethod("getBinding");
-            getBinding.setAccessible(true);
-            Object binding = getBinding.invoke(view);
-            if (binding == null) return;
-            if (header) {
-                ((TextView) field(binding, "gameStateTitle")).setText(kickoff(game));
-            }
-            if (status) {
-                ((TextView) field(binding, "gameStateLabel")).setText(NBSP);
-            }
-            if (winner) {
-                for (String name : new String[]{"home", "away"}) {
-                    TextView team = (TextView) field(binding, name);
-                    team.getPaint().setFakeBoldText(false);
-                    team.invalidate();
-                }
-                ((View) field(binding, "winningTeamIconHome")).setVisibility(View.GONE);
-                ((View) field(binding, "winningTeamIconAway")).setVisibility(View.GONE);
-            }
-        } catch (Throwable failure) {
-            Log.w(TAG, "header not hidden: " + failure.getClass().getName());
+        boolean header = isSurfaceOn(SURFACE_MATCH_HEADER);
+        boolean status = isSurfaceOn(SURFACE_STATUS);
+        boolean winner = isSurfaceOn(SURFACE_WINNER);
+        if (view == null || (!header && !status && !winner) || !hidesGame(game)) return;
+        if (header) {
+            change(view, "game_state_title", SURFACE_MATCH_HEADER, title -> ((TextView) title).setText(kickoff(game)));
+        }
+        if (status) {
+            change(view, "game_state_label", SURFACE_STATUS, label -> ((TextView) label).setText(NBSP));
+        }
+        if (winner) {
+            change(view, "home", SURFACE_WINNER, NOT_BOLD);
+            change(view, "away", SURFACE_WINNER, NOT_BOLD);
+            change(view, "winning_team_icon_home", SURFACE_WINNER, GONE);
+            change(view, "winning_team_icon_away", SURFACE_WINNER, GONE);
         }
     }
+
+    private static final Change NOT_BOLD = team -> {
+        ((TextView) team).getPaint().setFakeBoldText(false);
+        team.invalidate();
+    };
 
     // ---------------------------------------------------------------------------------------
     // Toggles
@@ -672,7 +684,7 @@ public final class SpoilerFree {
         if (seen != null && !seen.equals(key)) return seen;
         try {
             if (entity == null || idOf(entity) != competition) return null;
-            String name = (String) entity.getClass().getMethod("getName").invoke(entity);
+            String name = (String) Model.get(entity, "BaseObj.getName");
             return name == null || name.trim().isEmpty() ? null : name.trim();
         } catch (Throwable failure) {
             SpoilerFailures.report("competitionName", FEATURE_MASTER, failure);

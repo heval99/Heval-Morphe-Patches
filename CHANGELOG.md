@@ -1,3 +1,39 @@
+## 4.1.0-dev.1 (2026-12-29)
+
+> Pre-release on the dev channel. Changes since v4.0.0. Stable users get these changes with the next stable release.
+
+In this release: 1 new patch and changes to 3 of the 117 supported apps (3 with patch changes, 1 with a new supported version). Removed: 3 patches and 1 app.
+
+Needs Morphe Manager 2.11.0 or newer.
+
+### Highlights
+- FishBuddy is no longer patched, because the app may not start once it is patched
+
+### 365Scores · 15.0.5
+
+**Supported version:** `15.0.4` → `15.0.5`
+
+- **365Scores - Changed:** Works with version 15.0.5. Themed icon is gone, because the app has a themed icon of its own now
+- **365Scores - Removed:** Themed icon
+
+### Lemur Browser · 2.7.6.049
+
+- **Lemur Browser - New patch:** Customize menu — Hides menu entries you choose and moves others to the top
+- **Lemur Browser - New:** Customize menu changes the menu on phones only. Tablets keep the normal menu
+
+### Samsung Keyboard · 5.9.50.48
+
+- **Samsung Keyboard - Fixed:** Copied text is saved in the clipboard history again on Galaxy phones where it stayed empty
+
+### Removed apps
+- FishBuddy
+
+### Download and verify
+
+[patches-4.1.0-dev.1.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.1.0-dev.1/patches-4.1.0-dev.1.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.1.0-dev.1/SHA256SUMS.txt) · [All changes since v4.0.0](https://github.com/heval99/Heval-Morphe-Patches/compare/v4.0.0...v4.1.0-dev.1)
+
+Build provenance: `gh attestation verify patches-4.1.0-dev.1.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 4.0.0 (2026-12-29)
 
 In this release: 176 new patches and changes to 77 of the 118 supported apps (1 new app, 67 with patch changes, 32 with a new supported version). Removed: 14 patches and 1 app.

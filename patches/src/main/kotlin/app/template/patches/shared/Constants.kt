@@ -71,7 +71,7 @@ object Constants {
         appIconColor = 0xFFC107,
         signatures = setOf("08ab809258f8d7c0ac7451033d6b12c8ca70053ab4f37942fc988cb6571b963b"), // CN=Roe Aharoni, O=365 Scores
         targets = listOf(
-            AppTarget(version = "15.0.4", versionCode = 1504)
+            AppTarget(version = "15.0.5", versionCode = 1505)
         )
     )
 
@@ -82,17 +82,6 @@ object Constants {
         appIconColor = 0xC8102E,
         signatures = setOf("82bf3a1c6498d93a22c4fe6ab8f272d5a8495093a8e04a66b0b1c92cdcd12ebb"), // CN=Sebastian, O=Cloeme
         targets = listOf(AppTarget(version = "10.7", versionCode = 2322))
-    )
-
-    val COMPATIBILITY_FISHBUDDY = Compatibility(
-        name = "FishBuddy",
-        packageName = "no.fishbuddy_playground.app",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0288D1,
-        signatures = setOf("dad0c2bd5066aeaf984967fd562e98ec7b4cced799ec9aab2a256d930eff389a"), // Google Play app signing key
-        targets = listOf(
-            AppTarget(version = "11.0.158", versionCode = 110158)
-        )
     )
 
     val COMPATIBILITY_BRAVE = Compatibility(

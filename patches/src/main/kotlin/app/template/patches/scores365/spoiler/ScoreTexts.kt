@@ -4,8 +4,10 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.template.patches.scores365.model.callsMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
@@ -40,10 +42,6 @@ private val PAYLOADS = setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH, Opcode.
 internal fun Instruction.callee(): String? =
     methodRef()?.let { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
 
-/** Whether this reads a score as a number: ScoreObj.getScore(), where -1 is no score. */
-internal fun Instruction.readsScore(): Boolean =
-    methodRef()?.let { it.definingClass == "Lcom/scores365/entitys/ScoreObj;" && it.name == "getScore" && it.returnType == "I" } == true
-
 /** The registers a call passes. */
 internal fun Instruction.callRegisters(): List<Int> = when (this) {
     is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
@@ -70,11 +68,11 @@ internal fun MutableMethod.callInstead(index: Int, callee: String) {
 }
 
 /**
- * Where [code] writes the answer of ScoreObj.getScore() into a text, by index. Each answer is followed along every
+ * Where [code] writes the answer of [score] (ScoreObj.getScore(), where -1 is no score) into a text, by index. Each answer is followed along every
  * path (through moves and boxing) until its register is written again. A text the app only writes after its own check
  * for -1 is in here too: the masked call answers the same there.
  */
-internal fun scoreTexts(code: List<Instruction>): Map<Int, ScoreText> {
+internal fun scoreTexts(code: List<Instruction>, score: Method): Map<Int, ScoreText> {
     val addresses by lazy { code.runningFold(0) { address, insn -> address + insn.codeUnits } }
     fun target(index: Int): Int? {
         val insn = code[index]
@@ -93,7 +91,7 @@ internal fun scoreTexts(code: List<Instruction>): Map<Int, ScoreText> {
         val insn = code.getOrNull(result) ?: return
         if (insn.opcode == opcode) pending += result + 1 to (insn as OneRegisterInstruction).registerA
     }
-    for ((index, insn) in code.withIndex()) if (insn.readsScore()) follow(index + 1, Opcode.MOVE_RESULT)
+    for ((index, insn) in code.withIndex()) if (insn.callsMethod(score)) follow(index + 1, Opcode.MOVE_RESULT)
     while (pending.isNotEmpty()) {
         val step = pending.removeAt(pending.lastIndex)
         val (index, register) = step

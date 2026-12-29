@@ -1,5 +1,6 @@
 // Based on bearinmindcat/morphe-patches (GPL-3.0) @ 5f79152, patches/src/main/kotlin/org/ungoogled/patches/samsungkeyboard/misc/SystemAccessPatch.kt.
 // Modified for Heval's Morphe Patches on 2026-11-13: package and extension prefix renamed, checked instruction helpers.
+// Modified on 2026-12-29: One UI's current user question moves too.
 
 package app.template.patches.samsungkeyboard.misc
 
@@ -33,6 +34,7 @@ private val OWNERS = mapOf(
     "Landroid/view/ViewManager;" to "viewManager",
     "Landroid/view/WindowManager;" to "windowManager",
     "Landroid/app/SemStatusBarManager;" to "semStatusBarManager",
+    "Landroid/app/ActivityManager;" to "activityManager",
 )
 
 /**
@@ -41,7 +43,8 @@ private val OWNERS = mapOf(
  * broadcast to every user it sends as it shows, the system window sticker suggestions open as you type and the call
  * listener it registers as it starts. The serial number and IMEI its language pack downloads ask for are never read
  * (Android 13 has no getPrimaryImei: the download died on it). One UI's status bar control refuses the copy when a
- * toolbar panel closes, which crashed the keyboard on Galaxy phones. Every call SystemAccess has a method for moves (an
+ * toolbar panel closes, which crashed the keyboard on Galaxy phones, and One UI refuses it the current user, which
+ * lost every copy meant for the clipboard history. Every call SystemAccess has a method for moves (an
  * instance call passes its receiver first); nothing else does. Its reflective write of its window's input features
  * goes through SystemAccess too (the spy bit needs a system permission: emoji and clipboard crashed on Android 13/14).
  */

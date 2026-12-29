@@ -45,7 +45,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 [open an issue](https://github.com/heval99/Heval-Morphe-Patches/issues/new/choose).
 
 <!-- PATCHES_START EXPANDED -->
-> **[v4.0.0](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v4.0.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**118** apps&nbsp;&nbsp;•&nbsp;&nbsp;**761** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-29
+> **[v4.1.0-dev.1](https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v4.1.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;**117** apps&nbsp;&nbsp;•&nbsp;&nbsp;**759** patches&nbsp;&nbsp;•&nbsp;&nbsp;updated 2026-12-29
 
 🚫 ads&nbsp;&nbsp;🛡️ telemetry / tracking&nbsp;&nbsp;💎 premium / pro&nbsp;&nbsp;🔑 license check&nbsp;&nbsp;🔕 prompts / notifications&nbsp;&nbsp;🧪 experimental
 
@@ -55,7 +55,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
-| <img src="assets/icons/com.scores365.png" width="20" height="20" alt=""> | **365Scores** | 🚫 🛡️ 💎 🔕 🧩 22 | `15.0.4` | APKM | [Play](https://play.google.com/store/apps/details?id=com.scores365) |
+| <img src="assets/icons/com.scores365.png" width="20" height="20" alt=""> | **365Scores** | 🚫 🛡️ 💎 🔕 🧩 21 | `15.0.5` | APKM | [Play](https://play.google.com/store/apps/details?id=com.scores365) |
 | <img src="assets/icons/com.football433.png" width="20" height="20" alt=""> | **433** | 🚫 🛡️ 🧪 2 | `2.3.688` | APKM | [Play](https://play.google.com/store/apps/details?id=com.football433) |
 | <img src="assets/icons/com.onesports.score.png" width="20" height="20" alt=""> | **AiScore** | 🚫 🛡️ 💎 🧩 6 | `4.3.5` | APKM | [Play](https://play.google.com/store/apps/details?id=com.onesports.score) |
 | <img src="assets/icons/com.resultadosfutbol.mobile.png" width="20" height="20" alt=""> | **BeSoccer** | 🚫 🛡️ 🔑 🧩 6 | `6.8.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.resultadosfutbol.mobile) |
@@ -156,11 +156,10 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/com.myfitnesspal.android.png" width="20" height="20" alt=""> | **MyFitnessPal** | 🚫 🛡️ 💎 🧩 6 | `26.50.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.myfitnesspal.android) |
 | <img src="assets/icons/net.smartwod.timer.png" width="20" height="20" alt=""> | **SmartWOD Timer** | 🚫 🛡️ 2 | `1.48.6` | APKM | [Play](https://play.google.com/store/apps/details?id=net.smartwod.timer) |
 
-#### 🗺️ Maps, weather & outdoors <sub>5 apps</sub>
+#### 🗺️ Maps, weather & outdoors <sub>4 apps</sub>
 
 | | App | Patches | Latest verified | Type | Google Play |
 |:-:|---|---|---|:-:|:-:|
-| <img src="assets/icons/no.fishbuddy_playground.app.png" width="20" height="20" alt=""> | **FishBuddy** | 🛡️ 💎 2 | `11.0.158` | APKM | [Play](https://play.google.com/store/apps/details?id=no.fishbuddy_playground.app) |
 | <img src="assets/icons/com.gregacucnik.fishingpoints.png" width="20" height="20" alt=""> | **Fishing Points** | 🚫 🛡️ 💎 🔕 🧩 7 | `4.8.3` | APK | [Play](https://play.google.com/store/apps/details?id=com.gregacucnik.fishingpoints) |
 | <img src="assets/icons/net.osmand.png" width="20" height="20" alt=""> | **OsmAnd** | 💎 1 | `5.4.11` | APKM | [Play](https://play.google.com/store/apps/details?id=net.osmand) |
 | <img src="assets/icons/com.astrapaging.vff.png" width="20" height="20" alt=""> | **VesselFinder** | 🚫 🛡️ 🔑 3 | `6.8.0` | APKM | [Play](https://play.google.com/store/apps/details?id=com.astrapaging.vff) |
@@ -190,7 +189,7 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 | <img src="assets/icons/com.brave.browser.png" width="20" height="20" alt=""> | **Brave Browser** | 🚫 🛡️ 💎 🔕 🧩 🧪 27 | `1.101.68` | APKM | [Play](https://play.google.com/store/apps/details?id=com.brave.browser) |
 | <img src="assets/icons/org.mozilla.firefox.png" width="20" height="20" alt=""> | **Firefox** | 🛡️ 🔕 🧩 14 | `162.0.2` | APK | [Play](https://play.google.com/store/apps/details?id=org.mozilla.firefox) |
 | <img src="assets/icons/org.mozilla.focus.png" width="20" height="20" alt=""> | **Firefox Focus** | 🛡️ 🔕 🧩 10 | `162.0.2` | APKM | [Play](https://play.google.com/store/apps/details?id=org.mozilla.focus) |
-| <img src="https://img.shields.io/badge/-%20-F0C050?style=flat-square" height="14" alt=""> | **Lemur Browser** | 🚫 🛡️ 🧩 5 | `2.7.6.049` | APKM | [Play](https://play.google.com/store/apps/details?id=com.lemurbrowser.exts) |
+| <img src="https://img.shields.io/badge/-%20-F0C050?style=flat-square" height="14" alt=""> | **Lemur Browser** | 🚫 🛡️ 🧩 6 | `2.7.6.049` | APKM | [Play](https://play.google.com/store/apps/details?id=com.lemurbrowser.exts) |
 | <img src="assets/icons/mark.via.gp.png" width="20" height="20" alt=""> | **Via** | 🛡️ 🧩 2 | `7.7.0` | APK | [Play](https://play.google.com/store/apps/details?id=mark.via.gp) |
 
 #### 🏠 Launchers <sub>8 apps</sub>
@@ -239,9 +238,9 @@ versions may work but aren't guaranteed; if an app update breaks a patch,
 #### ⚽ Sports & scores
 
 <details>
-<summary><img src="assets/icons/com.scores365.png" width="16" height="16" alt=""> <b>365Scores</b> &nbsp;·&nbsp; 22 patches &nbsp;·&nbsp; <code>com.scores365</code></summary>
+<summary><img src="assets/icons/com.scores365.png" width="16" height="16" alt=""> <b>365Scores</b> &nbsp;·&nbsp; 21 patches &nbsp;·&nbsp; <code>com.scores365</code></summary>
 
-Verified on: `15.0.4`
+Verified on: `15.0.5`
 
 | Patch | What it does | Default |
 |---|---|:-:|
@@ -266,7 +265,6 @@ Verified on: `15.0.4`
 | 🧩 **Patch settings** | Adds a screen to turn supported features on or off. | ✅ |
 | 🧩 **Spoiler-free mode** | Hides the scores and alerts of matches and competitions you mark, until full time. | ✅ |
 | 🧩 **Spoof signature** | Fixes Google features that check the app's original signature. | ➖ |
-| 🧩 **Themed icon** | Lets the app icon follow Android's themed icons. | ✅ |
 
 </details>
 <details>
@@ -1388,17 +1386,6 @@ Verified on: `1.48.6`
 #### 🗺️ Maps, weather & outdoors
 
 <details>
-<summary><img src="assets/icons/no.fishbuddy_playground.app.png" width="16" height="16" alt=""> <b>FishBuddy</b> &nbsp;·&nbsp; 2 patches &nbsp;·&nbsp; <code>no.fishbuddy_playground.app</code></summary>
-
-Verified on: `11.0.158`
-
-| Patch | What it does | Default |
-|---|---|:-:|
-| 🛡️ **Disable telemetry** | Disables analytics, session recording and crash reporting. | ✅ |
-| 💎 **Enable Premium** | Unlocks premium features. | ✅ |
-
-</details>
-<details>
 <summary><img src="assets/icons/com.gregacucnik.fishingpoints.png" width="16" height="16" alt=""> <b>Fishing Points</b> &nbsp;·&nbsp; 7 patches &nbsp;·&nbsp; <code>com.gregacucnik.fishingpoints</code></summary>
 
 Verified on: `4.8.3`
@@ -1699,12 +1686,13 @@ Verified on: `162.0.2`
 
 </details>
 <details>
-<summary><b>Lemur Browser</b> &nbsp;·&nbsp; 5 patches &nbsp;·&nbsp; <code>com.lemurbrowser.exts</code></summary>
+<summary><b>Lemur Browser</b> &nbsp;·&nbsp; 6 patches &nbsp;·&nbsp; <code>com.lemurbrowser.exts</code></summary>
 
 Verified on: `2.7.6.049`
 
 | Patch | What it does | Default |
 |---|---|:-:|
+| 🧩 **Customize menu** | Hides menu entries you choose and moves others to the top. | ➖ |
 | 🚫 **Disable ads** | Removes Lemur's banners, pop-ups, sponsored tiles and feed ads. | ✅ |
 | 🛡️ **Disable telemetry** | Turns off analytics, crash reporting and usage beacons. | ✅ |
 | 🧩 **External download manager** | Lets you send downloads to another app, such as a download manager. | ➖ |

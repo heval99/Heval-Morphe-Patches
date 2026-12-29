@@ -23,7 +23,7 @@ import app.template.extension.hevalcontrols.NameRules;
 /**
  * "Hidden competitions" and "Hidden countries" for 365Scores. The parsed games response
  * ({@code com.scores365.entitys.GamesObj}) has its {@code games} and {@code competitions} getters
- * patched to hand their map to {@link #filterGames(Object, Map)} and
+ * patched to hand their map to {@link #filterGames(Object, LinkedHashMap)} and
  * {@link #filterCompetitions(Object, LinkedHashMap)}: a game of a hidden competition, or of a
  * competition whose country is hidden, is left out when the returned map is listed, and so is the
  * competition. Looking a game up by its id, and the updates the app writes into the map, go to the
@@ -43,6 +43,8 @@ import app.template.extension.hevalcontrols.NameRules;
  * competition ("country · name") and country it sees. Because this is a getter of the shared
  * response type, a hidden competition is also gone from any team or competition page's match list;
  * standings, news, search and notifications are not filtered.
+ *
+ * <p>The getters are named here as they were up to 15.0.4; {@link Model} knows what this version calls them.
  *
  * <p>Every entry point fails open (returns its input) on any error.
  */
@@ -121,7 +123,7 @@ public final class ListFilters {
     }
 
     /** Patched into GamesObj.getGames()'s return: {@code games} without the hidden competitions' games. */
-    public static Map filterGames(Object response, Map games) {
+    public static LinkedHashMap filterGames(Object response, LinkedHashMap games) {
         try {
             if (response == null || games == null || games.isEmpty()) return games;
             Rules rules = Rules.read();
@@ -240,23 +242,23 @@ public final class ListFilters {
     private static String continentOf(int id, Object country) throws Exception {
         String group = CONTINENTS.get(id);
         if (group == null) {
-            group = Scores365Countries.group(isTrue(country, "isInternational"), isTrue(country, "isCountryNotReal"), nameOf(country));
+            group = Scores365Countries.group(isTrue(country, "CountryObj.isInternational"), isTrue(country, "CountryObj.isCountryNotReal"), nameOf(country));
             if (group != null) CONTINENTS.put(id, group);
         }
         return group;
     }
 
-    static Map gamesView(Map games, final Map<?, ?> competitions, final Rules rules) {
+    static LinkedHashMap gamesView(Map games, final Map<?, ?> competitions, final Rules rules) {
         // The app lists the games several times and a competition has many, so each competition is asked once.
         final Map<Integer, Boolean> answers = new ConcurrentHashMap<>();
-        return new Listing(games, new Listing.Hidden() {
+        return new Listing.Linked(games, new Listing.Hidden() {
             @Override
             public boolean test(Object id, Object game) {
                 try {
                     if (game == null) return false;
                     Method method = competitionIdOfGame;
                     if (method == null) {
-                        method = game.getClass().getMethod("getCompetitionID");
+                        method = Model.getter(game.getClass(), "GameObj.getCompetitionID");
                         competitionIdOfGame = method;
                     }
                     int competitionId = (Integer) method.invoke(game);
@@ -324,7 +326,7 @@ public final class ListFilters {
         try {
             Method method = womenOfCompetition;
             if (method == null) {
-                method = competition.getClass().getMethod("isFemale");
+                method = Model.getter(competition.getClass(), "CompetitionObj.isFemale");
                 womenOfCompetition = method;
             }
             return (Boolean) method.invoke(competition);
@@ -337,7 +339,7 @@ public final class ListFilters {
     private static int countryIdOf(Object competition) throws Exception {
         Method method = countryIdOfCompetition;
         if (method == null) {
-            method = competition.getClass().getMethod("getCid");
+            method = Model.getter(competition.getClass(), "CompetitionObj.getCid");
             countryIdOfCompetition = method;
         }
         return (Integer) method.invoke(competition);
@@ -379,7 +381,7 @@ public final class ListFilters {
     private static String nameOf(Object entity) throws Exception {
         Method method = nameMethod;
         if (method == null) {
-            method = entity.getClass().getMethod("getName");
+            method = Model.getter(entity.getClass(), "BaseObj.getName");
             nameMethod = method;
         }
         Object name = method.invoke(entity);
@@ -391,7 +393,7 @@ public final class ListFilters {
         try {
             if (countryObj == null) return;
             String sport = sportOf(competition);
-            boolean international = isTrue(countryObj, "isInternational"), notReal = isTrue(countryObj, "isCountryNotReal");
+            boolean international = isTrue(countryObj, "CountryObj.isInternational"), notReal = isTrue(countryObj, "CountryObj.isCountryNotReal");
             String group = Scores365Countries.group(international, notReal, country);
             int id = countryIdOf(competition);
             CONTINENTS.put(id, group);
@@ -402,7 +404,7 @@ public final class ListFilters {
                 HevalSettings.reportOptionsSeen(SPORT_COUNTRIES, sportKey, country);
                 HevalSettings.reportOptionGroup(SPORT_COUNTRIES, sportKey, sport + '/' + group);
             }
-            GROUPS.learn(key, sport, kind(isTrue(competition, "isFemale"), isTrue(competition, "isCompetitorTypeNational"),
+            GROUPS.learn(key, sport, kind(isTrue(competition, "CompetitionObj.isFemale"), isTrue(competition, "CompetitionObj.isCompetitorTypeNational"),
                     international, notReal && group.equals(Continents.TOURS), country, name));
             GROUPS.report(key);
         } catch (Throwable failure) {
@@ -414,14 +416,14 @@ public final class ListFilters {
     private static String sportOf(Object competition) throws Exception {
         Method method = sportIdOfCompetition;
         if (method == null) {
-            method = competition.getClass().getMethod("getSid");
+            method = Model.getter(competition.getClass(), "CompetitionObj.getSid");
             sportIdOfCompetition = method;
         }
         return Scores365Kinds.sport((Integer) method.invoke(competition));
     }
 
     private static boolean isTrue(Object model, String getter) throws Exception {
-        return (Boolean) model.getClass().getMethod(getter).invoke(model);
+        return (Boolean) Model.get(model, getter);
     }
 
     /** A country that is not real is a tour or a region the app files competitions under. */

@@ -5,10 +5,15 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resource.resourceId
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.scores365.controls.scores365Controls
 import app.template.patches.scores365.matchpage.fillStub
+import app.template.patches.scores365.model.ModelMembers
+import app.template.patches.scores365.model.nameModelMembers
+import app.template.patches.scores365.model.nameViews
 import app.template.patches.shared.hevalcontrols.featurePatch
 import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
 import app.template.patches.shared.addInstructionsChecked
@@ -16,10 +21,10 @@ import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -29,13 +34,25 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 internal const val SPOILER_FREE = "Lapp/template/extension/scores365/SpoilerFree;"
-private const val ROW_BINDING = "Lcom/scores365/viewslibrary/databinding/ScoresGameItemLayoutBinding;"
 internal const val SCORE_BOX = "Lcom/scores365/Design/components/view/ScoreBoxView;"
-private const val SCORE_BOX_BINDING = "Lcom/scores365/viewslibrary/databinding/GameScoreBoxBinding;"
-private const val COMP_OBJ = "Lcom/scores365/entitys/CompObj;"
+private const val VIEW = "Landroid/view/View;"
 private const val NOTIFICATION_GAME = "Lcom/scores365/entitys/NotificationGameObj;"
 private const val VIEW_GROUP = "Landroid/view/ViewGroup;"
 private const val IMAGE_VIEW = "Landroid/widget/ImageView;"
+
+/** The views of a match row (layout scores_game_item_layout) the extension changes. */
+internal val ROW_VIEWS = listOf("tv_game_end", "tv_win_description", "score_penalty_home", "score_penalty_away")
+
+/** The views of the score box (layout game_score_box) the extension changes. */
+internal val SCORE_BOX_VIEWS =
+    listOf("home", "away", "game_state_label", "game_state_title", "winning_team_icon_home", "winning_team_icon_away")
+
+/** The getters SpoilerFree, SpoilerTables and MatchCopy.team ask. */
+private val ASKED = arrayOf(
+    ModelMembers.GAME_ID, ModelMembers.GAME_COMPETITION, ModelMembers.GAME_START, ModelMembers.GAME_STATUS, ModelMembers.GAME_TEAMS,
+    ModelMembers.STATUS_NOT_STARTED, ModelMembers.STATUS_FINISHED, ModelMembers.STATUS_ACTIVE, ModelMembers.STATUS_ALIAS,
+    ModelMembers.ENTITY_ID, ModelMembers.ENTITY_NAME,
+)
 
 internal fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
@@ -77,16 +94,6 @@ internal fun Method.requireUnwritten(registers: IntRange, what: String) {
     }
 }
 
-/** Every concrete method of [type] or its in-app superclasses must offer [name] with [returnType]. */
-internal fun BytecodePatchContext.requireMethod(type: String, name: String, returnType: String) {
-    var current: ClassDef? = classDefByOrNull(type)
-    while (current != null) {
-        if (current.methods.any { it.name == name && it.returnType == returnType && it.parameterTypes.isEmpty() }) return
-        current = current.superclass?.let { classDefByOrNull(it) }
-    }
-    throw PatchException("$type has no $name()$returnType (the spoiler-free extension calls it by name)")
-}
-
 /** Instance field [name] of [type] has [fieldType] (the extension reads it by name). */
 internal fun BytecodePatchContext.requireField(type: String, name: String, fieldType: String) {
     val field = classDefBy(type).fields.singleOrNull { it.name == name }
@@ -94,37 +101,36 @@ internal fun BytecodePatchContext.requireField(type: String, name: String, field
     if (field.type != fieldType) throw PatchException("$type->$name is ${field.type}, expected $fieldType")
 }
 
-/** The names the extension reaches by reflection: a rename fails the patch instead of the hook. */
-private fun BytecodePatchContext.requireModel() {
-    requireMethod(GAME_OBJ, "getID", "I")
-    requireMethod(GAME_OBJ, "getCompetitionID", "I")
-    requireMethod(GAME_OBJ, "getSTime", "Ljava/util/Date;")
-    requireMethod(GAME_OBJ, "getStatusObj", STATUS_OBJ)
-    requireMethod(STATUS_OBJ, "getIsNotStarted", "Z")
-    requireMethod(STATUS_OBJ, "getIsFinished", "Z")
-    requireMethod(STATUS_OBJ, "getIsActive", "Z")
-    requireMethod(STATUS_OBJ, "getIsAbnormal", "Z")
-    requireMethod(STATUS_OBJ, "getAliasName", "Ljava/lang/String;")
-    requireMethod(GAME_OBJ, "getComps", "[$COMP_OBJ")
-    requireMethod(COMP_OBJ, "getID", "I")
-    requireMethod(COMP_OBJ, "getName", "Ljava/lang/String;")
-    requireMethod(BASE_OBJ, "getID", "I")
-    requireMethod(BASE_OBJ, "getName", "Ljava/lang/String;")
+/** The fields and views the extension reaches by name or id: a change fails the patch instead of the hook. */
+private fun BytecodePatchContext.requireModel(rowBinder: Method, scoreBox: Method) {
+    requireField(STATUS_OBJ, "isAbnormal", "Z")
+    if (classDefBy(STATUS_OBJ).fields.none { it.name == "isAbnormal" && AccessFlags.PUBLIC.isSet(it.accessFlags) }) {
+        throw PatchException("$STATUS_OBJ->isAbnormal is not public (the spoiler-free extension reads it by name)")
+    }
     requireField(GCM_NOTIFICATION, "Game", NOTIFICATION_GAME)
     requireField(GCM_NOTIFICATION, "competitionId", "I")
     requireField(NOTIFICATION_GAME, "GameID", "I")
     requireField(NOTIFICATION_GAME, "CompetitionID", "I")
-    requireField(ROW_BINDING, "tvGameEnd", TEXT_VIEW)
-    requireField(ROW_BINDING, "tvWinDescription", TEXT_VIEW)
-    requireField(ROW_BINDING, "scorePenaltyHome", IMAGE_VIEW)
-    requireField(ROW_BINDING, "scorePenaltyAway", IMAGE_VIEW)
-    for (name in listOf("home", "away", "gameStateLabel", "gameStateTitle")) requireField(SCORE_BOX_BINDING, name, TEXT_VIEW)
-    for (name in listOf("winningTeamIconHome", "winningTeamIconAway")) requireField(SCORE_BOX_BINDING, name, IMAGE_VIEW)
-    if (classDefBy(SCORE_BOX).methods.none { it.name == "getBinding" && it.returnType == SCORE_BOX_BINDING && it.parameterTypes.isEmpty() }) {
-        throw PatchException("$SCORE_BOX has no getBinding()")
+    // The binding of a match row (R8 renames its class and fields) is made in its static (View) method.
+    val binding = classDefBy(rowBinder.parameterTypes[1].toString())
+    if (binding.methods.none { it.name == "getRoot" && it.returnType == VIEW && it.parameterTypes.isEmpty() && AccessFlags.PUBLIC.isSet(it.accessFlags) }) {
+        throw PatchException("${binding.type} is no view binding (${rowBinder.where()})")
     }
+    val binds = binding.methods.singleOrNull {
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == binding.type && it.parameterTypes.map(CharSequence::toString) == listOf(VIEW)
+    } ?: throw PatchException("${binding.type} has no single method that looks its views up")
+    requireViews(binds, ROW_VIEWS)
+    // The score box looks its views up before it fills them the first time.
+    requireViews(scoreBox, SCORE_BOX_VIEWS)
     val gameFields = classDefBy(GAME_CENTER_ACTIVITY).fields.filter { it.type == GAME_OBJ && !AccessFlags.STATIC.isSet(it.accessFlags) }
     if (gameFields.size != 1) throw PatchException("$GAME_CENTER_ACTIVITY has ${gameFields.size} GameObj fields, expected one")
+}
+
+/** [method] looks up each of [views] by its id. */
+private fun BytecodePatchContext.requireViews(method: Method, views: List<String>) {
+    val ids = method.implementation!!.instructions.mapNotNull { (it as? NarrowLiteralInstruction)?.narrowLiteral }.toSet()
+    val missing = views.filter { resourceId(ResourceType.ID, it).toInt() !in ids }
+    if (missing.isNotEmpty()) throw PatchException("${method.where()} does not look up the views $missing")
 }
 
 /** Indexes of every return-void, last first, so inserting keeps the earlier ones valid. */
@@ -136,14 +142,14 @@ private fun MutableMethod.returnVoids(): List<Int> {
 
 /**
  * The list row binder: the one method taking (formatter owner, ScoresGameItemLayoutBinding, item,
- * GameObj, ...) that calls the row formatter. Found by its call, not by its R8 name.
+ * GameObj, ...) that calls the row formatter. requireModel() checks the binding. Found by its call, not by its R8 name.
  */
 private fun BytecodePatchContext.rowBinder(formatter: Method): MutableMethod {
     val found = mutableListOf<Pair<String, Method>>()
     classDefForEach { classDef ->
         classDef.methods.forEach { method ->
             val params = method.parameterTypes.map(CharSequence::toString)
-            if (method.returnType != "V" || params.size < 4 || params[1] != ROW_BINDING || params[3] != GAME_OBJ) return@forEach
+            if (method.returnType != "V" || params.size < 4 || params[0] != formatter.definingClass || params[3] != GAME_OBJ) return@forEach
             val calls = method.implementation?.instructions?.any { insn ->
                 insn.methodRef()?.let {
                     it.definingClass == formatter.definingClass && it.name == formatter.name &&
@@ -321,7 +327,7 @@ private fun MutableMethod.addViewCall(descriptor: String): Pair<Int, Int> {
 //    returns the kickoff time at entry for a marked match; the row binder sizes the text from the
 //    same formatter, so the layout follows.
 // 5. Row status and winner (surfaces 3 and 4): before the row binder returns, the status line
-//    (tvGameEnd) is blanked and the result description and the qualify icons are hidden.
+//    (tv_game_end) is blanked and the result description and the qualify icons are hidden.
 // 6. The score box of cards and pop-ups (surfaces 2, 3, 4): before ScoreBoxView's (GameObj) binder
 //    returns, the score line shows the kickoff time, the status label is blank and the winner marks
 //    are cleared. The binder reuses its parameter registers, so it hands (this, game) to the
@@ -336,7 +342,6 @@ val spoilerFreeModePatch = scores365Controls.featurePatch(
     classDefBy(SPOILER_FREE)
 
     // Find every site before the first edit.
-    requireModel()
     val handler = single(NotificationHandlerFingerprint, "the notification handler")
     val alert = single(InAppAlertFingerprint, "the in-app alert banner")
     val matchToolbar = single(MatchToolbarFingerprint, "the match page toolbar builder")
@@ -344,6 +349,9 @@ val spoilerFreeModePatch = scores365Controls.featurePatch(
     val formatter = single(RowScoreFormatterFingerprint, "the row score formatter")
     val binder = rowBinder(formatter)
     val scoreBox = scoreBoxBinder()
+    requireModel(binder, scoreBox)
+    nameModelMembers(*ASKED)
+    nameViews(ROW_VIEWS + SCORE_BOX_VIEWS)
 
     handler.requireLocal()
     formatter.requireLocal()
