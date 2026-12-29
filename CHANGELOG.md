@@ -1,3 +1,563 @@
+## 4.0.0 (2026-12-29)
+
+In this release: 176 new patches and changes to 77 of the 118 supported apps (1 new app, 67 with patch changes, 32 with a new supported version). Removed: 14 patches and 1 app.
+
+### Important
+- Needs Morphe Manager 2.11.0 or newer. Update Morphe Manager before you update these patches
+- Apps with GmsCore support (CamScanner, Fishing Points, FotMob, GPS Map Camera, 365Scores, Shazam, Sofascore, Truecaller) now need MicroG 8. Install it next to MicroG 7, let it copy your accounts, patch these apps again, and remove MicroG 7 last
+- WeMuslim is no longer patched for now: the app closes at start unless it is signed by its developer. It can come back when a patched install is shown to work
+
+### Highlights
+- Most optional patches of Sofascore, FotMob, Flashscore, 365Scores, Samsung Keyboard and Truecaller are now selected in Manager, so you can find them in Patch settings. Their switches start off: the apps stay the same until you turn one on
+- In Sofascore, FotMob, Flashscore and 365Scores, "Show hidden matches for now" in Patch settings turns your match filters off until the app closes
+- **New apps:** Felicity
+- **In several apps:** Patch settings has a new look, is much shorter and keeps your earlier choices, so you can go back after an import, profile or reset
+- **New in 12 apps:** Hide main tabs
+- **New in 8 apps:** Disable nags
+- **New in 6 apps:** Disable rating prompts
+- **Most new patches:** Sofascore (23), Flashscore (13) and FotMob (12)
+
+### New apps
+- **Felicity:** `0.0.38_alpha-play` · 1 patch
+- **Felicity - New patch:** Enable Premium — Unlocks the full version
+
+### Shared changes
+- Improved: Patch settings has a new look, is much shorter and keeps your earlier choices, so you can go back after an import, profile or reset. The info pop-ups of many options show a small Off and On drawing, a reset, profile, import or Calm mode can be undone, and turning on a switch also turns on what it needs. Switches of one kind, such as tabs, cards or sports, are now one row with a list to tick, with the app's own icons where it has them. Saved choices stay as they were. It also has a list of recently changed options and a reset for a single page
+- Improved: GmsCore support now works with MicroG 8, which has a new package name
+- Improved: Hide countries and Only show picked countries keep their own picks now, so switching between them no longer turns hidden countries into the only ones shown. Restoring an older backup keeps its meaning
+- Fixed: Patch settings shows the restart button on every page, asks before it replaces or deletes a profile, says which settings need another patch, and no longer leaves two options of one choice on
+- Fixed: Spoof signature now also covers a copy of the signature that Android may have saved before the app started. This should make the CamScanner filters work on phones where they still did nothing
+- Fixed: Tick boxes in long lists of Patch settings react to a tap again; before, only a tap on the name did
+
+### #Notepad · 5.4.4.19080
+
+- **#Notepad - New patch:** Themed icon — Lets the app icon follow Android's themed icons
+
+### 365Scores · 15.0.4
+
+- **365Scores - New patch:** Copy match details — Adds a button to match pages that copies the match as text
+- **365Scores - New patch:** Default match tab — Adds a setting to open match pages on the tab you choose
+- **365Scores - New patch:** Disable telemetry — Disables analytics, tracking and crash reports
+- **365Scores - New patch:** Hide competition cards — Adds switches to hide cards on competition pages
+- **365Scores - New patch:** Hide competition types — Adds switches that hide women's, youth, reserve, friendly and lower league competitions
+- **365Scores - New patch:** Hide competitions by name — Hides competitions whose name has one of your words
+- **365Scores - New patch:** Hide finished matches — Hides today's finished matches on All Scores
+- **365Scores - New patch:** Hide match tabs — Adds switches to hide tabs on the match page
+- **365Scores - New patch:** Keep screen on during matches — Keeps the screen on while a match page is open
+- **365Scores - Improved:** The competitions and countries you can hide are sorted by type and continent, big football countries first, and you can show only the countries you pick or hide lower leagues
+- **365Scores - Improved:** Spoiler-free mode covers the match page and other screens, and shows the result after full time
+- **365Scores - Improved:** The filters for the match lists are together in one section, Match filters, in the same order as in the other sports apps
+- **365Scores - Improved:** Patch settings can show hidden matches until the app closes, and lists what will change before a profile or backup replaces your settings
+- **365Scores - Fixed:** Hidden competitions and Hidden countries work again and their lists fill up. New popups are covered by Disable nags, and Spoiler-free mode has clearer texts
+- **365Scores - Fixed:** The app's own alert banner no longer gives away the score of a match you marked as spoiler-free
+- **365Scores - Changed:** Hide competitions, Hide countries and Hide main tabs are now on by default
+
+### Action Launcher · 53.0
+
+- **Action Launcher - New patch:** Keep app drawer position — The app drawer opens where you left it instead of at the top
+- **Action Launcher - New patch:** Lock desktop when screen turns off — Locks an unlocked desktop again when the screen turns off, if you have used the desktop lock before
+
+### AdGuard · 4.16.3
+
+- **AdGuard - New patch:** Retry failed filter downloads — Retries filter downloads that break off partway
+
+### AdGuard (Android TV) · 4.16.3
+
+- **AdGuard (Android TV) - New patch:** Retry failed filter downloads — Retries filter downloads that break off partway
+
+### AiScore · 4.3.5
+
+**Supported version:** `4.3.3` → `4.3.5`
+
+- **AiScore - New patch:** Disable nags — Removes the rating prompt and optional update prompts
+- **AiScore - New patch:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### Aqua Mail · 2.8.4
+
+**Supported version:** `2.8.3` → `2.8.4`
+
+- **Aqua Mail - New patch:** Warn about forgotten attachments — Asks before sending when your message mentions an attachment but has none
+- **Aqua Mail - Improved:** Clean tracking links also cleans links you copy or share from an email
+
+### Århus Stiftstidende · 15.32
+
+- **Århus Stiftstidende - New patch:** Article line spacing — Sets the space between the lines in articles
+
+### B.T. · 4.5.8
+
+- **B.T. - New patch:** Follow system text size — Shows articles in the text size set on your phone
+
+### Berlingske · 4.5.8
+
+- **Berlingske - New patch:** Follow system text size — Shows articles in the text size set on your phone
+
+### BeSoccer · 6.8.0
+
+- **BeSoccer - New patch:** Disable nags — Hides the new features, subscription, rating and survey popups
+- **BeSoccer - New patch:** Hide main tabs — Hides the tabs you choose from the bottom bar
+- **BeSoccer - New patch:** Hide news tabs — Hides the tabs you choose on the news page
+
+### Bleacher Report · 11.16.0.40
+
+- **Bleacher Report - New patch:** Disable update prompts — Disables the optional update prompt
+- **Bleacher Report - New patch:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### BlueMail · 2.2.456
+
+- **BlueMail - New patch:** Clean tracking links — Removes tracking parameters from links you open in emails
+
+### Bookly · 2.4.7
+
+**Supported version:** `2.4.5` → `2.4.7`
+
+- **Bookly - New patch:** Hide main tabs — Hides the tabs you choose from the bottom bar
+- **Bookly - New patch:** Skip ad consent form — Skips the ad consent form
+- **Bookly - Improved:** Enable Premium also stays active when offline
+
+### Brave Browser · 1.101.68
+
+**Supported version:** `1.101.67` → `1.101.68`
+
+- **Brave Browser - New patch:** Choose long-press menu entries — Adds a page menu entry where you choose what the menu for links, pictures and videos shows
+- **Brave Browser - New patch:** External download manager — Lets you send downloads to another app, such as a download manager
+- **Brave Browser - New patch:** Scroll with volume keys — Scrolls the page with the volume keys while no sound is playing
+- **Brave Browser - Fixed:** The Userscripts screens should now open on Root Mount installs and no longer sit under the system bars. The install review shows the libraries a script loads
+- **Brave Browser - Fixed:** Fullscreen mode keeps the toolbars away while you type, and the two-finger swipe works in the middle of a page
+- **Brave Browser - Fixed:** The Brave Origin page shows analytics, statistics reporting and Web Discovery as off when they are off
+- **Brave Browser - Changed:** Disable ads, Disable telemetry, Hide promotional prompts and Stop promo notifications are now on by default
+
+### Business Calendar 2 · 2.56.0
+
+- **Business Calendar 2 - New patch:** Hide What's new — Stops the What's new screen from opening after an update
+
+### CamScanner · 7.31.5.2612090000
+
+**Supported version:** `7.31.0.2612020000` → `7.31.5.2612090000`
+
+- **CamScanner - New patch:** Disable nags — Hides start-up surveys, offers and tips, and the rating prompt
+- **CamScanner - Fixed:** Scan filters work again when Spoof signature was not ticked
+- **CamScanner - Fixed:** GmsCore support now brings the signature patches along, which the filters need
+- **CamScanner - Changed:** The signature patches already keep the not-genuine message away, so Hide piracy warning is no longer needed
+- **CamScanner - Removed:** Hide piracy warning
+
+### Castbox · 11.27.0-261014339
+
+- **Castbox - New patch:** Hide Community tab — Hides the Community tab from the bottom bar
+- **Castbox - New patch:** Let the screen turn off in the player — Stops the audio player from keeping the screen on
+
+### CCleaner · 26.16.1
+
+- **CCleaner - Improved:** Disable ads also hides the upgrade button at the top and the other apps in the Tools tab
+
+### CREX · 26.12.06
+
+**Supported version:** `26.12.04` → `26.12.06`
+
+- **CREX - Fixed:** Fixed a crash on launch caused by one of the app's ad networks
+
+### Digi Sport · 1.1.17
+
+**Supported version:** `1.1.16` → `1.1.17`
+
+- **Digi Sport - New patch:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### Easy Homescreen · 1.10.37
+
+- **Easy Homescreen - New patch:** Larger font sizes — Adds two larger choices to the font size setting
+- **Easy Homescreen - Fixed:** Hide sponsored content no longer crashes the launcher, and also removes the Shopping folder
+
+### EasyNotes · 1.3.69.1223
+
+**Supported version:** `1.3.68.1207` → `1.3.69.1223`
+
+- **EasyNotes - New patch:** Disable nags — Removes the rating, promotion, medal, feature tip and What's new popups
+
+### Ekstra Bladet · 2026.09.20
+
+- **Ekstra Bladet - New patch:** Follow system text size — Shows articles in the text size set on your phone
+- **Ekstra Bladet - New patch:** Mute video autoplay — Videos that start on their own play without sound until you tap them
+
+### Eurosport · 8.36.0
+
+- **Eurosport - New patch:** Disable update prompts — Disables the optional update prompt
+- **Eurosport - New patch:** Hide main tabs — Hides the tabs you choose from the bottom bar
+- **Eurosport - Changed:** Hide partner promotions is now on by default
+
+### Firefox · 162.0.2
+
+**Supported version:** `162.0.1` → `162.0.2`
+
+- **Firefox - New patch:** Bypass paywalls — Bypasses paywalls on supported news websites (Bypass Paywalls Clean by magnolia1234)
+- **Firefox - New patch:** Close duplicate tabs — Adds an option to the tab list menu that closes tabs with the same address
+- **Firefox - New patch:** Close tabs from tab search — Adds a close button to each result of the tab search
+- **Firefox - New patch:** Enable OLED theme — Adds the app's own pure black theme, Darkest, to Settings > Customize
+- **Firefox - New patch:** Hide built-in VPN — Hides the built-in VPN and its promo while the VPN is off
+- **Firefox - New patch:** Scroll with volume keys — Scrolls the page with the volume keys while no sound is playing
+- **Firefox - New patch:** Strip tracking parameters — Removes tracking parameters from links you copy or share
+
+### Firefox Focus · 162.0.2
+
+**Supported version:** `162.0.1` → `162.0.2`
+
+- **Firefox Focus - New patch:** Bypass paywalls — Bypasses paywalls on supported news websites (Bypass Paywalls Clean by magnolia1234)
+- **Firefox Focus - New patch:** External download manager — Lets you send downloads to another app, such as a download manager
+- **Firefox Focus - New patch:** Strip tracking parameters — Removes tracking parameters from links you copy or share
+- **Firefox Focus - Changed:** Move address bar to the bottom is now off by default
+
+### Fishing Points · 4.8.3
+
+- **Fishing Points - New patch:** Disable rating prompts — Disables the prompts to rate the app
+- **Fishing Points - New patch:** Hide menu entries — Hides the entries you choose from the side menu
+
+### Flashscore · 26.12.2
+
+**Supported version:** `26.12.1` → `26.12.2`
+
+- **Flashscore - New patch:** 12-hour time — Shows match times with AM and PM
+- **Flashscore - New patch:** Add to calendar — Lets you add an upcoming match to your calendar. Uses the app's older match lists
+- **Flashscore - New patch:** Copy match details — Lets you copy a match's teams, score, start and link. Uses the app's older match lists
+- **Flashscore - New patch:** Date order — Adds a setting to show dates in the order you choose
+- **Flashscore - New patch:** Hide competition types — Adds switches to hide women's, youth, reserve, friendly and lower league competitions
+- **Flashscore - New patch:** Hide competitions by name — Hides competitions whose name has one of your words
+- **Flashscore - New patch:** Hide countries — Hides the countries you pick in Patch settings from the match lists
+- **Flashscore - New patch:** Hide finished matches — Adds a switch to hide today's finished matches
+- **Flashscore - New patch:** Hide line-up ratings — Adds a switch to hide player ratings in line-ups
+- **Flashscore - New patch:** Hide news with chosen words — Hides articles whose headline has one of your words
+- **Flashscore - New patch:** Only show matches between two times — Adds a setting that only shows matches between two times in the match lists
+- **Flashscore - New patch:** Quiet hours — Adds quiet hours for match and news alerts
+- **Flashscore - New patch:** Separate alert types — Lets you set a sound for each kind of match alert
+- **Flashscore - Improved:** The competitions and countries you can hide are sorted by type and continent, big football countries first, and you can show only the countries you pick or hide lower leagues
+- **Flashscore - Improved:** The filters for the match lists are together in one section, Match filters, in the same order as in the other sports apps
+- **Flashscore - Improved:** Patch settings can show hidden matches until the app closes, and lists what will change before a profile or backup replaces your settings
+- **Flashscore - Fixed:** Force edge-to-edge no longer leaves the stock bar colour on some screens
+- **Flashscore - Fixed:** Disable ads also hides the "Upgrade to Flashscore+" offer in the settings
+- **Flashscore - Fixed:** Hide competitions also hides them in the competition list on the main screen
+- **Flashscore - Fixed:** Faster and disabled animations also reach Compose and progress indicators
+- **Flashscore - Fixed:** Country names stay readable on a phone set to Turkish
+- **Flashscore - Fixed:** The long-press menu says when a competition is hidden with its whole group, and only promises hidden scores and alerts when both are hidden
+- **Flashscore - Changed:** Animation speed, Clean shared links, Default match tab, Hide competitions and Keep screen on are now on by default
+
+### Forza Football · 7.0.1
+
+- **Forza Football - New patch:** Default team and tournament tabs — Opens team and tournament pages on the tab you choose
+- **Forza Football - New patch:** Hide match and tournament tabs — Hides the tabs you choose on match and tournament pages. Odds are in Hide betting content
+
+### FotMob · 246.18986.20261214
+
+**Supported version:** `245.18750.20261204` → `246.18986.20261214`
+
+- **FotMob - New patch:** Add TV channels to calendar entries — Adds a switch that puts your TV channels in calendar entries
+- **FotMob - New patch:** Copy match details — Adds an entry that copies the teams, score, date and link to the match menus
+- **FotMob - New patch:** Copy match statistics — Adds an entry to the match page's menu that copies the opened stats as a text table
+- **FotMob - New patch:** Default league, team and player tabs — Adds settings to open league, team and player pages on the tab you choose
+- **FotMob - New patch:** Default match tab — Adds a setting to open match pages on the tab you choose
+- **FotMob - New patch:** Hide competition types — Adds switches that hide women's, youth, reserve, friendly and lower league competitions
+- **FotMob - New patch:** Hide competitions by name — Hides competitions whose name has one of the words you type in Patch settings
+- **FotMob - New patch:** Hide finished matches — Hides today's finished matches from the match list, except favourites
+- **FotMob - New patch:** Hide in line-ups — Adds switches that hide ratings and event icons in match line-ups
+- **FotMob - New patch:** Hide league, team and player tabs — Adds switches to hide tabs on league, team and player pages
+- **FotMob - New patch:** Quiet hours — Between two times you pick, alerts are dropped and the live match notification pauses
+- **FotMob - New patch:** Skip ad consent form — Skips the ad consent form and turns off ads
+- **FotMob - Improved:** The floating glass bar keeps tab and badge colours while its highlight slides ([#260](https://github.com/heval99/Heval-Morphe-Patches/issues/260))
+- **FotMob - Improved:** With Hide on scroll the glass bar slides away smoothly and the search button stays
+- **FotMob - Improved:** The competitions and countries you can hide are sorted by type and continent, big football countries first, and you can show only the countries you pick or hide lower leagues
+- **FotMob - Improved:** The filters for the match lists are together in one section, Match filters, in the same order as in the other sports apps
+- **FotMob - Improved:** Patch settings can show hidden matches until the app closes, and lists what will change before a profile or backup replaces your settings
+- **FotMob - Fixed:** Hide on scroll of the floating navigation bar also works on the Transfer Center and TV Schedule pages
+- **FotMob - Fixed:** Hide countries and Hide competitions keep every league and team you follow
+- **FotMob - Fixed:** Spoiler-free mode also hides marked results on competition and team pages
+- **FotMob - Fixed:** Hide onboarding sheets also hides the pass network introduction
+- **FotMob - Fixed:** Spoiler-free mode also hides marked results in the last five matches, knockout brackets, red cards, search and the large team widget
+- **FotMob - Fixed:** Turn off animations now always wins when Faster animations is on too
+- **FotMob - Changed:** 10 patches are now on by default: 24-hour time, Disable live match notification, Floating navigation bar, Hide competitions, Hide countries, Hide main tabs, Hide match tabs, Hide notification permission prompt, Keep screen on in matches, Open articles in browser
+
+### Futbin · 27.20
+
+- **Futbin - New patch:** Disable rating prompts — Disables the rating prompt
+- **Futbin - New patch:** Themed icon — Lets the app icon follow Android's themed icons
+
+### Fyens Stiftstidende · 15.32
+
+- **Fyens Stiftstidende - New patch:** Article line spacing — Sets the space between the lines in articles
+
+### Hevy · 3.6.2
+
+**Supported version:** `3.6.0` → `3.6.2`
+
+- **Hevy - New patch:** Disable rating prompts — Disables the prompts to rate the app after a workout and in the feed
+- **Hevy - New patch:** Hide feed cards — Hides the promotion and report cards above the feed. A card about a failed payment stays
+- **Hevy - New patch:** Start on the Workout tab — Opens the Workout tab instead of Home when you start the app
+
+### Hyperion Launcher · 2.2.22
+
+- **Hyperion Launcher - Improved:** Extend grid and icon size ranges also allows labels up to 160%
+
+### Interval Timer · 2.3.31
+
+- **Interval Timer - New patch:** Bigger skip buttons — Makes the previous and next buttons of a running timer bigger
+
+### JydskeVestkysten · 15.32
+
+- **JydskeVestkysten - New patch:** Article line spacing — Sets the space between the lines in articles
+
+### Lemur Browser · 2.7.6.049
+
+- **Lemur Browser - New patch:** External download manager — Lets you send downloads to another app, such as a download manager
+- **Lemur Browser - New patch:** Scroll with volume keys — Scrolls the page with the volume keys while no sound is playing
+- **Lemur Browser - New patch:** Strip tracking parameters — Removes tracking parameters from links you copy or share
+
+### Livescore · 10.7
+
+**Supported version:** `10.6` → `10.7`
+
+- **Livescore - New patch:** Default team and competition tabs — Opens team and competition pages on the tab you choose
+- **Livescore - New patch:** Hide match tabs — Hides the tabs you choose on football match pages; the row goes too when fewer than two are left. Odds are in Hide betting content
+- **Livescore - New patch:** Open on Favourites — Opens the app on Favourites instead of Scores
+
+### mail.com · 9.23.4
+
+- **mail.com - New patch:** Hide Files — Hides the bottom bar with the Photos/Files tab
+- **mail.com - Improved:** Hide upsells also hides more upgrade cards
+
+### Minimalist Launcher · 2.0.2v243
+
+**Supported version:** `2.0.1v242` → `2.0.2v243`
+
+- **Minimalist Launcher - New patch:** Disable rating prompts — Disables the review, recommend and survey prompts
+
+### Monefy · 1.23.9
+
+**Supported version:** `1.23.7` → `1.23.9`
+
+- **Monefy - New patch:** Hide amounts until tapped — Hides amounts until you tap the middle of the chart
+
+### Moon+ Reader · 11.0
+
+**Supported version:** `10.8` → `11.0`
+
+- **Moon+ Reader - Improved:** Disable ads also hides the Remove Ads row in the menu
+
+### MyFitnessPal · 26.50.0
+
+- **MyFitnessPal - New patch:** Compact food diary — Makes the rows of the food diary lower, so more fits on the screen
+- **MyFitnessPal - New patch:** Disable streak popups — Removes the streak celebration popups
+- **MyFitnessPal - New patch:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### Niagara Launcher · 1.16.42
+
+**Supported version:** `1.16.41` → `1.16.42`
+
+- **Niagara Launcher - New patch:** Hide promotions — Hides the Pro offer, changelog, price change and survey tiles on the home screen
+- **Niagara Launcher - New patch:** Larger font sizes — Adds 160% and 180% to the font size setting
+
+### Nordjyske · 8.0.21
+
+- **Nordjyske - New patch:** Article line spacing — Sets the space between the lines in articles
+
+### OneFootball · 15.156.1
+
+**Supported version:** `15.155.0` → `15.156.1`
+
+- **OneFootball - New patch:** Default team and competition tabs — Opens team and competition pages on the tab you choose
+- **OneFootball - New patch:** Hide team and competition tabs — Hides the tabs you choose on team and competition pages
+- **OneFootball - New patch:** Start tab — Opens the app on the tab you choose
+- **OneFootball - Improved:** Hide main tabs also works on the newer bottom bar
+
+### Pi Music Player · 3.2.4.0_release_1
+
+**Supported version:** `3.2.3.0_release_1` → `3.2.4.0_release_1`
+
+- **Pi Music Player - New patch:** Disable update prompts — Disables the optional update prompt
+
+### Podcast Republic · 9.17.0-260909124
+
+- **Podcast Republic - New patch:** Let the screen turn off in the player — Stops the audio player from keeping the screen on
+
+### Pro Launcher · v2.4.6
+
+- **Pro Launcher - New patch:** Disable search auto-launch — Search no longer opens the last app left by itself. Tap it or press Enter to open it
+
+### RTÉ News · 10.0.5
+
+- **RTÉ News - New patch:** Disable update prompts — Disables the optional update prompt
+
+### Samsung Keyboard · 5.9.50.48
+
+- **Samsung Keyboard - New patch:** Clipboard filters — Adds filters for phone numbers, websites, emails and images to the clipboard. Turn it on in Patch settings
+- **Samsung Keyboard - New patch:** Delete unpinned clips — Lets you pick an age in Patch settings after which unpinned clipboard items are deleted
+- **Samsung Keyboard - New patch:** Hide clipboard previews — Hides copied text and pictures in the clipboard and on the suggestion strip. Turn it on in Patch settings
+- **Samsung Keyboard - New patch:** More pinned clips — Lets you pin more than 20 clipboard items; phones that keep only 40 also need Bigger clipboard history
+- **Samsung Keyboard - New patch:** Own swipe gestures — Lets you pick what a swipe with two or three fingers over the keys does. Turn it on in Patch settings
+- **Samsung Keyboard - New patch:** Paste as plain text — Pastes an item you tap in the clipboard without its formatting. Turn it on in Patch settings
+- **Samsung Keyboard - New patch:** Paste several clips — Adds a paste button for the items you tick in the clipboard. Turn it on in Patch settings
+- **Samsung Keyboard - New patch:** Text editing buttons — Adds a toolbar item with cursor, select, copy and paste buttons
+- **Samsung Keyboard - New patch:** Volume keys move the cursor — Moves the cursor with the volume keys while the keyboard is open. With Select on in the text editing row they select text
+- **Samsung Keyboard - Fixed:** Key sound and vibration switches stay as you set them, and closing a toolbar panel should no longer crash the keyboard on some Galaxy phones
+- **Samsung Keyboard - Fixed:** Removed Always use GIPHY, which had no effect in this version: the keyboard only uses GIPHY now
+- **Samsung Keyboard - Fixed:** The text editing row keeps the keyboard theme's colour when Frosted glass is on
+- **Samsung Keyboard - Changed:** Key vibration length is now on by default
+- **Samsung Keyboard - Removed:** Always use GIPHY
+
+### Shazam · 17.3.0-261203
+
+- **Shazam - New patch:** Disable nags — Hides the rating prompt, the survey card and the cards that suggest Shazam's shortcuts
+- **Shazam - New patch:** Export song history — Adds a row to the settings that saves the songs on this phone as a CSV file
+- **Shazam - New patch:** Hide song page sections — Hides the sections you choose from the song page
+
+### Simple Radio · 6.3.2
+
+- **Simple Radio - New patch:** Disable rating prompts — Disables the prompts to rate the app
+- **Simple Radio - New patch:** Play last station at launch — Plays the last station when the app starts from its icon
+
+### Smart Launcher · 6.6 build 031
+
+- **Smart Launcher - New patch:** App menu while locked — Opens an app's menu with a long press while home screen editing is locked. Turn it on in Patch settings
+- **Smart Launcher - New patch:** Lock home screen editing again — Adds settings that lock home screen editing again when the screen turns off or after a while
+- **Smart Launcher - New patch:** Patch settings — Adds a screen to turn supported features on or off
+
+### Sofascore · 26.12.14
+
+**Supported version:** `26.12.07` → `26.12.14`
+
+- **Sofascore - New patch:** Add the stadium to calendar entries — Fills in the stadium when you add a match to your calendar
+- **Sofascore - New patch:** Add TV channels to calendar entries — Adds a switch that puts the match page's TV channels in calendar entries
+- **Sofascore - New patch:** Copy match details — Adds a menu item to the match page that copies the match as text
+- **Sofascore - New patch:** Copy match statistics — Adds a menu item to the match page that copies the statistics you opened as a text table
+- **Sofascore - New patch:** Default Favorites tab — Adds a setting to open Favorites on the tab you choose
+- **Sofascore - New patch:** Default player tab — Adds a setting to open player pages on the tab you choose
+- **Sofascore - New patch:** Delay alerts — Adds a setting that shows match alerts later, so a goal alert does not beat your TV stream
+- **Sofascore - New patch:** Full standings details — Adds a switch for team logos and the goal difference in the full standings on a phone
+- **Sofascore - New patch:** Hide competition cards — Adds switches to hide cards on the competition page
+- **Sofascore - New patch:** Hide competition types — Adds a list to hide women's, youth and friendly matches
+- **Sofascore - New patch:** Hide competition, team and player tabs — Adds switches to hide tabs on competition, team and player pages
+- **Sofascore - New patch:** Hide finished matches — Adds a switch that hides today's finished matches in the Matches tab
+- **Sofascore - New patch:** Hide in line-ups — Adds switches to hide ratings or goals, cards and subs in football line-ups
+- **Sofascore - New patch:** Hide inbox tips — Stops the app from adding its own tips to your inbox
+- **Sofascore - New patch:** Hide news with chosen words — Hides news whose headline or text has one of your words
+- **Sofascore - New patch:** Hide player sheet sections — Adds switches to hide the heatmap, rating breakdown and shot map of a player
+- **Sofascore - New patch:** Hide shorts and influencer videos — Hides shorts and influencer videos in the Never Miss tab
+- **Sofascore - New patch:** Hide trending matches — Hides the Trending matches block on the main screen
+- **Sofascore - New patch:** Low memory mode — Experimental: adds a switch for Sofascore's own mode for weak phones. Leaves out some videos and live extras
+- **Sofascore - New patch:** Only show matches between two times — Adds a setting that only shows matches between two times in the Matches tab
+- **Sofascore - New patch:** Quiet hours — Adds a setting that keeps alerts silent between two times you pick
+- **Sofascore - New patch:** Separate red card and penalty alerts — Adds a switch that gives red card and penalty alerts their own Android channels
+- **Sofascore - New patch:** Simpler match rows — Adds switches to hide team logos, the bell and small icons in the main match lists
+- **Sofascore - Improved:** Spoiler-free mode also hides esports game scores on the Details tab
+- **Sofascore - Improved:** The info pop-ups of the hide options in Patch settings show real Off and On pictures
+- **Sofascore - Improved:** The competitions and countries you can hide are sorted by type and continent, big football countries first, and you can show only the countries you pick or hide lower leagues
+- **Sofascore - Improved:** The filters for the match lists are together in one section, Match filters, in the same order as in the other sports apps
+- **Sofascore - Improved:** Patch settings can show hidden matches until the app closes, and lists what will change before a profile or backup replaces your settings
+- **Sofascore - Fixed:** Hide promo pop-ups closes the promo sheet in the current version again
+- **Sofascore - Fixed:** Start sport also marks the chosen sport at the top; before, the row could mark another sport and ignore a tap on it
+- **Sofascore - Fixed:** Glass navigation bar also works with the tinted page backgrounds of Material You
+- **Sofascore - Fixed:** Spoiler-free mode also hides the score on the match card of team and competition pages and in the text of a shared picture, and stops alerts for matches of a marked competition
+- **Sofascore - Changed:** 21 patches are now on by default: 24-hour time, Animation speed, Date order, Default competition tab, Default match tab, Default team tab, Hide competitions, Hide countries, Hide gambling warning pop-up, Hide main tabs, Hide match cards, Hide match tabs, Hide predictions and challenges, Hide sports, Hide Ticket Tracker, Hide TV channels, Keep screen on, Open links in browser, Slower widget refresh, Start sport, Turn off video autoplay
+
+### SoundHound · 10.5.8
+
+- **SoundHound - New patch:** Hide main tabs — Hides the tabs you choose from the bottom bar
+- **SoundHound - New patch:** Skip ad consent form — Skips the ad consent form. Also turns on "Disable ads"
+
+### Taskito · 26.12.3
+
+- **Taskito - New patch:** Disable nags — Removes the rating prompts, timeline tips and the What's new sheet
+
+### The Guardian · 6.244.23717
+
+- **The Guardian - New patch:** Hide headlines with chosen words — Hides articles in sections and topic lists when the headline or summary has a word you choose
+- **The Guardian - New patch:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### Transfermarkt · 4.4.2
+
+**Supported version:** `4.4.1` → `4.4.2`
+
+- **Transfermarkt - New patch:** AMOLED black — Makes the dark theme pure black on OLED screens
+- **Transfermarkt - New patch:** Default start tab — Opens the app on the tab you choose
+- **Transfermarkt - New patch:** Disable update prompts — Disables the optional update prompt
+- **Transfermarkt - New patch:** Hide main tabs — Hides the tabs you choose from the bottom bar
+- **Transfermarkt - New patch:** Open Home on My club — Opens Home on My club instead of News; choose your club in the app first
+
+### Truecaller · 26.49.9
+
+- **Truecaller - New patch:** Block number patterns — Blocks calls from numbers that match your patterns of 3 or more digits, like +1800555#### or 0140*, but never contacts
+- **Truecaller - New patch:** Group calls — Lets you choose how the new call log groups calls
+- **Truecaller - New patch:** Hide in recent apps — Hides what Truecaller shows in the recent apps screen. Needs Android 13 or newer
+- **Truecaller - New patch:** Show the time on older calls — Shows the time next to the day on older calls in the new call log
+- **Truecaller - Improved:** The floating glass bar keeps tab and badge colours while its highlight slides ([#260](https://github.com/heval99/Heval-Morphe-Patches/issues/260))
+- **Truecaller - Improved:** The glass navigation bar works on Android 12 too and slides away smoothly with Hide on scroll. Showing the number has its own switch for contacts, and Google Drive backup problems are written to the log
+- **Truecaller - Improved:** Show the floating navigation bar on Android 11 and older, without blur
+- **Truecaller - Fixed:** With the floating navigation bar on, the app no longer closes once when you reopen it after Android cleared it from memory
+- **Truecaller - Fixed:** Hide on scroll of the floating navigation bar also works in Messages and the newer Calls list
+- **Truecaller - Fixed:** Hide promotions no longer turns off profile view alerts you switched on yourself; Privacy defaults decides about them
+
+### TV 2 Play · 2026.12-1
+
+- **TV 2 Play - New patch:** Disable update prompts — Disables the optional update prompt
+- **TV 2 Play - New patch:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### Via · 7.7.0
+
+**Supported version:** `7.6.1` → `7.7.0`
+
+- **Via - New patch:** Strip tracking parameters — Removes tracking parameters from links you copy or share
+
+### Viaplay · 26.50.0
+
+- **Viaplay - New patch:** Disable rating prompts — Disables the prompt to rate the app
+
+### Weather Underground · 6.20.1
+
+- **Weather Underground - New patch:** Hide home cards — Hides the cards you choose on the home page
+- **Weather Underground - New patch:** Hide news card — Hides the news card on the home page
+
+### WeNote · 6.95
+
+- **WeNote - New patch:** Disable nags — Removes the rating prompt and the cloud sync reminder
+
+### Yahoo Sports · 12.31.0
+
+- **Yahoo Sports - New patch:** Disable nags — Hides the rating prompt and the survey popup
+- **Yahoo Sports - New patch:** Disable telemetry — Disables analytics, tracking and crash reporting
+- **Yahoo Sports - New patch:** Hide main tabs — Hides the tabs you choose from the bottom bar. Links to a hidden tab open Home
+
+### YouSee Play · 13.13.0 (build 22073)
+
+- **YouSee Play - New patch:** Turn off next episode autoplay — The next episode starts when you tap it, not when the countdown ends
+
+### Compatibility updates
+- **Eyecon:** `4.2026.12.14.1611` → `4.2026.12.24.1446`
+- **FairEmail:** `1.2344` → `1.2345`
+- **L'Équipe:** `10.73.0` → `10.74.0`
+- **Mango Launcher:** `1.75` → `1.79`
+- **My Talking Tom 2:** `26.6.1.30742` → `26.6.10.31141`
+- **NotiAlarm:** `1.3.52` → `1.3.56`
+- **SmartWOD Timer:** `1.48.3` → `1.48.6`
+- **Structured:** `4.1.2` → `4.1.3`
+- **TV Smarters Player Expert:** `11.9.0` → `12.0.2`
+
+### Removed apps
+- WeMuslim
+
+### Other changes
+- Improved: Skip the ad consent form in FotMob, Bookly and SoundHound; B.T. follows the system text size
+- Fixed: Change version code is no longer offered for root mount installs, where it had no effect
+- Changed: Ported patches now name the project they come from
+
+### Credits
+- Frosted glass, size, hide and voice input parts of the Samsung Keyboard patches from https://github.com/bearinmindcat/morphe-patches (GPL-3.0)
+- Brave Origin, Four-column new tab tiles and Custom new tab wallpaper from https://github.com/dh6k/morphe-patches (GPL-3.0)
+- Six Brave page, link, display and menu patches and Allow incognito screenshots from https://github.com/beepboopmachine/brave-patches (GPL-3.0)
+- Brave's Auto-hide toolbar with accessibility services from https://github.com/zimza1abim/kanye-morphe-patches (GPL-3.0)
+- Niagara's numbers tile fix and weather patches from https://github.com/d0nj/morphe-patches (GPL-3.0)
+- Listonic prompt, offer and permission patches from https://github.com/JoFSlash/morphe-patches (GPL-3.0)
+- WSJ nags, prediction markets and Incognito reading patches from https://github.com/semicoloncolonel/mobile-morphe-patches (GPL-3.0)
+
+### Download and verify
+
+[patches-4.0.0.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0/patches-4.0.0.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v4.0.0/SHA256SUMS.txt) · [All changes since v3.6.0](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.6.0...v4.0.0)
+
+Build provenance: `gh attestation verify patches-4.0.0.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 4.0.0-dev.12 (2026-12-28)
 
 > Pre-release on the dev channel. Changes since v4.0.0-dev.11. Stable users get these changes with the next stable release.
