@@ -13,6 +13,9 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.scores365.controls.SCORES365_EXTENSION
 import app.template.patches.scores365.controls.Scores365ControlsCategory
 import app.template.patches.scores365.controls.scores365Controls
+import app.template.patches.scores365.model.ModelMembers
+import app.template.patches.scores365.model.mutableModelMethod
+import app.template.patches.scores365.model.nameModelMembers
 import app.template.patches.shared.Constants.COMPATIBILITY_365SCORES
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
@@ -33,9 +36,6 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 private const val LIST_FILTERS = "Lapp/template/extension/scores365/ListFilters;"
 private const val GAMES_OBJ = "Lcom/scores365/entitys/GamesObj;"
-private const val COMPETITION_OBJ = "Lcom/scores365/entitys/CompetitionObj;"
-private const val GAME_OBJ = "Lcom/scores365/entitys/GameObj;"
-private const val COUNTRY_OBJ = "Lcom/scores365/entitys/CountryObj;"
 private const val LINKED_HASH_MAP = "Ljava/util/LinkedHashMap;"
 internal const val COMPETITIONS_HELPER = "morpheListedCompetitions"
 internal const val COUNTRIES_HELPER = "morpheListedCountries"
@@ -56,18 +56,18 @@ internal object AddGamesFingerprint : Fingerprint(
 
 internal val HIDDEN_COMPETITIONS = HevalListFeature(
     id = "scores365.hidden_competitions",
-    name = "Hidden competitions",
-    description = "Hides the matches of the competitions you pick from every match list, team and competition pages " +
-        "included. A competition shows up here once the app has shown it.",
+    name = "Hide competitions",
+    description = "Hides the matches of the competitions you pick from every match list, My Scores, team and " +
+        "competition pages included. A competition shows up here once the app has shown it.",
     category = Scores365ControlsCategory.LEAGUES,
     icon = "trophy",
 )
 
 internal val HIDDEN_COUNTRIES = HevalListFeature(
     id = "scores365.hidden_countries",
-    name = "Hidden countries",
-    description = "Hides the matches of the countries you pick from every match list, team and competition pages " +
-        "included. A country shows up here once the app has shown it.",
+    name = "Hide countries",
+    description = "Hides the matches of the countries you pick from every match list, My Scores, team and " +
+        "competition pages included. A country shows up here once the app has shown it.",
     category = Scores365ControlsCategory.LEAGUES,
     icon = "globe",
 )
@@ -75,7 +75,7 @@ internal val HIDDEN_COUNTRIES = HevalListFeature(
 internal val ONLY_SHOW_COUNTRIES = HevalFeature(
     id = "scores365.hidden_countries_only",
     name = "Only show picked countries",
-    description = "Turns \"Hidden countries\" around: the countries you pick stay and the others go.",
+    description = "Shows only the countries you pick, plus international competitions.",
     category = Scores365ControlsCategory.LEAGUES,
     default = false,
     icon = "globe",
@@ -84,7 +84,7 @@ internal val ONLY_SHOW_COUNTRIES = HevalFeature(
 internal val HIDDEN_COUNTRIES_IN_SPORT = HevalListFeature(
     id = "scores365.hidden_countries_sport",
     name = "Hide countries in one sport",
-    description = "Hides a country in the sport you pick it under; it is listed once the app has shown it.",
+    description = "Hides a country in the sport you pick it under, in My Scores too. It is listed once the app has shown it.",
     category = Scores365ControlsCategory.LEAGUES,
     icon = "globe",
 )
@@ -100,7 +100,7 @@ internal val COMPETITION_TYPE_FEATURES: List<HevalFeature> = listOf(
     HevalFeature(
         id = "scores365.hide_$key",
         name = "Hide $what competitions",
-        description = "Hides $what competitions from every match list, team and competition pages included.",
+        description = "Hides $what competitions from every match list, My Scores, team and competition pages included.",
         category = Scores365ControlsCategory.LEAGUES,
         default = false,
         icon = "trophy",
@@ -112,43 +112,23 @@ internal val COMPETITION_TYPE_FEATURES: List<HevalFeature> = listOf(
 internal val HIDDEN_NAMES = HevalListFeature(
     id = "scores365.hide_names",
     name = "Hide competitions by name",
-    description = "Competitions with one of your words in their name are hidden from every match list, team and " +
-        "competition pages included.",
+    description = "Competitions with one of your words in their name are hidden from every match list, My Scores, " +
+        "team and competition pages included.",
     category = Scores365ControlsCategory.LEAGUES,
     icon = "trophy",
     keywords = "filter words friendlies women youth",
     kind = HevalFeatureKind.WORDS,
 )
 
-/** The model names the extension calls by reflection: a rename fails the patch instead of the hook. */
+/** The getters ListFilters asks. The last two rows are for the picker's sports and kinds. */
+private val ASKED = arrayOf(
+    ModelMembers.GAME_COMPETITION, ModelMembers.COMPETITION_COUNTRY, ModelMembers.COMPETITION_FEMALE, ModelMembers.ENTITY_NAME,
+    ModelMembers.COMPETITION_SPORT, ModelMembers.COMPETITION_NATIONAL,
+    ModelMembers.COUNTRY_INTERNATIONAL, ModelMembers.COUNTRY_NOT_REAL,
+)
+
+/** The fields the extension reads by name: a rename fails the patch instead of the hook. */
 private fun BytecodePatchContext.requireModel() {
-    fun requireMethod(type: String, name: String, returnType: String) {
-        val found = classDefBy(type).methods.any { it.name == name && it.returnType == returnType && it.parameterTypes.isEmpty() }
-        if (!found) throw PatchException("$type has no $name()$returnType (the 365Scores list filters call it by name)")
-    }
-    requireMethod(GAME_OBJ, "getCompetitionID", "I")
-    requireMethod(COMPETITION_OBJ, "getCid", "I")
-    // The picker's sports and kinds.
-    requireMethod(COMPETITION_OBJ, "getSid", "I")
-    requireMethod(COMPETITION_OBJ, "isCompetitorTypeNational", "Z")
-    requireMethod(COUNTRY_OBJ, "isInternational", "Z")
-    requireMethod(COUNTRY_OBJ, "isCountryNotReal", "Z")
-    requireMethod(COMPETITION_OBJ, "isFemale", "Z")
-    // getName is declared on the base class of the entities.
-    var current = classDefByOrNull(COMPETITION_OBJ)
-    var hasName = false
-    while (current != null && !hasName) {
-        hasName = current.methods.any { it.name == "getName" && it.returnType == "Ljava/lang/String;" && it.parameterTypes.isEmpty() }
-        current = current.superclass?.let { classDefByOrNull(it) }
-    }
-    if (!hasName) throw PatchException("$COMPETITION_OBJ has no getName() (the 365Scores list filters call it by name)")
-    var countryName = false
-    current = classDefByOrNull(COUNTRY_OBJ)
-    while (current != null && !countryName) {
-        countryName = current.methods.any { it.name == "getName" && it.returnType == "Ljava/lang/String;" && it.parameterTypes.isEmpty() }
-        current = current.superclass?.let { classDefByOrNull(it) }
-    }
-    if (!countryName) throw PatchException("$COUNTRY_OBJ has no getName() (the 365Scores list filters call it by name)")
     val fields = classDefBy(GAMES_OBJ).fields.map { it.name to it.type }.toSet()
     for (field in listOf("competitions" to LINKED_HASH_MAP, "countries" to LINKED_HASH_MAP, "games" to LINKED_HASH_MAP)) {
         if (field !in fields) throw PatchException("$GAMES_OBJ has no field ${field.first}:${field.second} (the 365Scores list filters read it by name)")
@@ -164,13 +144,13 @@ private fun Instruction.readsField(name: String) = opcode == Opcode.IGET_OBJECT 
  */
 private fun MutableMethod.filterGames() {
     val receiver = implementation!!.registerCount - 1
-    if (receiver == 0 || !instructions.first().readsField("games")) throw PatchException("$GAMES_OBJ->getGames() is not the known getter")
+    if (receiver == 0 || !instructions.first().readsField("games")) throw PatchException("$GAMES_OBJ->$name() is not the known getter of the games")
     addInstructionsWithLabelsChecked(
         0,
         """
             iget-object v0, p0, $GAMES_OBJ->games:$LINKED_HASH_MAP
             if-eqz v0, :stock
-            invoke-static { p0, v0 }, $LIST_FILTERS->filterGames(Ljava/lang/Object;Ljava/util/Map;)Ljava/util/Map;
+            invoke-static { p0, v0 }, $LIST_FILTERS->filterGames(Ljava/lang/Object;$LINKED_HASH_MAP)$LINKED_HASH_MAP
             move-result-object v0
             return-object v0
         """,
@@ -261,14 +241,10 @@ internal val scores365ListFiltersPatch = bytecodePatch(
     execute {
         classDefBy(LIST_FILTERS)
         requireModel()
-        val games = mutableClassDefBy(GAMES_OBJ).methods.singleOrNull {
-            it.name == "getGames" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/util/Map;"
-        } ?: throw PatchException("$GAMES_OBJ has no single getGames()Ljava/util/Map;")
-        fun mapGetter(name: String) = mutableClassDefBy(GAMES_OBJ).methods.singleOrNull {
-            it.name == name && it.parameterTypes.isEmpty() && it.returnType == LINKED_HASH_MAP
-        } ?: throw PatchException("$GAMES_OBJ has no single $name()$LINKED_HASH_MAP")
-        val competitions = mapGetter("getCompetitions")
-        val countries = mapGetter("getCountries")
+        nameModelMembers(*ASKED)
+        val games = mutableModelMethod(ModelMembers.GAMES_MAP)
+        val competitions = mutableModelMethod(ModelMembers.COMPETITIONS)
+        val countries = mutableModelMethod(ModelMembers.COUNTRIES)
         games.filterGames()
         mutableClassDefBy(GAMES_OBJ).apply {
             filterMap(competitions, "competitions", COMPETITIONS_HELPER, "filterCompetitions")
@@ -290,7 +266,7 @@ val hideCompetitionsPatch = scores365Controls.featurePatch(
     HIDDEN_COMPETITIONS,
     name = "Hide competitions",
     description = "Hides the competitions you pick in Patch settings from the match lists.",
-    default = false,
+    default = true,
     dependencies = setOf(scores365ListFiltersPatch),
 ) {
     // The hook patch does the editing; this patch only registers the list.
@@ -301,7 +277,7 @@ val hideCountriesPatch = scores365Controls.featurePatch(
     HIDDEN_COUNTRIES,
     name = "Hide countries",
     description = "Hides every competition of the countries you pick in Patch settings from the match lists.",
-    default = false,
+    default = true,
     dependencies = setOf(scores365ListFiltersPatch),
 ) {
     scores365Controls.register(ONLY_SHOW_COUNTRIES)
@@ -314,7 +290,7 @@ val hideCountriesPatch = scores365Controls.featurePatch(
 val hideCompetitionTypes365Patch = bytecodePatch(
     name = "Hide competition types",
     description = "Adds switches that hide women's, youth, reserve, friendly and lower league competitions.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_365SCORES)
 
@@ -330,7 +306,7 @@ val hideCompetitionsByName365Patch = scores365Controls.featurePatch(
     HIDDEN_NAMES,
     name = "Hide competitions by name",
     description = "Hides competitions whose name has one of your words.",
-    default = false,
+    default = true,
     dependencies = setOf(scores365ListFiltersPatch),
 ) {
 }

@@ -45,7 +45,7 @@ val hidePredictionsPatch = sofascoreControls.featurePatch(
     HIDE_PREDICTIONS,
     name = "Hide predictions and challenges",
     description = "Hides fan predictions, Pick'em and the weekly challenge reminders.",
-    default = false,
+    default = true,
     dependencies = setOf(detailModulesHookPatch, quickLinksHookPatch, previewPicturesPatch("sofascore", "hide_predictions")),
 ) {
     val alarm = WeeklyAlarmReceiverFingerprint.method

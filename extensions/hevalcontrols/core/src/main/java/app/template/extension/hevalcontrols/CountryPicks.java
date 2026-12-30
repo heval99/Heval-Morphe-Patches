@@ -24,9 +24,15 @@ public final class CountryPicks {
 
     /** The picks of {@code listId}; {@code sportListId} is its list for one sport, or null. */
     public static CountryPicks read(String listId, String sportListId) {
-        Set<String> picked = HevalSettings.getHidden(listId);
+        // Turning the list around changes both at once; a change in between must not mix them up.
+        boolean only;
+        Set<String> picked;
+        do {
+            only = HevalSettings.isOnly(listId);
+            picked = HevalSettings.getHidden(listId);
+        } while (only != HevalSettings.isOnly(listId));
         Set<String> inSport = sportListId == null ? Collections.<String>emptySet() : HevalSettings.getHidden(sportListId);
-        return picked.isEmpty() && inSport.isEmpty() ? NONE : new CountryPicks(picked, HevalSettings.isOnly(listId), inSport);
+        return picked.isEmpty() && inSport.isEmpty() ? NONE : new CountryPicks(picked, only, inSport);
     }
 
     /** Whether nothing is hidden. */

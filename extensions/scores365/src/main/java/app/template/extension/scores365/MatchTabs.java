@@ -137,7 +137,7 @@ public final class MatchTabs {
         try {
             if (current == null || !DETAILS.equals(current.name()) || pages == null) return current;
             String name = chosen(SETTINGS);
-            if (name == null || SpoilerFree.isMasterOn() && SpoilerFree.hidesGame(game)) return current;
+            if (name == null || SpoilerTabs.hides(game)) return current;
             Enum<?> tab = find(pages, name, new Reader<Map<?, ?>>() {
                 @Override
                 public Map<?, ?> of(Object owner) {

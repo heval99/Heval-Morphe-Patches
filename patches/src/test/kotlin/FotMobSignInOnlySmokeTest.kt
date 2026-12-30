@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -31,10 +30,10 @@ class FotMobSignInOnlySmokeTest {
     lateinit var workDir: File
 
     private fun ClassDef.constStrings(): List<String> =
-        methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        methods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
 
     private fun List<ClassDef>.methodsHolding(value: String) =
-        flatMap { cls -> cls.methods.filter { m -> m.instructions().any { it.stringOrNull() == value } }.map { cls to it } }
+        flatMap { cls -> cls.methods.filter { m -> m.instructions().any { it.stringRef() == value } }.map { cls to it } }
 
     @Test
     fun `GmsCore support in sign-in-only mode routes only the sign-in client`() {
@@ -81,7 +80,6 @@ class FotMobSignInOnlySmokeTest {
         assertEquals(SIGN_IN_PKG, manifest.getAttribute("package"))
         assertTrue("com.google.android.c2dm.permission.RECEIVE" in manifestText, "c2dm RECEIVE permission was renamed")
         assertTrue("app.morphe.android.c2dm" !in manifestText && "app.revanced.android.c2dm" !in manifestText, "a c2dm manifest entry points at MicroG")
-        fun Element.children(tag: String) = getElementsByTagName(tag).let { l -> (0 until l.length).map { l.item(it) as Element } }
         val metaData = manifest.children("meta-data").associate { it.getAttribute("android:name") to it.getAttribute("android:value") }
         assertEquals(SIGN_IN_PKG, metaData["$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME"])
         assertEquals(MICROG_PACKAGE, metaData["app.revanced.MICROG_PACKAGE_NAME"])
@@ -99,7 +97,7 @@ class FotMobSignInOnlySmokeTest {
         val client = clients.single()
         val packageOverrides = client.methods.filter { m ->
             m.parameterTypes.isEmpty() && m.returnType == "Ljava/lang/String;" &&
-                m.instructions().firstOrNull()?.stringOrNull() == MICROG_PACKAGE &&
+                m.instructions().firstOrNull()?.stringRef() == MICROG_PACKAGE &&
                 m.instructions().getOrNull(1)?.opcode == Opcode.RETURN_OBJECT
         }
         assertEquals(1, packageOverrides.size, "${client.type}: start-service package overrides ${client.methods.map { it.name }}")
@@ -137,7 +135,7 @@ class FotMobSignInOnlySmokeTest {
         )
         assertTrue(
             byType.getValue(gone.single().first).methods.single { it.name == "determineDeviceGMSVersionCode" }
-                .instructions().any { it.stringOrNull() == MICROG_PACKAGE },
+                .instructions().any { it.stringRef() == MICROG_PACKAGE },
             "determineDeviceGMSVersionCode does not read MicroG RE",
         )
         // Push and the rest of Firebase keep the c2dm strings, and nothing else moved.
@@ -152,10 +150,10 @@ class FotMobSignInOnlySmokeTest {
         // 5. Google Play services is not reported as available: the availability check and the
         // ensure helper keep their stock code.
         // Spoof signature turns getPackageInfo calls into static calls, so compare the strings and the length, not the opcodes.
-        fun Method.shape() = instructions().let { insns -> insns.size to insns.mapNotNull { it.stringOrNull() } }
+        fun Method.shape() = instructions().let { insns -> insns.size to insns.mapNotNull { it.stringRef() } }
         val availability = stock.flatMap { c -> c.methods.map { c.type to it } }.filter { (_, m) ->
             m.returnType == "I" && m.parameterTypes.size == 2 &&
-                m.instructions().any { it.stringOrNull() == " requires Google Play services, but their signature is invalid." }
+                m.instructions().any { it.stringRef() == " requires Google Play services, but their signature is invalid." }
         }
         assertEquals(1, availability.size, "isGooglePlayServicesAvailable in stock: $availability")
         val (availabilityType, stockAvailability) = availability.single()
@@ -164,7 +162,7 @@ class FotMobSignInOnlySmokeTest {
         }
         assertEquals(stockAvailability.shape(), patchedAvailability.shape(), "isGooglePlayServicesAvailable changed")
         val stockService = stock.flatMap { c -> c.methods.map { c.type to it } }.filter { (_, m) ->
-            m.returnType == "V" && m.name != "<init>" && m.instructions().any { it.stringOrNull() == "Google Play Services not available" }
+            m.returnType == "V" && m.name != "<init>" && m.instructions().any { it.stringRef() == "Google Play Services not available" }
         }
         for ((type, m) in stockService) {
             val patched = byType.getValue(type).methods.single { it.name == m.name && it.parameterTypes == m.parameterTypes }
@@ -209,7 +207,7 @@ class FotMobSignInOnlySmokeTest {
         // sign-in is still skipped.
         assertSpoofSignature(classes, SIGN_IN_PKG, "5546e6c4b0c1f31b9e5a953a89a8bb6f25a2ad6f")
         val noAccountLog = "Did not find any existing Google accounts already used for logging"
-        fun List<ClassDef>.autoSignIn() = flatMap { cls -> cls.methods.filter { m -> m.instructions().any { it.stringOrNull()?.startsWith(noAccountLog) == true } } }
+        fun List<ClassDef>.autoSignIn() = flatMap { cls -> cls.methods.filter { m -> m.instructions().any { it.stringRef()?.startsWith(noAccountLog) == true } } }
             .single()
         assertEquals(
             stock.autoSignIn().instructions().count { it.opcode == Opcode.THROW } + 1,

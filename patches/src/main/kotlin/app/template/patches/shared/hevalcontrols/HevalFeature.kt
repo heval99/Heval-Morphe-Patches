@@ -333,6 +333,13 @@ object HevalGroup {
     const val PRIVACY = "privacy"
     const val PERFORMANCE = "performance"
 
+    /**
+     * The section with what a sports app leaves out of its match lists, the same in each of them. "Show hidden matches for
+     * now" turns everything in it off, so a switch here that hides nothing itself goes into the extension's
+     * `HevalSettings.HIDE_MENUS`.
+     */
+    const val MATCH_FILTERS = "Match filters"
+
     /** Keys the extension's `Groups` knows; keep both lists equal. */
     val ALL = setOf(
         SPOILERS, CONTENT, NAVIGATION, APPEARANCE, CALLS, MESSAGES, TYPING, NOTIFICATIONS, PROMOTIONS, PRIVACY, PERFORMANCE,
@@ -341,12 +348,14 @@ object HevalGroup {
     /**
      * The home group of every section title the bundle uses (2026-12-19). The Patch settings patch writes it into the
      * registry for each feature that names no [HevalFeature.group], and refuses a feature whose section is missing here,
-     * so a new section is filed on purpose instead of by the extension's word guess. Titles are matched exactly.
+     * so a new section is filed on purpose instead of by the extension's word guess. Titles are matched exactly. The
+     * sections of a page come in this order (2026-12-26), whichever patches are in.
      */
     val BY_CATEGORY: Map<String, String> = mapOf(
         "Scores and spoilers" to SPOILERS,
         "Spoiler-free" to SPOILERS,
 
+        MATCH_FILTERS to CONTENT,
         "Match page" to CONTENT,
         "Match facts" to CONTENT,
         "Competition, team and player pages" to CONTENT,
@@ -354,8 +363,6 @@ object HevalGroup {
         "Competition and team pages" to CONTENT,
         "Competition pages" to CONTENT,
         "League, team and player pages" to CONTENT,
-        "Leagues and countries" to CONTENT,
-        "Leagues" to CONTENT,
         "Sports" to CONTENT,
         "News" to CONTENT,
         "Lists" to CONTENT,
@@ -401,7 +408,26 @@ object HevalGroup {
 
     /** [features] with every resolvable home group written into [HevalFeature.group]; what the registry stores. */
     fun filed(features: List<HevalFeature>): List<HevalFeature> =
-        listsFirst(features).map { feature -> of(feature).let { if (it == feature.group) feature else feature.copy(group = it) } }
+        inOrder(listsFirst(features)).map { feature -> of(feature).let { if (it == feature.group) feature else feature.copy(group = it) } }
+
+    /**
+     * The order of the sections and of the filter rows. Patches register as they run, by name and after what they need, so
+     * without this a page looked different with every selection of patches. Everything else keeps its place.
+     */
+    private fun inOrder(features: List<HevalFeature>): List<HevalFeature> {
+        val sections = BY_CATEGORY.keys.withIndex().associate { (i, title) -> title to i }
+        // What the rows of a list belong to, they follow.
+        fun row(feature: HevalFeature): Int = if (feature.category != MATCH_FILTERS) 0
+            else FILTER_ROWS.indexOfFirst { names -> names.any { feature.id.substringAfter('.').startsWith(it) } }.let { if (it < 0) FILTER_ROWS.size else it }
+        return features.sortedWith(compareBy({ sections[it.category] ?: sections.size }, ::row))
+    }
+
+    /** Which competitions, which countries, which matches; the rows of one kind in the order they are registered. */
+    private val FILTER_ROWS = listOf(
+        listOf("hide_competitions"), listOf("hidden_competitions"),
+        listOf("hide_women", "hide_youth", "hide_reserves", "hide_friendlies", "hide_lower"), listOf("hide_names"),
+        listOf("hidden_countries"), listOf("hide_finished"), listOf("kickoff_hours", "start_times"), listOf("quick_hide"),
+    )
 
     /** The rows that change a list ("<id>_only", "<id>_sport") right after that list, which a patch registers last. */
     private fun listsFirst(features: List<HevalFeature>): List<HevalFeature> {

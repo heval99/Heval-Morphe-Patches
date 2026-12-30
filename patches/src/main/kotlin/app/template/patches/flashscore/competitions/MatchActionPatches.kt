@@ -19,7 +19,7 @@ internal const val SHARE_DOMAIN = "share_domain"
 internal val COPY_MATCH = HevalFeature(
     id = "flashscore.copy_match",
     name = "Copy match details",
-    description = "Adds \"Copy match details\" to the long-press dialog of a match.",
+    description = "Adds \"Copy match details\" to the long-press dialog of a match. Uses the app's older match lists.",
     category = FlashscoreControlsCategory.LISTS,
     default = false,
     restartRequired = true,
@@ -30,7 +30,7 @@ internal val COPY_MATCH = HevalFeature(
 internal val ADD_TO_CALENDAR = HevalFeature(
     id = "flashscore.calendar",
     name = "Add to calendar",
-    description = "Adds \"Add to calendar\" to the long-press dialog of a match that has not started.",
+    description = "Adds \"Add to calendar\" to the long-press dialog of a match that has not started. Uses the app's older match lists.",
     category = FlashscoreControlsCategory.LISTS,
     default = false,
     restartRequired = true,
@@ -40,8 +40,8 @@ internal val ADD_TO_CALENDAR = HevalFeature(
 @Suppress("unused")
 val copyMatchDetailsPatch = flashscoreControls.featurePatch(
     COPY_MATCH,
-    description = "Lets you copy a match's teams, score, start and link.",
-    default = false,
+    description = "Lets you copy a match's teams, score, start and link. Uses the app's older match lists.",
+    default = true,
     dependencies = setOf(flashscoreMatchRowPatch, flashscoreMatchDataPatch),
 ) {
     resourceId(ResourceType.STRING, SHARE_DOMAIN)
@@ -50,8 +50,8 @@ val copyMatchDetailsPatch = flashscoreControls.featurePatch(
 @Suppress("unused")
 val addToCalendarPatch = flashscoreControls.featurePatch(
     ADD_TO_CALENDAR,
-    description = "Lets you add an upcoming match to your calendar.",
-    default = false,
+    description = "Lets you add an upcoming match to your calendar. Uses the app's older match lists.",
+    default = true,
     dependencies = setOf(flashscoreMatchRowPatch, flashscoreMatchDataPatch),
 ) {
     resourceId(ResourceType.STRING, SHARE_DOMAIN)

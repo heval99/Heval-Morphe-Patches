@@ -18,6 +18,8 @@ internal val HIDE_COMPETITIONS = HevalFeature(
     description = "Adds \"Hide this competition\" to the long-press dialog of a match.",
     category = FlashscoreControlsCategory.LEAGUES,
     default = false,
+    // As for Spoiler-free mode: only the app's older lists have the long press, and it picks a list when it starts.
+    restartRequired = true,
     icon = "eye_off",
 )
 
@@ -44,7 +46,7 @@ internal val HIDDEN_COUNTRIES = HevalListFeature(
 internal val ONLY_SHOW_COUNTRIES = HevalFeature(
     id = "flashscore.hidden_countries_only",
     name = "Only show picked countries",
-    description = "Turns \"Hide countries\" around: the countries you pick stay and the others go.",
+    description = "Shows only the countries you pick, plus international competitions.",
     category = FlashscoreControlsCategory.LEAGUES,
     default = false,
     restartRequired = true,
@@ -64,8 +66,8 @@ internal val COUNTRY_FEATURES = listOf(HIDDEN_COUNTRIES, ONLY_SHOW_COUNTRIES, HI
 
 internal val COMPETITION_FEATURES = listOf(HIDE_COMPETITIONS, HIDDEN_COMPETITIONS)
 
-// Hide competitions (2026-11-14, stage B2, owner request), like Sofascore's and FotMob's: Manager default off,
-// category "Leagues and countries", a switch (flashscore.hide_competitions) and the Patch settings list
+// Hide competitions (2026-11-14, stage B2, owner request), like Sofascore's and FotMob's: selected in Manager,
+// category "Match filters", a switch (flashscore.hide_competitions) and the Patch settings list
 // flashscore.hidden_competitions that depends on it (edit or clear it there). The user marks a competition by
 // long-pressing a match row ("Hide this competition" / "Show this competition" in the row dialog shared with
 // Spoiler-free mode, flashscoreMatchRowPatch). Read on every list rebuild, so no restart.
@@ -104,7 +106,7 @@ internal val COMPETITION_FEATURES = listOf(HIDE_COMPETITIONS, HIDDEN_COMPETITION
 val hideCompetitionsPatch = flashscoreControls.featurePatch(
     HIDE_COMPETITIONS,
     description = "Hides matches of the competitions you pick.",
-    default = false,
+    default = true,
     dependencies = setOf(flashscoreMatchRowPatch, flashscoreEventFilterPatch),
 ) {
     flashscoreControls.register(HIDDEN_COMPETITIONS)
@@ -118,7 +120,7 @@ val hideCompetitionsPatch = flashscoreControls.featurePatch(
 val hideCountriesPatch = flashscoreControls.featurePatch(
     HIDDEN_COUNTRIES,
     description = "Hides the countries you pick in Patch settings from the match lists.",
-    default = false,
+    default = true,
     dependencies = setOf(flashscoreMatchRowPatch, flashscoreEventFilterPatch),
 ) {
     flashscoreControls.register(ONLY_SHOW_COUNTRIES)

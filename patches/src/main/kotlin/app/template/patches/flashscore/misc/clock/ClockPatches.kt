@@ -141,7 +141,7 @@ private fun requireCount(found: List<Method>, count: Int, what: String) {
 val twelveHourTimePatch = flashscoreControls.featurePatch(
     TIME_12_HOUR,
     description = "Shows match times with AM and PM.",
-    default = false,
+    default = true,
 ) {
     classDefBy(CLOCK_TEXT)
     val value = javaValue()
@@ -154,7 +154,7 @@ val twelveHourTimePatch = flashscoreControls.featurePatch(
 val flashscoreDateOrderPatch = bytecodePatch(
     name = "Date order",
     description = "Adds a setting to show dates in the order you choose.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_FLASHSCORE)
 

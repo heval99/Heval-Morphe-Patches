@@ -170,6 +170,8 @@ def mirror_only(app):
 def notification_fingerprint(record):
     """What a user-visible notification is about; unchanged fingerprint -> no new comment."""
     status = record.get("status")
+    if status in (CURRENT, SOURCE_BEHIND):  # the target has reached or passed this version: its cloud result is old news
+        return None
     if status not in ACTIONABLE and (record.get("verify") or {}).get("status") not in ACTIONABLE:
         return None
     verify = record.get("verify") or {}

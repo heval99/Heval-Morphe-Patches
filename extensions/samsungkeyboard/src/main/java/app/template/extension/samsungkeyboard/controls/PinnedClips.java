@@ -1,5 +1,7 @@
 package app.template.extension.samsungkeyboard.controls;
 
+import java.util.List;
+
 import app.template.extension.hevalcontrols.HevalSettings;
 
 /**
@@ -29,6 +31,31 @@ public final class PinnedClips {
     /** The chosen limit, but never more than the history less 20 places, and never below the keyboard's own. */
     static int clamp(int stock, int choice, int history) {
         return Math.max(stock, Math.min(choice, history - stock));
+    }
+
+    /**
+     * Where the clean-up compares the history with its size [history]: never fewer places than the pinned items of
+     * [clips] and 20 more, or a history full of pinned items would keep nothing but the last copy. With the keyboard's
+     * own limits this is always its own number.
+     */
+    public static int room(int history, List<?> clips) {
+        try {
+            int pinned = 0;
+            for (Object clip : clips) if (pinned(clip)) pinned++;
+            return room(history, pinned);
+        } catch (Throwable failure) {
+            HevalSettings.reportFailure(PREFIX + LIMITS[0], failure);
+            return history;
+        }
+    }
+
+    static int room(int history, int pinned) {
+        return Math.max(history, pinned + STOCK);
+    }
+
+    /** Replaced by the patch: whether a stored clip is pinned. */
+    private static boolean pinned(Object clip) {
+        throw new IllegalStateException("not finished by the patch");
     }
 
     /** Replaces the first 20 in [text] by [limit], in the digits the text uses (Arabic, Bengali, ...). */

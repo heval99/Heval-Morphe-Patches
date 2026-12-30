@@ -60,6 +60,108 @@ class AdGuardSmokeTest {
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
         assertAdGuardFilterDownloadRetry(root, File(workDir, "retry"), apk, ADGUARD_PHONE_VERSION_CODE)
     }
+
+    @Test
+    fun `AdGuard patches work together`() {
+        val root = repoRoot()
+        val apk = File(root, "apks/adguard/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        assertAdGuardPatchesTogether(root, File(workDir, "all"), apk, ADGUARD_PHONE_VERSION_CODE)
+    }
+}
+
+/**
+ * All four AdGuard patches in one run. "Retry failed filter downloads" and "Log filter update errors"
+ * hook the same two by-ids update methods, so both must be there in full, in either order: both start
+ * calls first with the stock arguments, both result calls right before every return-object on the
+ * returned register, no branch that skips one of them, and the stock body otherwise. The other hooks
+ * and the other two patches are checked for presence; their details are in the single-patch tests.
+ */
+private fun assertAdGuardPatchesTogether(root: File, workDir: File, apk: File, versionCode: Int) {
+    workDir.mkdirs()
+    val classes = applyPatches(
+        apk = apk,
+        workDir = workDir,
+        pkg = ADGUARD_PKG,
+        version = ADGUARD_VERSION,
+        patchNames = setOf("Enable Premium", "Disable update check", "Log filter update errors", "Retry failed filter downloads"),
+        allPatches = loadAllPatches(newestPatchBundle(root)),
+        versionCode = versionCode,
+    )
+    fun Instruction.hook() = ((this as? ReferenceInstruction)?.reference as? MethodReference)
+        ?.takeIf { it.definingClass == FLM_LOG_EXTENSION || it.definingClass == FLM_RETRY_EXTENSION }?.name
+    fun Instruction.arguments() = when (this) {
+        is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+        is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+        else -> error("$opcode is not a call")
+    }
+    listOf(FLM_LOG_EXTENSION, FLM_RETRY_EXTENSION).forEach { type ->
+        assertEquals(1, classes.count { it.type == type }, "$type is not in the patched APK exactly once")
+    }
+    val adapter = classes.single { it.type == "Lcom/adguard/flm/FlmAdapterImpl;" }
+
+    // 1. The two methods both patches hook.
+    mapOf("updateFiltersByIds" to "beginByIds", "forceUpdateFiltersByIds" to "beginForce").forEach { (name, begin) ->
+        val label = "FlmAdapterImpl.$name"
+        val method = adapter.methods.single { it.name == name && it.implementation != null }
+        val stock = StockMethods.find(method) ?: error("stock $label not found")
+        val registers = method.implementation!!.registerCount
+        assertEquals(stock.implementation!!.registerCount, registers, "$label register count changed")
+        val insns = method.instructions()
+        val p1 = registers - method.parameterTypes.size
+
+        // Neither start call writes a register, so both see the stock arguments.
+        val starts = insns.take(2).associate { it.hook() to it.arguments() }
+        assertEquals(mapOf(begin to (p1 until registers).toList(), "updateStart" to listOf(p1)), starts, "$label: start calls")
+
+        val offsets = insns.runningFold(0) { offset, insn -> offset + insn.codeUnits }
+        val targets = insns.withIndex().mapNotNull { (i, insn) -> (insn as? OffsetInstruction)?.let { offsets[i] + it.codeOffset } }.toSet()
+        val added = mutableSetOf(0, 1)
+        val returns = insns.indices.filter { insns[it].opcode == Opcode.RETURN_OBJECT }
+        assertEquals(stock.instructions().count { it.opcode == Opcode.RETURN_OBJECT }, returns.size, "$label: return-objects")
+        returns.forEach { ret ->
+            val result = (insns[ret] as OneRegisterInstruction).registerA
+            val group = ret - 4 until ret
+            val finish = group.singleOrNull { insns[it].hook() == "finish" } ?: error("$label: no single finish call before the return at $ret")
+            val log = group.singleOrNull { insns[it].hook() == "updateResult" } ?: error("$label: no single updateResult call before the return at $ret")
+            assertTrue(finish == ret - 4 && log == ret - 1 || log == ret - 4 && finish == ret - 3, "$label: the calls before the return at $ret are mixed up")
+            assertEquals(listOf(result, p1 - 1), insns[finish].arguments(), "$label: finish arguments")
+            assertEquals(listOf(result), insns[log].arguments(), "$label: updateResult argument")
+            assertEquals(listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST), listOf(insns[finish + 1].opcode, insns[finish + 2].opcode), "$label: finish's result is not used")
+            listOf(finish + 1, finish + 2).forEach { assertEquals(result, (insns[it] as OneRegisterInstruction).registerA, "$label: finish's result register") }
+            assertTrue((ret - 3..ret).none { offsets[it] in targets }, "$label: a branch skips a call before the return at $ret")
+            added += group
+        }
+        assertEquals(
+            stock.instructions().map(::adGuardSig),
+            insns.filterIndexed { i, _ -> i !in added }.map(::adGuardSig),
+            "$label: the stock body changed beyond the hooks",
+        )
+    }
+
+    // 2. The hooks only one of the two adds.
+    fun hooks(type: String, name: String) = classes.single { it.type == type }.methods
+        .single { it.name == name && it.implementation != null }.instructions().mapNotNull { it.hook() }.toSet()
+    assertEquals(setOf("updateStart", "updateResult"), hooks(adapter.type, "updateFilters"))
+    assertEquals(setOf("finishMetadata"), hooks(adapter.type, "pullMetadata"))
+    assertEquals(setOf("error"), hooks("Lcom/adguard/flm/logging/FlmLogger;", "error\$flm_release"))
+    assertEquals(setOf("warn"), hooks("Lcom/adguard/flm/logging/FlmLogger;", "warn\$flm_release"))
+
+    // 3. Disable update check: one method starts with a goto that stock does not have.
+    val gotos = classes.flatMap { it.methods }.filter { method ->
+        method.instructions().firstOrNull()?.opcode == Opcode.GOTO &&
+            StockMethods.find(method)?.instructions()?.firstOrNull()?.opcode != Opcode.GOTO
+    }
+    assertEquals(1, gotos.size, "update-check tasks starting with the inserted goto: ${gotos.map { "${it.definingClass}->${it.name}" }}")
+
+    // 4. Enable Premium: the license helper and the methods that return it at once.
+    val helper = classes.flatMap { it.methods }.single { it.name == "getPaidLicense" }
+    val returning = classes.flatMap { it.methods }.count { method ->
+        val insns = method.instructions()
+        val call = (insns.firstOrNull() as? ReferenceInstruction)?.reference as? MethodReference
+        call?.definingClass == helper.definingClass && call.name == helper.name && insns.getOrNull(2)?.opcode == Opcode.RETURN_OBJECT
+    }
+    assertTrue(returning >= 3, "only $returning methods return the license at once")
 }
 
 private const val FLM_RETRY_EXTENSION = "Lapp/template/extension/adguard/FilterUpdateRetry;"

@@ -150,7 +150,7 @@ private val teamTabOption = stringOption(
     default = "MATCHES",
     values = TEAM_TABS,
     title = "Team tab",
-    description = "The tab team pages open on.",
+    description = "The tab team pages open on. A hidden tab opens the first one instead.",
     required = true,
 ) { it in TEAM_TABS.values }
 
@@ -159,7 +159,7 @@ private val competitionTabOption = stringOption(
     default = "TABLE",
     values = COMPETITION_TABS,
     title = "Competition tab",
-    description = "The tab competition pages open on.",
+    description = "The tab competition pages open on. A hidden tab opens the first one instead.",
     required = true,
 ) { it in COMPETITION_TABS.values }
 

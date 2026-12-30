@@ -15,7 +15,6 @@ import android.widget.ImageView;
 import android.widget.Toast;
 
 import java.lang.reflect.Array;
-import java.lang.reflect.Method;
 import java.util.Date;
 
 import app.template.extension.hevalcontrols.HevalSettings;
@@ -95,12 +94,12 @@ public final class MatchCopy {
     private static void copy(Context context, Object game, Object competition) {
         boolean copied = false;
         try {
-            boolean hidden = SpoilerFree.isMasterOn() && SpoilerFree.hidesGame(game);
-            Date start = (Date) call(game, "getSTime");
-            Object venue = call(game, "getVenueObj");
+            boolean hidden = SpoilerTabs.hides(game);
+            Date start = (Date) Model.get(game, "GameObj.getSTime");
+            Object venue = Model.get(game, "GameObj.getVenueObj");
             copied = MatchText.copy(context, team(game, 0), team(game, 1), score(game, hidden), competitionName(game, competition),
                     start == null ? 0 : start.getTime(), venue == null ? null : (String) venue.getClass().getField("venueName").get(venue),
-                    LINK + call(game, "getID"));
+                    LINK + Model.get(game, "GameObj.getID"));
         } catch (Throwable failure) {
             HevalSettings.reportFailure(FEATURE, failure);
         }
@@ -109,31 +108,26 @@ public final class MatchCopy {
 
     /** "2-1", or null before kick-off, while it is hidden and when the app has no score. */
     static String score(Object game, boolean hidden) throws Exception {
-        if (hidden || (Boolean) call(game, "isNotStarted")) return null;
-        Object scores = call(game, "getScores");
+        if (hidden || (Boolean) Model.get(game, "GameObj.isNotStarted")) return null;
+        Object scores = Model.get(game, "GameObj.getScores");
         if (scores == null || Array.getLength(scores) < 2) return null;
         Object home = Array.get(scores, 0), away = Array.get(scores, 1);
         // The app marks a missing score with a negative one.
-        if (home == null || away == null || (Integer) call(home, "getScore") < 0 || (Integer) call(away, "getScore") < 0) return null;
-        return call(home, "getStringScore") + "-" + call(away, "getStringScore");
+        if (home == null || away == null || (Integer) Model.get(home, "ScoreObj.getScore") < 0 || (Integer) Model.get(away, "ScoreObj.getScore") < 0) return null;
+        return Model.get(home, "ScoreObj.getStringScore") + "-" + Model.get(away, "ScoreObj.getStringScore");
     }
 
     static String team(Object game, int index) throws Exception {
-        Object teams = call(game, "getComps");
+        Object teams = Model.get(game, "GameObj.getComps");
         if (teams == null || Array.getLength(teams) <= index || Array.get(teams, index) == null) return null;
-        return (String) call(Array.get(teams, index), "getName");
+        return (String) Model.get(Array.get(teams, index), "BaseObj.getName");
     }
 
     /** The name above the match, else the competition's own name, as the app does. */
     static String competitionName(Object game, Object competition) throws Exception {
-        String name = (String) call(game, "getCompetitionDisplayNameTop");
+        String name = (String) Model.get(game, "GameObj.getCompetitionDisplayNameTop");
         if (name != null && !name.trim().isEmpty()) return name;
-        return competition == null ? null : (String) call(competition, "getName");
-    }
-
-    private static Object call(Object owner, String name) throws Exception {
-        Method method = owner.getClass().getMethod(name);
-        return method.invoke(owner);
+        return competition == null ? null : (String) Model.get(competition, "BaseObj.getName");
     }
 
     /** Two sheets, drawn in code like the Spoiler-free eye beside it. */

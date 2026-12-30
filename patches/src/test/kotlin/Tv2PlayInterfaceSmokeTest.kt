@@ -33,12 +33,12 @@ class Tv2PlayInterfaceSmokeTest {
         )
 
         // Search is the default; Live is added.
-        val bar = classes.theMethod("bar") { m -> m.definingClass == TV2PLAY_BAR && m.instructions().any { it.calledMethod()?.name == "getBottomNavigationItems" } }
+        val bar = classes.theMethod("bar") { m -> m.definingClass == TV2PLAY_BAR && m.instructions().any { it.methodRef()?.name == "getBottomNavigationItems" } }
         val stock = stockOf(bar).instructions()
-        val cast = stock.indexOfFirst { it.opcode == Opcode.CHECK_CAST && it.typeOf() == TV2PLAY_TAB }
+        val cast = stock.indexOfFirst { it.opcode == Opcode.CHECK_CAST && it.typeRef() == TV2PLAY_TAB }
         val tab = stock[cast].registerOf()
         val screen = stock[cast + 2].registerOf()
-        assertEquals("getScreen", stock[cast + 1].calledMethod()?.name, "stock reads the screen first")
+        assertEquals("getScreen", stock[cast + 1].methodRef()?.name, "stock reads the screen first")
         assertTrue(tab != screen, "the scratch register holds the tab")
         assertInserted(
             "bar", bar,
@@ -47,9 +47,9 @@ class Tv2PlayInterfaceSmokeTest {
         )
         // A hidden tab lands on the loop's own "index = next", one step before it goes round.
         val patched = bar.instructions()
-        val tail = patched.indexOfLast { it.calledMethod()?.name == "BottomNavigationContent" } + 2
+        val tail = patched.indexOfLast { it.methodRef()?.name == "BottomNavigationContent" } + 2
         assertEquals(listOf(Opcode.MOVE, Opcode.CONST_4), patched.subList(tail, tail + 2).map { it.opcode }, "the end of the loop")
-        assertEquals(patched.indexOfFirst { it.calledMethod()?.name == "hasNext" }, branchTargetOf(patched, tail + 2), "the end of the loop does not go round")
+        assertEquals(patched.indexOfFirst { it.methodRef()?.name == "hasNext" }, branchTargetOf(patched, tail + 2), "the end of the loop does not go round")
         assertEquals(listOf(tail, tail), listOf(cast + 2, cast + 4).map { branchTargetOf(patched, it) }, "where a hidden tab goes on")
     }
 }

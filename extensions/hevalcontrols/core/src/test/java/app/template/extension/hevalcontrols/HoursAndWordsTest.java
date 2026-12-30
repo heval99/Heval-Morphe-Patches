@@ -7,6 +7,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashSet;
 
@@ -70,7 +71,11 @@ public class HoursAndWordsTest {
     @Test
     public void onlyRealRangesAreRead() {
         assertEquals("22:05-00:00", QuietHours.key(22 * 60 + 5, 0));
+        assertEquals("00:00-07:00", QuietHours.key(0, 7 * 60));
+        assertArrayEquals(new int[] {0, 7 * 60}, QuietHours.parse("00:00-07:00"));
+        assertArrayEquals(new int[] {23 * 60 + 59, 0}, QuietHours.parse("23:59-00:00"));
         assertNull(QuietHours.key(60, 60));
+        assertNull(QuietHours.key(24 * 60, 60));
         assertNull(QuietHours.key(-1, 60));
         assertNull(QuietHours.key(0, 24 * 60));
         for (String bad : new String[] {null, "", "22-7", "24:00-07:00", "22:60-07:00", "22:00-22:00", "2a:00-07:00", "22:00_07:00"}) {
@@ -115,5 +120,25 @@ public class HoursAndWordsTest {
                 MatchText.of("Arsenal", " Chelsea", "2-1", "Premier League", "Sat 20:45", "Emirates", "https://x"));
         assertEquals("Arsenal vs Chelsea\nhttps://x", MatchText.of("Arsenal", "Chelsea", null, "", null, " ", "https://x"));
         assertNull(MatchText.of("Arsenal", "", "1-0", null, null, null, null));
+    }
+
+    @Test
+    public void activeFollowsThePhonesClock() {
+        Calendar clock = Calendar.getInstance();
+        int now = clock.get(Calendar.HOUR_OF_DAY) * 60 + clock.get(Calendar.MINUTE), day = 24 * 60;
+        // Two hours on each side, so a slow run cannot cross an edge.
+        int before = (now + day - 120) % day, after = (now + 120) % day;
+        assertTrue(HevalSettings.setHidden("quiet_hours", Collections.singleton(QuietHours.key(before, after))));
+        assertTrue(QuietHours.active("quiet_hours"));
+        assertTrue(HevalSettings.setHidden("quiet_hours", Collections.singleton(QuietHours.key(after, before))));
+        assertFalse(QuietHours.active("quiet_hours"));
+        assertTrue(HevalSettings.setHidden("quiet_hours", Collections.singleton("no range")));
+        assertFalse(QuietHours.active("quiet_hours"));
+    }
+
+    @Test
+    public void youthAgesAreTwelveToTwentyThree() {
+        for (String name : new String[] {"U12 Cup", "Cup U23", "Under-12", "Sub 23"}) assertTrue(name, NameRules.isYouth(name));
+        for (String name : new String[] {"U11 Cup", "Cup U24", "U190", "U1", "U 9 Cup"}) assertFalse(name, NameRules.isYouth(name));
     }
 }

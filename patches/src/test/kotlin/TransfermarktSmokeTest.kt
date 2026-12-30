@@ -13,7 +13,6 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -44,10 +43,6 @@ class TransfermarktSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
-    private fun Instruction.stringRef(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-    private fun Method.params(): List<String> = parameterTypes.map(CharSequence::toString)
-    private fun Method.strings(): List<String> = instructions().mapNotNull { it.stringRef() }
     private fun Method.calls(definingClass: String, name: String) =
         instructions().any { it.methodRef()?.let { ref -> ref.definingClass == definingClass && ref.name == name } == true }
 

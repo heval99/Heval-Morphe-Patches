@@ -72,11 +72,6 @@ class FirefoxFocusAddonsSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
-    private fun Instruction.fieldRef(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
-    private fun Method.params(): List<String> = parameterTypes.map(CharSequence::toString)
-    private fun MethodReference.params(): List<String> = parameterTypes.map(CharSequence::toString)
-
     /** First instruction is invoke-static/range {p[first] .. p[first + count - 1]} EXTENSION->name. */
     private fun assertRangeHookAtEntry(method: Method, name: String, firstParam: Int, count: Int, label: String): List<Instruction> {
         val insns = method.instructions()

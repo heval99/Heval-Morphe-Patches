@@ -26,7 +26,7 @@ import app.template.patches.shared.Constants.COMPATIBILITY_CAMSCANNER
 @Suppress("unused")
 val enablePremiumPatch = bytecodePatch(
     name = "Enable Premium",
-    description = "Reports a local VIP account and lifetime expiry for the on-device premium gates.",
+    description = "Unlocks Premium features that are checked on the device.",
 ) {
     compatibleWith(COMPATIBILITY_CAMSCANNER)
     dependsOn(resignedBuildPatch)

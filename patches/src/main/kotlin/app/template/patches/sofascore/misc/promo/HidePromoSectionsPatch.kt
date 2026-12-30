@@ -100,6 +100,7 @@ internal val PROMO_TEXT_FEATURES: List<Pair<String, HevalFeature>> = listOf(
 val hidePromoSectionsPatch = bytecodePatch(
     name = "Hide promo sections",
     description = "Adds switches to hide promotional sections.",
+    // Two of its switches start on (chat translate prompt, sign-in reminder), so it changes the app as soon as it is selected.
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)

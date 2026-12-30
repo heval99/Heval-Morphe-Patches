@@ -2,6 +2,7 @@ package app.template.extension.flashscore;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -110,10 +111,10 @@ final class CountryFilter {
     /** "NORTH & CENTRAL AMERICA" as "North & Central America"; short ones ("USA") stay. */
     static String title(String prefix) {
         String text = prefix.trim();
-        if (text.length() <= 3 || !text.equals(text.toUpperCase())) return text;
+        if (text.length() <= 3 || !text.equals(text.toUpperCase(Locale.ROOT))) return text;
         StringBuilder out = new StringBuilder(text.length());
         boolean start = true;
-        for (char c : text.toLowerCase().toCharArray()) {
+        for (char c : text.toLowerCase(Locale.ROOT).toCharArray()) {
             out.append(start ? Character.toUpperCase(c) : c);
             start = !Character.isLetterOrDigit(c) && c != '\'' && c != '\u2019';
         }

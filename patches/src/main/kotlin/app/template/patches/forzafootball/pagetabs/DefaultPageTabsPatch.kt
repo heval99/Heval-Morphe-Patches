@@ -39,7 +39,7 @@ private val tournamentTabOption = stringOption(
     default = "Table",
     values = TOURNAMENT_CHOICES,
     title = "Tournament tab",
-    description = "The tab tournament pages open on.",
+    description = "The tab tournament pages open on. A hidden tab opens the first one instead.",
     required = true,
 ) { it in TOURNAMENT_CHOICES.values }
 

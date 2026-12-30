@@ -1,3 +1,7 @@
+// Based on d0nj/morphe-patches (GPL-3.0), https://github.com/d0nj/morphe-patches:
+// patches/src/main/kotlin/app/d0nj/patches/niagara/WeatherProviderPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: re-anchored, Open-Meteo only.
+
 package app.template.patches.niagara.weather
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -42,7 +46,7 @@ private const val WEATHER_RESPONSE = "Lbitpit/launcher/backend/weather/model/Wea
 @Suppress("unused")
 val customWeatherProviderPatch = bytecodePatch(
     name = "Custom weather provider",
-    description = "Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account.",
+    description = "Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. The tile needs Niagara Pro or Enable Premium.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_NIAGARA)

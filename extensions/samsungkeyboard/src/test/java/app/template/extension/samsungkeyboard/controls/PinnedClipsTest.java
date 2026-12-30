@@ -34,6 +34,19 @@ public class PinnedClipsTest {
     }
 
     @Test
+    public void pinnedItemsAlwaysLeaveRoomForNewOnes() {
+        // The keyboard's own sizes stay as they are: 40 or 200 places, at most 20 pinned.
+        for (int pinned : new int[] {0, 1, 20}) {
+            assertEquals(40, PinnedClips.room(40, pinned));
+            assertEquals(200, PinnedClips.room(200, pinned));
+        }
+        assertEquals(100, PinnedClips.room(100, 80));
+        // More pinned ones than the size allows: after a smaller size was chosen, or a restored backup.
+        assertEquals(70, PinnedClips.room(40, 50));
+        assertEquals(120, PinnedClips.room(100, 100));
+    }
+
+    @Test
     public void theMessageNamesTheLimit() {
         assertEquals("Can't pin more than 50 items.", PinnedClips.renumber("Can't pin more than 20 items.", 50));
         assertEquals("100 items at most", PinnedClips.renumber("20 items at most", 100));

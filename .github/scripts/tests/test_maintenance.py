@@ -56,6 +56,14 @@ def ok(source, version, developer=False, **kw):
             "developer": developer, "confidence": "high" if developer else "medium", **kw}
 
 
+class NotificationTest(unittest.TestCase):
+    def test_a_reached_version_is_no_news(self):
+        old = {"version": "2", "verify": {"version": "2", "status": C.REGRESSION}}
+        for status in (C.CURRENT, C.SOURCE_BEHIND):
+            self.assertIsNone(C.notification_fingerprint(dict(old, status=status)))
+        self.assertIn(C.REGRESSION, C.notification_fingerprint(dict(old, status=C.NEWER_CONFIRMED)))
+
+
 class TargetsTest(unittest.TestCase):
     def test_sample(self):
         e = {x["constant"]: x for x in parse_constants(text=SAMPLE)}
@@ -291,6 +299,23 @@ class VerifyRetryTest(unittest.TestCase):
             self.assertEqual(len(matrix()), 1)  # a new version is verified again
 
 
+class PatchNamesTest(unittest.TestCase):
+    def test_a_patch_that_needs_a_file_of_the_user_is_left_out_and_named(self):
+        # Brave 1.101.68: the wallpaper patch had no image, failed, and the update looked like a regression.
+        def patch(name, package="x", **option):
+            return {"name": name, "compatiblePackages": [{"packageName": package}],
+                    "options": [option] if option else []}
+        doc = {"patches": [patch("Wallpaper", key="wallpaperFile", required=True, default=""),
+                           patch("Font", key="fontFile", required=True, default=None),
+                           patch("Accent", key="colour", required=True, default="#FFFFFF"),
+                           patch("Label", key="label", required=False, default=""),
+                           patch("Plain"), patch("Other app", package="y")]}
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "patches-list.json"
+            path.write_text(json.dumps(doc), encoding="utf-8")
+            self.assertEqual(V.patch_names("x", path), (["Accent", "Label", "Plain"], ["Font", "Wallpaper"]))
+
+
 class BumpConstantsTest(unittest.TestCase):
     def test_version_only_target_and_comments(self):
         from maintenance import verify_public
@@ -469,6 +494,25 @@ class SourcesTest(unittest.TestCase):
         self.assertEqual(sources.play_lookup("p", scraper=lambda *a, **k: {"version": "Varies with device"})["kind"],
                          "no-data")
         self.assertEqual(sources.play_lookup("p", scraper=lambda *a, **k: {"version": "3.1"})["version"], "3.1")
+
+    def test_play_is_asked_in_the_country_of_the_app(self):
+        asked = []
+        play = lambda package, country: asked.append((package, country)) or {"kind": "no-data", "source": "play"}  # noqa: E731
+        lookups = R.Lookups(None, {"play_country": {"com.dk": "dk"}, "apkpure": False}, play=play)
+        lookups.get("com.dk"), lookups.get("com.foo")
+        self.assertEqual(asked, [("com.dk", "dk"), ("com.foo", "us")])
+        seen = []
+        sources.play_lookup("p", scraper=lambda p, lang, country: seen.append(country) or {}, country="dk")
+        self.assertEqual(seen, ["dk"])
+
+    def test_a_play_country_is_two_letters_and_belongs_to_a_supported_app(self):
+        with tempfile.TemporaryDirectory() as d:
+            for bad in ("DK", "Denmark", 45, None):
+                (Path(d) / "c.json").write_text(json.dumps({"play_country": {"com.foo": bad}}), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "com.foo"):
+                    config_file.load(Path(d) / "c.json")
+        packages = {e["package"] for e in parse_constants(path=CONSTANTS)}
+        self.assertLessEqual(set(config_file.load()["play_country"]), packages)
 
 
 class NetTest(unittest.TestCase):
@@ -694,6 +738,28 @@ class VerifyFlowTest(unittest.TestCase):
             self.assertNotIn("verify", st["apps"]["A"])  # result is for an older candidate
             self.assertEqual(st["apps"]["B"]["verify"]["status"], "APPLIES_CLEAN")
 
+    def test_patches_left_out_reach_the_dashboard(self):
+        with tempfile.TemporaryDirectory() as d:
+            st = {"apps": {"A": {"version": "1.2"}}}
+            Path(d, "verify-p-x.json").write_text(json.dumps(
+                {"constants": ["A"], "version": "1.2", "status": "APPLIES_CLEAN", "not_run": ["Wallpaper"]}), encoding="utf-8")
+            R.merge_verifications(st, d)
+            self.assertEqual(st["apps"]["A"]["verify"]["not_run"], ["Wallpaper"])
+            self.assertIn("not run: Wallpaper", dashboard._verify_text(st["apps"]["A"]))
+
+    def test_app_whose_patches_all_need_the_user_says_so(self):
+        with tempfile.TemporaryDirectory() as d:
+            prep = {"status": C.ACQUIRED_VERIFIED, "package": "com.foo", "apk_path": "x.apk", "version": "2"}
+            Path(d, "prep.json").write_text(json.dumps(prep), encoding="utf-8")
+            Path(d, "pl.json").write_text(json.dumps({"patches": [
+                {"name": "Wallpaper", "compatiblePackages": [{"packageName": "com.foo"}],
+                 "options": [{"key": "image", "required": True, "default": None}]}]}), encoding="utf-8")
+            args = SimpleNamespace(prepared=str(Path(d, "prep.json")), patches_list=str(Path(d, "pl.json")),
+                                   bundle=str(Path(d, "missing.mpp")), cli="cli.jar", work=d)
+            res = V.apply(args)
+            self.assertEqual((res["status"], res["not_run"]), (C.INCOMPLETE, ["Wallpaper"]))
+            self.assertIn("from the user", res["reason"])
+
     def test_apply_without_bundle_is_incomplete_and_never_runs_cli(self):
         with tempfile.TemporaryDirectory() as d:
             prep = {"status": C.ACQUIRED_VERIFIED, "package": "com.foo", "apk_path": "x.apk", "constants": ["F"],
@@ -703,7 +769,7 @@ class VerifyFlowTest(unittest.TestCase):
                 {"name": "Disable ads", "compatiblePackages": [{"packageName": "com.foo"}]},
                 {"name": "Other", "compatiblePackages": [{"packageName": "com.bar"}]},
                 {"name": "Universal", "compatiblePackages": None}]}), encoding="utf-8")
-            self.assertEqual(V.patch_names("com.foo", Path(d, "pl.json")), ["Disable ads"])
+            self.assertEqual(V.patch_names("com.foo", Path(d, "pl.json")), (["Disable ads"], []))
 
             def boom(*a, **k):
                 raise AssertionError("CLI must not run")
@@ -830,6 +896,22 @@ class ComparisonSignatureTest(unittest.TestCase):
         a = signature.from_comparison(self.doc(), ["Disable ads"])
         self.assertNotEqual(a["digest"], signature.from_comparison(self.doc(), ["Disable ads", "X"])["digest"])
         self.assertNotEqual(a["digest"], signature.from_comparison(self.doc(lit=1), ["Disable ads"])["digest"])
+
+    def test_changes_outside_the_cut_lists_count(self):
+        a = signature.from_comparison({**self.doc(), "code": {"digest": "1", "without_code": 0}})
+        b = signature.from_comparison({**self.doc(), "code": {"digest": "2", "without_code": 0}})
+        self.assertNotEqual(a["digest"], b["digest"])
+        self.assertTrue(a["complete"])
+        self.assertFalse(signature.from_comparison({**self.doc(), "code": {"digest": "1", "without_code": 3}})["complete"])
+        self.assertFalse(signature.from_comparison(self.doc())["complete"])  # a receipt from before `code`
+
+    def test_methods_known_only_by_name_are_counted(self):
+        rows = [{"sig": "La/b;->c()V", "change": "changed"}, {"sig": "La/b;->d()V", "change": "added"},
+                {"sig": "La/b;->e()V", "change": "removed"}, {"sig": "La/b;->f:I", "change": "changed"},
+                {"sig": "Lapp/template/extension/x/Hook;->g()V", "change": "added"}]
+        self.assertEqual(signature.compute(rows)["without_code"], 2)
+        self.assertNotEqual(signature.compute(rows[:1])["digest"],
+                            signature.compute([dict(rows[0], change="added")])["digest"])
 
 
 class DashboardTest(unittest.TestCase):

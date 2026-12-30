@@ -184,7 +184,7 @@ private fun MutableMethod.leagueStartIndex(): StartIndex {
 val hidePageTabsPatch = bytecodePatch(
     name = "Hide league, team and player tabs",
     description = "Adds switches to hide tabs on league, team and player pages.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_FOTMOB)
 
@@ -247,7 +247,7 @@ private fun MutableMethod.tabsHandover(activityType: String): TabsHandover {
 val defaultPageTabsPatch = bytecodePatch(
     name = "Default league, team and player tabs",
     description = "Adds settings to open league, team and player pages on the tab you choose.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_FOTMOB)
 

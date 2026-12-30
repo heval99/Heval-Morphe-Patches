@@ -57,4 +57,26 @@ public class FotMobKindsTest {
         assertFalse("unknown stays", CompetitionFilter.isHidden(women, 990003, 0));
         assertFalse(CompetitionFilter.isHidden(Collections.singleton("990002"), 990001, 0));
     }
+
+    @Test
+    public void aKindNeedsACountry() {
+        Set<String> continental = Collections.singleton("@continental"), national = Collections.singleton("@national");
+        Set<String> women = Collections.singleton("@women"), leagues = Collections.singleton("@leagues");
+        // The leagues list knows this one's country, the match list only says "INT".
+        CountryData.learn(990101, "INT-2");
+        CompetitionFilter.learnKind(null, 990101, 0, "INT", false, "Some Tournament");
+        assertTrue(CompetitionFilter.isHidden(continental, 990101, 0));
+        assertFalse(CompetitionFilter.isHidden(national, 990101, 0));
+        CountryData.learn(990102, "ENG");
+        CompetitionFilter.learnKind(null, 990102, 0, null, false, "Some League");
+        assertTrue("found by its id", CompetitionFilter.isHidden(leagues, 990102, 0));
+        CompetitionFilter.learnKind(null, 990103, 0, null, true, "Some League");
+        CompetitionFilter.learnKind(null, 990103, 0, "", true, "Some League");
+        assertFalse("no country at all", CompetitionFilter.isHidden(women, 990103, 0));
+        CompetitionFilter.learnKind(null, -99, 0, "ENG", true, "Favourites");
+        CompetitionFilter.learnKind(null, 0, 0, "ENG", true, "No id");
+        CompetitionFilter.learnKind(null, 990104, 990105, "ENG", true, "A stage");
+        assertTrue("the kind is the competition's", CompetitionFilter.isHidden(women, 990105, 0));
+        assertFalse(CompetitionFilter.isHidden(women, 990104, 0));
+    }
 }

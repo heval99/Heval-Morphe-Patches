@@ -9,8 +9,11 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.TimeZone;
+
+import app.template.extension.hevalcontrols.QuietHours;
 
 /** The pure rules of the 2026-12-24 features: clock texts, list filters, match details and alert groups. */
 public class MatchRulesTest {
@@ -77,6 +80,78 @@ public class MatchRulesTest {
         assertEquals("all hidden, main list", Arrays.<Object>asList(0, 1), apply(true, hidden, hidden));
         assertEquals("all hidden, a match list", new ArrayList<>(), apply(false, hidden, hidden));
         assertEquals("only finished, a match list", Arrays.<Object>asList(0), apply(false, finished));
+    }
+
+    @Test
+    public void aCompetitionHiddenWithItsGroupIsNotOfferedForHiding() {
+        assertEquals("Hide this competition", CompetitionFilter.menuTitle(false, false));
+        assertEquals("Show this competition", CompetitionFilter.menuTitle(false, true));
+        for (boolean picked : new boolean[] {true, false}) assertEquals("Competition hidden with its group", CompetitionFilter.menuTitle(true, picked));
+    }
+
+    @Test
+    public void matchesAtOtherTimesOnlyStayWhenNoneFits() {
+        int keep = CompetitionFilter.KEEP, finished = CompetitionFilter.FINISHED, other = CompetitionFilter.OTHER_TIME, hidden = CompetitionFilter.HIDDEN;
+        for (boolean neverEmpty : new boolean[] {true, false}) {
+            assertEquals(Arrays.<Object>asList(1), apply(neverEmpty, other, keep, other, hidden));
+            assertEquals("none fits", Arrays.<Object>asList(0, 2), apply(neverEmpty, other, hidden, other));
+            assertEquals("the finished ones fit", Arrays.<Object>asList(1), apply(neverEmpty, other, finished, hidden));
+        }
+    }
+
+    private static final int SCHEDULED = 1, LIVE = 2, OVER = 3;
+    /** 2026-12-25 00:00 UTC. */
+    private static final int MIDNIGHT = 1798156800;
+
+    private static boolean outside(String times, int hour, int minute, String zone) {
+        return MatchInfo.startsOutside(QuietHours.of(Collections.singleton(times)), SCHEDULED, 1, MIDNIGHT + hour * 3600 + minute * 60, TimeZone.getTimeZone(zone));
+    }
+
+    @Test
+    public void theStartCountsAndTheEndDoesNot() {
+        assertTrue(outside("18:00-23:00", 17, 59, "UTC"));
+        assertFalse(outside("18:00-23:00", 18, 0, "UTC"));
+        assertFalse(outside("18:00-23:00", 22, 59, "UTC"));
+        assertTrue(outside("18:00-23:00", 23, 0, "UTC"));
+        assertTrue("another day", outside("18:00-23:00", 24 * 40 + 9, 0, "UTC"));
+        assertFalse("another day", outside("18:00-23:00", 24 * 40 + 19, 0, "UTC"));
+    }
+
+    @Test
+    public void aRangeCanPassMidnight() {
+        assertTrue(outside("22:00-04:00", 21, 59, "UTC"));
+        assertFalse(outside("22:00-04:00", 22, 0, "UTC"));
+        assertFalse(outside("22:00-04:00", 0, 0, "UTC"));
+        assertFalse(outside("22:00-04:00", 3, 59, "UTC"));
+        assertTrue(outside("22:00-04:00", 4, 0, "UTC"));
+        assertFalse("until midnight", outside("18:00-00:00", 23, 59, "UTC"));
+        assertTrue("until midnight", outside("18:00-00:00", 24, 0, "UTC"));
+    }
+
+    @Test
+    public void timesFollowThePhonesZoneOnTheDayOfTheMatch() {
+        assertFalse("18:30 in Copenhagen", outside("18:00-23:00", 17, 30, "Europe/Copenhagen"));
+        assertTrue("23:30 in Copenhagen", outside("18:00-23:00", 22, 30, "Europe/Copenhagen"));
+        assertFalse("19:00 in New York, the day before", outside("18:00-23:00", 0, 0, "America/New_York"));
+        assertFalse("18:00 in Kolkata", outside("18:00-23:00", 12, 30, "Asia/Kolkata"));
+        // 2027-07-01, summer time: 16:30 UTC is 18:30 in Copenhagen.
+        assertFalse(outside("18:00-23:00", 24 * 188 + 16, 30, "Europe/Copenhagen"));
+        assertTrue(outside("18:00-23:00", 24 * 188 + 15, 30, "Europe/Copenhagen"));
+    }
+
+    @Test
+    public void onlyKnownStatesGoByTheirStart() {
+        TimeZone utc = TimeZone.getTimeZone("UTC");
+        int[] evening = {18 * 60, 23 * 60};
+        int noon = MIDNIGHT + 12 * 3600;
+        assertTrue("scheduled", MatchInfo.startsOutside(evening, SCHEDULED, 1, noon, utc));
+        assertTrue("finished", MatchInfo.startsOutside(evening, OVER, 3, noon, utc));
+        assertFalse("live", MatchInfo.startsOutside(evening, LIVE, 13, noon, utc));
+        for (int type : new int[] {0, 4, -1}) assertFalse("state " + type, MatchInfo.startsOutside(evening, type, 3, noon, utc));
+        for (int stage : new int[] {4, 5, 36, 37, 57, 0}) assertFalse("stage " + stage, MatchInfo.startsOutside(evening, OVER, stage, noon, utc));
+        assertFalse("no start", MatchInfo.startsOutside(evening, SCHEDULED, 1, 0, utc));
+        assertNull("no times, no rule", QuietHours.of(Collections.<String>emptySet()));
+        assertNull("a broken entry", QuietHours.of(Collections.singleton("18:00-18:00")));
     }
 
     @Test

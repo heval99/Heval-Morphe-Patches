@@ -18,6 +18,10 @@ import java.util.Set;
 
 import org.junit.Test;
 
+import com.scores365.entitys.GameObj;
+
+import app.template.extension.hevalcontrols.TestSettings;
+
 /** Which match page tabs Hide match tabs drops and where Default match tab opens a match. */
 public class MatchTabsTest {
 
@@ -83,6 +87,23 @@ public class MatchTabsTest {
         MatchTabs.Reader<Map<?, ?>> reader = page -> page instanceof Map ? (Map<?, ?>) page : null;
         assertSame(Tab.NEWS, MatchTabs.find(pages, "NEWS", reader));
         assertNull(MatchTabs.find(pages, "LINEUPS", reader));
+    }
+
+    @Test
+    public void onlyTheMatchPageSwitchHidesThePageOfAMarkedMatch() {
+        final GameObj live = new GameObj(false, false);
+        // Default match tab and Copy match details ask this rule; the list switch alone must not count for them.
+        for (boolean matchPage : new boolean[] {true, false}) {
+            String surface = SpoilerFree.SURFACE_FEATURES[matchPage ? SpoilerFree.SURFACE_MATCH_HEADER : SpoilerFree.SURFACE_LISTS];
+            TestSettings.start(new String[] {SpoilerFree.FEATURE_MASTER, surface}, new String[0], () -> false);
+            try {
+                SpoilerFree.useMarks(Collections.singleton("1"), Collections.emptySet(), false);
+                assertEquals(surface, matchPage, SpoilerTabs.hides(live));
+            } finally {
+                SpoilerFree.useMarks(null, null, null);
+                TestSettings.reset();
+            }
+        }
     }
 
     @Test

@@ -35,16 +35,16 @@ internal val HIDE_TICKET_TRACKER = HevalFeature(
     id = "sofascore.hide_ticket_tracker",
     name = "Hide Ticket Tracker",
     description = "Hides the Ticket Tracker page from Favorites.",
-    category = SofascoreControlsCategory.BETTING,
+    category = SofascoreControlsCategory.MAIN_TABS,
     default = false,
     restartRequired = true,
 )
 
-// A Heval Controls feature: off in Manager by default, on in Controls once the patch is selected.
+// A Heval Controls feature: selected in Manager, and off in Patch settings until the user turns it on.
 @Suppress("unused")
 val hideTicketTrackerPatch = sofascoreControls.featurePatch(
     HIDE_TICKET_TRACKER,
-    default = false,
+    default = true,
 ) {
     // Validate both anchors before the first edit.
     val enums = classDefByStrings("TICKET_TRACKER").filter { it.isFavoritesTabEnum() }

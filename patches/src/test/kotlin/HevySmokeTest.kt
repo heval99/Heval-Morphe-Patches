@@ -3,7 +3,6 @@ import app.template.patches.hevy.pro.HermesBytecode
 import app.template.patches.hevy.pro.RETURN_TRUE
 import app.template.patches.hevy.pro.findIsProGetter
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
@@ -35,8 +34,6 @@ class HevySmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Method.params(): List<String> = parameterTypes.map(CharSequence::toString)
 
     @Test
     fun `all Hevy patches apply and mutate the expected bytecode`() {
@@ -194,12 +191,11 @@ class HevySmokeTest {
         // after getIntent() and comes back in the same register; the rest of getInitialURL is stock.
         val intentModule = "Lcom/facebook/react/modules/intent/IntentModule;"
         val initialUrl = method(intentModule, "getInitialURL", listOf(PROMISE)).instructions()
-        fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
-        val getIntent = initialUrl.indexOfFirst { it.call()?.name == "getIntent" }
+        val getIntent = initialUrl.indexOfFirst { it.methodRef()?.name == "getIntent" }
         val intentRegister = (initialUrl[getIntent + 1] as OneRegisterInstruction).registerA
         val hook = initialUrl[getIntent + 2]
         assertTrue(
-            hook.opcode == Opcode.INVOKE_STATIC_RANGE && hook.call()?.name == "hevalStartIntent" &&
+            hook.opcode == Opcode.INVOKE_STATIC_RANGE && hook.methodRef()?.name == "hevalStartIntent" &&
                 (hook as RegisterRangeInstruction).startRegister == intentRegister && hook.registerCount == 1,
             "getInitialURL does not pass the launch intent to the helper\n$diagnostics",
         )

@@ -13,6 +13,7 @@ import app.template.patches.samsungkeyboard.controls.samsungKeyboardControls
 import app.template.patches.samsungkeyboard.hide.ADD_BUTTON_LOG
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.HevalPageFeature
 import app.template.patches.shared.hevalcontrols.featurePatch
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -37,6 +38,19 @@ private val log = java.util.logging.Logger.getLogger("SamsungKeyboard")
 /** The Patch settings id; `controls/TextEditing.java` reads the same one. */
 internal const val TEXT_EDITING = "samsungkeyboard.text_editing"
 
+/** The page where the user picks the buttons and their order; it keeps its own value (`controls/EditOrder.java`). */
+internal const val TEXT_EDITING_PAGE_CLASS = "app.template.extension.samsungkeyboard.controls.TextEditingPage"
+
+internal val TEXT_EDITING_PAGE = HevalPageFeature(
+    id = "samsungkeyboard.text_editing_page",
+    name = "Text editing buttons and their order",
+    description = "Choose which buttons are shown, Undo, Redo and Change case included, and in which order.",
+    category = SamsungKeyboardControlsCategory.TOOLBAR,
+    page = TEXT_EDITING_PAGE_CLASS,
+    dependencies = listOf(TEXT_EDITING),
+    icon = "list",
+)
+
 /** Our toolbar item, written in Java and finished here. */
 internal const val TEXT_EDITING_BEE = "${SAMSUNG_CONTROLS_PACKAGE}TextEditingBee;"
 private const val TEXT_EDITING_POPUP = "${SAMSUNG_CONTROLS_PACKAGE}TextEditing;"
@@ -46,6 +60,16 @@ internal const val MODEL_BEE_ID = "kbd_adjust_size"
 
 /** Logged where the toolbar accepts an item that is not in its own list, because it is a shortcut item. */
 internal const val SHORTCUT_BEE_LOG = "is a short cut bee"
+
+/** Logged by the keyboard's own gesture executor, the one behind the two-finger undo and redo swipes. */
+internal const val GESTURE_EXECUTE_LOG = "GestureAction execute: "
+
+/** The actions of that executor: a plug-in interface of Samsung's Keys Cafe, so its names are kept. */
+internal const val GESTURE_ACTION = "Lcom/samsung/android/honeyboard/plugins/keyscafe/oreoshake/constants/OreoShakeAction;"
+
+/** One language of the keyboard, with its code ("en"). */
+private const val LANGUAGE = "Lcom/samsung/android/honeyboard/base/languagepack/language/Language;"
+private const val LAZY = "Lkotlin/Lazy;"
 
 private const val CONTEXT = "Landroid/content/Context;"
 private const val LIST = "Ljava/util/List;"
@@ -141,6 +165,47 @@ private fun BytecodePatchContext.requireComplete(base: ClassDef, ours: Set<Strin
     if (clash.isNotEmpty()) throw PatchException("$what: ${base.type} does not let an item change $clash")
 }
 
+/** What gives the keyboard's language: the service's settings holder (a lazy field), its class and the getter in it. */
+private class CurrentLanguage(val service: String, val holder: FieldReference, val config: String, val getter: Method)
+
+/**
+ * HoneyBoardService.getBoardConfig() returns the keyboard's settings, a class without a name of its own; the property
+ * names Kotlin keeps in it tell that its one language property is "currentLang".
+ */
+private fun BytecodePatchContext.currentLanguage(service: ClassDef, what: String): CurrentLanguage {
+    val read = service.methods.singleOrNull { it.name == "getBoardConfig" && it.parameterTypes.isEmpty() }
+        ?: throw PatchException("$what: ${service.type} has no getBoardConfig()")
+    val holder = read.code().firstOrNull()?.takeIf { it.opcode == Opcode.IGET_OBJECT }?.fieldRef()?.takeIf { it.definingClass == service.type && it.type == LAZY }
+        ?: throw PatchException("$what: ${read.sig()} does not read a lazy field")
+    val config = classDefBy(read.returnType)
+    val properties = config.methods.singleOrNull { it.name == "<clinit>" }?.code().orEmpty().mapNotNull { it.string() }.filter { it.endsWith("()$LANGUAGE") }
+    val getter = config.methods.singleOrNull { m ->
+        m.returnType == LANGUAGE && m.parameterTypes.isEmpty() && m.code().any { it.call()?.let { c -> c.definingClass == "Lkotlin/properties/ReadWriteProperty;" && c.name == "getValue" } == true }
+    }
+    if (properties != listOf("getCurrentLang()$LANGUAGE") || getter == null) throw PatchException("$what: ${config.type} keeps the language in another way: $properties")
+    config.requirePublic(what, methods = listOf(getter.descriptor()))
+    classDefBy(LANGUAGE).requirePublic(what, methods = listOf("getLanguageCode()$STRING"))
+    return CurrentLanguage(service.type, holder, config.type, getter)
+}
+
+/** The gesture executor and the static field that holds its only instance, both checked to be public. */
+internal fun BytecodePatchContext.gestureExecutor(what: String): Pair<Method, FieldReference> {
+    val executors = methodsWithString { it == GESTURE_EXECUTE_LOG }.filter { it.returnType == "V" && it.params() == listOf(GESTURE_ACTION) }
+    val execute = executors.singleOrNull()
+        ?: throw PatchException("$what: expected one gesture executor ($GESTURE_EXECUTE_LOG), found ${executors.map { it.sig() }}")
+    val owner = classDefBy(execute.definingClass)
+    val instance = owner.staticFields.singleOrNull { it.type == owner.type }
+        ?: throw PatchException("$what: ${owner.type} has no single instance")
+    owner.requirePublic(what, methods = listOf(execute.descriptor()), fields = listOf(instance.name))
+    return execute to instance
+}
+
+/** Fails unless the enum [type] of Samsung's gesture interface is there, public, and still has all [names]. */
+internal fun BytecodePatchContext.requireGestureNames(type: String, names: Collection<String>, what: String) {
+    val enum = classDefByOrNull(type) ?: throw PatchException("$what: $type not found")
+    enum.requirePublic(what, methods = listOf("valueOf($STRING)$type"), fields = names.toList())
+}
+
 @Suppress("unused")
 val textEditingButtonsPatch = samsungKeyboardControls.featurePatch(
     HevalFeature(
@@ -162,6 +227,7 @@ val textEditingButtonsPatch = samsungKeyboardControls.featurePatch(
     // 1. The item's base class and the way an item gets its icon and name.
     val parts = beeParts(what)
     val bee = mutableClassDefBy(TEXT_EDITING_BEE)
+    classDefBy("L${TEXT_EDITING_PAGE_CLASS.replace('.', '/')};")
     val written = listOf("getBeeId()$STRING", "execute()V", "finish()V", "updateBeeVisibility()V")
     val missing = written - bee.methods.map { it.shape() }.toSet()
     if (missing.isNotEmpty()) throw PatchException("$what: $TEXT_EDITING_BEE has no $missing")
@@ -207,6 +273,13 @@ val textEditingButtonsPatch = samsungKeyboardControls.featurePatch(
 
     // 4. Where the keyboard goes away.
     val hidden = KeyboardServiceWindowHiddenFingerprint.method
+
+    // 5. The keyboard's own undo and redo.
+    val (execute, executor) = gestureExecutor(what)
+    requireGestureNames(GESTURE_ACTION, listOf("UNDO", "REDO"), what)
+
+    // 6. The keyboard's language, for "Change case".
+    val language = currentLanguage(classDefBy(hidden.definingClass), what)
 
     // Finish our class: the base class, the item's info, a constructor and the method that makes one.
     val info = parts.getInfo.returnType
@@ -276,7 +349,38 @@ val textEditingButtonsPatch = samsungKeyboardControls.featurePatch(
             move-result v$answer
         """,
     )
+    // Undo and Redo go through the gesture executor.
+    finishStub(
+        TEXT_EDITING_POPUP, "gesture($STRING)V", 1,
+        """
+            invoke-static {p0}, $GESTURE_ACTION->valueOf($STRING)$GESTURE_ACTION
+            move-result-object p0
+            sget-object v0, $executor
+            invoke-virtual {v0, p0}, $execute
+            return-void
+        """,
+    )
+    // Change case asks for the language. The field is private: open it, nothing else reads it differently for that.
+    mutableClassDefBy(language.service).fields.single { it.name == language.holder.name }.let {
+        it.setAccessFlags(it.accessFlags and AccessFlags.PRIVATE.value.inv() or AccessFlags.PUBLIC.value)
+    }
+    finishStub(
+        TEXT_EDITING_POPUP, "language(Landroid/inputmethodservice/InputMethodService;)$STRING", 0,
+        """
+            check-cast p0, ${language.service}
+            iget-object p0, p0, ${language.holder}
+            invoke-interface {p0}, $LAZY->getValue()$OBJECT
+            move-result-object p0
+            check-cast p0, ${language.config}
+            invoke-virtual {p0}, ${language.getter}
+            move-result-object p0
+            invoke-virtual {p0}, $LANGUAGE->getLanguageCode()$STRING
+            move-result-object p0
+            return-object p0
+        """,
+    )
     // The buttons go away with the keyboard.
     hidden.addInstructionsChecked(0, "invoke-static {}, $TEXT_EDITING_POPUP->hide()V")
+    samsungKeyboardControls.register(TEXT_EDITING_PAGE)
     log.info("$what: item added in ${toolbar.sig()}, accepted in ${layout.sig()} (base ${parts.base.type}, info $info)")
 }

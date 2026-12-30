@@ -109,7 +109,7 @@ public final class CopyMatch {
         return left == null || right == null ? null : left + "-" + right;
     }
 
-    private static String teamName(Object event, String side) throws Exception {
+    static String teamName(Object event, String side) throws Exception {
         return name(CountryFilter.call(event, side));
     }
 

@@ -1,6 +1,5 @@
 package app.template.extension.fotmob.glass;
 
-import android.annotation.TargetApi;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -13,7 +12,6 @@ import android.view.View;
  * touch: the magnifier opens the search screen named in GlassConfig, the keypad clicks Truecaller's
  * own dial pad button (FloatingNavigationBar hides that button and passes it in as the dialer source).
  */
-@TargetApi(31) // only the glass bar creates it, and FloatingNavigationBar.install returns below MIN_SDK
 final class GlassSearchButton extends View {
 
     static final String DESCRIPTION = "Search";

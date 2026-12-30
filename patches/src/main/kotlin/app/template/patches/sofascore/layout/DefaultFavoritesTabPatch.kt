@@ -81,7 +81,7 @@ private fun BytecodePatchContext.tabLookup(adapter: String): String {
 val defaultFavoritesTabPatch = bytecodePatch(
     name = "Default Favorites tab",
     description = "Adds a setting to open Favorites on the tab you choose.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 

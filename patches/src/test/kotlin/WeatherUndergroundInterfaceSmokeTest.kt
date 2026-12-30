@@ -26,7 +26,7 @@ class WeatherUndergroundInterfaceSmokeTest {
         val cards = classes.theMethod("cards") { it.name == "createInitialCardsList" }
         val stock = stockOf(cards).instructions()
         val news = stock.indexOfFirst { (it as? NarrowLiteralInstruction)?.narrowLiteral == NEWS_CARD }
-        assertEquals("add", stock[news + 3].calledMethod()?.name, "the news card's add")
+        assertEquals("add", stock[news + 3].methodRef()?.name, "the news card's add")
         assertRemoved("cards", cards, setOf(news + 3))
     }
 
@@ -45,7 +45,7 @@ class WeatherUndergroundInterfaceSmokeTest {
             val cards = classes.theMethod("cards") { it.name == "createInitialCardsList" }
             val stock = stockOf(cards).instructions()
             // The stock list: 1 first, 9 last, and each hidden card is one of the eight others or the news.
-            val adds = stock.indices.filter { stock[it].calledMethod()?.name == "add" }
+            val adds = stock.indices.filter { stock[it].methodRef()?.name == "add" }
             val order = adds.map { (stock[it - 3] as NarrowLiteralInstruction).narrowLiteral }
             assertEquals(listOf(1, 5, 2, 3, 4, 7, 6, NEWS_CARD, 9), order, "stock cards")
             assertRemoved("cards", cards, adds.filterIndexed { n, _ -> order[n] in hidden }.toSet())

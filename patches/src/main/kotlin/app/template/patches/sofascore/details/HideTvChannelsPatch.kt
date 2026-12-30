@@ -23,7 +23,7 @@ val hideTvChannelsPatch = sofascoreControls.featurePatch(
     HIDE_TV_CHANNELS,
     name = "Hide TV channels",
     description = "Hides where to watch a match and the TV schedule link.",
-    default = false,
+    default = true,
     dependencies = setOf(detailModulesHookPatch, quickLinksHookPatch, previewPicturesPatch("sofascore", "hide_tv_channels")),
 ) {
     // The hooks do the work; nothing to edit here.

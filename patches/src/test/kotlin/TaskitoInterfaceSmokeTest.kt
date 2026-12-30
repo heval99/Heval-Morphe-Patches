@@ -28,15 +28,15 @@ class TaskitoInterfaceSmokeTest {
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
-        val tip = classes.theMethod("tip check") { it.stringsOf().containsAll(TASKITO_TIPS) }
+        val tip = classes.theMethod("tip check") { it.strings().containsAll(TASKITO_TIPS) }
         assertInserted("tip check", tip, mapOf(0 to listOf("sget-object v0 Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;", "return-object v0")))
         // The analytics question is not among the tips this check answers for.
-        assertTrue("data_consent" !in stockOf(tip).stringsOf(), "the consent question went with the tips")
+        assertTrue("data_consent" !in stockOf(tip).strings(), "the consent question went with the tips")
         assertInserted("What's new", classes.theMethod("What's new") { it.isWhatsNewCheck() }, mapOf(0 to listOf("return-void")))
         assertInserted("review card", classes.theMethod("review card") { it.isReviewCard() }, mapOf(0 to listOf("return-void")))
         assertInserted(
             "review sheet",
-            classes.theMethod("review sheet") { it.returnType == "V" && it.definingClass.startsWith("${TASKITO_FEATURES}user/onboarding/") && it.stringsOf().containsAll(TASKITO_REVIEW_SHEET) },
+            classes.theMethod("review sheet") { it.returnType == "V" && it.definingClass.startsWith("${TASKITO_FEATURES}user/onboarding/") && it.strings().containsAll(TASKITO_REVIEW_SHEET) },
             mapOf(0 to listOf("return-void")),
         )
         // The introduction's button: reviewEligible is always no, so it goes to the next page.

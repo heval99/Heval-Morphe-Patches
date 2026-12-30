@@ -95,7 +95,7 @@ private fun filter(helper: String, register: Int, type: String) =
 @Suppress("unused")
 val simplerMatchRowsPatch = bytecodePatch(
     name = "Simpler match rows",
-    description = "Adds switches to hide team logos, the bell and small icons in match lists.",
+    description = "Adds switches to hide team logos, the bell and small icons in the main match lists.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)

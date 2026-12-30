@@ -1,3 +1,4 @@
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -14,8 +15,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import java.io.File
 
 private const val PKG = "org.kman.AquaMail"
@@ -32,6 +31,7 @@ class AquaMailSmokeTest {
 
     @Test
     fun `Aqua Mail patches unlock premium, turn off telemetry and ads and clean opened links`() {
+        assertEquals(false, app.template.patches.aquamail.attachments.warnAboutForgottenAttachmentsPatch.default, "Manager default")
         val root = repoRoot()
         val apk = File(root, "apks/aquamail/base.apk")
 
@@ -44,7 +44,7 @@ class AquaMailSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "2.8.4",
-            patchNames = setOf("Enable Premium", "Disable telemetry", "Disable ads", "Clean tracking links"),
+            patchNames = setOf("Enable Premium", "Disable telemetry", "Disable ads", "Clean tracking links", "Warn about forgotten attachments"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
@@ -52,6 +52,7 @@ class AquaMailSmokeTest {
         assertAdsDisabled(classes)
         assertLinksCleaned(classes)
         assertMenuTextCleaned(classes)
+        assertAttachmentReminder(classes)
 
         val licenseManager = classes.firstOrNull { it.type == LICENSE_MANAGER }
             ?: error("LicenseManager not found in emitted dexes")
@@ -90,10 +91,6 @@ class AquaMailSmokeTest {
     }
 
     private fun Method.insns(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
-
-    private fun Instruction.stringRef(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-
-    private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 
     private fun Method.hasString(value: String) = insns().any { it.stringRef() == value }
 
@@ -289,7 +286,7 @@ class AquaMailSmokeTest {
             val stock = stockOf(item)
             val at = stock.call(call.first, call.second).single()
             val load = stock.insns()[at - 1]
-            assertTrue(load.opcode == Opcode.IGET_OBJECT && load.fieldOf()?.type == "Ljava/lang/String;", "$label: the text is not loaded right before it is used")
+            assertTrue(load.opcode == Opcode.IGET_OBJECT && load.fieldRef()?.type == "Ljava/lang/String;", "$label: the text is not loaded right before it is used")
             val text = load.registerOf()
             // The last argument of the call is that text.
             val use = stock.insns()[at] as FiveRegisterInstruction

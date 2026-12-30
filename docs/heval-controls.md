@@ -41,6 +41,7 @@ HushMessenger analysis, is kept outside the repo; this page is the developer gui
 - [FotMob features](#fotmob-features)
 - [Flashscore features](#flashscore-features)
 - [Samsung Keyboard features](#samsung-keyboard-features)
+- [Smart Launcher features](#smart-launcher-features)
 - [App-specific Java helpers](#app-specific-java-helpers)
 - [List settings (pickers)](#list-settings-pickers)
 - [What cannot be toggled at runtime](#what-cannot-be-toggled-at-runtime)
@@ -68,6 +69,7 @@ Java classes (package `app.template.extension.hevalcontrols`):
 | `CrashGuard` (core) | Counts quick crashes at startup and turns on safe mode. |
 | `OptionIcons` (core) | Builds emoji flags for list pickers (see [List settings](#list-settings-pickers)). |
 | `PrefsStore`, `Store`, `AppContext` (core) | Store choices in SharedPreferences, and provide the context and process helpers. |
+| `StatsText` (core) | Lays out match statistics as aligned plain text for "Copy match statistics" (Sofascore, FotMob). |
 | `InitProvider` | A non-exported ContentProvider that starts the engine and the crash guard before `Application.onCreate`. |
 | `ui.HevalControlsActivity`, `ui.Views`, `ui.Palette`, `ui.Diagnostics` | The settings screen, with every view built in code. |
 | `ui.ListPicker`, `ui.OptionImageLoader`, `ui.ImageRefresh` | The picker of a list setting, and the loader and cache of its option images (see [List settings](#list-settings-pickers)). |
@@ -137,6 +139,13 @@ Writes use `commit()`, so a restart or a crash cannot lose them. Crash-guard rec
 `AtomicFile`s in `filesDir/heval_controls/`.
 
 ## Adding Heval Controls to an app
+
+**Selected in Manager or not.** Manager's simple mode installs the preselected patches and nothing else, so a patch
+that is not preselected cannot be found there. A patch whose switches all start off (or whose lists start empty) is
+therefore `default = true`: the app stays stock and the row can be found (Truecaller since #254; Sofascore, FotMob,
+Flashscore, 365Scores and Samsung Keyboard since 2026-12-27). A patch with a switch that starts on, or that is
+applied at patch time, changes the app as soon as it is selected and stays `default = false` unless everyone wants it.
+Never turn such a switch's own start value off to get around this: users who have it on would lose it silently.
 
 1. **Create the host**, once per app, in `patches/.../<app>/controls/<App>Controls.kt`. The
    example uses LinkedIn names (the real file also passes its entry-point patch, see step 3).
@@ -296,7 +305,7 @@ move-result v1
 if-nez v1, :cond_43
 ```
 
-The usual rules still apply (AGENTS.md):
+The usual rules still apply:
 
 - Gate only concrete methods (`implementation != null`).
 - Use `.method`, not `methodOrNull`, for mandatory anchors.
@@ -326,6 +335,8 @@ with no saved choice for that switch; "Reset all to defaults" applies it, and a 
 | `truecaller.hide_blocking_tab` | Hide Blocking tab | yes | its tabs helper (stock path) |
 | `truecaller.hide_family_button` | Hide family button | yes | toggle override |
 | `truecaller.show_caller_number` | Show caller number in call log | no | its subtitle helper (stock path) |
+| `truecaller.group_calls_{person, person_day, none}` | Group calls (3 values of one choice; off = stock) | yes | the factory that returns the call log's grouper and the one call to the grouper (2026-12-26, 26.49.9); no effect while the classic call log is on |
+| `truecaller.hide_in_recents` | Hide in recent apps (off) | no | `RecentsPreview`, registered first in `TruecallerApp.onCreate`; Android 13 or newer (2026-12-26) |
 | `truecaller.fix_t9_search` | Fix T9 contact search | yes | its refresh helper (stock path) |
 | `truecaller.hide_after_call_contacts` | Hide after-call screen for contacts | no | toggle overrides, the seven phonebook config getters, and the saved-contact tests of the after-call rules also accept a number Android's contacts lookup finds (needs the Contacts permission), plus an entry hook in the after-call rules that answers false for a saved contact (missed calls only with the next switch); the two `*PbMissed` config getters answer DO_NOTHING only with the next switch too |
 | `truecaller.hide_after_call_missed_contacts` | Also hide after-call for missed calls from contacts (off by default; depends on `truecaller.hide_after_call_contacts`) | no | read by the entry hook of the after-call rules and by the two `*PbMissed` config getters (default-dialer full-screen path) |
@@ -336,7 +347,7 @@ with no saved choice for that switch; "Reset all to defaults" applies it, and a 
 | `truecaller.restore_classic_call_log` | Restore classic call log | yes | toggle override, swipe guard (value helper) |
 | `truecaller.hide_call_log_filters` | Hide call log filters | yes | filter row composable and filter setter (index 0) |
 | `truecaller.hide_frequent_contacts` | Hide frequently called contacts | no | LazyColumn item skip |
-| `truecaller.floating_navigation_bar` | Floating navigation bar | yes | one `install` call right after the bottom bar is created; off by default, needs Android 12+ |
+| `truecaller.floating_navigation_bar` | Floating navigation bar | yes | one `install` call right after the bottom bar is created; off by default; drawn solid, without blur, before Android 12 |
 | `truecaller.glass_dial_pad` | Glass dial pad | yes | no hook of its own: the floating bar's activity callback styles DialerActivity's sheet; needs the floating bar |
 | `truecaller.glass_search_bar` | Glass search bar | yes | `SearchBarView.onAttachedToWindow` index 0 and the shadow of the Calls header; needs the floating bar |
 | `truecaller.glass_panels_page` | Glass panels | page | opacity and blur of the two glass panels above (`heval_glass_panels` preferences) |
@@ -450,12 +461,12 @@ switches: each switch is registered only when its anchor exists in the app. Swit
 | `sofascore.hide_ai_insights` | Hide AI insights | on | no | EventHeadFlags `getAiInsights` (flag and not switch) |
 | `sofascore.hide_tab_<tab>` (commentary, crowdsourcing, media, graphs, standings, cup_tree, matches) | Hide match tabs | off | no | EventHeadFlags getters, the match page tab check (`isEventTabHidden`) |
 | `sofascore.hide_modal_{match_of_the_week, remove_ads, promotion, weekly_challenge, survey, propose_follow}` (one switch per pop-up, six in all) | Hide promo pop-ups | on | no | modal queue enqueue and evaluator (`hideModal`); all six are Calm |
-| `sofascore.hide_main_tab_{favorites, feed, fantasy, games, featured}` (5) | Hide main tabs | off | yes | the main screen's bottom tab list (`MAIN_TAB_NAMES` enum; the sport tab has no switch; Manager patch default off) |
+| `sofascore.hide_main_tab_{favorites, feed, fantasy, games, featured}` (5) | Hide main tabs | off | yes | the main screen's bottom tab list (`MAIN_TAB_NAMES` enum; the sport tab has no switch; Manager patch default on) |
 | `sofascore.hide_match_chat` | Hide match chat | on (Manager patch, default off) | no | the chat button's motion helper at index 0 and its visibility sets (`hideChatButton`), match and league pages |
-| `sofascore.turn_off_video_autoplay` | Turn off video autoplay | off (Manager patch, default off) | no | the embedded player's load-or-cue helper: its autoPlay argument goes through a `(Z)Z` value helper that answers false while on, so the video is cued, not loaded |
+| `sofascore.turn_off_video_autoplay` | Turn off video autoplay | off (Manager patch, default on) | no | the embedded player's load-or-cue helper: its autoPlay argument goes through a `(Z)Z` value helper that answers false while on, so the video is cued, not loaded |
 | `sofascore.hide_promo_<id>` (5 Remote Config keys since 2026-12-14) | Hide promo sections | off | yes | Remote Config boolean getter (`hidePromoSection`); world_cup, nba, sfl, utr, sevilla_marseille, afcon_tab, popular_players and world_cup_calendar removed 2026-12-14 (event over or already covered by Block marketing notifications / Hide main tabs) |
 | `sofascore.hide_betting_content` | Hide betting content | on | no | its forced values |
-| `sofascore.hide_gambling_popup` | Hide gambling warning pop-up | off (Manager patch, default off) | no | the Spanish responsible-gambling dialog's show method (static void(Context), index 0, `hevalReturnEarly`); opt-in because it is a regulatory notice (2026-11-26, issue #189) |
+| `sofascore.hide_gambling_popup` | Hide gambling warning pop-up | off (Manager patch, default on) | no | the Spanish responsible-gambling dialog's show method (static void(Context), index 0, `hevalReturnEarly`); opt-in because it is a regulatory notice (2026-11-26, issue #189) |
 | `sofascore.block_marketing_notifications` | Block marketing notifications | on | no | its dismiss, keep-gone and in-app message sites |
 | `sofascore.block_promo_alerts` | Block marketing notifications | on (Calm) | no | FCMListenerService.onMessageReceived at index 0 (`PromoAlerts.blocksPush`: the "notification" JSON's `open.target` is subscriptions, survey, ticket-selection, weekly-challenge-leaderboard, fantasy-competition(-create), sofascore-season, featured-tournament, historical-season or pots-*; data-only messages pass; chained with Spoiler-free's gate), EventAiInsightsAlarmReceiver.onReceive (the local Pro offer reminder, `hevalReturnEarly`); it also blocks fantasy, weekly challenge and ticket alerts, which some users may want; depends on "Block marketing notifications" (2026-11-29) |
 | `sofascore.hide_tv_channels` | Hide TV channels | off | no | the Details module adder's list (`DetailModules.filterModules`, drops TV_CHANNELS; read when the page builds) and the quick link builder's entries (`filterQuickLinks`, drops TV_SCHEDULE) (2026-11-29) |
@@ -467,15 +478,16 @@ switches: each switch is registered only when its anchor exists in the app. Swit
 | `sofascore.animations_off` | Animation speed | off | yes | `AnimationSpeed.init` first in ReleaseApp.onCreate, every app call to `Settings.Global.getFloat` (`AnimationSpeed.getFloat`) |
 | `sofascore.animations_fast` | Animation speed | off | yes | the same sites |
 | `sofascore.slower_widget_refresh` | Slower widget refresh | off | yes | widget refresh interval, in minutes (`widgetRefreshMinutes`) |
+| `sofascore.low_memory_mode` | Low memory mode | off (Manager patch, default on) | yes | the app's one weak phone check (static (Context)Z with "DEV_MODE_SIMULATE_LOW_RAM", index 0, `hevalReturnEarly` true); 22 methods ask it (2026-12-27) |
 | `sofascore.hidden_countries` (list) | Hide countries | off | yes | SportCategoriesResponse.getCategories (`filterCategories`), CategoriesForDateResponse.getCategories (`filterCategoryWrappers`), SearchResponse.getResults (`filterSearchResults`), the sportLiveEvents and getIndexedEventsPage request returns (`filterEventList`), the categoryScheduledEvents request return (`filterCategoryEvents`), seeds by `CountryFilter.init` at the end of ReleaseApp.onCreate |
 | `sofascore.hidden_countries_only`, `sofascore.hidden_countries_sport` (list) | Only show picked countries, Hide countries in one sport (rows of the Hide countries patch) | off, empty | yes | the same sites; `CountryPicks`, see "Countries" |
 | `sofascore.hidden_competitions` (list) | Hide competitions | off | yes | the same shared sites minus the leagues list, plus UniqueTournamentGroupResponse.getUniqueTournaments (`filterUniqueTournaments`); icons by `CompetitionFilter.init` (called from `CountryFilter.init`) |
 | `sofascore.quick_hide` | Hide countries or Hide competitions (no patch of its own) | off | no | LeagueActivity onCreateOptionsMenu and its (UniqueTournament)V method (index 0 gates, chained with Spoiler-free's: `addLeagueItems`, `onLeague`); the Leagues tab's country row binder start, not gated (`onCountryRow`, reads the switch on every bind) (2026-11-23) |
 | `sofascore.spoiler_free` | Spoiler-free mode | on | no | EventActivity and LeagueActivity onCreateOptionsMenu (`addMatchItem`, `addCompetitionItem`) and their (Event)V / (UniqueTournament)V methods (`onMatch`, `onCompetition`), and the tab builder's Event (`onHeadData`, read in Java, 2026-11-23); master of the seven rows below |
-| `sofascore.spoiler_notifications` | Spoiler-free mode | on | no | FCMListenerService.onMessageReceived (`blocksPush`; the full-time push passes unless `spoiler_keep_final`) |
-| `sofascore.spoiler_lists` | Spoiler-free mode | on | no | EventListScoreTextView.setText (`scoreText`), the match row binder's start (`markRow`); read in Java: the search row binder's return (`maskSearchScore`, 2026-11-23) |
+| `sofascore.spoiler_notifications` | Spoiler-free mode | on | no | FCMListenerService.onMessageReceived (`blocksPush`; the full-time push passes unless `spoiler_keep_final`); since 2026-12-26 also the matches of a marked competition that the app has shown (`EventCompetitions`) |
+| `sofascore.spoiler_lists` | Spoiler-free mode | on | no | the match card of team and competition pages (`maskFeaturedMatch`, 2026-12-26); the team calendar's days and the match on Never Miss cards (`listScore`: scores and winner code, 2026-12-26); EventListScoreTextView.setText (`scoreText`), the match row binder's start (`markRow`); read in Java: the search row binder's return (`maskSearchScore`, 2026-11-23) |
 | `sofascore.spoiler_widget` | Spoiler-free mode | on | no | the widget row builder's return (`maskWidgetRow`) |
-| `sofascore.spoiler_match_page` | Spoiler-free mode | on | no | read in Java (2026-11-29: also the Details module adder's list, `DetailModules.filterModules` drops the momentum, form, aggregate, shootout, summary, best-player and graph modules of a hidden page; they return after the page is reopened): every match header setEvent start (`onHeader`), the header base's setResultView (`onResultView`), setFootballGoals (gate, `hidesHeaderGoals`), the Details module base's setVisibility (`moduleVisibility`), the period score tables' and points graph's binds (`maskModule`), the share header bind (`maskShareHeader`) (2026-11-22); the tab builder (`filterTabs`), navigateToTab (`blocksTab`), the incidents adapter fill (`incidents`), the period groupings (`clearIfHidden`) and the share modal's incident reads (`shareIncidents`) (2026-11-23) |
+| `sofascore.spoiler_match_page` | Spoiler-free mode | on | no | the shared text (`sharesNoScore`, 2026-12-26); read in Java (2026-11-29: also the Details module adder's list, `DetailModules.filterModules` drops the momentum, form, aggregate, shootout, summary, best-player and graph modules of a hidden page; they return after the page is reopened): every match header setEvent start (`onHeader`), the header base's setResultView (`onResultView`), setFootballGoals (gate, `hidesHeaderGoals`), the Details module base's setVisibility (`moduleVisibility`), the period score tables' and points graph's binds (`maskModule`), the share header bind (`maskShareHeader`) (2026-11-22); the tab builder (`filterTabs`), navigateToTab (`blocksTab`), the incidents adapter fill (`incidents`), the period groupings (`clearIfHidden`) and the share modal's incident reads (`shareIncidents`) (2026-11-23) |
 | `sofascore.spoiler_standings` | Spoiler-free mode | on | no | `StandingsResponse.getStandings` and `CupTreesResponse.getCupTrees` returns (`SpoilerStandings.standings` / `cupTrees`): a table or knockout tree is dropped while a marked match of its competition is live, and after full time only with `spoiler_keep_final`; Calm mode |
 | `sofascore.spoiler_keep_final` | Spoiler-free mode | off | no | no gate of its own: read by the shared decision `SpoilerFree.hidesScore` (lists, Compose rows, widget, match page) and the push rule; off = a marked match shows its score (and its full-time push) once its status is `finished` (2026-11-22) |
 | `sofascore.spoiler_events` (list) | Spoiler-free mode | off | no | read by every spoiler hook; filled by the match page item |
@@ -485,7 +497,7 @@ switches: each switch is registered only when its anchor exists in the app. Swit
 | `sofascore.disable_screenshot_prompt` | Disable screenshot prompt | on | no | every `SharedPreferences.getBoolean` read of `PREF_SCREENSHOT_DO_NOT_SHOW_AGAIN` (`ScreenCalm.screenshotPromptHidden`) |
 | `sofascore.open_links_in_browser` | Open links in browser | off | no | the static `(Context, String)V` Custom Tabs opener (gate after the stock data-sharing opt-out early return, `ExternalLinks.open`: the default browser by package like the stock fallback, never the chooser or Sofascore; stock code when it answers false) (2026-12-01) |
 | `sofascore.time_24_hour` | 24-hour time | off | no | every app call to `DateFormat.is24HourFormat(Context)` goes to `HourFormat.is24HourFormat`, which answers true while on (2026-12-01) |
-| `sofascore.start_sport_{football, basketball, tennis, ice_hockey, volleyball, handball, baseball, american_football, cricket, motorsport, rugby, mma, esports}` (13, one "Start sport" choice) | Start sport | off (Normal) | yes | `StartSport.take()` runs at the top of the home sport getter (the one static (Context)String holding `PREF_HOME_SPORT_V2`); the first answer per process goes into the getter's static String cache (the one the stock code reads first and the sport setter writes), so the main screen opens that sport on a cold start (seeded only while the cache is still null: a sport from a notification, deep link or restored state wins, and once the process is alive the cache holds the user's last sport) and later user changes work as stock. The sport chip row selection (`sport_order.isSelected`) is not runtime-checked. A choice hidden by Hide sports gets no answer. Static only, runtime NOT_RUN (2026-12-01) |
+| `sofascore.start_sport_{football, basketball, tennis, ice_hockey, volleyball, handball, baseball, american_football, cricket, motorsport, rugby, mma, esports}` (13, one "Start sport" choice) | Start sport | off (Normal) | yes | `StartSport.take()` runs at the top of the home sport getter (the one static (Context)String holding `PREF_HOME_SPORT_V2`); the first answer per process goes into the getter's static String cache (the one the stock code reads first and the sport setter writes), so the main screen opens that sport on a cold start (seeded only while the cache is still null: a sport from a notification, deep link or restored state wins, and once the process is alive the cache holds the user's last sport) and later user changes work as stock. The sport row follows the database (`sport_order.isSelected`), which the app fills at start only when it is empty; `StartSport.selected` makes it store the start sport there too (2026-12-26). A choice hidden by Hide sports gets no answer. Static only, runtime NOT_RUN (2026-12-01) |
 | `sofascore.date_order_{day, month, year}` (3, one "Date order" choice) | Date order | off (Normal) | yes | the app's one date skeleton lookup (static (String, Locale)String around `DateFormat.getBestDateTimePattern`) gets `DateOrder.locale(locale)`: en-GB, en-US or sv-SE order while a choice is on, so skeleton dates ("MMMd", "yMMdd") change order. "Year first" (sv-SE) only changes numeric dates that include a year; text-month dates and dates without a year look like Day first (CLDR reasoning, not tested). Dates built from literal SimpleDateFormat patterns (80 call sites) are not covered; month and day names stay in the phone's language. Static only, runtime NOT_RUN (2026-12-01) |
 | `sofascore.competition_tab_{details, matches, standings, knockout, stats}` (5, one "Default competition tab" choice) | Default competition tab | off (Normal) | no | LeagueActivity.onCreate index 0 (`PageTabs.onCreate`: notes a page created without saved state) and the season observer (the onChanged holding "initialTab", "basketball", "football") where the initialTab extra turned out null: `PageTabs.competitionTab` answers the chosen tab once for a fresh page, and it is used only when the page's tab list has it (the adapter's own indexOf); otherwise the stock sport default (Details for football and basketball, Matches otherwise). Deep links with a tab and restored pages stay stock. Static only, runtime NOT_RUN (2026-12-18) |
 | `sofascore.team_tab_{matches, standings, squad, top_players, statistics, media}` (6, one "Default team tab" choice) | Default team tab | off (Normal) | no | TeamActivity.onCreate index 0 (`PageTabs.onCreate`) and right after it stores the INITIAL_TAB extra in its field: with no extra, `PageTabs.teamTab` writes the chosen tab into the field only (the register keeps the extra for the stock Player stats check); the page selects it when the head flags arrive if the team has the tab, else stays on its first tab as stock. Details is the stock first tab, so it is not offered. Static only, runtime NOT_RUN (2026-12-18) |
@@ -498,11 +510,17 @@ switches: each switch is registered only when its anchor exists in the app. Swit
 | `sofascore.hide_competition_card_{player_of_the_season, team_of_the_week, top_performances, player_updates, popular_players, featured_match, previous_winners, goat_vote, contributors}` (9) | Hide competition cards | off | no | LeagueDetailsFragment's one (List, state)ArrayList card builder (`CompetitionCards.filter`), by card enum name; the header, footer and unknown cards always stay, a switch is registered only while the enum has one of its names. Promotion banners have no switch: Block marketing notifications already hides those views (2026-12-23) |
 | `sofascore.hide_inbox_tips` | Hide inbox tips | on (Manager patch, default off) | no | the coroutine that saves the app's own inbox messages (the `invokeSuspend` with "app_session" and `InboxMessageType.LOCAL_WELCOME`) returns Unit at once; tips already in the inbox stay, messages from Sofascore's server are not touched (2026-12-23) |
 | `sofascore.hide_feed_{shorts, influencers}` (2) | Hide shorts and influencer videos | on (Manager patch, default off) | no | the Never Miss feed's group method: `FeedVideos.group` answers null for SHORTS_GROUP / INFLUENCER_VIDEO_GROUP right before the stock null test, so the place gets the next normal post and the group is not requested; the feed already keeps both kinds out of its normal posts (2026-12-23) |
+| `sofascore.hide_news_words` (words) | Hide news with chosen words | empty (Manager patch, default on) | no, next refresh | index 0 of the news card builder (`NewsWords.hidden`, `NameRules.matches` on the headline and the text): null, which all its callers leave out (2026-12-27) |
 | `sofascore.hide_finished` | Hide finished matches | off | yes | four of the eight calls of the app's day check (static (Event, day)Z), the ones whose day is a field of a page view model built from "ARG_TIMESTAMP": pinned leagues, an opened country, the popular matches, the list by time. They call `hevalShowsMatch` beside it: stock answer first, then `MatchFilter.keeps`; the pinned leagues' one calls `hevalShowsPinnedMatch` (`MatchFilter.keepsPinned`: finished matches only, the types do not apply to leagues the user pinned). Only on today's date and only status `finished`; cancelled and postponed matches stay (2026-12-24) |
+| `sofascore.kickoff_hours` | Only show matches between two times (two times) | off (patch) / empty | yes | `MatchFilter.keepsPinned` (2026-12-26, 26.12.14); live matches and matches without a known state or start stay |
+| `sofascore.copy_statistics` | Copy match statistics | off (patch and switch) | no | the statistics adapter keeps the shown rows, `EventActivity`'s menu gets the entry (2026-12-26, 26.12.14); no entry for MMA |
 | `sofascore.hide_{women, youth, friendlies, lower}` (4, "Hide competition types") | Hide competition types | off | yes | the same calls but the pinned leagues' on every date, plus the sportLiveEvents request return (`MatchFilter.filterLive`). Women: gender tag (F without M or X), else competition gender, else team genders, else name. Youth: level tag or an age in the competition name, else that name, else two teams with an age (U19); college is not youth. Friendlies: tournament type FRIENDLY or a whole word in the name or slug. Lower leagues: by name, see "Sports and kinds". Mixed stays. Decided per match, no list of competitions. Favourites, search, team and league pages are stock (2026-12-24) |
 | `sofascore.quiet_hours` (hours) | Quiet hours | empty | no | NotificationCompat.Builder.build start (`Alerts.quiet` sets the builder's own silent flag, so every notification of the app still arrives, without sound, vibration or pop-up) and the push receiver's `PREF_NOTIFICATION_TTS` read (`Alerts.speaks`) (2026-12-24) |
 | `sofascore.alert_channels` | Separate red card and penalty alerts | off | no | the push receiver's one `NotificationSetting.getChannelId()` (`Alerts.channelFor`): "redcard" and "penalty" get a channel of their own, created on the first alert with the importance and sound of the stock one. The channels stay in Android's settings after the switch is turned off (2026-12-24) |
+| `sofascore.delay_alerts_{30s, 1m, 2m, 3m, 5m}` (5, one "Delay alerts" choice) | Delay alerts | off (Normal) | no | the start of the push receiver's `onMessageReceived` (`DelayedAlerts.holds`): a push that opens a match is held as a whole and handed to the same method again later, so spoilers, quiet hours, channel, reading aloud and the update of an earlier alert are decided when it is shown. An inexact while-idle alarm plus a timer wake Firebase's own manifest receiver; `ReleaseApp.onCreate` asks again after a reboot (`init`), and the read-aloud service is started through `startSpeech`. Not exact: later than chosen while the phone sleeps (2026-12-25) |
+| `sofascore.full_standings` | Full standings details | off | no | the Compose standings: the "is the difference in this sport's full table" test (`StandingsDetails.showsDifference`, football, futsal and minifootball), the row layout's isWide (`showsLogos`, full table only) and the cells' font scale check (`cellScale`, lets the text shrink to a narrow cell). Read when the table is built: reopen the page (2026-12-25) |
 | `sofascore.copy_match` | Copy match details | off | no | EventActivity onCreateOptionsMenu and its (Event)V method (index 0 gates, chained with Spoiler-free's: `CopyMatch.addItem`, `onMatch`); no score before kick-off or while Spoiler-free hides it (2026-12-24) |
+| `sofascore.calendar_tv` | Add TV channels to calendar entries | off (Manager patch, default on) | no | the TV block's setter setTvChannelsListData (index 0, `CalendarTv.remember`) and the calendar button right after its end time (`CalendarTv.addChannels`), the place "Add the stadium to calendar entries" uses too (2026-12-27) |
 | `sofascore.lineup_hide_{ratings, events}` (2, "Hide in line-ups") | Hide in line-ups | off | no | football only: the arguments of the constructor calls that build a player on the pitch, a player in the list and his rating chip (`Lineups.rating`, `event`, `icons`). The age, value, height and rating breakdown overlays the user can pick stay (2026-12-24) |
 | `sofascore.sheet_hide_{heatmap, rating, shotmap, compare}` (4, "Hide player sheet sections") | Hide player sheet sections | off | no | the constructor of the player sheet's state (`PlayerSheet.keep` on its section list; one lazy item per section, no separators). The class names are read from the generated toString texts at patch time. A sheet that would be empty stays whole (2026-12-24) |
 | `sofascore.compact_match_lists` | Compact match lists | off | build-time only | `res/layout/list_event_row.xml` (read-only "Applied at patch time" row) |
@@ -623,13 +641,14 @@ page or a competition on its page ("Spoiler-free: on/off" in the overflow menu; 
 on the master switch, so the user can un-mark entries in Patch settings. Each surface has its own
 switch (on by default, depending on the master), so the user picks what is hidden and turning one
 off restores stock for that surface only: notifications drops a push whose "notification" JSON opens
-a marked event (pushes carry no competition id, so a marked competition does not block pushes);
+a marked event (pushes carry no competition id; since 2026-12-26 the event id is looked up among the matches the app has shown, so a marked
+competition blocks those too, and a match never shown still alerts);
 match lists blank every EventListScoreTextView cell of a marked match's row (scores, period scores,
 aggregate, penalties, status) also on later updates, while the kickoff time cell stays; the widget
 empties a marked match's score cells and shows its kickoff time as the status. Only the display
 changes: the Event objects, sorting, the Live tab, live updates and stored favourites are stock.
-Not covered: the match page header and tabs, search, favourites' and featured match views, the chat
-and share card, team form, standings, the winner colour of team names, Wear, notifications the
+Not covered: the match page header and tabs, search, favourites' match views, the chat, the goals in the graphs, shot maps and
+statistics of Never Miss cards and the texts of their posts, team form, standings, the winner colour of team names, Wear, notifications the
 system shows on its own while the app is in the background, and old finished marks (they stay
 until the user un-marks them).
 
@@ -681,10 +700,10 @@ screen each hook reaches is read from the code):
   setter from EsportsGamesResponse) and the other Details adapters built in EventDetailsFragment for
   tennis, volleyball, darts, table tennis, badminton, aussie rules and others (26.11.09: k17, zrh,
   bei, ot5; not traced), baseball and ice hockey period tables, the Details tab's football momentum
-  graph (not traced, goal markers may remain), Standings and Knockout (finished results only), featured players and featured match views, the
+  graph (not traced, goal markers may remain), Standings and Knockout (finished results only), featured players, the
   volleyball collapsed score while scrolling, chat message text, team form (finished matches only, so
   it matters only with Keep final scores hidden), standings form, basic event data and feed cards,
-  favourites outside the Compose rows, the ongoing match notification and the winner colour of team
+  favourites outside the Compose rows and the winner colour of team
   names.
 
 Not converted: Disable ads,
@@ -737,6 +756,8 @@ did not change for the converted patches.
 | `fotmob.league_tab_*`, `fotmob.team_tab_*`, `fotmob.player_tab_*` (the same keys, plus `league_tab_table`) | Default league, team and player tabs | off (patch and options) | no, next page | one choice per page: `PageTabs.leagueStart` answers the league page's lookup of the asked-for tab when it was opened without one; `openTeam` / `openPlayer` move the pager once when the tabs arrive; links and notifications keep FotMob's tab (2026-12-23, 245; runtime NOT_RUN) |
 | `fotmob.keep_screen_on_match` | Keep screen on in matches | off | no | `KeepScreenOn.onResumed` from `ActivityHooks`: `FLAG_KEEP_SCREEN_ON` on MatchActivity's window while on, cleared again when off; the tablet/foldable two-pane match view inside MainActivity is not covered (2026-12-01) |
 | `fotmob.copy_match` | Copy match details | off (patch and switch) | no | first instruction of the row menu builder (`CopyMatch.addRowItem`) and of the match page's menu builder (`addPageItem`); 2026-12-24, 245 |
+| `fotmob.calendar_tv` | Add TV channels to calendar entries | off (Manager patch, default on) | no | end of the TvSchedules constructor (`CalendarTv.remember`) and the one calendar entry builder, right after its end time (`CalendarTv.addChannels`); 2026-12-27, 246 |
+| `fotmob.copy_statistics` | Copy match statistics | off (patch and switch) | no | the coroutine that builds the Stats rows (`CopyStatistics.keep`) and the match page's menu builder (2026-12-26, 246) |
 | `fotmob.lineup_hide_ratings` / `lineup_hide_events` (checklist) | Hide in line-ups | off (patch and switches) | no, next draw | what the line-up drawing code reads (`LineUps`): two rating and two best-player reads, the team rating, the substitution list, and the event getter; 2026-12-24, 245 |
 | `fotmob.quiet_hours` (hours) | Quiet hours | off | no | the answer of `DB_ALERTS_MUTED` in the push dispatcher (one read) and the live update worker (two reads) goes through `QuietAlerts.muted` / `mutedLive`; 2026-12-24, 245 |
 
@@ -831,7 +852,8 @@ Hide in line-ups (2026-12-24) leaves the models alone, so the player sheet, the 
 The team of the week is drawn by the same code and keeps its ratings (`LineupFilter.TOTW`). The substitution minutes in
 the list of substitutes stay.
 
-Turn off animations wins when both animation switches are on. Use system font keeps the stock theme
+Turn off animations wins when both animation switches are on; it also registers first (Faster animations registers in
+`finalize`), so the row shows it (2026-12-26). Use system font keeps the stock theme
 resources: its resource part only adds the `HevalSystemFontOverlay` styles, and
 `ActivityHooks.onActivityCreated` applies them to each new screen while the switch is on. The
 activity hooks are registered from `FotMobApp.onCreate`. Not converted: Disable ads, Disable
@@ -860,31 +882,33 @@ switch; "Reset all to defaults" applies it, and a choice saved earlier stays.
 | `flashscore.hide_betting` | Hide betting content | Betting and promotions | on | yes | remote-config odds and GAMBLE_RESPONSIBLY keys, the ODDS tab filter, the isAgeVerified stores, the sponsored and bonus strip constructors |
 | `flashscore.hide_match_polls` | Hide match polls | Match page | on (Manager patch, default off) | yes | remote-config MATCH_POLL_ENABLED (the MATCH_POLL zone of the match page) |
 | `flashscore.hide_news` | Hide news | News | on | yes | remote-config MATCH_LIST_FS_NEWS, FLASHSCORE_NEWS_ENABLED (news in league match lists), NEWS_ENABLED (NEWS tab on team pages), MATCH_REPORTS_ENABLED, MATCH_PREVIEWS_ENABLED and BREAKING_NEWS |
+| `flashscore.hide_news_words` | Hide news with chosen words (words) | News | empty (Manager patch, default on) | no, next refresh | `NewsWords.keep` where a section of a news page is made, on the articles of the trending and related blocks and on the match page's news; `NameRules.matches` on the title (2026-12-27) |
 | `flashscore.hide_tv_listings` | Hide TV listings | Match page | on (Manager patch, default off) | yes | remote-config DETAIL_BROADCASTING_ENABLE (the match page's broadcasting listings) |
 | `flashscore.hide_team_logos` | Hide team logos | Lists | on (Manager patch, default off) | yes | remote-config PARTICIPANT_LOGO_ENABLED, read by the ImageLoaderView participant image loader (2026-12-18) |
-| `flashscore.keep_screen_on` | Keep screen on | Display | off (Manager patch, default off) | no | `ScreenOn` at the start of EventListActivity.onResume (adds FLAG_KEEP_SCREEN_ON) and onPause (always clears it) (2026-12-18) |
-| `flashscore.clean_share_links` | Clean shared links | News | on (Manager patch, default off) | no | the news share's EXTRA_TEXT putExtra goes through `ShareLinks.putExtra`; the app link (OneLink, share experiment A/B) and its "get the app" line are removed and the article URL loses its utm_* parameters; unexpected text stays unchanged (2026-12-18) |
+| `flashscore.keep_screen_on` | Keep screen on | Display | off (Manager patch, default on) | no | `ScreenOn` at the start of EventListActivity.onResume (adds FLAG_KEEP_SCREEN_ON) and onPause (always clears it) (2026-12-18) |
+| `flashscore.clean_share_links` | Clean shared links | News | on (Manager patch, default on) | no | the news share's EXTRA_TEXT putExtra goes through `ShareLinks.putExtra`; the app link (OneLink, share experiment A/B) and its "get the app" line are removed and the article URL loses its utm_* parameters; unexpected text stays unchanged (2026-12-18) |
 | `flashscore.amoled_black` | AMOLED black | Display | off (Manager patch, default off) | n/a | build-time only: a read-only "Applied at patch time" row, no switch |
-| `flashscore.spoiler_free` | Spoiler-free mode | Scores and spoilers | on | no | master switch: the long-press dialog on match list rows |
+| `flashscore.spoiler_free` | Spoiler-free mode | Scores and spoilers | on | yes | master switch: the long-press dialog on match list rows |
 | `flashscore.spoiler_notifications` | Hide alerts for marked matches | Scores and spoilers | on | no | `isValid` of HandlerEventDuel/NoDuel/Report answers false for a marked event id |
 | `flashscore.spoiler_lists` | Hide scores in match lists | Scores and spoilers | on | no | the duel row binder: `SpoilerFree.unmaskRow` first, `maskRow` before the return |
 | `flashscore.spoiler_match_page` | Hide scores on match pages | Scores and spoilers | on | no | the match page tabs' `onCreateView` returns go through `SpoilerFree.tabView`; the four header fillers call `SpoilerFree.onHeader` before each return |
 | `flashscore.spoiler_standings` | Hide standings during marked matches | Scores and spoilers | on | no | the three standings screens' `onCreateView` returns go through `SpoilerFree.standingsView` (stage or season of a marked match that is not over) |
 | `flashscore.spoiler_keep_final` | Keep final scores hidden | Scores and spoilers | on | no | read by SpoilerFree only: finished marked matches stay hidden (rows, match page, standings) |
 | `flashscore.spoiler_events` | Marked matches (list) | Scores and spoilers | empty | no | the marked event ids; remove one or clear the list to show scores again |
-| `flashscore.hide_competitions` | Hide competitions | Leagues and countries | off (Manager patch, default off) | no | the "Hide this competition" row-dialog entry and `CompetitionFilter.filterEvents` in the event filter (`"FILTER_EVENTS: "` method) |
-| `flashscore.hidden_competitions` | Hidden competitions (list) | Leagues and countries | empty | no | competition template ids labelled "prefix · league name", picked here by sport and type or from a match |
-| `flashscore.hide_finished` | Hide finished matches | Lists | off (Manager patch, default off) | yes | `ListRules` through the two list hooks below (2026-12-24, like every row down to the end of this table) |
-| `flashscore.hide_women`, `.hide_youth`, `.hide_reserves`, `.hide_friendlies`, `.hide_lower` | Women's, Youth, Reserves, Friendlies, Lower leagues (checklist "Hide competition types") | Leagues and countries | off (one Manager patch, default off) | yes | `ListRules` with `NameRules` on the competition's name |
-| `flashscore.hidden_countries` (list), `.hidden_countries_only`, `.hidden_countries_sport` (list) | Hide countries, Only show picked countries, Hide countries in one sport | Leagues and countries | empty, off (one Manager patch, default off) | yes | `CountryFilter` through the two list hooks; see "Countries" |
-| `flashscore.hide_names` | Hide competitions by name (words) | Leagues and countries | empty (Manager patch, default off) | yes | `ListRules` with `NameRules.matches` |
-| `flashscore.quiet_hours` | Quiet hours (two times) | Notifications | empty (Manager patch, default off) | no | the one method that shows the app's own alerts returns at entry; the "may this alert be spoken" check answers false |
-| `flashscore.alert_channels` | Separate alert types | Notifications | off (Manager patch, default off) | yes | `AlertChannels`: the match alert builder's channel id, and the end of `App.onCreate` |
-| `flashscore.time_12_hour` | 12-hour time | Display | off (Manager patch, default off) | yes | `ClockText.time` at the start of the two time formatters |
-| `flashscore.date_order_day`, `_month`, `_year` | Date order (choice; options as in Sofascore) | Display | off, "Normal" is stock (one Manager patch, default off) | yes | `ClockText.shortDate` / `longDate` at the start of the two day-and-month and the two full-date formatters |
-| `flashscore.copy_match` | Copy match details | Lists | off (Manager patch, default off) | yes | `MatchActions.COPY` in the row's long-press dialog |
-| `flashscore.calendar` | Add to calendar | Lists | off (Manager patch, default off) | yes | `MatchActions.CALENDAR` in the same dialog, for matches that have not started |
-| `flashscore.lineup_hide_ratings` | Hide line-up ratings | Match page | off (Manager patch, default off) | no | `LineupRatings.filter` where the line-up models read a rating |
+| `flashscore.hide_competitions` | Hide competitions | Match filters | off (Manager patch, default on) | yes | the "Hide this competition" row-dialog entry and `CompetitionFilter.filterEvents` in the event filter (`"FILTER_EVENTS: "` method) |
+| `flashscore.hidden_competitions` | Hidden competitions (list) | Match filters | empty | no | competition template ids labelled "prefix · league name", picked here by sport and type or from a match |
+| `flashscore.hide_finished` | Hide finished matches | Match filters | off (Manager patch, default on) | yes | `ListRules` through the two list hooks below (2026-12-24, like every row down to the end of this table) |
+| `flashscore.start_times` | Only show matches between two times (two times) | Match filters | empty (Manager patch, default on) | yes | `ListRules` through the two list hooks (2026-12-26); live and unknown matches stay, a list where nothing fits stays complete |
+| `flashscore.hide_women`, `.hide_youth`, `.hide_reserves`, `.hide_friendlies`, `.hide_lower` | Women's, Youth, Reserves, Friendlies, Lower leagues (checklist "Hide competition types") | Match filters | off (one Manager patch, default on) | yes | `ListRules` with `NameRules` on the competition's name |
+| `flashscore.hidden_countries` (list), `.hidden_countries_only`, `.hidden_countries_sport` (list) | Hide countries, Only show picked countries, Hide countries in one sport | Match filters | empty, off (one Manager patch, default on) | yes | `CountryFilter` through the two list hooks; see "Countries" |
+| `flashscore.hide_names` | Hide competitions by name (words) | Match filters | empty (Manager patch, default on) | yes | `ListRules` with `NameRules.matches` |
+| `flashscore.quiet_hours` | Quiet hours (two times) | Notifications | empty (Manager patch, default on) | no | the one method that shows the app's own alerts returns at entry; the "may this alert be spoken" check answers false |
+| `flashscore.alert_channels` | Separate alert types | Notifications | off (Manager patch, default on) | yes | `AlertChannels`: the match alert builder's channel id, and the end of `App.onCreate` |
+| `flashscore.time_12_hour` | 12-hour time | Display | off (Manager patch, default on) | yes | `ClockText.time` at the start of the two time formatters |
+| `flashscore.date_order_day`, `_month`, `_year` | Date order (choice; options as in Sofascore) | Display | off, "Normal" is stock (one Manager patch, default on) | yes | `ClockText.shortDate` / `longDate` at the start of the two day-and-month and the two full-date formatters |
+| `flashscore.copy_match` | Copy match details | Lists | off (Manager patch, default on) | yes | `MatchActions.COPY` in the row's long-press dialog |
+| `flashscore.calendar` | Add to calendar | Lists | off (Manager patch, default on) | yes | `MatchActions.CALENDAR` in the same dialog, for matches that have not started |
+| `flashscore.lineup_hide_ratings` | Hide line-up ratings | Match page | off (Manager patch, default on) | no | `LineupRatings.filter` where the line-up models read a rating |
 
 The three remote-config switches (betting, polls, news) share one gated helper chain on the config value
 class: with the switch off the helper takes the stock path, so the app sees the server value. Only the
@@ -907,7 +931,9 @@ turned off it is removed on the row's next bind). A long-clickable view takes th
 row root has no click listener of its own (the bare binder path; the wrapper path sets one), the patch also
 adds a click listener that hands the tap to the list's item click (`AbsListView.performItemClick`, else the
 parent's click), so a tap still opens the match; it never replaces an existing listener and is taken back
-with the long press. The dialog offers "Hide score and alerts" or "Show score" for that match;
+with the long press. The dialog offers "Hide score and alerts" or "Show score" while lists, match page and alerts are all hidden for that
+match, else "Mark as spoiler-free" or "Remove the spoiler-free mark"; a competition hidden with its whole group shows "Competition
+hidden with its group" (2026-12-26);
 the action list is built in one place so a later "Hide this competition" entry (stage B2) can be added.
 When the list holds 500 matches, marking another one shows a toast that the list is full and can be
 trimmed or cleared in Patch settings. For a marked match the row first shows a dash in the two score
@@ -947,7 +973,7 @@ NAME_PART_2; the feed's NAME is empty for list leagues, which is why the first e
 key as its label; a hidden league's label is re-reported once per process when its matches are
 filtered, which corrects such entries). The league id (`<sportId>;<header>`,
 whose header can name a stage) is only the fallback when an event has no template id, and both forms are
-checked and removed. The list is read on every list rebuild, so no restart is needed, but the lists cache
+checked and removed. The list is read on every list rebuild, so a new pick needs no restart; the switch does (2026-12-26), because the app chooses its older or newer lists when it starts or changes sport. But the lists cache
 their filtered events until they reload and no safe refresh trigger was found, so the dialog says the
 change applies when the list reloads. R8 names (event entity, event model, league holder, league and its
 id/template/name fields, the filter's type field) are resolved at patch time into stub accessors. Not
@@ -1003,11 +1029,15 @@ overwritten before the hook.
 | Feature id | Patch | Default | Restart | Gated sites |
 |---|---|---|---|---|
 | `scores365.spoiler_free` | Spoiler-free mode | on | no | master; the match and competition toggles (`addMatchToggle`, `addCompetitionToggle`) are shown only while it is on |
-| `scores365.spoiler_notifications` | Spoiler-free mode | on | no | the notification handler (`blocksNotification`, surface 0) |
-| `scores365.spoiler_lists` | Spoiler-free mode | on | no | the row score formatter (`rowScoreText`, surface 1) |
-| `scores365.spoiler_match_header` | Spoiler-free mode | on | no | the ScoreBoxView header (`afterScoreBox`, surface 2) |
+| `scores365.spoiler_notifications` | Spoiler-free mode | on | no | the notification handler (`blocksNotification`, surface 0) and, since 2026-12-26, the app's own in-app alert banner (`blocksInAppAlert`) |
+| `scores365.spoiler_lists` | Spoiler-free mode | on | no | the row score formatter (`rowScoreText`, surface 1); since 2026-12-25 also a row's red cards and its flashing last goal, card or VAR check (`SpoilerScores`) |
+| `scores365.spoiler_match_header` | Spoiler-free mode | on | no | the match page: the ScoreBoxView header (`afterScoreBox`, surface 2) and, since 2026-12-25, the tabs, the Details cards and the live tracker (`SpoilerTabs`), the summary pop-up and the stories button |
 | `scores365.spoiler_status` | Spoiler-free mode | on | no | the status text of rows and the header (surface 3) |
-| `scores365.spoiler_winner` | Spoiler-free mode | on | no | winner hints of rows and the header (surface 4) |
+| `scores365.spoiler_winner` | Spoiler-free mode | on | no | winner hints of rows and the header (surface 4); since 2026-12-25 every read of the winner, the qualified team and the result line (`SpoilerScores`) |
+| `scores365.spoiler_other` | Spoiler-free mode | on | no | every read of GameObj's score getters outside GameObj, the row formatter and ScoreBoxView, and the video highlight cards (`SpoilerScores`, surface 5; 2026-12-25) |
+| `scores365.spoiler_standings` | Spoiler-free mode | on | no | TableObj.getCompetitionTable() (`SpoilerTables.rows`, surface 6; 2026-12-25) |
+| `scores365.spoiler_keep_final` | Spoiler-free mode | off | no | read by SpoilerFree only: finished marked matches stay hidden too (2026-12-25) |
+| `scores365.spoiler_events`, `scores365.spoiler_competitions` | Spoiler-free mode | empty lists | no | the marked game and competition ids; remove one to show its scores again (2026-12-25). Competitions are named by Hide competitions, else by the competition page (2026-12-26) |
 
 | `scores365.hidden_competitions` (list) | Hide competitions | off | no | `GamesObj.getGames()` and `getCompetitions()` (`ListFilters.filterGames` / `filterCompetitions`) |
 | `scores365.hidden_countries` (list) | Hide countries | off | no | the same two getters and `getCountries()` |
@@ -1052,9 +1082,9 @@ code and again after the bell was added (adding it empties the group). The score
 while Spoiler-free mode hides the match; the button does not need Spoiler-free mode.
 
 `SpoilerFree.isSurfaceOn(surface)` reads the surface's switch through `HevalSettings.isEnabled`, which
-is off while the master is off. The marked matches and competitions are still kept in the
-extension's own preference file (`morphe_spoiler_free`), so 365Scores has no "Marked matches" list
-picker yet. AMOLED black (`scores365.amoled_black`, build-time only) is shown as a read-only row for the same
+is off while the master is off. Since 2026-12-25 the marks are the two Patch settings lists; older marks in the
+extension's own preference file (`morphe_spoiler_free`) are moved over once, and that file now only keeps the
+teams, competition and kickoff of marked matches for the standings rule. AMOLED black (`scores365.amoled_black`, build-time only) is shown as a read-only row for the same
 reason as on Sofascore: the app picks its dark colors by name in code and layouts and its themes have only three
 attributes. Not converted: Disable ads, Enable Premium, Disable update prompts, GmsCore support and
 Spoof signature.
@@ -1068,7 +1098,7 @@ menu of the keyboard's settings screens (`samsungkeyboard/controls/SamsungKeyboa
 `HevalControlsEntry.handles` first. Both hooks pass `Fragment.getContext()`. The fragment backs every
 settings page, so the item shows in each page's menu. Under "Change package name" the host's
 provider moves with the other authorities (`app.heval.honeyboard.hevalcontrols`). Categories: Clipboard,
-Typing & gestures, Toolbar, Privacy, Appearance.
+Typing & gestures, Toolbar, GIFs, Privacy, Pop-ups and banners, Appearance.
 
 | Feature id | Patch | Default | Restart | Gated sites |
 |---|---|---|---|---|
@@ -1090,7 +1120,6 @@ gets its own switch `samsungkeyboard.clipboard_size_<n>` sorted in with the pres
 | `samsungkeyboard.autofill_any_field` | Autofill in any field | on | no | the `CharSequence.length()` result before its `if-lez` (`(I)I` helper `morpheHevalAutofillLength`, returns 0 while on) |
 | `samsungkeyboard.always_incognito` | Always incognito (row "Always use incognito mode") | on | no | index 0 of the keyboard's incognito check (`hevalReturnEarly(id, true)`) |
 | `samsungkeyboard.no_gif_tracking` | No GIF tracking | on | no | index 0 of the GIPHY pingback sender and of the Tenor register (gate, then return nothing) |
-| `samsungkeyboard.always_giphy` | Always use GIPHY | on | no | every int return of the provider choice (`Gifs.giphyFirst`) and the language of the notices (`Gifs.noticeLanguage`) |
 | `samsungkeyboard.gifs_every_region` | Show GIFs in every region | on | yes | the CSC `SemCscFeature.getString` answer for the GIF board (`Gifs.gifRegion`) |
 | `samsungkeyboard.clipboard_size_<100\|200\|500\|1000>` | Bigger clipboard history | the Manager option (200) | yes | the cap's `sput` in its `<clinit>` (a `(I)I` helper in the cap's class passes the Manager's non-preset size to `Choices.clipboardCap(II)I`; 0 for a preset) |
 | `samsungkeyboard.clipboard_columns_<1..6>` | Clipboard columns | the Manager option (3) | no | start of `ClipboardViewModel.getColCount` (`Choices.clipboardColumns`, -1 means stock) |
@@ -1098,6 +1127,16 @@ gets its own switch `samsungkeyboard.clipboard_size_<n>` sorted in with the pres
 | `samsungkeyboard.volume_cursor` | Volume keys move the cursor (opt-in) | on | no | index 0 of `HoneyBoardService.onKeyDown` / `onKeyUp` (`VolumeCursor.down` / `up`; true for a volume key press that moved the cursor or was at an edge of the text, its repeats and its release; in an empty field the keys change the volume) |
 | `samsungkeyboard.pinned_clips_<50\|100>` | More pinned clips (opt-in) | the Manager option (50) | no | the constant 20 in the clipboard panel's two pin actions and in `restoreClipList` (`(I)I` helper `morpheHevalPinLimit` in the class with the history size), and the finished message (`morpheHevalPinMessage`) |
 | `samsungkeyboard.text_editing` | Text editing buttons (opt-in) | on | yes | the toolbar's item list, in the constructor that fills it (`TextEditingBee.add`), the shortcut item test of the toolbar's layout (`TextEditingBee.accepted`), index 0 of `HoneyBoardService.onWindowHidden` (`TextEditing.hide`) |
+| `samsungkeyboard.text_editing_page` | (page row of Text editing buttons) | - | no | "Text editing buttons and their order" (`TextEditingPage`); `EditOrder` is read each time the row opens |
+| `samsungkeyboard.paste_plain` | Paste as plain text | off | no | tapping a formatted item in the clipboard panel (2026-12-26), and Paste of the text editing row when the copy has formatting (`PlainPaste.forButton`, 2026-12-27); pictures and the swipe action are unchanged |
+| `samsungkeyboard.hide_clip_previews` | Hide clipboard previews | off | no | text and picture of clipboard items, and the copy on the suggestion strip (2026-12-26) |
+| `samsungkeyboard.clip_expiry_<1\|24\|168\|720>` | Delete unpinned clips (choice "Delete unpinned items after", in hours) | off | no | `onWindowShown` of the keyboard, behind the check for a running restore (2026-12-26) |
+| `samsungkeyboard.swipe_gestures` | Own swipe gestures (row "Swipes with two or three fingers") | off | yes | swipes with two or three fingers over the keys (2026-12-26) |
+| `samsungkeyboard.clip_filters` | Clipboard filters | off | yes | the keyboard's one question whether its clipboard has filters (`ClipFilters.on`), the reader of a clip's kinds (`sort`), the two lists of chips (`chips`) (2026-12-27) |
+| `samsungkeyboard.paste_several` | Paste several clips | off | no | the bar over the clipboard, where it shows its buttons and where it counts the ticked items (`ClipPaste.update`) (2026-12-27) |
+| `samsungkeyboard.swipe_gestures_page` | (page row of Own swipe gestures) | - | no | "Swipes and their actions"; stored in its own file `heval_swipe_gestures`, so not part of profiles or a backup |
+
+Text editing buttons (2026-12-26 and 27): Undo, Redo and Change case start hidden; a button missing from a saved order comes back at its own place.
 
 **Number choices.** The registry has only on/off switches, so a number is a choice group (see
 [Settings screen](#settings-screen)): one switch per value, all in one category and sharing a `choice` title
@@ -1114,37 +1153,73 @@ every switch off.
 initializers, once per process, so those features are marked restart-required and their gates are evaluated when the
 class loads. The app is directBootAware: a read-once flag whose class loads before the first unlock (swipe cursor,
 one-handed, key vibration, GIF region, clipboard size) keeps its registered default until the keyboard process
-restarts, because the engine only starts after unlock. This is not a regression against the old always-on patches. The
+restarts, because the engine only starts after unlock. Clipboard filters ask again until the settings can be read. Seen on the
+emulator (2026-12-27): the keyboard ends its own process at the first unlock, so everything is read again then. This is not a regression against the old always-on patches. The
 CSC read for GIFs and the toolbar cap are also treated as restart-required. The clipboard enforcer's empty-list guard
 (an `ArrayList.isEmpty()` check before `get(0)`, which only avoids an exception) is not behind a switch.
 
 **Volume keys.** The keys keep changing the volume while the keyboard is hidden, while sound is playing
 (`AudioManager.isMusicActive`) and while the phone rings or is in a call (any mode but `MODE_NORMAL`). The decision is made
 once per press, so the repeats and the release of one press never split between cursor and volume. An arrow is not sent at
-the edge of the text, where the app would move its focus out of the field.
+the edge of the text, where the app would move its focus out of the field. While Select is on in the text editing row, the keys select
+text like the row's arrows (`TextEditing.isSelecting`).
 
-**Pinned clips.** The limit is `min(choice, history size - 20)` and never below the stock 20, so 20 places stay free for new
+**Pinned clips** (row "Pinned items"). Lowering the history size later does not unpin anything: the clean-up then compares with
+the number of pinned items plus 20 instead of the smaller size (`PinnedClips.room`), so there are always 20 places for other
+copies. With the stock sizes that is the keyboard's own number. The limit is `min(choice, history size - 20)` and never below the stock 20, so 20 places stay free for new
 clips. With a clipboard history of 40 items the limit therefore stays 20; "Bigger clipboard history" makes room. The number
 in the keyboard's message is fixed in each translation, so the helper replaces it, in the digits that language uses. The
-clipboard clean-up's empty-list guard is a shared dependency of this patch and "Bigger clipboard history".
+clipboard clean-up's empty-list guard and this comparison are one shared dependency of this patch, "Bigger clipboard history" and
+"Clipboard filters", without a switch.
+
+**Clipboard filters.** The chips are Samsung's own, which it shows only on phones for China. All, Phone numbers, Websites, Emails
+and Images; Addresses is left out, because our rules (`ClipFilters.kinds`) do not find any. Images stays last, where the keyboard
+looks for it. What wins: a phone that has Samsung's filters keeps them and the switch does nothing there. "Clipboard history size"
+alone decides about the size: Samsung ties 200 items to the filters, the patch does not. Samsung counts pinned items per filter,
+so with filters more than the pin limit can be pinned in all. The answer is read once per process, so the switch needs a restart.
+
+**Paste several clips.** The button is only there while items are being ticked (hold one). It always writes plain text, whatever
+"Paste as plain text" says, in the order in which the items were ticked; "All" adds the rest as they are in the list.
 
 **Text editing buttons (#281).** `TextEditingBee` is a normal Java class of the extension that the patch finishes: it gets
 the keyboard's own base class for toolbar items (the one of the item `kbd_adjust_size`), a constructor, the item's info
 (icon and name) and `create`. The patch fails when the base class leaves another method open. The item is put into the
 toolbar's list directly, because the registration method drops ids that are not in Samsung's default order. Its action
 opens a pop-up over the toolbar (`TextEditing`): close, start, left, right, end, select (holds Shift for the arrows), select
-all, copy, paste. The pop-up is never focusable and closes with the keyboard. While the switch is off the item is neither
-added nor accepted.
+all, copy, paste, and hidden at first undo, redo and change case (small letters, Capitals At Each Word, ALL CAPITALS, by the rules of the
+keyboard's language). The pop-up is never focusable and closes with the keyboard. While the switch is off the item is neither
+added nor accepted. The [page row](#page-rows) "Text editing buttons and their order" ticks and moves the buttons. It keeps its own value
+(preferences `heval_text_editing`, key `buttons`: the ids in order, a hidden one with `-` in front), so it is not part of
+profiles or the backup. `EditOrder.parse` skips what it does not know, puts a missing button back at its usual place and never
+hides Close. A held button shows its name (Android's tooltip, as on the keyboard's own category tabs); only the two arrows
+repeat instead (`EditButton.repeats`).
 
 **Re-patching.** A choice the user saved on the Patch settings screen wins over a different Manager option: the option
 only sets the registered default, and the saved choice is kept.
 
-**Always incognito.** The only incognito row is "Always use incognito mode" (samsungkeyboard.always_incognito): the
+**Always incognito.** It does not cover the clipboard or recent emojis. The only incognito row is "Always use incognito mode" (samsungkeyboard.always_incognito): the
 keyboard's own incognito check answers yes.
 
 Build time only, not shown on the screen (nothing to switch): Disable telemetry, Stop remote updates, Remove internet
 permission, Change package name, Change app name and Enable non-One UI ROM support (manifest, resource and
 wholesale-return edits; see [What cannot be toggled at runtime](#what-cannot-be-toggled-at-runtime)). Not run on a device.
+
+## Smart Launcher features
+
+Smart Launcher 6.6 build 031 (2026-12-25; seen on the emulator 2026-12-26, see the app note). The entry point is a "Patch settings" row after "Version
+info", the last row of the main settings list (`smartlauncher/controls/SmartLauncherControls.kt`). The list builder is the
+only void method that loads `string/version_info`; the new row uses the same row constructor, position field and list, with
+the id 0x5EE7. `PrefMenuActivity`'s click handler asks `SettingsEntry.handles(activity, id)` first. The mount host is
+`TeamInfoActivity`.
+
+| Feature id | Patch | Default | Restart | Gated sites |
+|---|---|---|---|---|
+| `smartlauncher.menu_while_locked` | App menu while locked | off | no | `LockedMenu.staysLocked` in the home and drawer long press handlers, `LockedMenu.keep` in the app menu's two list setters |
+| `smartlauncher.lock_on_screen_off` | Lock home screen editing again | off | no | `HomeLock`, started from `App.onCreate`: a screen-off receiver that exists only while the switch is on |
+| `smartlauncher.lock_after_*` (`1`, `5`, `15`, `30` minutes) | Lock home screen editing again | off | no | the same class; one choice, "Lock editing again after" |
+
+`HomeLock` writes the app's own lock setting (`PreventChanges`) and nothing else. The gates, the drag checks that stay stock
+and the limits are in `docs/app-notes/smartlauncher.md`.
 
 ## App-specific Java helpers
 
@@ -1351,7 +1426,7 @@ app turns its keys into a continent (`SofascoreCountries`, `FotMobCountries`, `S
 | Setting | Id | Meaning |
 |---|---|---|
 | Hide countries | `<app>.hidden_countries` | the picked countries and continents go |
-| Only show picked countries | `<app>.hidden_countries_only` | turns the list around: only the picks stay. International competitions and tours stay unless picked in the normal list, a search hides nothing, and without a pick everything shows. The core finds the switch by its id (`HevalSettings.isOnly`) |
+| Only show picked countries | `<app>.hidden_countries_only` | the other way to use the list: only the picks stay. International competitions and tours stay unless picked in the normal list, a search hides nothing, and without a pick everything shows. The core finds the switch by its id (`HevalSettings.isOnly`) |
 | Hide countries in one sport | `<app>.hidden_countries_sport` | key `basketball:US`, group `basketball/north-america`; not in FotMob, which only has football |
 
 Flashscore has no country ids: the first part of a competition's header names the country in the app's language, so the key
@@ -1364,6 +1439,38 @@ all its competitions are hidden, or without any, when it is picked. That respons
 app drops a response without games (`GameCollection.plus`), so hiding that country emptied the page: the check asks
 `ListFilters.noGames` now, which looks at the unfiltered games. The rows that belong to a list (`_only`, `_sport`) follow it in
 Patch settings (`HevalGroup.filed`).
+
+**One list per way (2026-12-26).** Both ways used to share the saved picks, so turning on "Only show picked countries" made
+201 hidden countries the only ones shown. Now each way has its own. `l.<list>` is always the list in use, so the hooks, older
+bundles and older backups read it as before and nothing is migrated; `x.<list>` keeps the picks of the other way. Changing
+`<list>_only` swaps the two in one write (`HevalSettings.applyChoices`). A settings text carries the kept picks as
+`l<TAB><list>.other<TAB>key`, which older bundles skip; a text without such lines leaves them alone, and one that turns the list
+around puts the current picks aside. The switch has no row of its own: the list's page has "Hide picked" and "Only show picked"
+at the top, and its row is named after the way in use. Tests: `TurnedAroundListTest`.
+
+**Tick boxes in long lists (2026-12-27).** Android's scroll handle takes every touch in a 48 dp strip along the edge while it is enabled,
+also when it is faded out, so a tap on a tick box did nothing. `ListPicker.PickList` turns it on only while the list scrolls and for
+1.5 s after, and gives it the outer 24 dp.
+
+**What wins.** The filters add up: a match goes as soon as one of them hides it. Which competitions, types and countries a
+favourite or pinned league is exempt from differs per app and is in that app's section. Nothing picked never hides anything.
+
+**Section and order.** All four apps have the filters in "Match filters", in the order competitions, types, names, countries,
+one sport, finished, times (`HevalGroup.FILTER_ROWS`). Sections follow `HevalGroup.BY_CATEGORY`. Neither depends on which
+patches are in. Ids and Manager patch names did not change.
+
+**Show hidden matches for now (2026-12-27).** A switch below the match filters, shown once a filter is set up. It turns every
+setting of the "Match filters" section off (`HevalSettings.setShowingHidden`), so lists, types, countries, names, finished
+matches and times all let everything through, in all four apps without a hook of their own. Not touched: spoiler lists, quiet
+hours, and the switches of the section that only add a menu entry (`HIDE_MENUS`; a new one belongs in there). Nothing is saved:
+it ends with the switch, with "Hide them again" in the notice, or with the process. Sofascore, FotMob and Flashscore ask
+for a restart, as for any change of these filters; a restart from Patch settings keeps it on
+(a start within the next 20 seconds, `RESTART_WINDOW_MS`), any later start does not. Flashscore's long-press entry goes by the saved picks meanwhile, so a
+competition can be taken out of the list while it shows. Tests: `ShowHiddenTest`.
+
+**What an import or a profile changes (2026-12-27).** Import, "Apply" of a profile and "Go back to" list the changes first, one
+line per row ("Hide countries: 3 hidden → 12 hidden"), at most 30 (`SettingsTransfer.differences`; `changes` counts the same
+lines). When nothing differs they say so instead of asking.
 
 ### Hours and words (2026-12-24)
 
@@ -1588,7 +1695,7 @@ on (checked against the code 2026-11-23):
   `spoiler_match_page`, `hide_betting_content`, `disable_rating_prompts`, `block_marketing_notifications` and the
   six `hide_modal_*` pop-up switches. Not `spoiler_keep_final`.
 - 365Scores (6): `spoiler_free`, `spoiler_notifications`, `spoiler_lists`, `spoiler_match_header`,
-  `spoiler_status`, `spoiler_winner`.
+  `spoiler_status`, `spoiler_winner`; plus `spoiler_other` and `spoiler_standings` since 2026-12-25. Not `spoiler_keep_final`.
 - Flashscore (5, plus `spoiler_match_page` and `spoiler_standings` since 2026-12-15): `hide_betting`, `spoiler_free`, `spoiler_notifications`, `spoiler_lists` and, since 2026-11-23,
   `block_marketing_notifications` (a promotional push is noise, like Sofascore's).
 
@@ -1649,7 +1756,7 @@ test both read them.
 | What | Command | What it covers |
 |---|---|---|
 | Core JVM unit tests | `.\gradlew :extensions:hevalcontrols:core:testDebugUnitTest` | Registry decode and versioning, defaults, toggle and persistence on a fake store, pause, safe mode, fail-open, dependencies, restart-pending, unknown ids, crash-guard counting and resume. `HevalSettingsListTest`: list picks, pause, safe mode, dependencies, reset, seen options (persistence, bounds, background batch) and seeds. |
-| Patch-side tests | `.claude\tools\run.ps1 resource_guard.py gradle -- :patches:buildAndroid :patches:test --tests "HevalControls*"` | `HevalControlsTest` covers the encoder against both fixtures, that switch records keep eight fields, feature and list validation, the manifest components, the gate helpers and that the Truecaller host is available on every installer (Root Mount included). `HevalControlsPatcherTest` runs a test-only host, a switch and a list feature through the real patcher on `apks/nativecamera/base.apk` (skipped without it); the six app smoke tests assert the factory override and the per-app mount host. |
+| Patch-side tests | `.\gradlew :patches:buildAndroid :patches:test --tests "HevalControls*"` | `HevalControlsTest` covers the encoder against both fixtures, that switch records keep eight fields, feature and list validation, the manifest components, the gate helpers and that the Truecaller host is available on every installer (Root Mount included). `HevalControlsPatcherTest` runs a test-only host, a switch and a list feature through the real patcher on `apks/nativecamera/base.apk` (skipped without it); the six app smoke tests assert the factory override and the per-app mount host. |
 | UI JVM unit tests | `.\gradlew :extensions:hevalcontrols:testDebugUnitTest` | `CalmModeTest`: Calm is not applied when the profile store is full or the backup fails, and a repeated tap keeps the first baseline. `ImageRefreshTest`: a failing refresh keeps the stale image, redirects only to https. |
 | Lint | `.\gradlew :extensions:hevalcontrols:core:lintRelease :extensions:hevalcontrols:lintRelease` | Checks API levels against minSdk 23. |
 

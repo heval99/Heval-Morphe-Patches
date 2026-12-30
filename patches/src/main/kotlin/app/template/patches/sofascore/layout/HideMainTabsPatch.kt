@@ -69,7 +69,7 @@ private fun ClassDef.isMainTabEnum() = superclass == "Ljava/lang/Enum;" && metho
 val hideMainTabsPatch = bytecodePatch(
     name = "Hide main tabs",
     description = "Adds switches to hide tabs from the bottom bar.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 

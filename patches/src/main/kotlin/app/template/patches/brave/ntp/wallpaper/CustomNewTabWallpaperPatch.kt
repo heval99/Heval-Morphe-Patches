@@ -1,3 +1,8 @@
+// Based on dh6k/morphe-patches (GPL-3.0), https://github.com/dh6k/morphe-patches:
+// patches/src/main/kotlin/app/morphe/patches/brave/CustomNtpWallpaperPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: the image is an asset and the decode of the bundled image
+// is redirected to it.
+
 package app.template.patches.brave.ntp.wallpaper
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -82,7 +87,7 @@ private val newTabWallpaperAssetPatch = resourcePatch(
 @Suppress("unused")
 val customNewTabWallpaperPatch = bytecodePatch(
     name = "Custom new tab wallpaper",
-    description = "Shows an image you choose as the new tab page background.",
+    description = "Shows an image you choose as the new tab page background. Choose an image first and keep Brave's \"Show Background Images\" setting on.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_BRAVE_EXPERIMENTAL)

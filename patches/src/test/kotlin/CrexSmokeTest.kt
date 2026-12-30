@@ -6,7 +6,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -44,15 +43,10 @@ class CrexSmokeTest {
         fun klass(type: String) = classes.firstOrNull { it.type == type }
             ?: error("$type not found in emitted dexes")
 
-        fun Method.strings() = instructions()
-            .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
-
         fun Method.callsDateAfter() = instructions().any {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)
                 ?.let { ref -> ref.definingClass == "Ljava/util/Date;" && ref.name == "after" } == true
         }
-
-        fun Method.params() = parameterTypes.map(CharSequence::toString)
 
         // Premium 1: MyApplication's "ads eligible" getter (today after the stored expiry date)
         // returns false. Found as the patch does: the no-arg boolean reading "expiry_date".

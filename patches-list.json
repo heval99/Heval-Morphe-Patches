@@ -1,11 +1,11 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "4.0.0-dev.7",
+  "version": "4.1.0-dev.1",
   "patches": [
     {
       "name": "12-hour time",
       "description": "Shows match times with AM and PM.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -41,7 +41,7 @@
     {
       "name": "24-hour time",
       "description": "Shows match times on a 24-hour clock whatever your phone is set to.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -77,7 +77,7 @@
     {
       "name": "24-hour time",
       "description": "Shows match times on a 24-hour clock whatever your phone is set to.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -128,12 +128,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.2026.12.21.1423",
+              "version": "4.2026.12.24.1446",
               "versionCodes": {
-                "ARM64_V8A": 819,
-                "ARMEABI_V7A": 819,
-                "X86_64": 819,
-                "X86": 819
+                "ARM64_V8A": 820,
+                "ARMEABI_V7A": 820,
+                "X86_64": 820,
+                "X86": 820
               },
               "isExperimental": false,
               "minSdk": null,
@@ -240,12 +240,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -345,7 +345,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -502,6 +502,78 @@
       ]
     },
     {
+      "name": "Add TV channels to calendar entries",
+      "description": "Adds a switch that puts your TV channels in calendar entries.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilefootie.wc2010",
+          "name": "FotMob",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00985F",
+          "signatures": [
+            "99eb36651caf7752dc34770ee1afbf5b5f4e07a906243904104eb5acc9ffbaf4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "246.18986.20261214",
+              "versionCodes": {
+                "ARM64_V8A": 18986,
+                "ARMEABI_V7A": 18986,
+                "X86_64": 18986,
+                "X86": 18986
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Add TV channels to calendar entries",
+      "description": "Adds a switch that puts the match page's TV channels in calendar entries.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.14",
+              "versionCodes": {
+                "ARM64_V8A": 261214003,
+                "ARMEABI_V7A": 261214003,
+                "X86_64": 261214003,
+                "X86": 261214003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Add the stadium to calendar entries",
       "description": "Fills in the stadium when you add a match to your calendar.",
       "default": false,
@@ -539,8 +611,8 @@
     },
     {
       "name": "Add to calendar",
-      "description": "Lets you add an upcoming match to your calendar.",
-      "default": false,
+      "description": "Lets you add an upcoming match to your calendar. Uses the app's older match lists.",
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -611,7 +683,7 @@
     },
     {
       "name": "Allow free rotation",
-      "description": "Lets the video player turn to portrait as well as landscape.",
+      "description": "Lets the video player turn to portrait too, even when auto-rotate is off.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -645,7 +717,7 @@
     },
     {
       "name": "Allow free rotation",
-      "description": "Lets the video player turn to portrait as well as landscape.",
+      "description": "Lets the video player turn to portrait too when auto-rotate is on.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -679,7 +751,7 @@
     },
     {
       "name": "Allow incognito screenshots",
-      "description": "Allows screenshots, screen recording and recent-apps previews of incognito tabs.",
+      "description": "Allows screenshots, screen recording and recent-apps previews of incognito tabs. Brave has the same setting: \"Allow screenshots in private tabs\".",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -695,7 +767,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -708,43 +780,7 @@
     },
     {
       "name": "Always incognito",
-      "description": "Never learns from what you type.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.samsung.android.honeyboard",
-          "name": "Samsung Keyboard",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#3E91FF",
-          "signatures": [
-            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "5.9.50.48",
-              "versionCodes": {
-                "ARM64_V8A": 595048400,
-                "ARMEABI_V7A": 595048400,
-                "X86_64": 595048400,
-                "X86": 595048400
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Always use GIPHY",
-      "description": "Shows GIPHY GIFs in every language.",
+      "description": "Never learns from what you type; the clipboard and recent emojis are still kept.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -781,7 +817,7 @@
     {
       "name": "Animation speed",
       "description": "Adds switches to turn off or speed up animations.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -817,7 +853,7 @@
     {
       "name": "Animation speed",
       "description": "Adds switches to turn off or speed up animations.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -849,6 +885,167 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "App menu while locked",
+      "description": "Opens an app's menu with a long press while home screen editing is locked. Turn it on in Patch settings.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "ginlemon.flowerfree",
+          "name": "Smart Launcher",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2196F3",
+          "signatures": [
+            "dbc3effb13da2f7447a07f29b9e9c605e301d001196301897a1656c75b22de60"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.6 build 031",
+              "versionCodes": {
+                "ARM64_V8A": 660310,
+                "ARMEABI_V7A": 660310,
+                "X86_64": 660310,
+                "X86": 660310
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Article line spacing",
+      "description": "Sets the space between the lines in articles.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "dk.nordjyske.reader",
+          "name": "Nordjyske",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E20110",
+          "signatures": [
+            "485110a9940f451d9e5e03f82f471e79dbfcfcb0d0bf71e8ddbb31d6a8daea31"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 2012312511,
+                "ARMEABI_V7A": 2012312511,
+                "X86_64": 2012312511,
+                "X86": 2012312511
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "dk.fyensstifts.areader",
+          "name": "Fyens Stiftstidende",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "d2a6e4587a311a6f83d6531fed0e6e4616c4b1e345859f84b9a41bd99e94d518"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.32",
+              "versionCodes": {
+                "ARM64_V8A": 2012312710,
+                "ARMEABI_V7A": 2012312710,
+                "X86_64": 2012312710,
+                "X86": 2012312710
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "dk.aasmain.areader",
+          "name": "Århus Stiftstidende",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00539B",
+          "signatures": [
+            "c0fc4e51454de69c159dd0e58693cee896ead3fcda6d588b2178d936ce4ef459"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.32",
+              "versionCodes": {
+                "ARM64_V8A": 2012312710,
+                "ARMEABI_V7A": 2012312710,
+                "X86_64": 2012312710,
+                "X86": 2012312710
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "dk.jydskevestkystenmain.areader",
+          "name": "JydskeVestkysten",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "0502eeeedc11af996b8beed4a4aae0bb9f0ab43b7327b4d59425add358b1e23c"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.32",
+              "versionCodes": {
+                "ARM64_V8A": 2012312710,
+                "ARMEABI_V7A": 2012312710,
+                "X86_64": 2012312710,
+                "X86": 2012312710
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "lineSpacing",
+          "title": "Line spacing",
+          "description": "The height of a line, as a multiple of the text size. Nordjyske itself uses about 1.9, the other papers 1.5.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "2.0",
+          "values": {
+            "1.4": "1.4",
+            "1.6": "1.6",
+            "1.8": "1.8",
+            "2.0": "2.0",
+            "2.2": "2.2"
+          }
+        }
+      ]
     },
     {
       "name": "Auto skip intro",
@@ -902,7 +1099,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -951,7 +1148,7 @@
     },
     {
       "name": "Bigger clipboard history",
-      "description": "Keeps more items in the clipboard history.",
+      "description": "Keeps more items in the clipboard history; some phones already keep 200.",
       "default": true,
       "dependencies": [
         "BytecodePatch",
@@ -1053,7 +1250,7 @@
     },
     {
       "name": "Bigger size range",
-      "description": "Lets the keyboard be resized smaller and taller.",
+      "description": "Lets the keyboard be resized smaller and taller. Turn it on in Patch settings.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -1245,7 +1442,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -1344,7 +1541,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -1375,8 +1572,77 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass paywalls",
+      "description": "Bypasses paywalls on supported news websites (Bypass Paywalls Clean by magnolia1234).",
+      "default": false,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF7139",
+          "signatures": [
+            "a78b62a5165b4494b2fead9e76a280d22d937fee6251aece599446b2ea319b04"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "162.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016202823
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass paywalls",
+      "description": "Bypasses paywalls on supported news websites (Bypass Paywalls Clean by magnolia1234).",
+      "default": false,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.focus",
+          "name": "Firefox Focus",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#7542E5",
+          "signatures": [
+            "6203a473be36d64ee37f87fa500edbc79eab930610ab9b9fa4ca7d5c1f1b4ffc"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "162.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 403521649,
+                "ARMEABI_V7A": 403521649,
+                "X86_64": 403521649,
+                "X86": 403521649
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -1481,7 +1747,7 @@
     },
     {
       "name": "Change version code",
-      "description": "Raises the app's version code so the Play Store stops offering updates.",
+      "description": "Raises the app's version code so the Play Store stops offering updates. Use it in every later build too, or the update will not install.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": null,
@@ -1498,9 +1764,40 @@
       ]
     },
     {
+      "name": "Choose long-press menu entries",
+      "description": "Adds a page menu entry where you choose what the menu for links, pictures and videos shows.",
+      "default": false,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.brave.browser",
+          "name": "Brave Browser",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF4500",
+          "signatures": [
+            "9c2db70513515fdbfbbc585b3edf3d7123d4dc67c94ffd306361c1d79bbf18ac"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.101.68",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Clean shared links",
       "description": "Removes tracking from shared article links.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -1725,6 +2022,109 @@
       ]
     },
     {
+      "name": "Clipboard filters",
+      "description": "Adds filters for phone numbers, websites, emails and images to the clipboard. Turn it on in Patch settings.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Close duplicate tabs",
+      "description": "Adds an option to the tab list menu that closes tabs with the same address.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF7139",
+          "signatures": [
+            "a78b62a5165b4494b2fead9e76a280d22d937fee6251aece599446b2ea319b04"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "162.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016202823
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Close tabs from tab search",
+      "description": "Adds a close button to each result of the tab search.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF7139",
+          "signatures": [
+            "a78b62a5165b4494b2fead9e76a280d22d937fee6251aece599446b2ea319b04"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "162.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016202823
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Colour-blind palette",
       "description": "Recolours ratings and good or bad marks so they are easier to tell apart with colour blindness.",
       "default": false,
@@ -1867,7 +2267,7 @@
     },
     {
       "name": "Compact match lists",
-      "description": "Shortens the match rows in the player and manager lists.",
+      "description": "Shortens the match rows on player and manager pages, not in the main list.",
       "default": false,
       "dependencies": [
         "BytecodePatch",
@@ -1904,8 +2304,8 @@
     },
     {
       "name": "Copy match details",
-      "description": "Lets you copy a match's teams, score, start and link.",
-      "default": false,
+      "description": "Lets you copy a match's teams, score, start and link. Uses the app's older match lists.",
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -1943,7 +2343,7 @@
     {
       "name": "Copy match details",
       "description": "Adds an entry that copies the teams, score, date and link to the match menus.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -1979,7 +2379,7 @@
     {
       "name": "Copy match details",
       "description": "Adds a button to match pages that copies the match as text.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -1996,12 +2396,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2015,7 +2415,79 @@
     {
       "name": "Copy match details",
       "description": "Adds a menu item to the match page that copies the match as text.",
-      "default": false,
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.14",
+              "versionCodes": {
+                "ARM64_V8A": 261214003,
+                "ARMEABI_V7A": 261214003,
+                "X86_64": 261214003,
+                "X86": 261214003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Copy match statistics",
+      "description": "Adds an entry to the match page's menu that copies the opened stats as a text table.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilefootie.wc2010",
+          "name": "FotMob",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00985F",
+          "signatures": [
+            "99eb36651caf7752dc34770ee1afbf5b5f4e07a906243904104eb5acc9ffbaf4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "246.18986.20261214",
+              "versionCodes": {
+                "ARM64_V8A": 18986,
+                "ARMEABI_V7A": 18986,
+                "X86_64": 18986,
+                "X86": 18986
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Copy match statistics",
+      "description": "Adds a menu item to the match page that copies the statistics you opened as a text table.",
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2050,7 +2522,7 @@
     },
     {
       "name": "Custom new tab wallpaper",
-      "description": "Shows an image you choose as the new tab page background.",
+      "description": "Shows an image you choose as the new tab page background. Choose an image first and keep Brave's \"Show Background Images\" setting on.",
       "default": false,
       "dependencies": [
         "ResourcePatch"
@@ -2068,7 +2540,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -2091,7 +2563,7 @@
     },
     {
       "name": "Custom weather provider",
-      "description": "Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account.",
+      "description": "Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. The tile needs Niagara Pro or Enable Premium.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -2124,6 +2596,320 @@
       "options": []
     },
     {
+      "name": "Customize menu",
+      "description": "Hides menu entries you choose and moves others to the top.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.lemurbrowser.exts",
+          "name": "Lemur Browser",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F0C050",
+          "signatures": [
+            "eb1e57d8d918e7a0b80cc57780b08e560d3e26e18e375910c2110fe2502b404a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.7.6.049",
+              "versionCodes": {
+                "ARM64_V8A": 276049,
+                "ARMEABI_V7A": 276049,
+                "X86_64": 276049,
+                "X86": 276049
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideUseDesktopMode",
+          "title": "Hide Use desktop mode",
+          "description": "Removes Use desktop mode from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideReadingMode",
+          "title": "Hide Reading mode",
+          "description": "Removes Reading mode from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideImmersiveMode",
+          "title": "Hide Immersive mode",
+          "description": "Removes Immersive mode from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideSuperVideo",
+          "title": "Hide Super Video",
+          "description": "Removes Super Video from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideWindowManagement",
+          "title": "Hide Window Management",
+          "description": "Removes Window Management from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideCommunity",
+          "title": "Hide Community",
+          "description": "Removes Community from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideExtensions",
+          "title": "Hide Extensions",
+          "description": "Removes Extensions from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideOpenInIncognito",
+          "title": "Hide Open in Incognito",
+          "description": "Removes Open in Incognito from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideBookmarkPage",
+          "title": "Hide Bookmark page",
+          "description": "Removes Bookmark page from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideAddToHomeShortcuts",
+          "title": "Hide Add to home shortcuts",
+          "description": "Removes Add to home shortcuts from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideCopyLink",
+          "title": "Hide Copy link",
+          "description": "Removes Copy link from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideAddToScreen",
+          "title": "Hide Add to screen",
+          "description": "Removes Add to screen from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideDevtools",
+          "title": "Hide Devtools",
+          "description": "Removes Devtools from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideHome",
+          "title": "Hide Home",
+          "description": "Removes Home from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTabs",
+          "title": "Hide Tabs",
+          "description": "Removes Tabs from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideBack",
+          "title": "Hide Back",
+          "description": "Removes Back from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideForward",
+          "title": "Hide Forward",
+          "description": "Removes Forward from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideOpenInApp",
+          "title": "Hide Open in app",
+          "description": "Removes Open in app from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideNewTab",
+          "title": "Hide New Tab",
+          "description": "Removes New Tab from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideIncognitoMode",
+          "title": "Hide Incognito Mode",
+          "description": "Removes Incognito Mode from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideDarkMode",
+          "title": "Hide Dark Mode",
+          "description": "Removes Dark Mode from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hidePasswordManagement",
+          "title": "Hide Password Management",
+          "description": "Removes Password Management from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideClearBrowsingHistory",
+          "title": "Hide Clear Browsing History",
+          "description": "Removes Clear Browsing History from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideBookmarksIcon",
+          "title": "Hide Bookmarks",
+          "description": "Removes Bookmarks (the icon) from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideHistoryIcon",
+          "title": "Hide History",
+          "description": "Removes History (the icon) from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideDownloadIcon",
+          "title": "Hide Download",
+          "description": "Removes Download (the icon) from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideDesktopModeIcon",
+          "title": "Hide Desktop mode",
+          "description": "Removes Desktop mode (the icon) from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTranslateIcon",
+          "title": "Hide Translate",
+          "description": "Removes Translate (the icon) from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideFindInPageIcon",
+          "title": "Hide Find in page",
+          "description": "Removes Find in page (the icon) from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideZoomIcon",
+          "title": "Hide Zoom",
+          "description": "Removes Zoom (the icon) from the menu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "topEntries",
+          "title": "Entries at the top",
+          "description": "Entries to show first in the list, in this order, separated by commas. Use the English names of the options above. A hidden entry stays hidden, and the icons cannot move.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "Extensions, Bookmark page, Copy link, Back, Forward, Add to home shortcuts",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "DNS filter",
       "description": "Forces a family-safe DNS filter and locks the browser's Secure DNS setting.",
       "default": false,
@@ -2141,7 +2927,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2257,7 +3043,7 @@
     },
     {
       "name": "DNS filter",
-      "description": "Forces a family-safe DNS filter and locks the browser's Secure DNS setting.",
+      "description": "Forces a family-safe DNS filter.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -2328,7 +3114,7 @@
     {
       "name": "Date order",
       "description": "Adds a setting to show dates in the order you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2364,7 +3150,7 @@
     {
       "name": "Date order",
       "description": "Adds a setting to show dates in the order you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2400,7 +3186,7 @@
     {
       "name": "Default Favorites tab",
       "description": "Adds a setting to open Favorites on the tab you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2436,7 +3222,7 @@
     {
       "name": "Default competition tab",
       "description": "Adds a setting to open competition pages on the tab you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2472,7 +3258,7 @@
     {
       "name": "Default league, team and player tabs",
       "description": "Adds settings to open league, team and player pages on the tab you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -2509,7 +3295,7 @@
     {
       "name": "Default match tab",
       "description": "Adds a setting to open matches on the tab you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2545,7 +3331,7 @@
     {
       "name": "Default match tab",
       "description": "Adds a setting to open match pages on the tab you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -2632,7 +3418,7 @@
     {
       "name": "Default match tab",
       "description": "Adds a setting to open match pages on the tab you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2649,12 +3435,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2668,7 +3454,7 @@
     {
       "name": "Default match tab",
       "description": "Adds a setting to open match pages on the tab you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2704,7 +3490,7 @@
     {
       "name": "Default player tab",
       "description": "Adds a setting to open player pages on the tab you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -2891,7 +3677,7 @@
         {
           "key": "teamTab",
           "title": "Team tab",
-          "description": "The tab team pages open on.",
+          "description": "The tab team pages open on. A hidden tab opens the first one instead.",
           "required": true,
           "type": "kotlin.String",
           "default": "MATCHES",
@@ -2907,7 +3693,7 @@
         {
           "key": "competitionTab",
           "title": "Competition tab",
-          "description": "The tab competition pages open on.",
+          "description": "The tab competition pages open on. A hidden tab opens the first one instead.",
           "required": true,
           "type": "kotlin.String",
           "default": "TABLE",
@@ -2973,7 +3759,7 @@
         {
           "key": "tournamentTab",
           "title": "Tournament tab",
-          "description": "The tab tournament pages open on.",
+          "description": "The tab tournament pages open on. A hidden tab opens the first one instead.",
           "required": true,
           "type": "kotlin.String",
           "default": "Table",
@@ -2989,7 +3775,7 @@
     {
       "name": "Default team tab",
       "description": "Adds a setting to open team pages on the tab you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -3012,6 +3798,78 @@
                 "ARMEABI_V7A": 261214003,
                 "X86_64": 261214003,
                 "X86": 261214003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Delay alerts",
+      "description": "Adds a setting that shows match alerts later, so a goal alert does not beat your TV stream.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.14",
+              "versionCodes": {
+                "ARM64_V8A": 261214003,
+                "ARMEABI_V7A": 261214003,
+                "X86_64": 261214003,
+                "X86": 261214003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Delete unpinned clips",
+      "description": "Lets you pick an age in Patch settings after which unpinned clipboard items are deleted.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3097,7 +3955,7 @@
     },
     {
       "name": "Disable Who viewed me",
-      "description": "Stops Truecaller telling others you viewed their profile.",
+      "description": "Stops Truecaller telling others you viewed their profile. You no longer see who viewed yours.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -3167,7 +4025,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes ads.",
+      "description": "Removes ads, also the ones you can watch to unlock something.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -3217,12 +4075,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.3.3",
+              "version": "4.3.5",
               "versionCodes": {
-                "ARM64_V8A": 298,
-                "ARMEABI_V7A": 298,
-                "X86_64": 298,
-                "X86": 298
+                "ARM64_V8A": 301,
+                "ARMEABI_V7A": 301,
+                "X86_64": 301,
+                "X86": 301
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3303,7 +4161,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Stops every Google Mobile Ads banner, native, interstitial, rewarded and app-open load.",
+      "description": "Removes ads.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -3337,7 +4195,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Blocks the website's ad requests inside the article WebView.",
+      "description": "Blocks ads and trackers in articles.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -3602,7 +4460,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Stops every Google Mobile Ads banner, native, interstitial, rewarded and app-open load.",
+      "description": "Removes ads.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -3636,7 +4494,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads.",
+      "description": "Removes all ads. Rewarded videos no longer give rewards.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -3705,7 +4563,7 @@
     {
       "name": "Disable ads",
       "description": "Hides sponsored new tab images and the Brave Rewards ads popup.",
-      "default": false,
+      "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
@@ -3720,7 +4578,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -3733,7 +4591,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Stops every CamScanner ad position from requesting an ad.",
+      "description": "Removes all ads.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -3769,7 +4627,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads.",
+      "description": "Removes ads.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -3905,7 +4763,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads.",
+      "description": "Removes all ads. Rewarded videos no longer give rewards.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -4109,7 +4967,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads and skips the Play license check.",
+      "description": "Removes ads.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -4126,12 +4984,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "11.9.0",
+              "version": "12.0.2",
               "versionCodes": {
-                "ARM64_V8A": 323,
-                "ARMEABI_V7A": 323,
-                "X86_64": 323,
-                "X86": 323
+                "ARM64_V8A": 331,
+                "ARMEABI_V7A": 331,
+                "X86_64": 331,
+                "X86": 331
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4160,12 +5018,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.2026.12.21.1423",
+              "version": "4.2026.12.24.1446",
               "versionCodes": {
-                "ARM64_V8A": 819,
-                "ARMEABI_V7A": 819,
-                "X86_64": 819,
-                "X86": 819
+                "ARM64_V8A": 820,
+                "ARMEABI_V7A": 820,
+                "X86_64": 820,
+                "X86": 820
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4416,7 +5274,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads.",
+      "description": "Removes all ads. Advanced search then needs Enable Premium.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -4450,7 +5308,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads.",
+      "description": "Removes ads. For article podcasts without ads, keep Disable telemetry on too.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -4552,7 +5410,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Blocks the website's ad requests inside the article WebView.",
+      "description": "Blocks ads and trackers in articles.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -4688,7 +5546,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads.",
+      "description": "Removes all ads. Rewarded videos no longer give rewards.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -4792,7 +5650,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Turns off the inbox ads, banners, native ads and interstitials and stops the ad tracking pixels. The promotional cards the server places in the inbox (storage and eSIM hints, for example) go away with them.",
+      "description": "Removes ads and stops their tracking pixels. Promo cards that come with the ads go away too.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -4894,7 +5752,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes ads.",
+      "description": "Removes ads, also the ones you can watch for batch credits.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -5301,7 +6159,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads.",
+      "description": "Removes ads.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -5335,7 +6193,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Blocks the website's ad requests inside the article WebView.",
+      "description": "Blocks ads and trackers in articles.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -5419,12 +6277,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5748,42 +6606,6 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads. Opt-in rewarded ads keep working.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Disable ads",
       "description": "Removes all ads.",
       "default": true,
       "dependencies": [],
@@ -5818,7 +6640,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Stops Google Mobile Ads and AppLovin MAX from loading or showing ads.",
+      "description": "Removes ads.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -5852,7 +6674,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Removes all ads.",
+      "description": "Removes ads. Podcast ads stay.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -6144,12 +6966,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.2026.12.21.1423",
+              "version": "4.2026.12.24.1446",
               "versionCodes": {
-                "ARM64_V8A": 819,
-                "ARMEABI_V7A": 819,
-                "X86_64": 819,
-                "X86": 819
+                "ARM64_V8A": 820,
+                "ARMEABI_V7A": 820,
+                "X86_64": 820,
+                "X86": 820
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6162,7 +6984,7 @@
     },
     {
       "name": "Disable contact upload",
-      "description": "Stops uploading your contacts. Chat can no longer find which contacts use it.",
+      "description": "Stops uploading your contacts. Chat can no longer find which contacts use it, and Call Assistant no longer knows your contacts.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -6348,12 +7170,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.75",
+              "version": "1.79",
               "versionCodes": {
-                "ARM64_V8A": 75,
-                "ARMEABI_V7A": 75,
-                "X86_64": 75,
-                "X86": 75
+                "ARM64_V8A": 79,
+                "ARMEABI_V7A": 79,
+                "X86_64": 79,
+                "X86": 79
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6450,12 +7272,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.1.2",
+              "version": "4.1.3",
               "versionCodes": {
-                "ARM64_V8A": 41044,
-                "ARMEABI_V7A": 41044,
-                "X86_64": 41044,
-                "X86": 41044
+                "ARM64_V8A": 41046,
+                "ARMEABI_V7A": 41046,
+                "X86_64": 41046,
+                "X86": 41046
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6503,7 +7325,7 @@
     {
       "name": "Disable live match notification",
       "description": "Turns off the ongoing live match notification.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -6589,12 +7411,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.3.3",
+              "version": "4.3.5",
               "versionCodes": {
-                "ARM64_V8A": 298,
-                "ARMEABI_V7A": 298,
-                "X86_64": 298,
-                "X86": 298
+                "ARM64_V8A": 301,
+                "ARMEABI_V7A": 301,
+                "X86_64": 301,
+                "X86": 301
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6629,6 +7451,42 @@
                 "ARMEABI_V7A": 23005556,
                 "X86_64": 23005556,
                 "X86": 23005556
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable nags",
+      "description": "Hides start-up surveys, offers and tips, and the rating prompt.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.intsig.camscanner",
+          "name": "CamScanner",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#19BCAA",
+          "signatures": [
+            "7fb4c4f789b7258fc63d300a8e94f393a6a8ec2f29d86dd0cafd1f36347ea23f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.31.5.2612090000",
+              "versionCodes": {
+                "ARM64_V8A": 73151,
+                "ARMEABI_V7A": 73151,
+                "X86_64": 73151,
+                "X86": 73151
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6691,12 +7549,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.2026.12.21.1423",
+              "version": "4.2026.12.24.1446",
               "versionCodes": {
-                "ARM64_V8A": 819,
-                "ARMEABI_V7A": 819,
-                "X86_64": 819,
-                "X86": 819
+                "ARM64_V8A": 820,
+                "ARMEABI_V7A": 820,
+                "X86_64": 820,
+                "X86": 820
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6882,12 +7740,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -7072,7 +7930,7 @@
     },
     {
       "name": "Disable nags",
-      "description": "Hides marketing pop-ups, the campaign bar and the welcome tour.",
+      "description": "Hides pop-up messages, the campaign bar and the welcome tour.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -7140,7 +7998,7 @@
     },
     {
       "name": "Disable native signature check",
-      "description": "Skips the native check that kills the app when it is re-signed.",
+      "description": "Stops the video engine from closing the patched app. Keep this on.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -7378,6 +8236,40 @@
     },
     {
       "name": "Disable rating prompts",
+      "description": "Disables the prompts to rate the app.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.gregacucnik.fishingpoints",
+          "name": "Fishing Points",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1565C0",
+          "signatures": [
+            "4e8e4f711a222f9c9c75b4fa1560bb3cb09d7a25b1ce26db1808b2b0e042ca15"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.8.3",
+              "versionCodes": {
+                "ARM64_V8A": 414,
+                "ARMEABI_V7A": 414,
+                "X86_64": 414,
+                "X86": 414
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable rating prompts",
       "description": "Disables the rating prompts.",
       "default": true,
       "dependencies": [],
@@ -7448,6 +8340,74 @@
     },
     {
       "name": "Disable rating prompts",
+      "description": "Disables the rating prompt.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.futbin",
+          "name": "Futbin",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#26A69A",
+          "signatures": [
+            "1cf7ff75f2e364c2e671321af98f86d35979fe8f3575da508b90d530df75e904"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "27.20",
+              "versionCodes": {
+                "ARM64_V8A": 7020,
+                "ARMEABI_V7A": 7020,
+                "X86_64": 7020,
+                "X86": 7020
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable rating prompts",
+      "description": "Disables the prompts to rate the app after a workout and in the feed.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.hevy",
+          "name": "Hevy",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#101012",
+          "signatures": [
+            "add9aa0d804a1a14a04119d44fa7cb4cc229c86322991eda526f5455d11580ef"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 3533118,
+                "ARMEABI_V7A": 3533118,
+                "X86_64": 3533118,
+                "X86": 3533118
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable rating prompts",
       "description": "Disables the rating prompt and the rating card on the profile screen.",
       "default": true,
       "dependencies": [],
@@ -7504,6 +8464,40 @@
                 "ARMEABI_V7A": 405229,
                 "X86_64": 405229,
                 "X86": 405229
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable rating prompts",
+      "description": "Disables the review, recommend and survey prompts.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.qqlabs.minimalistlauncher",
+          "name": "Minimalist Launcher",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1B1B1B",
+          "signatures": [
+            "30ab0a6a032881270eed4c161fc304d3d5c22f5822dcf4505708f97e6fb6a47a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.2v243",
+              "versionCodes": {
+                "ARM64_V8A": 243,
+                "ARMEABI_V7A": 243,
+                "X86_64": 243,
+                "X86": 243
               },
               "isExperimental": false,
               "minSdk": null,
@@ -7860,8 +8854,42 @@
       "options": []
     },
     {
+      "name": "Disable search auto-launch",
+      "description": "Search no longer opens the last app left by itself. Tap it or press Enter to open it.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "app.prolauncher",
+          "name": "Pro Launcher",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#111111",
+          "signatures": [
+            "07fd559fb0d1e34ee71433f11e1ca05945a069f8009d7214f74c3770a6bd6da7"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v2.4.6",
+              "versionCodes": {
+                "ARM64_V8A": 279,
+                "ARMEABI_V7A": 279,
+                "X86_64": 279,
+                "X86": 279
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable signature check",
-      "description": "Stops the \"not an original version\" launch block and the license error when saving tags.",
+      "description": "Lets the patched app start and save tags. Keep this on.",
       "default": true,
       "dependencies": [
         "RawResourcePatch"
@@ -8020,12 +9048,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.3.3",
+              "version": "4.3.5",
               "versionCodes": {
-                "ARM64_V8A": 298,
-                "ARMEABI_V7A": 298,
-                "X86_64": 298,
-                "X86": 298
+                "ARM64_V8A": 301,
+                "ARMEABI_V7A": 301,
+                "X86_64": 301,
+                "X86": 301
               },
               "isExperimental": false,
               "minSdk": null,
@@ -8074,7 +9102,7 @@
     },
     {
       "name": "Disable telemetry",
-      "description": "Turns off analytics, crash reporting and tracking.",
+      "description": "Turns off analytics, crash reporting and tracking. The app's own switches for usage statistics and crash reports then do nothing.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -8480,7 +9508,7 @@
     {
       "name": "Disable telemetry",
       "description": "Disables usage analytics and crash reports.",
-      "default": false,
+      "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
@@ -8495,7 +9523,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -8508,7 +9536,7 @@
     },
     {
       "name": "Disable telemetry",
-      "description": "Stops CamScanner's LogAgent telemetry from starting.",
+      "description": "Turns off CamScanner's own usage reports.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -8578,7 +9606,7 @@
     },
     {
       "name": "Disable telemetry",
-      "description": "Disables analytics and crash reporting.",
+      "description": "Turns off Google analytics and crash reporting. Avast's own usage reports stay.",
       "default": true,
       "dependencies": [
         "ResourcePatch"
@@ -8876,12 +9904,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.2026.12.21.1423",
+              "version": "4.2026.12.24.1446",
               "versionCodes": {
-                "ARM64_V8A": 819,
-                "ARMEABI_V7A": 819,
-                "X86_64": 819,
-                "X86": 819
+                "ARM64_V8A": 820,
+                "ARMEABI_V7A": 820,
+                "X86_64": 820,
+                "X86": 820
               },
               "isExperimental": false,
               "minSdk": null,
@@ -8947,40 +9975,6 @@
                 "ARMEABI_V7A": 403521649,
                 "X86_64": 403521649,
                 "X86": 403521649
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Disable telemetry",
-      "description": "Disables analytics, session recording and crash reporting.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "no.fishbuddy_playground.app",
-          "name": "FishBuddy",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0288D1",
-          "signatures": [
-            "dad0c2bd5066aeaf984967fd562e98ec7b4cced799ec9aab2a256d930eff389a"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "11.0.158",
-              "versionCodes": {
-                "ARM64_V8A": 110158,
-                "ARMEABI_V7A": 110158,
-                "X86_64": 110158,
-                "X86": 110158
               },
               "isExperimental": false,
               "minSdk": null,
@@ -9235,7 +10229,7 @@
     },
     {
       "name": "Disable telemetry",
-      "description": "Disables analytics, tracking and crash reporting.",
+      "description": "Disables analytics, tracking and crash reporting. Also hides some promo banners and picks ad-free article podcasts.",
       "default": true,
       "dependencies": [
         "ResourcePatch"
@@ -9543,7 +10537,7 @@
     },
     {
       "name": "Disable telemetry",
-      "description": "Turns off analytics and crash reporting.",
+      "description": "Turns off analytics and crash reporting. The ad SDK's own tracking stops with Disable ads.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -9577,7 +10571,7 @@
     },
     {
       "name": "Disable telemetry",
-      "description": "Disables the app's usage tracking (Tracking2, Brain), INFOnline audience measurement, app monitoring and Sentry crash reporting. Push notifications keep working.",
+      "description": "Turns off usage tracking, audience measurement and crash reporting. The app's own crash log switch then stays off.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -9627,12 +10621,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.75",
+              "version": "1.79",
               "versionCodes": {
-                "ARM64_V8A": 75,
-                "ARMEABI_V7A": 75,
-                "X86_64": 75,
-                "X86": 75
+                "ARM64_V8A": 79,
+                "ARMEABI_V7A": 79,
+                "X86_64": 79,
+                "X86": 79
               },
               "isExperimental": false,
               "minSdk": null,
@@ -9695,12 +10689,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.23.7",
+              "version": "1.23.9",
               "versionCodes": {
-                "ARM64_V8A": 2238,
-                "ARMEABI_V7A": 2238,
-                "X86_64": 2238,
-                "X86": 2238
+                "ARM64_V8A": 2241,
+                "ARMEABI_V7A": 2241,
+                "X86_64": 2241,
+                "X86": 2241
               },
               "isExperimental": false,
               "minSdk": null,
@@ -10285,12 +11279,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -10525,12 +11519,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.1.2",
+              "version": "4.1.3",
               "versionCodes": {
-                "ARM64_V8A": 41044,
-                "ARMEABI_V7A": 41044,
-                "X86_64": 41044,
-                "X86": 41044
+                "ARM64_V8A": 41046,
+                "ARMEABI_V7A": 41046,
+                "X86_64": 41046,
+                "X86": 41046
               },
               "isExperimental": false,
               "minSdk": null,
@@ -10877,43 +11871,6 @@
                 "ARMEABI_V7A": 2650000,
                 "X86_64": 2650000,
                 "X86": 2650000
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Disable telemetry",
-      "description": "Disables analytics and crash reporting.",
-      "default": true,
-      "dependencies": [
-        "ResourcePatch",
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
               },
               "isExperimental": false,
               "minSdk": null,
@@ -11411,12 +12368,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.2026.12.21.1423",
+              "version": "4.2026.12.24.1446",
               "versionCodes": {
-                "ARM64_V8A": 819,
-                "ARMEABI_V7A": 819,
-                "X86_64": 819,
-                "X86": 819
+                "ARM64_V8A": 820,
+                "ARMEABI_V7A": 820,
+                "X86_64": 820,
+                "X86": 820
               },
               "isExperimental": false,
               "minSdk": null,
@@ -11601,6 +12558,40 @@
     },
     {
       "name": "Disable update prompts",
+      "description": "Disables the optional update prompt.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "ie.rte.news",
+          "name": "RTÉ News",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0B6E69",
+          "signatures": [
+            "fe9b87e61648c71b5ecc586907a04698334f953c450bfc076c518d50f9112117"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.0.5",
+              "versionCodes": {
+                "ARM64_V8A": 442,
+                "ARMEABI_V7A": 442,
+                "X86_64": 442,
+                "X86": 442
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable update prompts",
       "description": "Disables the update prompts.",
       "default": true,
       "dependencies": [],
@@ -11617,12 +12608,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -11806,6 +12797,37 @@
       "options": []
     },
     {
+      "name": "Enable OLED theme",
+      "description": "Adds the app's own pure black theme, Darkest, to Settings > Customize.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF7139",
+          "signatures": [
+            "a78b62a5165b4494b2fead9e76a280d22d937fee6251aece599446b2ea319b04"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "162.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016202823
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Enable Premium",
       "description": "Unlocks the Plus features.",
       "default": true,
@@ -11950,12 +12972,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.3.3",
+              "version": "4.3.5",
               "versionCodes": {
-                "ARM64_V8A": 298,
-                "ARMEABI_V7A": 298,
-                "X86_64": 298,
-                "X86": 298
+                "ARM64_V8A": 301,
+                "ARMEABI_V7A": 301,
+                "X86_64": 301,
+                "X86": 301
               },
               "isExperimental": false,
               "minSdk": null,
@@ -12104,7 +13126,7 @@
     },
     {
       "name": "Enable Premium",
-      "description": "Reports a local VIP account and lifetime expiry for the on-device premium gates.",
+      "description": "Unlocks Premium features that are checked on the device.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -12140,7 +13162,7 @@
     },
     {
       "name": "Enable Premium",
-      "description": "Unlocks the premium features.",
+      "description": "Unlocks the premium features. Some home cards still act as in the free version.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -12293,12 +13315,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "11.9.0",
+              "version": "12.0.2",
               "versionCodes": {
-                "ARM64_V8A": 323,
-                "ARMEABI_V7A": 323,
-                "X86_64": 323,
-                "X86": 323
+                "ARM64_V8A": 331,
+                "ARMEABI_V7A": 331,
+                "X86_64": 331,
+                "X86": 331
               },
               "isExperimental": false,
               "minSdk": null,
@@ -12327,12 +13349,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.2026.12.21.1423",
+              "version": "4.2026.12.24.1446",
               "versionCodes": {
-                "ARM64_V8A": 819,
-                "ARMEABI_V7A": 819,
-                "X86_64": 819,
-                "X86": 819
+                "ARM64_V8A": 820,
+                "ARMEABI_V7A": 820,
+                "X86_64": 820,
+                "X86": 820
               },
               "isExperimental": false,
               "minSdk": null,
@@ -12367,40 +13389,6 @@
                 "ARMEABI_V7A": 38,
                 "X86_64": 38,
                 "X86": 38
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable Premium",
-      "description": "Unlocks premium features.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "no.fishbuddy_playground.app",
-          "name": "FishBuddy",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0288D1",
-          "signatures": [
-            "dad0c2bd5066aeaf984967fd562e98ec7b4cced799ec9aab2a256d930eff389a"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "11.0.158",
-              "versionCodes": {
-                "ARM64_V8A": 110158,
-                "ARMEABI_V7A": 110158,
-                "X86_64": 110158,
-                "X86": 110158
               },
               "isExperimental": false,
               "minSdk": null,
@@ -12703,12 +13691,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.75",
+              "version": "1.79",
               "versionCodes": {
-                "ARM64_V8A": 75,
-                "ARMEABI_V7A": 75,
-                "X86_64": 75,
-                "X86": 75
+                "ARM64_V8A": 79,
+                "ARMEABI_V7A": 79,
+                "X86_64": 79,
+                "X86": 79
               },
               "isExperimental": false,
               "minSdk": null,
@@ -12771,12 +13759,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.23.7",
+              "version": "1.23.9",
               "versionCodes": {
-                "ARM64_V8A": 2238,
-                "ARMEABI_V7A": 2238,
-                "X86_64": 2238,
-                "X86": 2238
+                "ARM64_V8A": 2241,
+                "ARMEABI_V7A": 2241,
+                "X86_64": 2241,
+                "X86": 2241
               },
               "isExperimental": false,
               "minSdk": null,
@@ -13079,12 +14067,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -13217,12 +14205,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.1.2",
+              "version": "4.1.3",
               "versionCodes": {
-                "ARM64_V8A": 41044,
-                "ARMEABI_V7A": 41044,
-                "X86_64": 41044,
-                "X86": 41044
+                "ARM64_V8A": 41046,
+                "ARMEABI_V7A": 41046,
+                "X86_64": 41046,
+                "X86": 41046
               },
               "isExperimental": false,
               "minSdk": null,
@@ -13269,7 +14257,7 @@
     },
     {
       "name": "Enable Premium",
-      "description": "Unlocks TimeTune Premium locally.",
+      "description": "Unlocks the premium features.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -13576,7 +14564,7 @@
     },
     {
       "name": "Enable Pro",
-      "description": "Unlocks premium features and plugins.",
+      "description": "Unlocks premium features, plugins and the ad-free option.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -13784,6 +14772,42 @@
       "options": []
     },
     {
+      "name": "Export song history",
+      "description": "Adds a row to the settings that saves the songs on this phone as a CSV file.",
+      "default": false,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.shazam.android",
+          "name": "Shazam",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0088FF",
+          "signatures": [
+            "bffeb14903fbc92fffe6404a3654098a3f85c81a3513afd5dceac121cd678d1c"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "17.3.0-261203",
+              "versionCodes": {
+                "ARM64_V8A": 1700300,
+                "ARMEABI_V7A": 1700300,
+                "X86_64": 1700300,
+                "X86": 1700300
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Extend grid and icon size ranges",
       "description": "Allows smaller and larger grids, docks and icons, and larger labels.",
       "default": true,
@@ -13837,7 +14861,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -13946,7 +14970,7 @@
     },
     {
       "name": "Faster backspace",
-      "description": "Backspace deletes twice as fast at every speed.",
+      "description": "Backspace deletes twice as fast. Turn it on in Patch settings.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -13982,7 +15006,7 @@
     },
     {
       "name": "Faster suggestion animations",
-      "description": "Halves the suggestion bar's animation time.",
+      "description": "Halves the suggestion bar's animation time. Turn it on in Patch settings.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -14160,43 +15184,9 @@
       "options": []
     },
     {
-      "name": "Fix native encryption check",
-      "description": "Fixes the app not starting after patching.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Floating navigation bar",
       "description": "Turns the bottom bar into a floating glass bar.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -14295,6 +15285,65 @@
               "description": null
             }
           ]
+        },
+        {
+          "packageName": "com.mecom.bt",
+          "name": "B.T.",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "80d91716e88298892a4d34076ae3562ac9e2212e08048d09dbfeca2c26a6ed92"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.5.8",
+              "versionCodes": {
+                "ARM64_V8A": 117085,
+                "ARMEABI_V7A": 117085,
+                "X86_64": 117085,
+                "X86": 117085
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Follow system text size",
+      "description": "Shows articles in the text size set on your phone.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "dk.ekstrabladet.breakingnews",
+          "name": "Ekstra Bladet",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "7a866b4e501bae03df60687e1c574d041061fc01e40e7e077ac6e85849e580d2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.09.20",
+              "versionCodes": {
+                "ARM64_V8A": 90318107,
+                "ARMEABI_V7A": 90318107,
+                "X86_64": 90318107,
+                "X86": 90318107
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
         }
       ],
       "options": []
@@ -14319,7 +15368,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -14382,7 +15431,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -14413,7 +15462,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -14442,7 +15491,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -14523,7 +15572,7 @@
     },
     {
       "name": "Frosted glass",
-      "description": "Makes the keyboard background see-through and blurred.",
+      "description": "Makes the keyboard background see-through and blurred. Turn it on in Patch settings.",
       "default": true,
       "dependencies": [
         "BytecodePatch",
@@ -14559,8 +15608,44 @@
       "options": []
     },
     {
+      "name": "Full standings details",
+      "description": "Adds a switch for team logos and the goal difference in the full standings on a phone.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.14",
+              "versionCodes": {
+                "ARM64_V8A": 261214003,
+                "ARMEABI_V7A": 261214003,
+                "X86_64": 261214003,
+                "X86": 261214003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fullscreen mode",
-      "description": "Adds a menu switch that hides the toolbars and system bars while you browse.",
+      "description": "Adds a menu switch that hides the toolbars and system bars while you browse. With an accessibility app on, it also needs \"Auto-hide toolbar with accessibility services\".",
       "default": false,
       "dependencies": [
         "BytecodePatch",
@@ -14579,7 +15664,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -14631,7 +15716,8 @@
       "description": "Makes Google sign-in and Google services work. Requires MicroG 8.",
       "default": false,
       "dependencies": [
-        "ResourcePatch"
+        "ResourcePatch",
+        "BytecodePatch"
       ],
       "compatiblePackages": [
         {
@@ -14711,7 +15797,7 @@
     },
     {
       "name": "GmsCore support",
-      "description": "Makes Google sign-in and Google services work. Requires MicroG 8. Sign in with the Sign in with Google button.",
+      "description": "Makes the Sign in with Google button and Google services work. Needs MicroG 8 and also applies Spoof signature.",
       "default": false,
       "dependencies": [
         "ResourcePatch",
@@ -14814,12 +15900,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -14956,6 +16042,42 @@
       "options": []
     },
     {
+      "name": "Group calls",
+      "description": "Lets you choose how the new call log groups calls.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.truecaller",
+          "name": "Truecaller",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0087FF",
+          "signatures": [
+            "7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.49.9",
+              "versionCodes": {
+                "ARM64_V8A": 2649009,
+                "ARMEABI_V7A": 2649009,
+                "X86_64": 2649009,
+                "X86": 2649009
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide AI chat button",
       "description": "Hides the AI chat button on the main screen.",
       "default": false,
@@ -14973,12 +16095,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.2026.12.21.1423",
+              "version": "4.2026.12.24.1446",
               "versionCodes": {
-                "ARM64_V8A": 819,
-                "ARMEABI_V7A": 819,
-                "X86_64": 819,
-                "X86": 819
+                "ARM64_V8A": 820,
+                "ARMEABI_V7A": 820,
+                "X86_64": 820,
+                "X86": 820
               },
               "isExperimental": false,
               "minSdk": null,
@@ -15016,42 +16138,6 @@
                 "ARMEABI_V7A": 261214003,
                 "X86_64": 261214003,
                 "X86": 261214003
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide Ad-Free button",
-      "description": "Hides the Ad-Free button at the top of the Home and Prayer screens.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
               },
               "isExperimental": false,
               "minSdk": null,
@@ -15274,8 +16360,42 @@
       "options": []
     },
     {
+      "name": "Hide Files",
+      "description": "Hides the bottom bar with the Photos/Files tab.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mail.mobile.android.mail",
+          "name": "mail.com",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#283167",
+          "signatures": [
+            "07ada0886afd11865d631373b2078ee6d15d8c4769f622b890bcbef778ccdfbe"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.23.4",
+              "versionCodes": {
+                "ARM64_V8A": 405229,
+                "ARMEABI_V7A": 405229,
+                "X86_64": 405229,
+                "X86": 405229
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Galaxy AI",
-      "description": "Removes Galaxy AI from the toolbar, stickers and settings.",
+      "description": "Removes Galaxy AI from the toolbar, stickers and settings. The Translate button is not part of it.",
       "default": false,
       "dependencies": [
         "BytecodePatch",
@@ -15331,85 +16451,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.2026.12.21.1423",
+              "version": "4.2026.12.24.1446",
               "versionCodes": {
-                "ARM64_V8A": 819,
-                "ARMEABI_V7A": 819,
-                "X86_64": 819,
-                "X86": 819
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide Me tab extras",
-      "description": "Hides the friends, badge and shortcut cards on the Me tab.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide Me tab rows",
-      "description": "Hides the Me tab's rows, profile header and login prompt, leaving only Settings.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch",
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
+                "ARM64_V8A": 820,
+                "ARMEABI_V7A": 820,
+                "X86_64": 820,
+                "X86": 820
               },
               "isExperimental": false,
               "minSdk": null,
@@ -15446,42 +16493,6 @@
                 "ARMEABI_V7A": 2649009,
                 "X86_64": 2649009,
                 "X86": 2649009
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide Messages tab",
-      "description": "Hides the Messages tab from the bottom bar.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
               },
               "isExperimental": false,
               "minSdk": null,
@@ -15530,7 +16541,7 @@
     },
     {
       "name": "Hide Premium buttons",
-      "description": "Hides the Premium buttons, cards and sections.",
+      "description": "Hides the Premium button at the top and the Premium parts of your profile and the settings.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -15564,7 +16575,7 @@
     },
     {
       "name": "Hide Premium offers",
-      "description": "Hides the Premium sale campaigns on the lists screen.",
+      "description": "Hides Premium sales on the lists screen, such as Black Friday offers.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -15614,12 +16625,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.2026.12.21.1423",
+              "version": "4.2026.12.24.1446",
               "versionCodes": {
-                "ARM64_V8A": 819,
-                "ARMEABI_V7A": 819,
-                "X86_64": 819,
-                "X86": 819
+                "ARM64_V8A": 820,
+                "ARMEABI_V7A": 820,
+                "X86_64": 820,
+                "X86": 820
               },
               "isExperimental": false,
               "minSdk": null,
@@ -15702,7 +16713,7 @@
     },
     {
       "name": "Hide Rewards tab",
-      "description": "Hides the Rewards tab in the bottom bar.",
+      "description": "Hides the Rewards tab in the bottom bar. The Spam tab then shows again, unless you hide it too.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -15718,12 +16729,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.2026.12.21.1423",
+              "version": "4.2026.12.24.1446",
               "versionCodes": {
-                "ARM64_V8A": 819,
-                "ARMEABI_V7A": 819,
-                "X86_64": 819,
-                "X86": 819
+                "ARM64_V8A": 820,
+                "ARMEABI_V7A": 820,
+                "X86_64": 820,
+                "X86": 820
               },
               "isExperimental": false,
               "minSdk": null,
@@ -15754,12 +16765,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.2026.12.21.1423",
+              "version": "4.2026.12.24.1446",
               "versionCodes": {
-                "ARM64_V8A": 819,
-                "ARMEABI_V7A": 819,
-                "X86_64": 819,
-                "X86": 819
+                "ARM64_V8A": 820,
+                "ARMEABI_V7A": 820,
+                "X86_64": 820,
+                "X86": 820
               },
               "isExperimental": false,
               "minSdk": null,
@@ -15899,12 +16910,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.2026.12.21.1423",
+              "version": "4.2026.12.24.1446",
               "versionCodes": {
-                "ARM64_V8A": 819,
-                "ARMEABI_V7A": 819,
-                "X86_64": 819,
-                "X86": 819
+                "ARM64_V8A": 820,
+                "ARMEABI_V7A": 820,
+                "X86_64": 820,
+                "X86": 820
               },
               "isExperimental": false,
               "minSdk": null,
@@ -15918,7 +16929,7 @@
     {
       "name": "Hide TV channels",
       "description": "Hides where to watch a match and the TV schedule link.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -15993,7 +17004,7 @@
     {
       "name": "Hide Ticket Tracker",
       "description": "Hides the Ticket Tracker page from Favorites.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -16053,42 +17064,6 @@
                 "ARMEABI_V7A": 595048400,
                 "X86_64": 595048400,
                 "X86": 595048400
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide Ummah tab",
-      "description": "Hides the Ummah tab.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
               },
               "isExperimental": false,
               "minSdk": null,
@@ -16170,6 +17145,40 @@
       "options": []
     },
     {
+      "name": "Hide What's new",
+      "description": "Stops the What's new screen from opening after an update.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.appgenix.bizcal",
+          "name": "Business Calendar 2",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#009688",
+          "signatures": [
+            "53d3dc3f50ea8256ea27768bc0c6c24d44c1dcf8b478fa08496a721658a21a8f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.56.0",
+              "versionCodes": {
+                "ARM64_V8A": 256001,
+                "ARMEABI_V7A": 256001,
+                "X86_64": 256001,
+                "X86": 256001
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide You tab",
       "description": "Hides the You tab and puts the profile button back in the search bar.",
       "default": true,
@@ -16195,42 +17204,6 @@
                 "ARMEABI_V7A": 2649009,
                 "X86_64": 2649009,
                 "X86": 2649009
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide activity banners",
-      "description": "Hides event banners, the home pop-up and the floating event icon.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
               },
               "isExperimental": false,
               "minSdk": null,
@@ -16331,12 +17304,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.23.7",
+              "version": "1.23.9",
               "versionCodes": {
-                "ARM64_V8A": 2238,
-                "ARMEABI_V7A": 2238,
-                "X86_64": 2238,
-                "X86": 2238
+                "ARM64_V8A": 2241,
+                "ARMEABI_V7A": 2241,
+                "X86_64": 2241,
+                "X86": 2241
               },
               "isExperimental": false,
               "minSdk": null,
@@ -16524,7 +17497,7 @@
     },
     {
       "name": "Hide betting content",
-      "description": "Hides odds and betting content.",
+      "description": "Hides odds, betting content and surveys.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -16663,7 +17636,7 @@
     },
     {
       "name": "Hide betting promotions",
-      "description": "Hides sportsbook promotions.",
+      "description": "Hides sportsbook promotions. The Betting tab is in Hide main tabs.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -16685,6 +17658,37 @@
                 "ARMEABI_V7A": 11168802,
                 "X86_64": 11168802,
                 "X86": 11168802
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide built-in VPN",
+      "description": "Hides the built-in VPN and its promo while the VPN is off.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF7139",
+          "signatures": [
+            "a78b62a5165b4494b2fead9e76a280d22d937fee6251aece599446b2ea319b04"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "162.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016202823
               },
               "isExperimental": false,
               "minSdk": null,
@@ -16769,7 +17773,7 @@
     },
     {
       "name": "Hide caller ID notifications",
-      "description": "Hides the 'Caller ID is active' and 'Starting caller ID' notifications.",
+      "description": "Hides the 'Caller ID is active' and 'Starting caller ID' notifications. Android may then stop caller ID sooner in the background.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -16785,12 +17789,48 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.2026.12.21.1423",
+              "version": "4.2026.12.24.1446",
               "versionCodes": {
-                "ARM64_V8A": 819,
-                "ARMEABI_V7A": 819,
-                "X86_64": 819,
-                "X86": 819
+                "ARM64_V8A": 820,
+                "ARMEABI_V7A": 820,
+                "X86_64": 820,
+                "X86": 820
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide clipboard previews",
+      "description": "Hides copied text and pictures in the clipboard and on the suggestion strip. Turn it on in Patch settings.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
               },
               "isExperimental": false,
               "minSdk": null,
@@ -16804,7 +17844,7 @@
     {
       "name": "Hide competition cards",
       "description": "Adds switches to hide cards on competition pages.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -16821,12 +17861,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -16840,7 +17880,7 @@
     {
       "name": "Hide competition cards",
       "description": "Adds switches to hide cards on the competition page.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -16876,7 +17916,7 @@
     {
       "name": "Hide competition types",
       "description": "Adds switches to hide women's, youth, reserve, friendly and lower league competitions.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -16914,7 +17954,7 @@
     {
       "name": "Hide competition types",
       "description": "Adds switches that hide women's, youth, reserve, friendly and lower league competitions.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -16951,7 +17991,7 @@
     {
       "name": "Hide competition types",
       "description": "Adds switches that hide women's, youth, reserve, friendly and lower league competitions.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -16969,12 +18009,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -16988,7 +18028,7 @@
     {
       "name": "Hide competition types",
       "description": "Adds a list to hide women's, youth and friendly matches.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -17024,7 +18064,7 @@
     {
       "name": "Hide competition, team and player tabs",
       "description": "Adds switches to hide tabs on competition, team and player pages.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -17060,7 +18100,7 @@
     {
       "name": "Hide competitions",
       "description": "Hides matches of the competitions you pick.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -17098,7 +18138,7 @@
     {
       "name": "Hide competitions",
       "description": "Hides the competitions you pick in Patch settings from match lists, leagues and search.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -17135,7 +18175,7 @@
     {
       "name": "Hide competitions",
       "description": "Hides the competitions you pick in Patch settings from the match lists.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -17153,12 +18193,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -17172,7 +18212,7 @@
     {
       "name": "Hide competitions",
       "description": "Hides the competitions you pick in Patch settings from match lists, leagues and search.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -17209,7 +18249,7 @@
     {
       "name": "Hide competitions by name",
       "description": "Hides competitions whose name has one of your words.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -17247,7 +18287,7 @@
     {
       "name": "Hide competitions by name",
       "description": "Hides competitions whose name has one of the words you type in Patch settings.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -17284,7 +18324,7 @@
     {
       "name": "Hide competitions by name",
       "description": "Hides competitions whose name has one of your words.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -17302,12 +18342,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -17357,7 +18397,7 @@
     {
       "name": "Hide countries",
       "description": "Hides the countries you pick in Patch settings from the match lists.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -17395,7 +18435,7 @@
     {
       "name": "Hide countries",
       "description": "Hides the countries you pick in Patch settings from match lists, leagues and search.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -17432,7 +18472,7 @@
     {
       "name": "Hide countries",
       "description": "Hides every competition of the countries you pick in Patch settings from the match lists.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -17450,12 +18490,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -17469,7 +18509,7 @@
     {
       "name": "Hide countries",
       "description": "Hides the countries you pick in Patch settings from match lists, leagues and search.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -17540,31 +18580,29 @@
       "options": []
     },
     {
-      "name": "Hide feed clutter",
-      "description": "Hides the login, Nearby, Feeds, theme store, recharge and watch-ad reward units.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "name": "Hide feed cards",
+      "description": "Hides the promotion and report cards above the feed. A card about a failed payment stays.",
+      "default": false,
+      "dependencies": [],
       "compatiblePackages": [
         {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
+          "packageName": "com.hevy",
+          "name": "Hevy",
           "description": null,
           "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
+          "appIconColor": "#101012",
           "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
+            "add9aa0d804a1a14a04119d44fa7cb4cc229c86322991eda526f5455d11580ef"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.6.0",
+              "version": "3.6.2",
               "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
+                "ARM64_V8A": 3533118,
+                "ARMEABI_V7A": 3533118,
+                "X86_64": 3533118,
+                "X86": 3533118
               },
               "isExperimental": false,
               "minSdk": null,
@@ -17578,7 +18616,7 @@
     {
       "name": "Hide finished matches",
       "description": "Adds a switch to hide today's finished matches.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -17616,7 +18654,7 @@
     {
       "name": "Hide finished matches",
       "description": "Hides today's finished matches from the match list, except favourites.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -17653,7 +18691,7 @@
     {
       "name": "Hide finished matches",
       "description": "Hides today's finished matches on All Scores.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -17670,12 +18708,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -17689,7 +18727,7 @@
     {
       "name": "Hide finished matches",
       "description": "Adds a switch that hides today's finished matches in the Matches tab.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -17762,7 +18800,7 @@
     {
       "name": "Hide gambling warning pop-up",
       "description": "Skips the responsible-gambling pop-up (Spain) when you open a match with odds.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -17794,6 +18832,50 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Hide headlines with chosen words",
+      "description": "Hides articles in sections and topic lists when the headline or summary has a word you choose.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.guardian",
+          "name": "The Guardian",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#052962",
+          "signatures": [
+            "4965429ead99251c84c2d557d4e6f36c7bc3b35c1ea18e1996bcca13e55a9e7d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.244.23717",
+              "versionCodes": {
+                "ARM64_V8A": 23717,
+                "ARMEABI_V7A": 23717,
+                "X86_64": 23717,
+                "X86": 23717
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "words",
+          "title": "Words",
+          "description": "Words or phrases, separated by commas. Only whole words count; capitals do not matter. Search, saved and related articles and web-only cards are not covered.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Hide hidden apps entry",
@@ -17960,7 +19042,7 @@
     {
       "name": "Hide in line-ups",
       "description": "Adds switches that hide ratings and event icons in match line-ups.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -17996,7 +19078,7 @@
     {
       "name": "Hide in line-ups",
       "description": "Adds switches to hide ratings or goals, cards and subs in football line-ups.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -18019,6 +19101,42 @@
                 "ARMEABI_V7A": 261214003,
                 "X86_64": 261214003,
                 "X86": 261214003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide in recent apps",
+      "description": "Hides what Truecaller shows in the recent apps screen. Needs Android 13 or newer.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.truecaller",
+          "name": "Truecaller",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0087FF",
+          "signatures": [
+            "7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.49.9",
+              "versionCodes": {
+                "ARM64_V8A": 2649009,
+                "ARMEABI_V7A": 2649009,
+                "X86_64": 2649009,
+                "X86": 2649009
               },
               "isExperimental": false,
               "minSdk": null,
@@ -18067,7 +19185,7 @@
     },
     {
       "name": "Hide inbox categories",
-      "description": "Hides the Categories section on the Messages tab.",
+      "description": "Hides the Categories section in the Messages tab.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -18140,7 +19258,7 @@
     {
       "name": "Hide league, team and player tabs",
       "description": "Adds switches to hide tabs on league, team and player pages.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -18177,7 +19295,7 @@
     {
       "name": "Hide line-up ratings",
       "description": "Adds a switch to hide player ratings in line-ups.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -18228,12 +19346,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.3.3",
+              "version": "4.3.5",
               "versionCodes": {
-                "ARM64_V8A": 298,
-                "ARMEABI_V7A": 298,
-                "X86_64": 298,
-                "X86": 298
+                "ARM64_V8A": 301,
+                "ARMEABI_V7A": 301,
+                "X86_64": 301,
+                "X86": 301
               },
               "isExperimental": false,
               "minSdk": null,
@@ -18630,7 +19748,7 @@
     {
       "name": "Hide main tabs",
       "description": "Adds switches to hide tabs from the bottom bar.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -18863,7 +19981,7 @@
     {
       "name": "Hide main tabs",
       "description": "Adds switches to hide tabs from the bottom bar.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -18880,12 +19998,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -18899,7 +20017,7 @@
     {
       "name": "Hide main tabs",
       "description": "Adds switches to hide tabs from the bottom bar.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch"
@@ -19174,7 +20292,7 @@
     },
     {
       "name": "Hide match and tournament tabs",
-      "description": "Hides the tabs you choose on match and tournament pages.",
+      "description": "Hides the tabs you choose on match and tournament pages. Odds are in Hide betting content.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -19291,7 +20409,7 @@
     {
       "name": "Hide match cards",
       "description": "Adds switches to hide cards on the match page.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -19437,7 +20555,7 @@
     {
       "name": "Hide match tabs",
       "description": "Adds switches to hide tabs on the match page.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -19473,8 +20591,97 @@
     },
     {
       "name": "Hide match tabs",
-      "description": "Adds switches to hide tabs on the match page.",
+      "description": "Hides the tabs you choose on football match pages; the row goes too when fewer than two are left. Odds are in Hide betting content.",
       "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.livescore",
+          "name": "Livescore",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#C8102E",
+          "signatures": [
+            "82bf3a1c6498d93a22c4fe6ab8f272d5a8495093a8e04a66b0b1c92cdcd12ebb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.7",
+              "versionCodes": {
+                "ARM64_V8A": 2322,
+                "ARMEABI_V7A": 2322,
+                "X86_64": 2322,
+                "X86": 2322
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideLineups",
+          "title": "Hide Line-ups",
+          "description": "Removes the Line-ups tab from football matches. Cards that open it stay, but tapping them does nothing.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideStats",
+          "title": "Hide Stats",
+          "description": "Removes the Stats tab from football matches. Cards that open it stay, but tapping them does nothing.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTimeline",
+          "title": "Hide Timeline",
+          "description": "Removes the Timeline tab from football matches. Cards that open it stay, but tapping them does nothing.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideTable",
+          "title": "Hide Table",
+          "description": "Removes the Table tab from football matches. Cards that open it stay, but tapping them does nothing.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideDraw",
+          "title": "Hide Draw",
+          "description": "Removes the Draw tab from football matches. Cards that open it stay, but tapping them does nothing.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideHighlights",
+          "title": "Hide Highlights",
+          "description": "Removes the Highlights tab from football matches. Cards that open it stay, but tapping them does nothing.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Hide match tabs",
+      "description": "Adds switches to hide tabs on the match page.",
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -19491,12 +20698,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -19510,7 +20717,7 @@
     {
       "name": "Hide match tabs",
       "description": "Adds switches to hide match page tabs.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -19691,7 +20898,7 @@
     },
     {
       "name": "Hide news",
-      "description": "Hides news, match previews and match reports.",
+      "description": "Hides news, match previews and match reports, but not news alerts.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -19760,9 +20967,161 @@
       "options": []
     },
     {
+      "name": "Hide news tabs",
+      "description": "Hides the tabs you choose on the news page.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.resultadosfutbol.mobile",
+          "name": "BeSoccer",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2E7D32",
+          "signatures": [
+            "97f9d6deb3d9d3ca623528b77dddc530c49516c90e948628e0354bb530cc3b6f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.8.0",
+              "versionCodes": {
+                "ARM64_V8A": 23005556,
+                "ARMEABI_V7A": 23005556,
+                "X86_64": 23005556,
+                "X86": 23005556
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideMyNews",
+          "title": "Hide My News",
+          "description": "Removes the My News tab from the news page.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideFeatured",
+          "title": "Hide Featured",
+          "description": "Removes the Featured tab from the news page.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideMostViewed",
+          "title": "Hide Most viewed",
+          "description": "Removes the Most viewed tab from the news page.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideLatest",
+          "title": "Hide Latest",
+          "description": "Removes the Latest tab from the news page.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideOtherSports",
+          "title": "Hide Others Sports",
+          "description": "Removes the Others Sports tab from the news page.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Hide news with chosen words",
+      "description": "Hides articles whose headline has one of your words.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "eu.livesport.FlashScore_com",
+          "name": "Flashscore",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "2c8830db33069e1beb410e5f37ea0949b4c5852fde108c6e3895738e07226550"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.2",
+              "versionCodes": {
+                "ARM64_V8A": 532,
+                "ARMEABI_V7A": 532,
+                "X86_64": 532,
+                "X86": 532
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download the .apks from apkcube.com"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide news with chosen words",
+      "description": "Hides news whose headline or text has one of your words.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.14",
+              "versionCodes": {
+                "ARM64_V8A": 261214003,
+                "ARMEABI_V7A": 261214003,
+                "X86_64": 261214003,
+                "X86": 261214003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide notification permission prompt",
       "description": "Stops the app asking for notification permission.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -19868,7 +21227,7 @@
     {
       "name": "Hide partner promotions",
       "description": "Hides the \"Watch on\" streaming partner banners.",
-      "default": false,
+      "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
@@ -19900,45 +21259,9 @@
       "options": []
     },
     {
-      "name": "Hide piracy warning",
-      "description": "Removes the not-genuine dialog and toast.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.intsig.camscanner",
-          "name": "CamScanner",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#19BCAA",
-          "signatures": [
-            "7fb4c4f789b7258fc63d300a8e94f393a6a8ec2f29d86dd0cafd1f36347ea23f"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "7.31.5.2612090000",
-              "versionCodes": {
-                "ARM64_V8A": 73151,
-                "ARMEABI_V7A": 73151,
-                "X86_64": 73151,
-                "X86": 73151
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Hide player sheet sections",
       "description": "Adds switches to hide the heatmap, rating breakdown and shot map of a player.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -20044,7 +21367,7 @@
     {
       "name": "Hide predictions and challenges",
       "description": "Hides fan predictions, Pick'em and the weekly challenge reminders.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
@@ -20107,42 +21430,6 @@
                 "ARMEABI_V7A": 595048400,
                 "X86_64": 595048400,
                 "X86": 595048400
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide premium banners",
-      "description": "Hides the membership banners and pop-ups.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
               },
               "isExperimental": false,
               "minSdk": null,
@@ -20301,7 +21588,7 @@
     {
       "name": "Hide promotional prompts",
       "description": "Hides the recurring default browser, rating and promo prompts.",
-      "default": false,
+      "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
@@ -20316,7 +21603,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -20428,6 +21715,40 @@
     },
     {
       "name": "Hide promotions",
+      "description": "Hides the Pro offer, changelog, price change and survey tiles on the home screen.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "bitpit.launcher",
+          "name": "Niagara Launcher",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#03004C",
+          "signatures": [
+            "ccb918002c40334b416899258de4f730a36c5d38821b3cb6fcb8c15a4b8198ed"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.16.42",
+              "versionCodes": {
+                "ARM64_V8A": 1649,
+                "ARMEABI_V7A": 1649,
+                "X86_64": 1649,
+                "X86": 1649
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide promotions",
       "description": "Hides the Apple Music and Apple Music Classical offers.",
       "default": true,
       "dependencies": [],
@@ -20498,7 +21819,7 @@
     },
     {
       "name": "Hide promotions",
-      "description": "Hides promo banners, referral offers, share and invite cards and Who viewed me promos.",
+      "description": "Hides promo banners, referral offers, share and invite cards and the Who viewed me banner after calls.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -20522,42 +21843,6 @@
                 "ARMEABI_V7A": 2649009,
                 "X86_64": 2649009,
                 "X86": 2649009
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide shortcut promotions",
-      "description": "Hides the Egg and Rebates shortcuts.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.fyxtech.muslim",
-          "name": "WeMuslim",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A63B",
-          "signatures": [
-            "5d8c442d9373ce3ce62410957a6ae3ab3a559097ff1e83f59888cf78fcdbee0c"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 153,
-                "ARMEABI_V7A": 153,
-                "X86_64": 153,
-                "X86": 153
               },
               "isExperimental": false,
               "minSdk": null,
@@ -20793,7 +22078,7 @@
     },
     {
       "name": "Hide sponsored content",
-      "description": "Hides sponsored links and articles. The news feed may show few posts.",
+      "description": "Hides sponsored links, sponsored articles and the Shopping folder, so the news feed may show few posts.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -20859,7 +22144,7 @@
     {
       "name": "Hide sports",
       "description": "Adds switches to hide sports you don't follow.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -20931,7 +22216,7 @@
     },
     {
       "name": "Hide subscription offers",
-      "description": "Hides the plan purchase buttons in Premium settings.",
+      "description": "Hides the plan purchase buttons in Settings > Premium.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -21309,7 +22594,7 @@
     },
     {
       "name": "Hide upsells",
-      "description": "Hides the upgrade offer.",
+      "description": "Hides the upgrade offers in the mail list. Upgrade in Settings stays.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -21365,6 +22650,40 @@
                 "ARMEABI_V7A": 710046456,
                 "X86_64": 710046456,
                 "X86": 710046456
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep app drawer position",
+      "description": "The app drawer opens where you left it instead of at the top.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.actionlauncher.playstore",
+          "name": "Action Launcher",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#009688",
+          "signatures": [
+            "5f8dbfbee8b6372d3a515ab6f748fa894325ea40568ed6036a55f77cbcab41a2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "53.0",
+              "versionCodes": {
+                "ARM64_V8A": 53000001,
+                "ARMEABI_V7A": 53000001,
+                "X86_64": 53000001,
+                "X86": 53000001
               },
               "isExperimental": false,
               "minSdk": null,
@@ -21477,7 +22796,7 @@
     {
       "name": "Keep screen on",
       "description": "Keeps the screen on while the app is open.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -21513,7 +22832,7 @@
     {
       "name": "Keep screen on",
       "description": "Keeps the screen on while a match page is open.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -21566,12 +22885,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -21585,7 +22904,7 @@
     {
       "name": "Keep screen on in matches",
       "description": "Keeps the screen on while a match page is open.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch"
@@ -21621,7 +22940,7 @@
     },
     {
       "name": "Keep toolbar visible",
-      "description": "Stops the toolbars from hiding while you scroll.",
+      "description": "Stops the toolbars from hiding while you scroll, so \"Auto-hide toolbar with accessibility services\" has no effect.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -21639,7 +22958,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -21652,8 +22971,8 @@
     },
     {
       "name": "Key vibration length",
-      "description": "Adds a key vibration length slider to Key-tap feedback.",
-      "default": false,
+      "description": "Adds a key vibration length slider to Touch feedback. Non-Samsung phones also need Restore key vibration.",
+      "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
@@ -21859,6 +23178,76 @@
       "options": []
     },
     {
+      "name": "Lock desktop when screen turns off",
+      "description": "Locks an unlocked desktop again when the screen turns off, if you have used the desktop lock before.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.actionlauncher.playstore",
+          "name": "Action Launcher",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#009688",
+          "signatures": [
+            "5f8dbfbee8b6372d3a515ab6f748fa894325ea40568ed6036a55f77cbcab41a2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "53.0",
+              "versionCodes": {
+                "ARM64_V8A": 53000001,
+                "ARMEABI_V7A": 53000001,
+                "X86_64": 53000001,
+                "X86": 53000001
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Lock home screen editing again",
+      "description": "Adds settings that lock home screen editing again when the screen turns off or after a while.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "ginlemon.flowerfree",
+          "name": "Smart Launcher",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2196F3",
+          "signatures": [
+            "dbc3effb13da2f7447a07f29b9e9c605e301d001196301897a1656c75b22de60"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.6 build 031",
+              "versionCodes": {
+                "ARM64_V8A": 660310,
+                "ARMEABI_V7A": 660310,
+                "X86_64": 660310,
+                "X86": 660310
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Log filter update errors",
       "description": "Writes AdGuard's filter update errors to the system log.",
       "default": false,
@@ -21943,6 +23332,42 @@
                 "ARMEABI_V7A": 660310,
                 "X86_64": 660310,
                 "X86": 660310
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Low memory mode",
+      "description": "Experimental: adds a switch for Sofascore's own mode for weak phones. Leaves out some videos and live extras.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.14",
+              "versionCodes": {
+                "ARM64_V8A": 261214003,
+                "ARMEABI_V7A": 261214003,
+                "X86_64": 261214003,
+                "X86": 261214003
               },
               "isExperimental": false,
               "minSdk": null,
@@ -22040,8 +23465,8 @@
       "options": [
         {
           "key": "pinnedClips",
-          "title": "Pinned clips",
-          "description": "How many clipboard items can be pinned (stock: 20). 20 places in the clipboard history always stay free.",
+          "title": "Pinned items",
+          "description": "How many clipboard items can be pinned (stock: 20). Pinning stops 20 places before the clipboard history is full.",
           "required": true,
           "type": "kotlin.Int",
           "default": 50,
@@ -22055,7 +23480,7 @@
     {
       "name": "Move address bar to the bottom",
       "description": "Moves the address bar to the bottom of the screen.",
-      "default": true,
+      "default": false,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -22078,6 +23503,40 @@
                 "ARMEABI_V7A": 403521649,
                 "X86_64": 403521649,
                 "X86": 403521649
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Mute video autoplay",
+      "description": "Videos that start on their own play without sound until you tap them.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "dk.ekstrabladet.breakingnews",
+          "name": "Ekstra Bladet",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "7a866b4e501bae03df60687e1c574d041061fc01e40e7e077ac6e85849e580d2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.09.20",
+              "versionCodes": {
+                "ARM64_V8A": 90318107,
+                "ARMEABI_V7A": 90318107,
+                "X86_64": 90318107,
+                "X86": 90318107
               },
               "isExperimental": false,
               "minSdk": null,
@@ -22247,6 +23706,81 @@
       "options": []
     },
     {
+      "name": "Only show matches between two times",
+      "description": "Adds a setting that only shows matches between two times in the match lists.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "eu.livesport.FlashScore_com",
+          "name": "Flashscore",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "2c8830db33069e1beb410e5f37ea0949b4c5852fde108c6e3895738e07226550"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.2",
+              "versionCodes": {
+                "ARM64_V8A": 532,
+                "ARMEABI_V7A": 532,
+                "X86_64": 532,
+                "X86": 532
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download the .apks from apkcube.com"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Only show matches between two times",
+      "description": "Adds a setting that only shows matches between two times in the Matches tab.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sofascore.results",
+          "name": "Sofascore",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#384CF4",
+          "signatures": [
+            "ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.14",
+              "versionCodes": {
+                "ARM64_V8A": 261214003,
+                "ARMEABI_V7A": 261214003,
+                "X86_64": 261214003,
+                "X86": 261214003
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Open Breezy Weather",
       "description": "Long-pressing the hourly weather opens Breezy Weather instead of OpenWeather.",
       "default": false,
@@ -22317,7 +23851,7 @@
     {
       "name": "Open articles in browser",
       "description": "Opens news articles from other sites in your browser instead of inside the app.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -22421,7 +23955,7 @@
     {
       "name": "Open links in browser",
       "description": "Opens links in your default browser instead of the in-app browser.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -22478,6 +24012,115 @@
                 "ARMEABI_V7A": 2322,
                 "X86_64": 2322,
                 "X86": 2322
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Own swipe gestures",
+      "description": "Lets you pick what a swipe with two or three fingers over the keys does. Turn it on in Patch settings.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Paste as plain text",
+      "description": "Pastes an item you tap in the clipboard without its formatting. Turn it on in Patch settings.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Paste several clips",
+      "description": "Adds a paste button for the items you tick in the clipboard. Turn it on in Patch settings.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3E91FF",
+          "signatures": [
+            "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.9.50.48",
+              "versionCodes": {
+                "ARM64_V8A": 595048400,
+                "ARMEABI_V7A": 595048400,
+                "X86_64": 595048400,
+                "X86": 595048400
               },
               "isExperimental": false,
               "minSdk": null,
@@ -22622,12 +24265,49 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Patch settings",
+      "description": "Adds a screen to turn supported features on or off.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "ginlemon.flowerfree",
+          "name": "Smart Launcher",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2196F3",
+          "signatures": [
+            "dbc3effb13da2f7447a07f29b9e9c605e301d001196301897a1656c75b22de60"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.6 build 031",
+              "versionCodes": {
+                "ARM64_V8A": 660310,
+                "ARMEABI_V7A": 660310,
+                "X86_64": 660310,
+                "X86": 660310
               },
               "isExperimental": false,
               "minSdk": null,
@@ -22749,8 +24429,42 @@
       "options": []
     },
     {
+      "name": "Play last station at launch",
+      "description": "Plays the last station when the app starts from its icon.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.streema.simpleradio",
+          "name": "Simple Radio",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF6D00",
+          "signatures": [
+            "e9dc74df7439ad7a73c7cb916b7dd5697281e0a3f6bfac93208ec7bd9f70725a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.3.2",
+              "versionCodes": {
+                "ARM64_V8A": 908,
+                "ARMEABI_V7A": 908,
+                "X86_64": 908,
+                "X86": 908
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Preserve last active tab",
-      "description": "Keeps your last open tab on start instead of opening a new tab page after a break.",
+      "description": "Keeps your last open tab on start instead of opening a new tab page after a break. Brave has the same setting: \"Last open tab\" under \"Opening Screen\".",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -22766,7 +24480,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -22886,7 +24600,7 @@
     {
       "name": "Quiet hours",
       "description": "Adds quiet hours for match and news alerts.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -22921,8 +24635,8 @@
     },
     {
       "name": "Quiet hours",
-      "description": "Drops alerts between two times you pick. They don't arrive later.",
-      "default": false,
+      "description": "Between two times you pick, alerts are dropped and the live match notification pauses.",
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -22958,7 +24672,7 @@
     {
       "name": "Quiet hours",
       "description": "Adds a setting that keeps alerts silent between two times you pick.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -23029,7 +24743,7 @@
     },
     {
       "name": "Remove PDF watermark",
-      "description": "Stops the Scanned with CamScanner watermark from being drawn into PDFs.",
+      "description": "Leaves the \"Scanned with CamScanner\" mark out of PDFs.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -23167,7 +24881,7 @@
     },
     {
       "name": "Remove screenshot restriction",
-      "description": "Allows screenshots and screen recording in apps that block them.",
+      "description": "Allows screenshots and screen recording in apps that block them, also on password screens. The app's own setting for this then has no effect.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": null,
@@ -23392,7 +25106,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -23453,7 +25167,7 @@
     {
       "name": "Separate alert types",
       "description": "Lets you set a sound for each kind of match alert.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -23489,7 +25203,7 @@
     {
       "name": "Separate red card and penalty alerts",
       "description": "Adds a switch that gives red card and penalty alerts their own Android channels.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -23702,7 +25416,7 @@
     },
     {
       "name": "Simpler match rows",
-      "description": "Adds switches to hide team logos, the bell and small icons in match lists.",
+      "description": "Adds switches to hide team logos, the bell and small icons in the main match lists.",
       "default": false,
       "dependencies": [
         "BytecodePatch",
@@ -23744,6 +25458,40 @@
       "dependencies": [],
       "compatiblePackages": [
         {
+          "packageName": "com.twodoor.bookly",
+          "name": "Bookly",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2E7D5B",
+          "signatures": [
+            "abe821f2d1f04d226fe1e994f68e13929c2b75745a8c0ed08fffa7bd1a362255"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.7",
+              "versionCodes": {
+                "ARM64_V8A": 511,
+                "ARMEABI_V7A": 511,
+                "X86_64": 511,
+                "X86": 511
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip ad consent form",
+      "description": "Skips the ad consent form. Leave this off if you keep ads or live stream ads.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
           "packageName": "ro.rcsrds.digisport",
           "name": "Digi Sport",
           "description": null,
@@ -23761,6 +25509,78 @@
                 "ARMEABI_V7A": 77,
                 "X86_64": 77,
                 "X86": 77
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip ad consent form",
+      "description": "Skips the ad consent form and turns off ads.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilefootie.wc2010",
+          "name": "FotMob",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00985F",
+          "signatures": [
+            "99eb36651caf7752dc34770ee1afbf5b5f4e07a906243904104eb5acc9ffbaf4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "246.18986.20261214",
+              "versionCodes": {
+                "ARM64_V8A": 18986,
+                "ARMEABI_V7A": 18986,
+                "X86_64": 18986,
+                "X86": 18986
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip ad consent form",
+      "description": "Skips the ad consent form. Also turns on \"Disable ads\".",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.melodis.midomiMusicIdentifier.freemium",
+          "name": "SoundHound",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": [
+            "56d8b2577bea4cb34487e6c60225f1e3f0abc39e24fd34e45769876ebb062a3c"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.5.8",
+              "versionCodes": {
+                "ARM64_V8A": 21134,
+                "ARMEABI_V7A": 21134,
+                "X86_64": 21134,
+                "X86": 21134
               },
               "isExperimental": false,
               "minSdk": null,
@@ -23823,12 +25643,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.2026.12.21.1423",
+              "version": "4.2026.12.24.1446",
               "versionCodes": {
-                "ARM64_V8A": 819,
-                "ARMEABI_V7A": 819,
-                "X86_64": 819,
-                "X86": 819
+                "ARM64_V8A": 820,
+                "ARMEABI_V7A": 820,
+                "X86_64": 820,
+                "X86": 820
               },
               "isExperimental": false,
               "minSdk": null,
@@ -23948,7 +25768,7 @@
     {
       "name": "Slower widget refresh",
       "description": "Refreshes home screen widgets every hour instead of every 30 minutes.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -24020,7 +25840,7 @@
     },
     {
       "name": "Spoiler-free mode",
-      "description": "Hides live scores and goal alerts for matches and competitions you mark.",
+      "description": "Hides live scores and alerts for matches and competitions you mark.",
       "default": true,
       "dependencies": [
         "BytecodePatch",
@@ -24057,7 +25877,7 @@
     },
     {
       "name": "Spoiler-free mode",
-      "description": "Hides scores and goal alerts of matches and competitions you mark on their page. Standings and news still show results.",
+      "description": "Hides the scores and alerts of matches and competitions you mark, until full time.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -24075,12 +25895,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -24093,7 +25913,7 @@
     },
     {
       "name": "Spoiler-free mode",
-      "description": "Lets you hide scores for matches and competitions you mark, and goal alerts for matches you mark.",
+      "description": "Lets you hide scores and goal alerts for matches and competitions you mark.",
       "default": true,
       "dependencies": [
         "BytecodePatch",
@@ -24195,12 +26015,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.3.3",
+              "version": "4.3.5",
               "versionCodes": {
-                "ARM64_V8A": 298,
-                "ARMEABI_V7A": 298,
-                "X86_64": 298,
-                "X86": 298
+                "ARM64_V8A": 301,
+                "ARMEABI_V7A": 301,
+                "X86_64": 301,
+                "X86": 301
               },
               "isExperimental": false,
               "minSdk": null,
@@ -24501,12 +26321,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "15.0.4",
+              "version": "15.0.5",
               "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
+                "ARM64_V8A": 1505,
+                "ARMEABI_V7A": 1505,
+                "X86_64": 1505,
+                "X86": 1505
               },
               "isExperimental": false,
               "minSdk": null,
@@ -24519,7 +26339,7 @@
     },
     {
       "name": "Spoof signature",
-      "description": "Fixes sign-in, Google features and the Spotify connection.",
+      "description": "Fixes sign-in, Google features and, except on Root Mount installs, the Spotify login.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -24694,7 +26514,7 @@
     {
       "name": "Start sport",
       "description": "Adds a setting to start the app on the sport you choose.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -24829,7 +26649,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -24843,7 +26663,7 @@
     {
       "name": "Stop promo notifications",
       "description": "Stops Brave's reminder notifications and the notification opt-in prompt.",
-      "default": false,
+      "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
@@ -24858,7 +26678,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -24921,7 +26741,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -24950,7 +26770,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -25377,40 +27197,6 @@
       "dependencies": [],
       "compatiblePackages": [
         {
-          "packageName": "com.scores365",
-          "name": "365Scores",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFC107",
-          "signatures": [
-            "08ab809258f8d7c0ac7451033d6b12c8ca70053ab4f37942fc988cb6571b963b"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "15.0.4",
-              "versionCodes": {
-                "ARM64_V8A": 1504,
-                "ARMEABI_V7A": 1504,
-                "X86_64": 1504,
-                "X86": 1504
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Themed icon",
-      "description": "Lets the app icon follow Android's themed icons.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
           "packageName": "com.ztnstudio.notepad",
           "name": "#Notepad",
           "description": null,
@@ -25544,7 +27330,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -25593,9 +27379,43 @@
       "options": []
     },
     {
+      "name": "Turn off next episode autoplay",
+      "description": "The next episode starts when you tap it, not when the countdown ends.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "yiuo.mobile.tv",
+          "name": "YouSee Play",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#00DC00",
+          "signatures": [
+            "54c2ab666332018c0e5f3870a78a185f84ae1b6ce870d0360bf7786cf9e1b9c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.13.0 (build 22073)",
+              "versionCodes": {
+                "ARM64_V8A": 130130000,
+                "ARMEABI_V7A": 130130000,
+                "X86_64": 130130000,
+                "X86": 130130000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Turn off video autoplay",
       "description": "Highlight videos wait for a tap instead of playing on their own.",
-      "default": false,
+      "default": true,
       "dependencies": [
         "BytecodePatch"
       ],
@@ -25942,7 +27762,7 @@
     },
     {
       "name": "Use custom font",
-      "description": "Replaces FotMob's font with TTF or OTF files you choose.",
+      "description": "Replaces FotMob's font with TTF or OTF files you choose. Use system font wins while it is on.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -26111,7 +27931,7 @@
     },
     {
       "name": "Use system font",
-      "description": "Uses the system font instead of the app's own font.",
+      "description": "Uses the system font instead of the app's own or your custom font.",
       "default": false,
       "dependencies": [
         "BytecodePatch",
@@ -26167,7 +27987,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.101.67",
+              "version": "1.101.68",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -26180,7 +28000,7 @@
     },
     {
       "name": "Voice input without navigation bar button",
-      "description": "Starts voice input without asking for the keyboard button on the navigation bar.",
+      "description": "Starts voice input without asking for the keyboard button on the navigation bar. Turn it on in Patch settings.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -26216,7 +28036,7 @@
     },
     {
       "name": "Volume keys move the cursor",
-      "description": "Moves the cursor with the volume keys while the keyboard is open.",
+      "description": "Moves the cursor with the volume keys while the keyboard is open. With Select on in the text editing row they select text.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -26240,6 +28060,40 @@
                 "ARMEABI_V7A": 595048400,
                 "X86_64": 595048400,
                 "X86": 595048400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Warn about forgotten attachments",
+      "description": "Asks before sending when your message mentions an attachment but has none.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.kman.AquaMail",
+          "name": "Aqua Mail",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00B0FF",
+          "signatures": [
+            "da3a93962f82949130f2869637f7abbd0d8f4fff3527a089b06a1078acb7d684"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8.4",
+              "versionCodes": {
+                "ARM64_V8A": 200804039,
+                "ARMEABI_V7A": 200804039,
+                "X86_64": 200804039,
+                "X86": 200804039
               },
               "isExperimental": false,
               "minSdk": null,

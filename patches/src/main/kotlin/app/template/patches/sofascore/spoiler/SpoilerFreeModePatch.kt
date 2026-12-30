@@ -66,12 +66,12 @@ internal val SPOILER_FREE_MODE = HevalFeature(
     icon = "eye_off",
 )
 
-/** Surface: pushes of marked matches. */
+/** Surface: pushes of marked matches, and of the matches of marked competitions the app has shown (2026-12-26). */
 internal val SPOILER_NOTIFICATIONS = HevalFeature(
     id = "sofascore.spoiler_notifications",
     calm = true,
     name = "Hide alerts for marked matches",
-    description = "Blocks alerts for marked matches; full time passes unless final scores stay hidden.",
+    description = "Blocks alerts for marked matches and competitions, once the app has listed the match.",
     category = SofascoreControlsCategory.SPOILER_FREE,
     icon = "eye_off",
     dependencies = listOf(SPOILER_FREE_MODE.id),
@@ -121,7 +121,7 @@ internal val SPOILER_MATCH_PAGE = HevalFeature(
 internal val SPOILER_KEEP_FINAL_HIDDEN = HevalFeature(
     id = "sofascore.spoiler_keep_final",
     name = "Keep final scores hidden",
-    description = "Keeps the scores of marked matches hidden after full time too.",
+    description = "Keeps the scores of marked matches hidden after full time, and blocks the full-time alert.",
     category = SofascoreControlsCategory.SPOILER_FREE,
     default = false,
     icon = "eye_off",
@@ -750,6 +750,162 @@ private fun BytecodePatchContext.searchRow(): Pair<MutableMethod, FieldReference
     return method to field
 }
 
+/** The match card of the team page and the competition page (kept name) and its texts that SpoilerFree.maskFeaturedMatch looks up by name. */
+internal const val FEATURED_MATCH_VIEW = "Lcom/sofascore/results/view/FeaturedMatchView;"
+internal val FEATURED_TEXT_IDS = listOf("primary_score_home", "primary_score_away", "additional_text", "bottom_text")
+
+/**
+ * The match card's bind (26.12.14: FeaturedMatchView.h(hp9, Z, lwg, Z, Boolean)V): the card's one method that reads
+ * both scores. Holds every return (26.12.14: three; two of them follow a call that only throws, for a missing
+ * LayoutParams) and the only Event field of its first parameter (the card's data).
+ */
+private class FeaturedMatch(val method: MutableMethod, val returns: List<Int>, val event: String)
+
+private fun BytecodePatchContext.featuredMatch(): FeaturedMatch {
+    val card = mutableClassDefBy(FEATURED_MATCH_VIEW)
+    val binds = card.methods.filter { m ->
+        val called = m.implementation?.instructions?.mapNotNull { it.methodRef() }?.filter { it.definingClass == EVENT }?.map { it.name }.orEmpty()
+        m.returnType == "V" && !m.isStatic() && called.containsAll(listOf("getHomeScore\$default", "getAwayScore\$default"))
+    }
+    val method = binds.singleOrNull() ?: throw PatchException("$FEATURED_MATCH_VIEW has ${binds.size} methods that read both scores, expected one")
+    val label = "$FEATURED_MATCH_VIEW->${method.name}"
+    val loaded = card.methods.flatMap { m -> m.implementation?.instructions?.mapNotNull { (it as? NarrowLiteralInstruction)?.narrowLiteral }.orEmpty() }.toSet()
+    FEATURED_TEXT_IDS.filterNot { resourceId(ResourceType.ID, it).toInt() in loaded }.takeIf { it.isNotEmpty() }?.let {
+        throw PatchException("$FEATURED_MATCH_VIEW does not look up its texts $it")
+    }
+    val data = method.params().firstOrNull()?.takeIf { it.startsWith("L") } ?: throw PatchException("$label takes ${method.params()}, expected the card's data first")
+    val events = classDefBy(data).fields.filter { it.type == EVENT && !AccessFlags.STATIC.isSet(it.accessFlags) }
+    val event = events.singleOrNull() ?: throw PatchException("$label: $data has ${events.size} Event fields, expected one")
+    val insns = method.instructions.toList()
+    val returns = insns.indices.filter { insns[it].opcode == Opcode.RETURN_VOID }
+    if (returns.isEmpty()) throw PatchException("$label has no return")
+    val p0 = method.implementation!!.registerCount - 1 - method.params().size - method.params().count { it == "J" || it == "D" }
+    if (insns.any { it.writes(p0) || it.writes(p0 + 1) }) throw PatchException("$label overwrites p0 (the card) or p1 (its data)")
+    method.requireLocals(2)
+    return FeaturedMatch(method, returns, "$data->${event.name}:$EVENT")
+}
+
+/**
+ * Where a method copies the result of a match into a model (step 19): [at] is right after both display scores and the
+ * winner code were read from the match in [event]; [values] are the registers that hold them.
+ */
+private class CopiedResult(val method: MutableMethod, val at: Int, val event: Int, val values: List<Int>)
+
+/** The start of the toString of the two models: a day of the team calendar, and the match of a Never Miss card. */
+internal val RESULT_MODELS = listOf("Event(dayOfMonth=", "FeedEvent(id=")
+
+/**
+ * The one method that makes the model whose toString starts with [toString] and reads a match's scores and winner for it
+ * (26.12.14: l5g.G for the calendar, odk.J for Never Miss).
+ */
+private fun BytecodePatchContext.copiedResult(toString: String): CopiedResult {
+    fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.isRead(name: String) =
+        methodRef()?.let { it.definingClass == EVENT && (it.name == name || it.name == "$name\$default") } == true
+    val models = mutableListOf<String>()
+    classDefForEach { classDef ->
+        val names = classDef.methods.any { m ->
+            m.name == "toString" && m.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == toString } == true
+        }
+        if (names) models += classDef.type
+    }
+    val model = models.singleOrNull() ?: throw PatchException("${models.size} classes are called \"$toString\", expected one")
+    val reads = listOf("getHomeScore", "getAwayScore", "getWinnerCode")
+    val found = mutableListOf<Pair<String, Method>>()
+    classDefForEach { classDef ->
+        classDef.methods.forEach { m ->
+            val insns = m.implementation?.instructions?.toList() ?: return@forEach
+            if (insns.any { it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == model } &&
+                reads.all { name -> insns.any { it.isRead(name) } }
+            ) {
+                found += classDef.type to m
+            }
+        }
+    }
+    val (type, builder) = found.singleOrNull() ?: throw PatchException("${found.size} methods make a \"$toString\" model from a match's scores, expected one")
+    val label = "$type->${builder.name}"
+    val method = mutableClassDefBy(type).methods.single { it.name == builder.name && it.params() == builder.params() && it.returnType == builder.returnType }
+    val insns = method.instructions.toList()
+
+    /** Index of the move-result-object of the call at [call]. */
+    fun resultOf(call: Int): Int = (call + 1).also {
+        if (insns[it].opcode != Opcode.MOVE_RESULT_OBJECT) throw PatchException("$label does not keep the result of the call at $call")
+    }
+    fun register(index: Int) = (insns[index] as OneRegisterInstruction).registerA
+    val calls = reads.map { name -> insns.indices.singleOrNull { insns[it].isRead(name) } ?: throw PatchException("$label does not read $name exactly once") }
+    val event = calls.map { insns[it].registers().first() }.distinct().singleOrNull() ?: throw PatchException("$label reads the result of more than one match")
+    // A score is an object, its number is read right after it; the winner code is the number itself.
+    val results = calls.map(::resultOf).mapIndexed { i, result ->
+        if (reads[i] == "getWinnerCode") return@mapIndexed result
+        val display = insns[result + 1]
+        if (display.methodRef()?.name != "getDisplay" || display.registers() != listOf(register(result))) throw PatchException("$label does not read the display score after ${reads[i]}")
+        resultOf(result + 1)
+    }
+    val at = results.max() + 1
+    if ((calls.min() until at).any { insns[it].writes(event) }) throw PatchException("$label overwrites the match v$event")
+    results.forEach { result ->
+        if ((result + 1 until at).any { insns[it].writes(register(result)) }) throw PatchException("$label overwrites v${register(result)} before all of the result is read")
+    }
+    val values = results.map(::register)
+    if ((values + event).distinct().size != 4 || (values + event).any { it > 15 }) throw PatchException("$label: the match v$event and its result $values do not fit the hook")
+    method.requireNoBranchTargetAt(at, "Spoiler-free result hook")
+    return CopiedResult(method, at, event, values)
+}
+
+/**
+ * The share button (26.12.14: the R8-merged coroutine g12.invokeSuspend): the one method with the text format
+ * "home 2-1 away". It asks whether the status is "notstarted" and, if so, jumps past that format to "home - away".
+ * Holds the index of that jump, the register it tests and the register of the match (tested with instance-of Event
+ * and copied to the register the status is read from).
+ */
+private class ShareText(val method: MutableMethod, val jump: Int, val notStarted: Int, val event: Int)
+
+internal const val SHARED_SCORE_FORMAT = "%s %s-%s %s"
+
+private fun BytecodePatchContext.shareText(): ShareText {
+    fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.text() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
+    val found = mutableListOf<Pair<String, Method>>()
+    classDefForEach { classDef ->
+        classDef.methods.forEach { m ->
+            if (m.implementation?.instructions?.any { it.text() == SHARED_SCORE_FORMAT } == true) found += classDef.type to m
+        }
+    }
+    val (type, share) = found.singleOrNull() ?: throw PatchException("${found.size} methods write a score as \"$SHARED_SCORE_FORMAT\", expected one (the share button)")
+    val label = "$type->${share.name}"
+    val method = mutableClassDefBy(type).methods.single { it.name == share.name && it.params() == share.params() && it.returnType == share.returnType }
+    val insns = method.instructions.toList()
+    val format = insns.indices.singleOrNull { insns[it].text() == SHARED_SCORE_FORMAT } ?: throw PatchException("$label writes the score more than once")
+    val asked = (format - 1 downTo 0).firstOrNull { insns[it].text() == "notstarted" } ?: throw PatchException("$label does not ask for \"notstarted\" before it writes the score")
+    val jump = asked + 3
+    val equal = insns[asked + 1].methodRef()
+    val result = insns[asked + 2]
+    if (insns[asked + 1].opcode != Opcode.INVOKE_STATIC || equal == null || equal.returnType != "Z" || equal.parameterTypes.size != 2 ||
+        result.opcode != Opcode.MOVE_RESULT || insns[jump].opcode != Opcode.IF_NEZ ||
+        (insns[jump] as OneRegisterInstruction).registerA != (result as OneRegisterInstruction).registerA
+    ) {
+        throw PatchException("$label: \"notstarted\" is not compared and jumped on right away")
+    }
+    val offsets = insns.runningFold(0) { at, insn -> at + insn.codeUnits }
+    if (offsets.indexOf(offsets[jump] + (insns[jump] as OffsetInstruction).codeOffset) <= format) {
+        throw PatchException("$label: a match that has not started does not jump past the score")
+    }
+    val status = (asked - 1 downTo 0).firstOrNull { insns[it].methodRef()?.let { r -> r.definingClass == EVENT && r.name == "getStatusType" } == true }
+        ?: throw PatchException("$label reads no status before it asks for \"notstarted\"")
+    val test = (status - 1 downTo 0).firstOrNull { insns[it].opcode == Opcode.INSTANCE_OF && ((insns[it] as ReferenceInstruction).reference as TypeReference).type == EVENT }
+        ?: throw PatchException("$label does not test for an Event before it reads the status")
+    val event = (insns[test] as TwoRegisterInstruction).registerB
+    val receiver = insns[status].registers().first()
+    val copies = (test + 1 until status).filter { insns[it].writes(receiver) && insns[it].opcode != Opcode.CHECK_CAST }
+    val copy = copies.singleOrNull()?.let { insns[it] }
+    if (receiver != event && (copy?.opcode !in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16) || (copy as TwoRegisterInstruction).registerB != event)) {
+        throw PatchException("$label: the status is not read from the match v$event")
+    }
+    if ((test + 1 until jump).any { insns[it].writes(event) }) throw PatchException("$label overwrites the match v$event before the score is written")
+    val notStarted = (result as OneRegisterInstruction).registerA
+    if (event == notStarted || event > 15 || notStarted > 15) throw PatchException("$label: the match v$event and the answer v$notStarted do not fit the hook")
+    method.requireNoBranchTargetAt(jump, "Spoiler-free shared text hook")
+    return ShareText(method, jump, notStarted, event)
+}
+
 /**
  * The Details tab's esports block (26.12.07: pm7.onChanged): after reading the games, the method asks
  * the match for its best-of and skips the whole series block (best-of strip, games title, game rows,
@@ -878,8 +1034,11 @@ private fun MutableMethod.reaches(from: Int, to: Int): Boolean {
 //    at entry when the "notification" JSON opens a marked event ("open": target details, highlights
 //    or lineups, "id" the event id), except the full-time result ("icon" "finish") while
 //    sofascore.spoiler_keep_final is off (2026-11-22; a push without a readable icon is dropped).
-//    The message bundle is RemoteMessage's only Bundle field. Pushes carry no competition id, so a
-//    marked competition does not block its pushes (only marked matches do). Not covered: pushes
+//    The message bundle is RemoteMessage's only Bundle field. Pushes carry no competition id: since
+//    2026-12-26 the event id is looked up among the matches the app has shown (EventCompetitions; those of
+//    a marked competition are stored, at most 2000), so a marked competition blocks its matches' pushes
+//    too; a match the app has never shown still sends its alerts. The full-time push of a marked match
+//    also tells the standings rule (step 14) that it is over. Not covered: pushes
 //    with a notification payload shown by the system itself while the app is in the background
 //    (they never reach this method), and alerts stored before the user marked the match, which can
 //    reappear stacked under a later allowed push of the same group (blocked pushes are never stored).
@@ -976,10 +1135,9 @@ private fun MutableMethod.reaches(from: Int, to: Int): Boolean {
 // standings table of the competition and team pages (covered by phase 7), featured players (the FEATURED_PLAYERS module is dropped
 // since phase 5 by name only; not traced, runtime NOT_RUN), the volleyball collapsed score
 // (its visibility is reset by the app bar while scrolling), and chat message text; elsewhere
-// favourites screens outside the Compose rows, featured match views (FeaturedMatchView), the basic
-// event data and feed event cards (no Event-carrying producer was traced), team form (it lists
-// finished matches, so it only matters with Keep final scores hidden), standings form, the ongoing
-// match notification, the winner colour of the team names (list rows, widget and search) and the
+// favourites screens outside the Compose rows, the odds under the match card of step 17, the goals
+// in the graphs, shot maps and statistics of Never Miss cards and the texts of their posts, team form (it lists finished matches, so it only matters with
+// Keep final scores hidden), standings form, the winner colour of the team names (list rows, widget and search) and the
 // extra info text of a Compose row, Wear and lock-screen notifications. The tabs come back only at the
 // next head refresh after full time, not at once. Which header, module, tab and adapter each sport
 // uses is read from the code (26.11.09), not observed on a device. A Compose row kept in memory (the
@@ -1033,8 +1191,8 @@ private fun MutableMethod.reaches(from: Int, to: Int): Boolean {
 //    tie (the block's event ids hold the match id, or the block lists both of its teams) and the tie is
 //    live (CupTreeBlock.eventInProgress) or the match was last seen live, or with final scores kept
 //    hidden from kick-off on; and for a marked competition while any tie is live (always with final
-//    scores kept hidden). The tree carries no competition id: it is taken from the Events the Compose
-//    row mapper saw while a competition is marked (event id -> unique tournament, in memory), and a tree
+//    scores kept hidden). The tree carries no competition id: it is taken from the Events the app
+//    showed (event id -> unique tournament, EventCompetitions), and a tree
 //    none of whose events was seen counts as possibly marked (fails closed, so with a marked competition
 //    an unseen tree hides while any tie is live, and always with final scores kept hidden). The readers
 //    take firstOrNull or iterate; which empty state each shows is not observed (runtime NOT_RUN).
@@ -1056,11 +1214,25 @@ private fun MutableMethod.reaches(from: Int, to: Int): Boolean {
 //    one when there is none. Right after the read the list passes through SpoilerFree.pointByPoint(list,
 //    match) (master on and the step 6 match page rule): a hidden page gets a new empty list. Read at each
 //    load, so marking a match on its open page takes effect at the next load.
+// Phase 10 (2026-12-26, 26.12.14; audit of how the patches work together, read from the code, runtime NOT_RUN).
+// 17. The match card of the team page and the competition page (sofascore.spoiler_lists, read in Java):
+//    FeaturedMatchView's bind writes both scores, the series score and the live minute. Before every
+//    return maskFeaturedMatch(card, match) empties the scores and shows the kickoff time as the status, by the
+//    ids the card itself looks up. The bind sets every one of these texts on each call, so nothing is restored.
+// 18. The shared text (sofascore.spoiler_match_page, read in Java): the share button sends the picture of step 8
+//    with a text, "home 2-1 away" or, before kick-off, "home - away". The answer of its "notstarted" check goes
+//    through sharesNoScore(answer, match), so a hidden match takes the app's own path without the score.
+// 19. The team calendar and the Never Miss cards (sofascore.spoiler_lists, read in Java): both builders copy the
+//    display scores and the winner code of a match into their model whatever its status. Right after the three
+//    reads each value goes through listScore(match, value), which answers null for a hidden match: the app's
+//    own value for a match without a score (the calendar writes "-" without a win or loss colour, a card
+//    leaves the numbers out). Every Never Miss card with a match takes it from this one builder; the only
+//    other place that makes the model holds two fixed samples of the app.
 @Suppress("unused")
 val spoilerFreeModePatch = sofascoreControls.featurePatch(
     SPOILER_FREE_MODE,
     // The Manager patch keeps its name and description; only the Patch settings row was reworded (2026-11-11).
-    description = "Lets you hide scores for matches and competitions you mark, and goal alerts for matches you mark.",
+    description = "Lets you hide scores and goal alerts for matches and competitions you mark.",
     default = true,
     // Phase 4 (2026-11-29): the Details module filter drops the modules that show how a match goes.
     dependencies = setOf(detailModulesHookPatch),
@@ -1152,6 +1324,11 @@ val spoilerFreeModePatch = sofascoreControls.featurePatch(
     val esports = esportsBlock()
     // Step 16 site (checked by the finder).
     val points = pointByPointRead()
+    // Step 17 and 18 sites (checked by the finders).
+    val featured = featuredMatch()
+    val shareText = shareText()
+    // Step 19 sites (checked by the finder).
+    val copiedResults = RESULT_MODELS.map { copiedResult(it) }
     // Phase 7 site.
     val (standings, standingsReturn) = standingsGetter()
     val (cupTrees, cupTreesReturn) = cupTreesGetter()
@@ -1354,6 +1531,44 @@ val spoilerFreeModePatch = sofascoreControls.featurePatch(
             move-result-object v${points.list}
         """,
     )
+
+    // 17. The match card (sofascore.spoiler_lists, read in Java): before every return, which hands its
+    // labels to the inserted code. v0 and v1 are dead at a return. Last one first, so the indices stay right.
+    featured.returns.sortedDescending().forEach { returnAt ->
+        featured.method.addInstructionsAtControlFlowLabelChecked(
+            returnAt,
+            """
+                move-object/from16 v0, p1
+                iget-object v1, v0, ${featured.event}
+                move-object/from16 v0, p0
+                invoke-static { v0, v1 }, $SPOILER_FREE->maskFeaturedMatch(Ljava/lang/Object;Ljava/lang/Object;)V
+            """,
+        )
+    }
+
+    // 18. The shared text (sofascore.spoiler_match_page, read in Java): between the "notstarted" answer and
+    // the jump on it, in the same register.
+    shareText.method.addInstructionsChecked(
+        shareText.jump,
+        """
+            invoke-static { v${shareText.notStarted}, v${shareText.event} }, $SPOILER_FREE->sharesNoScore(ZLjava/lang/Object;)Z
+            move-result v${shareText.notStarted}
+        """,
+    )
+
+    // 19. The team calendar and the Never Miss cards (sofascore.spoiler_lists, read in Java): the scores and the
+    // winner code, each in its own register.
+    copiedResults.forEach { copied ->
+        copied.method.addInstructionsChecked(
+            copied.at,
+            copied.values.joinToString("\n") { value ->
+                """
+                    invoke-static { v${copied.event}, v$value }, $SPOILER_FREE->listScore(Ljava/lang/Object;Ljava/lang/Integer;)Ljava/lang/Integer;
+                    move-result-object v$value
+                """.trimIndent()
+            },
+        )
+    }
 
     // 14. Standings (sofascore.spoiler_standings, read in Java): the table list getStandings returns
     // passes through SpoilerStandings.standings(list, response) before the return (the return keeps

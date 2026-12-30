@@ -30,7 +30,7 @@ class EasyNotesInterfaceSmokeTest {
         assertAnswersFalse("promoteOnExit", classes.theMethod("promoteOnExit") { it.definingClass == EASYNOTES_EDITOR && it.name == "promoteOnExit" })
 
         // Stock: the reminder dialog asks for the notification permission itself.
-        val asks = classes.flatMap { it.methods }.filter { m -> m.instructions().any { it.calledMethod()?.name == "requestNotificationPermissionWithDialog" } }
+        val asks = classes.flatMap { it.methods }.filter { m -> m.instructions().any { it.methodRef()?.name == "requestNotificationPermissionWithDialog" } }
         assertTrue(asks.any { "ReminderAddDialogFragment" in it.definingClass }, "nothing asks for notifications when a reminder is set: ${asks.map { it.definingClass }}")
         // Untouched: the editor passes this answer on to the ad after a note.
         val rate = classes.theMethod("checkRateUs") { it.definingClass.endsWith("/EasyNoteManager;") && it.name == "checkRateUs" }

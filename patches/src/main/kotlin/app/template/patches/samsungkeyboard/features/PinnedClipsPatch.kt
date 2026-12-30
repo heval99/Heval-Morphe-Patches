@@ -46,7 +46,7 @@ internal val PIN_CLIPS_METHODS = setOf("updatePinnedByItemSelection", "updatePin
 /** Logged by the method that puts clips from a backup back and pins no more than the limit. */
 internal const val RESTORE_CLIPS_LOG = "restoreClipList"
 
-private const val PINNED_CLIPS = "${SAMSUNG_CONTROLS_PACKAGE}PinnedClips;"
+internal const val PINNED_CLIPS = "${SAMSUNG_CONTROLS_PACKAGE}PinnedClips;"
 internal const val PIN_LIMIT_HELPER = "morpheHevalPinLimit"
 internal const val PIN_MESSAGE_HELPER = "morpheHevalPinMessage"
 
@@ -104,15 +104,15 @@ val morePinnedClipsPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_SAMSUNG_KEYBOARD)
-    // With more clips pinned the history can hold nothing else to drop, which the stock clean-up does not expect.
+    // With more clips pinned the history could be full of them, which the stock clean-up does not expect.
     dependsOn(samsungKeyboardControls.patch, emptyClipboardListGuardPatch)
 
     val size = intOption(
         key = "pinnedClips",
         default = 50,
         values = PINNED_CLIPS_LIMITS.associateBy { "$it" },
-        title = "Pinned clips",
-        description = "How many clipboard items can be pinned (stock: 20). 20 places in the clipboard history always stay free.",
+        title = "Pinned items",
+        description = "How many clipboard items can be pinned (stock: 20). Pinning stops 20 places before the clipboard history is full.",
         required = true,
     ) { it != null && it in PINNED_CLIPS_LIMITS }
 
@@ -170,10 +170,10 @@ val morePinnedClipsPatch = bytecodePatch(
         }
 
         choiceFeatures(
-            idPrefix = PINNED_CLIPS_PREFIX, choice = "Pinned clips", category = SamsungKeyboardControlsCategory.CLIPBOARD,
+            idPrefix = PINNED_CLIPS_PREFIX, choice = "Pinned items", category = SamsungKeyboardControlsCategory.CLIPBOARD,
             values = PINNED_CLIPS_LIMITS, selected = limit, restartRequired = false, icon = "list",
             name = { "$it items" },
-            description = { "Pins up to $it items; 20 places in the clipboard history stay free." },
+            description = { "Pins up to $it items. At least 20 places in the clipboard history stay free for other items." },
         ).forEach(samsungKeyboardControls::register)
     }
 }

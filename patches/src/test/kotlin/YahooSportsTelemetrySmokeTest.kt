@@ -29,10 +29,10 @@ class YahooSportsTelemetrySmokeTest {
         )
         val off = mapOf(0 to listOf("return-void"))
 
-        val forwarder = classes.theMethod("event forwarder") { it.stringsOf().containsAll(listOf(TIMED_EVENT, EVENT_SEQUENCE_ID)) }
+        val forwarder = classes.theMethod("event forwarder") { it.strings().containsAll(listOf(TIMED_EVENT, EVENT_SEQUENCE_ID)) }
         assertInserted("event forwarder", forwarder, off)
         // It is what hands events to the uploader: the stock code behind the return logs them.
-        assertTrue(stockOf(forwarder).instructions().any { it.calledMethod()?.definingClass?.startsWith("Lcom/yahoo/uda/yi13n/impl/") == true }, "uploader call")
+        assertTrue(stockOf(forwarder).instructions().any { it.methodRef()?.definingClass?.startsWith("Lcom/yahoo/uda/yi13n/impl/") == true }, "uploader call")
 
         val comScore = classes.single { it.type == COMSCORE_ANALYTICS }.methods.filter {
             AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.implementation != null && it.name != "<clinit>"
@@ -44,11 +44,11 @@ class YahooSportsTelemetrySmokeTest {
         assertInserted("Embrace start", start, off)
 
         for ((key, value) in listOf("firebase_analytics_collection_deactivated" to "TRUE", "google_analytics_adid_collection_enabled" to "FALSE")) {
-            val readers = classes.flatMap { it.methods }.filter { key in it.stringsOf() }
+            val readers = classes.flatMap { it.methods }.filter { key in it.strings() }
             assertTrue(readers.isNotEmpty(), "no reader of $key")
             for (reader in readers) {
                 val stock = stockOf(reader).instructions()
-                val edits = stock.indices.filter { stock[it].stringOf() == key }.associate { at ->
+                val edits = stock.indices.filter { stock[it].stringRef() == key }.associate { at ->
                     val result = (at + 1..at + 3).first { stock[it].opcode == Opcode.MOVE_RESULT_OBJECT }
                     result + 1 to listOf("sget-object v${stock[result].registerOf()} Ljava/lang/Boolean;->$value:Ljava/lang/Boolean;")
                 }
@@ -56,7 +56,7 @@ class YahooSportsTelemetrySmokeTest {
             }
         }
         assertEquals(
-            1, classes.flatMap { it.methods }.count { "firebase_analytics_collection_deactivated" in it.stringsOf() }, "readers of the deactivated switch",
+            1, classes.flatMap { it.methods }.count { "firebase_analytics_collection_deactivated" in it.strings() }, "readers of the deactivated switch",
         )
     }
 }

@@ -26,9 +26,9 @@ class EurosportInterfaceSmokeTest {
         )
 
         // Update type: Integer(0), the optional dialog, becomes null; Integer(1), the blocking one, stays.
-        val update = classes.theMethod("update type") { "No update available" in it.stringsOf() }
+        val update = classes.theMethod("update type") { "No update available" in it.strings() }
         val stockUpdate = stockOf(update).instructions()
-        val boxes = stockUpdate.indices.filter { stockUpdate[it].opcode == Opcode.NEW_INSTANCE && stockUpdate[it].typeOf() == "Ljava/lang/Integer;" }
+        val boxes = stockUpdate.indices.filter { stockUpdate[it].opcode == Opcode.NEW_INSTANCE && stockUpdate[it].typeRef() == "Ljava/lang/Integer;" }
         assertEquals(2, boxes.size, "optional and blocking")
         val optional = boxes.single { stockUpdate[it + 1].code().endsWith(" #0") }
         val result = stockUpdate[optional].registerOf()
@@ -36,17 +36,17 @@ class EurosportInterfaceSmokeTest {
 
         // Bar: in the loop, a chosen tab goes on with the next one before anything is drawn.
         val tab = classes.single { c ->
-            c.superclass == "Ljava/lang/Enum;" && c.methods.any { it.name == "<clinit>" && it.stringsOf().containsAll(listOf("HOME", "watch", "WATCH", "RESULTS", "SPORTS")) }
+            c.superclass == "Ljava/lang/Enum;" && c.methods.any { it.name == "<clinit>" && it.strings().containsAll(listOf("HOME", "watch", "WATCH", "RESULTS", "SPORTS")) }
         }
         val entries = tab.staticFields.single { it.type != tab.type && it.type != "[${tab.type}" }
         val bar = classes.theMethod("bottom bar") { m ->
             m.name == "invoke" && m.parameterTypes.size == 3 &&
-                m.instructions().any { it.fieldOf()?.let { f -> f.definingClass == tab.type && f.name == entries.name } == true }
+                m.instructions().any { it.fieldRef()?.let { f -> f.definingClass == tab.type && f.name == entries.name } == true }
         }
         val stockBar = stockOf(bar).instructions()
-        val read = stockBar.indexOfFirst { it.fieldOf()?.let { f -> f.definingClass == tab.type && f.name == entries.name } == true }
-        assertEquals("hasNext", stockBar[read + 3].calledMethod()?.name, "the loop's head")
-        assertEquals(tab.type, stockBar[read + 8].typeOf(), "the loop's tab")
+        val read = stockBar.indexOfFirst { it.fieldRef()?.let { f -> f.definingClass == tab.type && f.name == entries.name } == true }
+        assertEquals("hasNext", stockBar[read + 3].methodRef()?.name, "the loop's head")
+        assertEquals(tab.type, stockBar[read + 8].typeRef(), "the loop's tab")
         val item = stockBar[read + 8].registerOf()
         val name = stockBar[read + 9].registerOf()
         val test = stockBar[read + 10].registerOf()

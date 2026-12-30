@@ -28,7 +28,7 @@ class SoundHoundInterfaceSmokeTest {
 
         val method = classes.single { it.type == NAVIGATION_ACTIVITY }.methods.single { it.name == "configureBottomNavigationView" }
         val stock = stockOf(method).instructions()
-        val store = stock.indices.single { stock[it].opcode == Opcode.IPUT_OBJECT && stock[it].fieldOf()?.name == "bottomNavigationView" }
+        val store = stock.indices.single { stock[it].opcode == Opcode.IPUT_OBJECT && stock[it].fieldRef()?.name == "bottomNavigationView" }
         val self = stockOf(method).implementation!!.registerCount - 1
         // Stock writes v0 right behind the insert and has not used v2 yet, so both are free here.
         assertEquals("move-result-object v0", stock[store + 2].code(), "v0 is not rewritten")
@@ -43,7 +43,7 @@ class SoundHoundInterfaceSmokeTest {
             mapOf(
                 store + 1 to ids.flatMap { id ->
                     listOf(
-                        "iget-object v0 v$self ${stock[store].fieldOf()}",
+                        "iget-object v0 v$self ${stock[store].fieldRef()}",
                         "invoke-virtual[0] Lcom/google/android/material/navigation/NavigationBarView;->getMenu()Landroid/view/Menu;",
                         "move-result-object v0",
                         "const v2 #$id",

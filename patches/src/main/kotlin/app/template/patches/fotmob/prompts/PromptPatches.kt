@@ -153,7 +153,7 @@ val hideOnboardingSheetsPatch = fotMobControls.featurePatch(HIDE_ONBOARDING_SHEE
 @Suppress("unused")
 val hideNotificationPermissionPromptPatch = fotMobControls.featurePatch(
     HIDE_NOTIFICATION_PERMISSION_PROMPT,
-    default = false,
+    default = true,
 ) {
     val prompt = NotificationPermissionPromptFingerprint.method
     val match = NotificationPermissionPromptFingerprint.instructionMatches

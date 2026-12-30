@@ -18,7 +18,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.util.ReferenceUtil
@@ -64,14 +63,6 @@ class FotMobFloatingNavigationBarSmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
-
-    private fun Instruction.fieldRef(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
-
-    private fun Method.strings(): List<String> = instructions().mapNotNull {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-    }
 
     /** Branch and switch targets of each instruction, as instruction indices. */
     private fun branchTargets(insns: List<Instruction>): Map<Int, List<Int>> {
@@ -206,7 +197,7 @@ class FotMobFloatingNavigationBarSmokeTest {
         assertEquals("Floating navigation bar", FLOATING_NAVIGATION_BAR.name)
         assertEquals("Turns the bottom bar into a floating glass bar.", FLOATING_NAVIGATION_BAR.description)
         assertEquals(FLOATING_NAVIGATION_BAR.description, patchDescription, "patch description")
-        assertEquals(false, patchDefault, "the patch is opt-in")
+        assertEquals(true, patchDefault, "the patch is selected in Manager, its switch starts off")
         assertEquals(false, FLOATING_NAVIGATION_BAR.default, "the switch is off by default (stock look)")
         assertTrue(FLOATING_NAVIGATION_BAR.restartRequired, "the bar is wrapped at launch, so a restart is needed")
 

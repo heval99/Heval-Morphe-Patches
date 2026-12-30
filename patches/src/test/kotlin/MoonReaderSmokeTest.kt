@@ -2,8 +2,10 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.value.IntEncodedValue
 import com.android.tools.smali.dexlib2.util.ReferenceUtil
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -86,6 +88,29 @@ class MoonReaderSmokeTest {
         assertEquals(3, superCall.registerCount, "attachInfo's super call has the wrong argument count")
         assertEquals(Opcode.RETURN_VOID, attachCode.getOrNull(1)?.opcode, "attachInfo does not return after the super call")
         assertEquals(stockAttachInfo.code(), attachInfo.code().drop(2), "attachInfo: the stock body behind the early return changed")
+
+        // Disable ads step 3: the side menu's "Remove Ads" row and the line above it are hidden once they are looked up.
+        val ids = resourceTable(apk)
+        val views = listOf("removeAdButton", "adLine").map { ids.getLocalResource("id", it)?.resourceId ?: error("id/$it is gone") }
+        val stockClasses = patchedApkClasses(apk).associateBy { it.type }
+        fun Instruction.idValue(): Int? = fieldRef()?.takeIf { opcode == Opcode.SGET }?.let { f ->
+            (stockClasses[f.definingClass]?.staticFields?.firstOrNull { it.name == f.name }?.initialValue as? IntEncodedValue)?.value
+        }
+        fun Method.kept(id: Int) = instructions().let { code -> (0 until code.size - 3).filter { code[it + 3].opcode == Opcode.IPUT_OBJECT && code[it].idValue() == id } }
+        val drawer = cls("Lcom/flyersoft/moonreader/ActivityMain;").methods.single { m -> m.implementation != null && m.kept(views[0]).isNotEmpty() }
+        val stockDrawer = stockOf(drawer)
+        val stockCode = stockDrawer.instructions()
+        assertInserted(
+            "the side menu", drawer,
+            views.associate { id ->
+                val at = stockDrawer.kept(id).single()
+                val view = stockCode[at + 3].registerOf()
+                val scratch = stockCode[at].registerOf()
+                assertEquals(listOf(view, scratch), listOf(stockCode[at + 4].registerOf(), stockCode[at + 5].registerOf()), "the registers are not loaded again")
+                at + 4 to listOf("const/16 v$scratch #8", "invoke-virtual[$view, $scratch] Landroid/view/View;->setVisibility(I)V")
+            },
+            takesJumps = false,
+        )
 
         // Enable Premium: A.isPro() (k6 in 11.0) answers true before its stock body, which stays intact behind
         // the early return (isProVersion || subscribeAdFree).

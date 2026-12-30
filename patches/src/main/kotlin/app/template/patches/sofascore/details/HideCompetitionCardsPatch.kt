@@ -61,7 +61,7 @@ internal object CompetitionCardsBuilderFingerprint : Fingerprint(
 val hideCompetitionCardsPatch = bytecodePatch(
     name = "Hide competition cards",
     description = "Adds switches to hide cards on the competition page.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 

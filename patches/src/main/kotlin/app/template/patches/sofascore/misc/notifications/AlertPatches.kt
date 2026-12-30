@@ -56,7 +56,7 @@ internal object NotificationBuildFingerprint : Fingerprint(
 internal const val TTS_SETTING = "PREF_NOTIFICATION_TTS"
 internal const val NOTIFICATION_SETTING = "Lcom/sofascore/model/notifications/NotificationSetting;"
 
-private fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
+internal fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
 private fun MutableMethod.result(call: Int, opcode: Opcode): Int {
     val move = instructions[call + 1]
@@ -72,7 +72,7 @@ private fun MutableMethod.result(call: Int, opcode: Opcode): Int {
 val quietHoursPatch = sofascoreControls.featurePatch(
     QUIET_HOURS,
     description = "Adds a setting that keeps alerts silent between two times you pick.",
-    default = false,
+    default = true,
 ) {
     classDefBy(SOFASCORE_ALERTS)
     val build = NotificationBuildFingerprint.method
@@ -120,7 +120,7 @@ val quietHoursPatch = sofascoreControls.featurePatch(
 val alertChannelsPatch = sofascoreControls.featurePatch(
     ALERT_CHANNELS,
     description = "Adds a switch that gives red card and penalty alerts their own Android channels.",
-    default = false,
+    default = true,
 ) {
     classDefBy(SOFASCORE_ALERTS)
     if (classDefBy(NOTIFICATION_SETTING).methods.none { it.name == "getName" && it.parameterTypes.isEmpty() }) {

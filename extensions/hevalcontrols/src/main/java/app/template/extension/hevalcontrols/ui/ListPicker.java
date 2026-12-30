@@ -5,10 +5,12 @@ import android.content.Context;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.AbsListView;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
 import android.widget.Button;
@@ -35,6 +37,7 @@ import java.util.Set;
 import app.template.extension.hevalcontrols.Feature;
 import app.template.extension.hevalcontrols.Continents;
 import app.template.extension.hevalcontrols.HevalSettings;
+import app.template.extension.hevalcontrols.Registry;
 
 /**
  * The picker of a list feature ("pick items to hide"), shown by {@link HevalControlsActivity} in
@@ -60,6 +63,10 @@ final class ListPicker {
     private final EditText search;
     private final Button clear;
     private final ListView list;
+    /** The switch that turns this list around ("Only show picked countries") with its two buttons, or null. */
+    private final Feature only;
+    private final TextView about, kept;
+    private Button hidePicked, showPicked;
     private final OptionAdapter adapter = new OptionAdapter();
     /** The picks before "Clear all", while "Undo clear" is offered; null otherwise. */
     private Set<String> undo;
@@ -74,11 +81,25 @@ final class ListPicker {
         int side = activity.sideMarginDp();
         panel.setPaddingRelative(views.dp(side), views.dp(4), views.dp(side), views.dp(12));
 
-        if (!feature.description.isEmpty()) {
-            TextView about = views.description(feature.description, 0);
-            about.setPaddingRelative(views.dp(16), 0, views.dp(16), 0);
-            panel.addView(about);
+        Feature turned = Registry.get().feature(feature.id + HevalSettings.ONLY_SUFFIX);
+        only = turned != null && turned.isSwitch() ? turned : null;
+        if (only != null) {
+            LinearLayout ways = views.row();
+            hidePicked = way("Hide picked", false);
+            showPicked = way("Only show picked", true);
+            ways.addView(hidePicked, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+            LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
+            second.setMarginStart(views.dp(8));
+            ways.addView(showPicked, second);
+            views.add(panel, ways, 4);
         }
+        about = views.description(feature.description, 0);
+        about.setPaddingRelative(views.dp(16), 0, views.dp(16), 0);
+        about.setVisibility(feature.description.isEmpty() ? View.GONE : View.VISIBLE);
+        views.add(panel, about, only == null ? 0 : 12);
+        kept = views.text("", 13, palette.secondary, false);
+        kept.setPaddingRelative(views.dp(16), 0, views.dp(16), 0);
+        views.add(panel, kept, 4);
         SearchBox box = new SearchBox(activity, views, palette, "Search", new SearchBox.Listener() {
             @Override
             public void changed(String text) {
@@ -109,7 +130,7 @@ final class ListPicker {
         inactiveNote.setPaddingRelative(views.dp(16), 0, views.dp(16), 0);
         views.add(panel, inactiveNote, 4);
 
-        list = new ListView(activity);
+        list = new PickList(activity, views.dp(24));
         list.setAdapter(adapter);
         list.setDivider(new ColorDrawable(0));
         list.setDividerHeight(views.dp(2));
@@ -119,7 +140,6 @@ final class ListPicker {
         list.setSelector(new ColorDrawable(palette.ripple));
         list.setCacheColorHint(0);
         list.setItemsCanFocus(false);
-        list.setFastScrollEnabled(true);
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
@@ -178,9 +198,51 @@ final class ListPicker {
         if (saved) view.announceForAccessibility(option.label + ", " + stateWord(hide));
     }
 
+    /** One of the two ways to use the list. Each has its own picks, so going from one to the other loses nothing. */
+    private Button way(final String title, final boolean shows) {
+        Button button = views.button(title);
+        button.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(android.widget.RadioButton.class.getName());
+                info.setCheckable(true);
+                info.setChecked(turnedAround() == shows);
+            }
+        });
+        button.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (turnedAround() == shows) return;
+                if (!HevalSettings.setEnabled(only.id, shows)) {
+                    activity.toast("Could not save the change");
+                    return;
+                }
+                undo = null;
+                activity.pickerChanged();
+                adapter.load(HevalSettings.options(feature.id));
+                adapter.filter(query());
+                update();
+                updateEmpty();
+                view.announceForAccessibility(title + ". " + summary.getText());
+            }
+        });
+        return button;
+    }
+
+    private boolean turnedAround() {
+        return only != null && HevalSettings.isChosen(only.id);
+    }
+
+    private void showWay(Button button, boolean chosen) {
+        button.setTextColor(chosen ? palette.onAccent : palette.accent);
+        button.setBackground(chosen ? views.interactive(palette.accent, 0, 12, palette.outline)
+                : views.interactive(palette.surface, palette.outline, 12, palette.accent));
+    }
+
     /** What a checked or unchecked item is called: "Hidden", or "Marked" for a list of marked matches. */
     private String stateWord(boolean picked) {
-        if (HevalSettings.effectiveEnabled(feature.id + HevalSettings.ONLY_SUFFIX)) return picked ? "Shown" : "Hidden";
+        if (turnedAround()) return picked ? "Shown" : "Hidden";
         boolean marks = HevalControlsActivity.pickedWord(feature).equals("marked");
         return picked ? (marks ? "Marked" : "Hidden") : (marks ? "Not marked" : "Shown");
     }
@@ -210,11 +272,24 @@ final class ListPicker {
     private void update() {
         int count = HevalSettings.pickedHidden(feature.id).size();
         summary.setText(HevalControlsActivity.hiddenSummary(feature, count));
+        boolean around = turnedAround();
+        if (only != null) {
+            showWay(hidePicked, !around);
+            showWay(showPicked, around);
+            about.setText(around ? only.description : feature.description);
+            activity.pickerTitle(around ? only.name : feature.name);
+        }
+        int others = only == null ? 0 : HevalSettings.pickedOtherWay(feature.id).size();
+        kept.setText(others == 0 ? "" : "Your " + others + (around ? " hidden" : " shown") + (others == 1 ? " pick is" : " picks are")
+                + " kept for \"" + (around ? hidePicked : showPicked).getText() + "\".");
+        kept.setVisibility(others == 0 ? View.GONE : View.VISIBLE);
         String note = null;
         if (count > 0 && !HevalSettings.effectiveEnabled(feature.id)) {
             note = HevalSettings.isEngineFailed() ? "Settings are unavailable, so nothing is hidden right now."
                     : HevalSettings.isSafeMode() ? "Safe mode is on, so nothing is hidden right now. Your picks are kept."
                     : HevalSettings.isPaused() ? "Patches are paused, so nothing is hidden right now. Your picks are kept."
+                    : HevalSettings.isShowingHidden() && HevalSettings.isMatchFilter(feature)
+                            ? "Hidden matches are shown for now, so nothing is hidden. Your picks are kept."
                     : "Another feature this list needs is off, so nothing is hidden right now.";
         }
         inactiveNote.setText(note == null ? "" : note);
@@ -586,6 +661,70 @@ final class ListPicker {
     private static final class Api30 {
         static void stateDescription(View view, String state) {
             view.setStateDescription(state);
+        }
+    }
+
+    /**
+     * Android's scroll handle takes every touch in a 48 dp strip along the edge, also while it is faded out, and the tick boxes
+     * are in that strip: a tap on one did nothing (2026-12-27). Here it gets a touch only on itself while it shows.
+     */
+    private static final class PickList extends ListView implements AbsListView.OnScrollListener {
+        /** How long the handle stays after a scroll. */
+        private static final int SHOWN_MS = 1500;
+
+        private final int handleWidth;
+        private boolean handleShown;
+        private boolean touched;
+        private int scrollState = SCROLL_STATE_IDLE;
+        private final Runnable fade = new Runnable() {
+            @Override
+            public void run() {
+                if (touched) return; // a handle taken while the list still moves gets "idle" in the middle of its drag
+                handleShown = false;
+                setFastScrollEnabled(false);
+            }
+        };
+
+        PickList(Context context, int handleWidth) {
+            super(context);
+            this.handleWidth = handleWidth;
+            setVerticalScrollBarEnabled(false);
+            setOnScrollListener(this);
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent event) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                touched = true;
+                float fromEdge = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? event.getX() : getWidth() - event.getX();
+                if (!handleShown || fromEdge > handleWidth) setFastScrollEnabled(false);
+            }
+            boolean handled = super.dispatchTouchEvent(event);
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                touched = false;
+                if (scrollState == SCROLL_STATE_IDLE) {
+                    removeCallbacks(fade);
+                    postDelayed(fade, SHOWN_MS);
+                }
+            }
+            return handled;
+        }
+
+        @Override
+        public void onScrollStateChanged(AbsListView view, int state) {
+            scrollState = state;
+            removeCallbacks(fade);
+            if (state == SCROLL_STATE_IDLE) {
+                postDelayed(fade, SHOWN_MS);
+            } else {
+                handleShown = true;
+                setFastScrollEnabled(true);
+            }
+        }
+
+        @Override
+        public void onScroll(AbsListView view, int first, int visible, int total) {
         }
     }
 }

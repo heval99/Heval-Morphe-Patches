@@ -27,9 +27,6 @@ class MinimalistSmokeTest {
     lateinit var workDir: File
 
     private fun Method.label() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
-    private fun Method.strings() = implementation?.instructions?.mapNotNull {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-    }.orEmpty()
 
     private fun isGetter(method: Method) = method.returnType == "Z" &&
         method.parameterTypes.isEmpty() && FULL_VERSION in method.strings()

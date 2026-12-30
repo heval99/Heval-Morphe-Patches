@@ -12,6 +12,8 @@ import app.template.patches.scores365.controls.SCORES365_EXTENSION
 import app.template.patches.scores365.controls.Scores365ControlsCategory
 import app.template.patches.scores365.controls.scores365Controls
 import app.template.patches.scores365.matchpage.fillStub
+import app.template.patches.scores365.model.ModelMembers
+import app.template.patches.scores365.model.nameModelMembers
 import app.template.patches.shared.Constants.COMPATIBILITY_365SCORES
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.hevalcontrols.HevalFeature
@@ -116,17 +118,12 @@ private fun BytecodePatchContext.filterRows(method: MutableMethod): FieldReferen
     return game
 }
 
-/** The names the extension calls by reflection: a rename fails the patch instead of the hook. */
+/** The members the extension uses by reflection: one that is gone fails the patch instead of the hook. */
 private fun BytecodePatchContext.requireModel() {
-    for ((type, name, returnType) in listOf(
-        Triple(GAME, "isFinished", "Z"), Triple(GAME, "isAbnormal", "Z"), Triple(GAME, "getSTime", "Ljava/util/Date;"),
-        Triple(COMPETITION, "isHalfExpanded", "Z"), Triple(COMPETITION, "getGamesCount", "I"),
-    )) {
-        val found = classDefBy(type).methods.any {
-            it.name == name && it.returnType == returnType && it.parameterTypes.isEmpty() && AccessFlags.PUBLIC.isSet(it.accessFlags)
-        }
-        if (!found) throw PatchException("$type has no public $name()$returnType")
-    }
+    nameModelMembers(
+        ModelMembers.GAME_FINISHED, ModelMembers.GAME_ABNORMAL, ModelMembers.GAME_START,
+        ModelMembers.COMPETITION_HALF_EXPANDED, ModelMembers.COMPETITION_GAMES_COUNT,
+    )
     if (classDefBy(GAME).fields.none { it.name == "showInHalfExpandedMode" && it.type == "Z" && AccessFlags.PUBLIC.isSet(it.accessFlags) }) {
         throw PatchException("$GAME has no public showInHalfExpandedMode")
     }
@@ -139,7 +136,7 @@ private fun BytecodePatchContext.requireModel() {
 val hideFinishedMatches365Patch = bytecodePatch(
     name = "Hide finished matches",
     description = "Hides today's finished matches on All Scores.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_365SCORES)
 

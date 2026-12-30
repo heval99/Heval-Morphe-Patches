@@ -33,8 +33,8 @@ public final class CopyMatch {
     private static final int ITEM_ID = 0x7e5f0002;
     private static final int ITEM_ORDER = 1001;
 
-    private static final String MATCH = "com.fotmob.models.Match";
-    private static final String MATCH_PAGE = "com.fotmob.android.feature.match.ui.MatchActivity";
+    static final String MATCH = "com.fotmob.models.Match";
+    static final String MATCH_PAGE = "com.fotmob.android.feature.match.ui.MatchActivity";
 
     /** The statuses without a score: FotMob's own rule for a match that has started (Match.i in 245). */
     static final Set<String> WITHOUT_SCORE = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
@@ -113,17 +113,17 @@ public final class CopyMatch {
                 url((String) get(match, "Match.id")));
     }
 
-    private static Object get(Object owner, String key) throws Exception {
+    static Object get(Object owner, String key) throws Exception {
         return FotMobModels.field(owner.getClass(), key).get(owner);
     }
 
-    private static String status(Object match) throws Exception {
+    static String status(Object match) throws Exception {
         Object status = get(match, "Match.StatusOfMatch");
         return status instanceof Enum ? ((Enum<?>) status).name() : null;
     }
 
     /** The name FotMob writes in its own shared texts: the full one, with its mark for women's teams. */
-    private static String team(Object team) throws Exception {
+    static String team(Object team) throws Exception {
         return team == null ? null : (String) FotMobModels.method(team.getClass(), "Team.shownName", boolean.class, boolean.class)
                 .invoke(team, false, true);
     }

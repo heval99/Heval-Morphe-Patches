@@ -57,6 +57,17 @@ public final class SettingsLayout {
             return feature.id;
         }
 
+        /** For a list: the switch that turns it around ("Only show picked countries"), or null. */
+        public Feature only() {
+            return type == LIST && options.size() > 1 ? options.get(1) : null;
+        }
+
+        /** The row's title; a list that is turned around is called what it does then. */
+        public String shownTitle() {
+            Feature only = only();
+            return only != null && HevalSettings.isChosen(only.id) ? only.name : title;
+        }
+
         /** Whether any of the row's features needs a restart after a change. */
         public boolean restartRequired() {
             for (Feature option : options) if (option.restartRequired) return true;
@@ -69,6 +80,8 @@ public final class SettingsLayout {
          */
         public boolean isOn() {
             if (type == PAGE || type == FIXED) return false;
+            // Turning a list around does nothing by itself.
+            if (type == LIST) return HevalSettings.isChosen(feature.id) && Requirements.met(feature);
             for (Feature option : options) {
                 if (HevalSettings.isChosen(option.id) && Requirements.met(option)) return true;
             }
@@ -242,7 +255,17 @@ public final class SettingsLayout {
             if (options == null) checklists.put(feature.checklist, options = new ArrayList<>());
             options.add(feature);
         }
+        Map<String, Feature> lists = new LinkedHashMap<>();
+        for (Feature feature : features) if (feature.isList()) lists.put(feature.id, feature);
+        Map<String, Feature> only = new LinkedHashMap<>();
+        for (Feature feature : features) {
+            String list = feature.isSwitch() && feature.id.endsWith(HevalSettings.ONLY_SUFFIX)
+                    ? feature.id.substring(0, feature.id.length() - HevalSettings.ONLY_SUFFIX.length()) : null;
+            if (lists.containsKey(list)) only.put(list, feature);
+        }
         for (Feature feature : dependenciesFirst(features)) {
+            // Part of its list's page.
+            if (only.containsValue(feature)) continue;
             if (feature.isSwitch() && !feature.choice.isEmpty()) {
                 List<Feature> options = choices.get(feature.choice);
                 if (options == null) {
@@ -256,7 +279,9 @@ public final class SettingsLayout {
                 // The row takes the place of its first option.
                 if (options.get(0) == feature) items.add(new Item(Item.CHECKLIST, feature, options, feature.checklist, section, group));
             } else if (feature.isList()) {
-                items.add(new Item(Item.LIST, feature, Collections.singletonList(feature), feature.name, section, group));
+                List<Feature> options = new ArrayList<>(Collections.singletonList(feature));
+                if (only.containsKey(feature.id)) options.add(only.get(feature.id));
+                items.add(new Item(Item.LIST, feature, options, feature.name, section, group));
             } else if (feature.isPage()) {
                 items.add(new Item(Item.PAGE, feature, Collections.singletonList(feature), feature.name, section, group));
             } else {

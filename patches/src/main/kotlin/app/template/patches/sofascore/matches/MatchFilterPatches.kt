@@ -9,6 +9,8 @@ import app.template.patches.shared.Constants.COMPATIBILITY_SOFASCORE
 import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.HevalFeatureKind
+import app.template.patches.shared.hevalcontrols.HevalListFeature
 import app.template.patches.shared.hevalcontrols.featurePatch
 import app.template.patches.sofascore.controls.SOFASCORE_MATCH_FILTER
 import app.template.patches.sofascore.controls.SofascoreControlsCategory
@@ -46,9 +48,20 @@ internal val HIDE_FINISHED_MATCHES = HevalFeature(
     icon = "eye_off",
 )
 
-private fun competitionType(id: String, label: String, description: String) = HevalFeature(
+internal val KICKOFF_HOURS = HevalListFeature(
+    id = "sofascore.kickoff_hours",
+    name = "Only show matches between two times",
+    description = "Hides every other match in the Matches tab until you turn it off, but never live ones.",
+    category = SofascoreControlsCategory.LEAGUES,
+    restartRequired = true,
+    kind = HevalFeatureKind.HOURS,
+    icon = "clock",
+    keywords = "kickoff kick-off start time missing matches empty filter hours",
+)
+
+private fun competitionType(id: String, label: String, description: String, what: String = label.lowercase()) = HevalFeature(
     id = "sofascore.$id",
-    name = "Hide ${label.lowercase()} matches",
+    name = "Hide $what",
     description = description,
     category = SofascoreControlsCategory.LEAGUES,
     default = false,
@@ -59,15 +72,15 @@ private fun competitionType(id: String, label: String, description: String) = He
 )
 
 internal val HIDE_COMPETITION_TYPES = listOf(
-    competitionType("hide_women", "Women's", "Hides women's matches in the Matches and Live tabs, but not in your pinned leagues at the top."),
-    competitionType("hide_youth", "Youth", "Hides youth matches in the Matches and Live tabs, but not in your pinned leagues at the top."),
+    competitionType("hide_women", "Women's", "Hides women's matches in the Matches and Live tabs, but not in your pinned leagues at the top.", "women's matches"),
+    competitionType("hide_youth", "Youth", "Hides youth matches in the Matches and Live tabs, but not in your pinned leagues at the top.", "youth matches"),
     competitionType("hide_friendlies", "Friendlies", "Hides friendlies in the Matches and Live tabs, but not in your pinned leagues at the top."),
     competitionType("hide_lower", "Lower leagues", "Hides second and lower leagues in the Matches and Live tabs, but not your pinned leagues at the top."),
 )
 
 /** The getters MatchFilter calls by name through reflection; a rename fails here. */
 private val REFLECTED = mapOf(
-    "${MODEL}Event;" to listOf("getStatusType", "getEventFilters", "getTournament", "getHomeTeam", "getAwayTeam"),
+    "${MODEL}Event;" to listOf("getStatusType", "getStartTimestamp", "getEventFilters", "getTournament", "getHomeTeam", "getAwayTeam"),
     "${MODEL}Tournament;" to listOf("getCompetitionType", "getUniqueTournament", "getName", "getSlug", "getCategory"),
     "${MODEL}UniqueTournament;" to listOf("getGender", "getName", "getSlug", "getCompetitionType"),
     "${MODEL}Team;" to listOf("getGender", "getName", "getNational"),
@@ -142,7 +155,7 @@ private fun Pair<Method, Int>.isPinnedLeagues() = first.implementation!!.instruc
 // The Matches tab asks one static method whether a match belongs to the shown day before it lists the match. Each
 // list's call goes to a new method beside it with the same registers instead: the stock answer first, then, for a
 // match of the day, MatchFilter.keeps. With every switch off that answers true, so the lists are stock. Pinned
-// leagues are the user's own choice: there MatchFilter.keepsPinned only looks for finished matches.
+// leagues are the user's own choice: there MatchFilter.keepsPinned only looks for finished matches and the two times.
 private val matchDayFilterPatch = bytecodePatch(
     description = "Asks Patch settings about the matches of the Matches tab.",
 ) {
@@ -204,7 +217,16 @@ private val matchDayFilterPatch = bytecodePatch(
 val hideFinishedMatchesPatch = sofascoreControls.featurePatch(
     HIDE_FINISHED_MATCHES,
     description = "Adds a switch that hides today's finished matches in the Matches tab.",
-    default = false,
+    default = true,
+    dependencies = setOf(matchDayFilterPatch),
+) {}
+
+// The same question of the same lists: live matches, matches of an unknown status and the other tabs stay.
+@Suppress("unused")
+val kickoffHoursPatch = sofascoreControls.featurePatch(
+    KICKOFF_HOURS,
+    description = "Adds a setting that only shows matches between two times in the Matches tab.",
+    default = true,
     dependencies = setOf(matchDayFilterPatch),
 ) {}
 
@@ -214,7 +236,7 @@ val hideFinishedMatchesPatch = sofascoreControls.featurePatch(
 val hideCompetitionTypesPatch = bytecodePatch(
     name = "Hide competition types",
     description = "Adds a list to hide women's, youth and friendly matches.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 

@@ -1,15 +1,12 @@
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertAll
 import org.junit.jupiter.api.io.TempDir
-import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -38,10 +35,12 @@ class BerlingskeSmokeTest {
         firstOrNull { it.type == type } ?: error("$type not found in emitted dexes")
 
     @Test
-    fun `Disable telemetry stops the Firebase event methods and sets the switches`() {
+    fun `all patches of the app work together`() {
         val root = repoRoot()
         val apk = File(root, "apks/berlingske/base.apk")
 
+        // The APK lives in the gitignored apks/ directory. Skip rather than fail when it is
+        // absent, so CI stays green; locally it is present and the test really runs.
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
         val classes = applyPatches(
@@ -49,10 +48,24 @@ class BerlingskeSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = VERSION,
-            patchNames = setOf("Disable telemetry"),
+            patchNames = setOf(
+                "Disable telemetry",
+                "Disable ads",
+                "Follow system text size",
+            ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
+        // One patch run for all of them; every failing check is reported.
+        assertAll(
+            { checkTelemetry(classes) },
+            { checkAds(classes) },
+            { checkTextSize(classes) },
+        )
+    }
+
+    /** Disable telemetry stops the Firebase event methods and sets the switches. */
+    private fun checkTelemetry(classes: List<ClassDef>) {
         // 1. The three Firebase Analytics event methods return at once.
         val analytics = classes.type(ANALYTICS)
         val eventMethods = analytics.methods.filter {
@@ -74,8 +87,6 @@ class BerlingskeSmokeTest {
             .filter { it.name == "AndroidManifest.xml" && it.readText().contains("firebase_crashlytics_collection_enabled") }
             .firstOrNull() ?: error("no decoded AndroidManifest.xml with the telemetry meta-data under $workDir")
         val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifestFile).documentElement
-        fun Element.children(tag: String) =
-            getElementsByTagName(tag).let { list -> (0 until list.length).map { list.item(it) as Element } }
         val application = manifest.children("application").single()
         val metaData = application.children("meta-data")
             .filter { it.parentNode == application }
@@ -85,22 +96,8 @@ class BerlingskeSmokeTest {
         }
     }
 
-    @Test
-    fun `Disable ads adds the blocking shouldInterceptRequest to the WebViewClient`() {
-        val root = repoRoot()
-        val apk = File(root, "apks/berlingske/base.apk")
-
-        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
-
-        val classes = applyPatches(
-            apk = apk,
-            workDir = workDir,
-            pkg = PKG,
-            version = VERSION,
-            patchNames = setOf("Disable ads"),
-            allPatches = loadAllPatches(newestPatchBundle(root)),
-        )
-
+    /** Disable ads adds the blocking shouldInterceptRequest to the WebViewClient. */
+    private fun checkAds(classes: List<ClassDef>) {
         // The extension is merged into the emitted dex.
         classes.type(AD_BLOCK)
 
@@ -138,51 +135,8 @@ class BerlingskeSmokeTest {
         ) { "$client: the override does not delegate to the WebViewClientCompat super" }
     }
 
-    @Test
-    fun `Follow system text size scales the fixed zoom with the system font size`() {
-        val root = repoRoot()
-        val apk = File(root, "apks/berlingske/base.apk")
-
-        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
-
-        val classes = applyPatches(
-            apk = apk,
-            workDir = workDir,
-            pkg = PKG,
-            version = VERSION,
-            patchNames = setOf("Follow system text size"),
-            allPatches = loadAllPatches(newestPatchBundle(root)),
-        )
-        val onCreate = classes.type("Ldk/berlingske/webwrapper/ui/wrapper/WrapperActivity;").method("onCreate", listOf("Landroid/os/Bundle;"))
-        val stock = stockOf(onCreate)
-        val code = stock.instructions()
-        val at = code.indices.single { code[it].calledMethod()?.name == "setTextZoom" }
-        val (settings, zoom) = (code[at] as FiveRegisterInstruction).let { it.registerC to it.registerD }
-        assertEquals("const/16 v$zoom #100", code[at - 1].code(), "the stock zoom")
-
-        // round(fontScale * 100) goes into the zoom register; the factor sits in a register nothing reads any more.
-        val self = stock.implementation!!.registerCount - 2
-        val hundred = onCreate.instructions()[at + 5].registerOf()
-        assertTrue(hundred != settings && hundred != zoom && hundred !in stock.liveRegistersAt(at), "v$hundred is in use")
-        assertTrue(self in stock.liveRegistersAt(at), "p0 is still the activity")
-        assertInserted(
-            "onCreate", onCreate,
-            mapOf(
-                at to listOf(
-                    "invoke-virtual/range v$self..+1 Landroid/content/Context;->getResources()Landroid/content/res/Resources;",
-                    "move-result-object v$zoom",
-                    "invoke-virtual[$zoom] Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;",
-                    "move-result-object v$zoom",
-                    "iget v$zoom v$zoom Landroid/content/res/Configuration;->fontScale:F",
-                    "const/high16 v$hundred #${100f.toRawBits()}",
-                    "mul-float/2addr v$zoom v$hundred",
-                    "invoke-static[$zoom] Ljava/lang/Math;->round(F)I",
-                    "move-result v$zoom",
-                ),
-            ),
-            takesJumps = false,
-        )
-        // It was the app's only text zoom, so nothing sets it back.
-        assertEquals(1, classes.methodsWithCodeWhere { m -> m.instructions().any { it.calledMethod()?.name == "setTextZoom" } }.size, "setTextZoom callers")
+    /** Follow system text size scales the fixed zoom with the system font size. */
+    private fun checkTextSize(classes: List<ClassDef>) {
+        assertFollowsSystemTextSize(classes)
     }
 }

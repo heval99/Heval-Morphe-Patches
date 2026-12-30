@@ -59,6 +59,13 @@ public final class HevalSettings {
     /** Preference key prefix of a list feature's picked keys (a string set): {@code l.<featureId>}. */
     public static final String LIST_PREFIX = "l.";
     /**
+     * Preference key prefix of what a list that can be turned around ({@link #ONLY_SUFFIX}) holds in the way it is not
+     * used in right now: {@code x.<featureId>}. {@code l.<featureId>} always is the list in use.
+     */
+    public static final String OTHER_PREFIX = "x.";
+    /** The same list in {@link #applyChoices} and in a settings text: {@code <listId>.other}. */
+    static final String OTHER_SUFFIX = ".other";
+    /**
      * Preference key prefix of a list feature's seen options (a string set of
      * {@code key TAB label} entries): {@code o.<featureId>}.
      */
@@ -83,6 +90,15 @@ public final class HevalSettings {
     static final String KEY_PAUSED = "_paused";
     static final String KEY_SAFE_MODE = "_safe_mode";
     static final String KEY_THEME = "_theme";
+    /** When the app was restarted from Patch settings while the match filters were off, see {@link #setShowingHidden}. */
+    static final String KEY_SHOW_HIDDEN = "_show_hidden_at";
+    /** The section of the match filters, the same in every sports app (HevalGroup.MATCH_FILTERS in the patches). */
+    static final String MATCH_FILTERS = "Match filters";
+    /** Switches of that section which hide nothing themselves: they add the "hide" entries to the app's own menus. */
+    private static final Set<String> HIDE_MENUS = Collections.unmodifiableSet(new HashSet<>(
+            java.util.Arrays.asList("flashscore.hide_competitions", "sofascore.quick_hide")));
+    /** A restart from Patch settings takes a few seconds; a start later than this is a new one. */
+    static final long RESTART_WINDOW_MS = 20 * 1000L;
 
     public static final String THEME_SYSTEM = "system";
     public static final String THEME_LIGHT = "light";
@@ -99,6 +115,10 @@ public final class HevalSettings {
     private static volatile Snapshot baseline;
     /** Strong reference: it is also the SharedPreferences change listener (see PrefsStore). */
     private static volatile Store store;
+    /** Whether the match filters are off for now, see {@link #setShowingHidden}. Of this process only. */
+    private static volatile boolean showingHidden;
+    /** What {@link #showingHidden} was when this process started. */
+    private static volatile boolean startedShowingHidden;
     private static volatile String initSource = "none";
     private static volatile String engineError;
     private static final Map<String, String> failures = new ConcurrentHashMap<>();
@@ -293,6 +313,7 @@ public final class HevalSettings {
     private static Snapshot attach(Store created, String source) {
         store = created;
         initSource = source;
+        showingHidden = startedShowingHidden = restartedShowingHidden(created, System.currentTimeMillis());
         created.setOnChange(new Runnable() {
             @Override
             public void run() {
@@ -327,7 +348,7 @@ public final class HevalSettings {
 
     private static Snapshot build(Store source) {
         try {
-            Snapshot built = Snapshot.from(Registry.get(), source.readAll());
+            Snapshot built = Snapshot.from(Registry.get(), source.readAll(), showingHidden);
             engineError = null;
             return built;
         } catch (Throwable failure) {
@@ -345,11 +366,72 @@ public final class HevalSettings {
     public static boolean setEnabled(String featureId, boolean enabled) {
         Feature feature = Registry.get().feature(featureId);
         if (feature == null || feature.buildTimeOnly || !feature.isSwitch()) return false;
+        if (turnedAroundBy(Registry.get(), featureId) != null) return applyChoices(Collections.singletonMap(featureId, enabled), null);
         return write(Collections.<String, Object>singletonMap(FEATURE_PREFIX + featureId, enabled), null);
     }
 
     public static boolean setPaused(boolean paused) {
         return write(Collections.<String, Object>singletonMap(KEY_PAUSED, paused), null);
+    }
+
+    /** Whether {@code feature} leaves matches out of the app's lists. Spoiler and quiet hours settings never do. */
+    public static boolean isMatchFilter(Feature feature) {
+        return MATCH_FILTERS.equals(feature.category) && !feature.buildTimeOnly && !feature.isPage() && !HIDE_MENUS.contains(feature.id);
+    }
+
+    /** Whether the user set up any match filter. */
+    public static boolean hasMatchFilters() {
+        for (Feature feature : Registry.get().features()) {
+            // Turning a list around does nothing by itself.
+            if (isMatchFilter(feature) && isChosen(feature.id) && Requirements.met(feature)
+                    && turnedAroundBy(Registry.get(), feature.id) == null) return true;
+        }
+        return false;
+    }
+
+    /** Whether the match filters are off for now. */
+    public static boolean isShowingHidden() {
+        return showingHidden;
+    }
+
+    /**
+     * Turns the match filters off until {@code false} or the end of this process (2026-12-27). Nothing is saved, so the
+     * filters can't stay off by accident, and only settings of {@link #MATCH_FILTERS} answer differently: marked scores
+     * stay covered and quiet hours stay quiet.
+     */
+    public static void setShowingHidden(boolean showing) {
+        synchronized (LOCK) {
+            showingHidden = showing;
+            Store current = store;
+            if (current == null) return;
+            // A stamp left from the last restart would turn them off again if the app restarts soon.
+            if (!showing && hasRestartStamp(current)) write(Collections.<String, Object>emptyMap(), Collections.singletonList(KEY_SHOW_HIDDEN));
+            else snapshot = build(current);
+        }
+    }
+
+    /** Before the app restarts itself: some apps keep the lists they built, so "for now" has to live through that restart. */
+    public static void keepShowingHidden() {
+        if (showingHidden) write(Collections.<String, Object>singletonMap(KEY_SHOW_HIDDEN, String.valueOf(System.currentTimeMillis())), null);
+    }
+
+    private static boolean hasRestartStamp(Store source) {
+        try {
+            return source.readAll().containsKey(KEY_SHOW_HIDDEN);
+        } catch (Throwable unreadable) {
+            return false;
+        }
+    }
+
+    static boolean restartedShowingHidden(Store source, long now) {
+        try {
+            Object at = source.readAll().get(KEY_SHOW_HIDDEN);
+            if (!(at instanceof String)) return false;
+            long since = now - Long.parseLong((String) at);
+            return since >= 0 && since < RESTART_WINDOW_MS;
+        } catch (Throwable unreadable) {
+            return false;
+        }
     }
 
     public static boolean setSafeMode(boolean safeMode) {
@@ -405,7 +487,12 @@ public final class HevalSettings {
      * nothing valid was given or the write failed.
      */
     public static boolean applyChoices(Map<String, Boolean> switches, Map<String, Set<String>> lists) {
-        Registry registry = Registry.get();
+        synchronized (LOCK) {
+            return applyChoices(Registry.get(), switches, lists);
+        }
+    }
+
+    private static boolean applyChoices(Registry registry, Map<String, Boolean> switches, Map<String, Set<String>> lists) {
         Map<String, Object> puts = new HashMap<>();
         List<String> removes = new ArrayList<>();
         if (switches != null) {
@@ -418,19 +505,49 @@ public final class HevalSettings {
         }
         if (lists != null) {
             for (Map.Entry<String, Set<String>> entry : lists.entrySet()) {
-                Feature feature = registry.feature(entry.getKey());
+                String id = entry.getKey();
+                boolean other = id != null && id.endsWith(OTHER_SUFFIX);
+                Feature feature = registry.feature(other ? id.substring(0, id.length() - OTHER_SUFFIX.length()) : id);
                 if (feature == null || !feature.isList()) continue;
                 Set<String> clean = new HashSet<>();
                 if (entry.getValue() != null) {
                     for (String key : entry.getValue()) if (isValidKey(key)) clean.add(key);
                 }
                 if (clean.size() > MAX_HIDDEN) continue;
-                if (clean.isEmpty()) removes.add(LIST_PREFIX + feature.id);
-                else puts.put(LIST_PREFIX + feature.id, clean);
+                save((other ? OTHER_PREFIX : LIST_PREFIX) + feature.id, clean, puts, removes);
             }
         }
+        keepAListPerWay(registry, puts, removes);
         if (puts.isEmpty() && removes.isEmpty()) return false;
         return write(puts, removes);
+    }
+
+    private static void save(String key, Set<String> picks, Map<String, Object> puts, List<String> removes) {
+        if (picks.isEmpty()) removes.add(key);
+        else puts.put(key, picks);
+    }
+
+    /**
+     * "Only show picked countries" and "Hide countries" are opposite lists: 200 hidden countries must not become the only
+     * ones shown (2026-12-26). So a list keeps its picks for each way, and turning it around puts the ones in use aside and
+     * brings the others back. A profile or an import that turns it around and brings its own picks does the same with the
+     * user's. Older versions of the patches just don't know the picks that are aside.
+     */
+    private static void keepAListPerWay(Registry registry, Map<String, Object> puts, List<String> removes) {
+        for (Feature list : registry.features()) {
+            String only = FEATURE_PREFIX + list.id + ONLY_SUFFIX;
+            if (!list.isList() || !puts.containsKey(only) || puts.get(only).equals(isChosen(list.id + ONLY_SUFFIX))) continue;
+            String used = LIST_PREFIX + list.id, other = OTHER_PREFIX + list.id;
+            if (!puts.containsKey(other) && !removes.contains(other)) save(other, new HashSet<>(pickedHidden(list.id)), puts, removes);
+            if (!puts.containsKey(used) && !removes.contains(used)) save(used, new HashSet<>(pickedOtherWay(list.id)), puts, removes);
+        }
+    }
+
+    /** The list feature that switch {@code featureId} turns around, or null. */
+    static Feature turnedAroundBy(Registry registry, String featureId) {
+        if (featureId == null || !featureId.endsWith(ONLY_SUFFIX)) return null;
+        Feature list = registry.feature(featureId.substring(0, featureId.length() - ONLY_SUFFIX.length()));
+        return list != null && list.isList() ? list : null;
     }
 
     /** For every choice that {@code puts} turns an option on of, turns its other options off. */
@@ -473,13 +590,14 @@ public final class HevalSettings {
         for (String id : featureIds) {
             removes.add(FEATURE_PREFIX + id);
             removes.add(LIST_PREFIX + id);
+            removes.add(OTHER_PREFIX + id);
         }
         return !removes.isEmpty() && write(null, removes);
     }
 
     /** Whether {@code feature} is on its default: an untouched switch or an empty list. Always true for pages and patch-time rows. */
     public static boolean isOnDefault(Feature feature) {
-        if (feature.isList()) return pickedHidden(feature.id).isEmpty();
+        if (feature.isList()) return pickedHidden(feature.id).isEmpty() && pickedOtherWay(feature.id).isEmpty();
         return !feature.isSwitch() || feature.buildTimeOnly || isChosen(feature.id) == feature.defaultEnabled;
     }
 
@@ -519,7 +637,7 @@ public final class HevalSettings {
     }
 
     private static boolean isChoiceKey(String key) {
-        return key.startsWith(FEATURE_PREFIX) || key.startsWith(LIST_PREFIX) || KEY_PAUSED.equals(key);
+        return key.startsWith(FEATURE_PREFIX) || key.startsWith(LIST_PREFIX) || key.startsWith(OTHER_PREFIX) || KEY_PAUSED.equals(key);
     }
 
     private static boolean write(Map<String, Object> puts, List<String> removes) {
@@ -1070,6 +1188,13 @@ public final class HevalSettings {
         return picked != null ? picked : Collections.<String>emptySet();
     }
 
+    /** What list {@code listId} holds for the way it is not used in right now (hiding or only showing). Never null. */
+    public static Set<String> pickedOtherWay(String listId) {
+        Snapshot current = snapshot;
+        Set<String> picked = current == null || listId == null ? null : current.other.get(listId);
+        return picked != null ? picked : Collections.<String>emptySet();
+    }
+
     /** The last hook failure of a feature in this process, or null. */
     public static String failureOf(String featureId) {
         return featureId == null ? null : failures.get(featureId);
@@ -1099,13 +1224,23 @@ public final class HevalSettings {
         return effectiveEnabled(feature.id) ? State.ENABLED : State.DISABLED;
     }
 
-    /** How many restart-required features (lists included) now answer differently from process start. */
+    /** How many settings that need a restart now answer differently from process start; see {@link #rowOf} for what counts as one. */
     public static int pendingRestartCount() {
-        int count = 0;
+        Set<String> rows = new HashSet<>();
+        // One tap on "Show hidden matches for now" is one change, however many filters it turns off.
+        boolean shown = startedShowingHidden != showingHidden;
         for (Feature feature : Registry.get().features()) {
-            if (feature.restartRequired && !feature.buildTimeOnly && restartPending(feature.id)) count++;
+            if (feature.restartRequired && !feature.buildTimeOnly && restartPending(feature.id)) {
+                rows.add(shown && isMatchFilter(feature) ? KEY_SHOW_HIDDEN : rowOf(feature));
+            }
         }
-        return count;
+        return rows.size();
+    }
+
+    /** What features shown as one row have in common: the options of one choice, a list and the switch that turns it around. */
+    static String rowOf(Feature feature) {
+        Feature list = turnedAroundBy(Registry.get(), feature.id);
+        return list != null ? list.id : feature.choice.isEmpty() ? feature.id : feature.category + '\t' + feature.choice;
     }
 
     private static boolean restartPending(String featureId) {
@@ -1128,6 +1263,8 @@ public final class HevalSettings {
         final Map<String, Boolean> effective;
         /** The picked keys per list feature (empty included), ignoring pause and safe mode. */
         final Map<String, Set<String>> picked;
+        /** What a list holds for the way it is not used in, see {@link #OTHER_PREFIX}. */
+        final Map<String, Set<String>> other;
         /** The keys to hide right now, only for the lists that are on. */
         final Map<String, Set<String>> hidden;
         /** Persisted seen options per list feature that has any. */
@@ -1137,7 +1274,7 @@ public final class HevalSettings {
 
         private Snapshot(boolean paused, boolean safeMode, boolean failed, String theme,
                          Map<String, Boolean> chosen, Map<String, Boolean> effective,
-                         Map<String, Set<String>> picked, Map<String, Set<String>> hidden,
+                         Map<String, Set<String>> picked, Map<String, Set<String>> other, Map<String, Set<String>> hidden,
                          Map<String, Map<String, String>> options, Map<String, Map<String, String>> groups) {
             this.paused = paused;
             this.safeMode = safeMode;
@@ -1146,6 +1283,7 @@ public final class HevalSettings {
             this.chosen = chosen;
             this.effective = effective;
             this.picked = picked;
+            this.other = other;
             this.hidden = hidden;
             this.options = options;
             this.groups = groups;
@@ -1155,10 +1293,11 @@ public final class HevalSettings {
             return new Snapshot(false, false, true, THEME_SYSTEM,
                     Collections.<String, Boolean>emptyMap(), Collections.<String, Boolean>emptyMap(),
                     Collections.<String, Set<String>>emptyMap(), Collections.<String, Set<String>>emptyMap(),
+                    Collections.<String, Set<String>>emptyMap(),
                     Collections.<String, Map<String, String>>emptyMap(), Collections.<String, Map<String, String>>emptyMap());
         }
 
-        static Snapshot from(Registry registry, Map<String, ?> values) {
+        static Snapshot from(Registry registry, Map<String, ?> values, boolean showingHidden) {
             boolean paused = Boolean.TRUE.equals(values.get(KEY_PAUSED));
             boolean safeMode = Boolean.TRUE.equals(values.get(KEY_SAFE_MODE));
             Object savedTheme = values.get(KEY_THEME);
@@ -1166,6 +1305,7 @@ public final class HevalSettings {
 
             Map<String, Boolean> chosen = new HashMap<>();
             Map<String, Set<String>> picked = new HashMap<>();
+            Map<String, Set<String>> other = new HashMap<>();
             Map<String, Map<String, String>> options = new HashMap<>();
             Map<String, Map<String, String>> groups = new HashMap<>();
             for (Feature feature : registry.features()) {
@@ -1174,6 +1314,8 @@ public final class HevalSettings {
                     Set<String> keys = readKeys(values.get(LIST_PREFIX + feature.id));
                     picked.put(feature.id, keys);
                     chosen.put(feature.id, !keys.isEmpty());
+                    Set<String> aside = readKeys(values.get(OTHER_PREFIX + feature.id));
+                    if (!aside.isEmpty()) other.put(feature.id, aside);
                     Map<String, String> seen = readOptions(values.get(OPTIONS_PREFIX + feature.id));
                     if (!seen.isEmpty()) options.put(feature.id, seen);
                     Map<String, String> grouped = readOptions(values.get(GROUPS_PREFIX + feature.id));
@@ -1190,6 +1332,7 @@ public final class HevalSettings {
             Map<String, Set<String>> hidden = new HashMap<>();
             if (!paused && !safeMode && registry.decoded.supported) {
                 for (Feature feature : registry.features()) {
+                    if (showingHidden && isMatchFilter(feature)) continue;
                     if (resolve(registry, feature, chosen, new HashSet<String>())) {
                         effective.put(feature.id, Boolean.TRUE);
                         if (feature.isList()) hidden.put(feature.id, picked.get(feature.id));
@@ -1198,7 +1341,7 @@ public final class HevalSettings {
             }
             return new Snapshot(paused, safeMode, false, theme,
                     Collections.unmodifiableMap(chosen), Collections.unmodifiableMap(effective),
-                    Collections.unmodifiableMap(picked), Collections.unmodifiableMap(hidden),
+                    Collections.unmodifiableMap(picked), Collections.unmodifiableMap(other), Collections.unmodifiableMap(hidden),
                     Collections.unmodifiableMap(options), Collections.unmodifiableMap(groups));
         }
 
@@ -1238,6 +1381,7 @@ public final class HevalSettings {
             snapshot = null;
             baseline = null;
             store = null;
+            showingHidden = startedShowingHidden = false;
             initSource = "none";
             engineError = null;
             failures.clear();

@@ -152,7 +152,8 @@ class Lookups:
         if cfg:
             found.append(self._ask("github", lambda: sources.github_lookup(self.client, package, cfg)))
         if not any(r.get("kind") == "ok" for r in found) and self.config.get("play_public", True):
-            found.append(self._ask("play", lambda: self.play(package)))
+            country = self.config.get("play_country", {}).get(package, "us")
+            found.append(self._ask("play", lambda: self.play(package, country=country)))
         developer_answered = any(r.get("kind") == "ok" and r.get("developer") for r in found)
         if not developer_answered:
             if package in self.config.get("fdroid", []):
@@ -309,7 +310,7 @@ def merge_verifications(state, out):
                 old = app.get("verify") or {}
                 attempts = (old.get("attempts") or 1) + 1 if old.get("version") == res.get("version") else 1
                 app["verify"] = {k: res.get(k) for k in ("status", "version", "versionCode", "evidence", "reason",
-                                                         "applied", "failed", "signer", "at")}
+                                                         "applied", "failed", "not_run", "signer", "at")}
                 app["verify"]["attempts"] = attempts
         statuses.append(res.get("status"))
     return statuses

@@ -1,3 +1,8 @@
+// Based on beepboopmachine/brave-patches (GPL-3.0), https://github.com/beepboopmachine/brave-patches:
+// extensions/brave/src/main/java/dev/brave/extension/privacy/UrlStripper.java.
+// Modified for Heval's Morphe Patches on 2026-12-20: the parameter list and query handling, reworked for links
+// in emails, unit tests.
+
 package app.template.extension.aquamail;
 
 import android.net.Uri;

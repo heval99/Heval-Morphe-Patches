@@ -73,11 +73,20 @@ import app.template.patches.fotmob.lineups.T_LINEUP_TEAM
 import app.template.patches.fotmob.lineups.T_PERFORMANCE
 import app.template.patches.fotmob.lineups.filterRegister
 import app.template.patches.fotmob.lineups.lineUpFields
+import app.template.patches.fotmob.matches.CALENDAR_TV
+import app.template.patches.fotmob.matches.CALENDAR_TV_CHANNELS
 import app.template.patches.fotmob.matches.COPY_MATCH
 import app.template.patches.fotmob.matches.COPY_MATCH_DETAILS
+import app.template.patches.fotmob.matches.COPY_MATCH_STATISTICS
+import app.template.patches.fotmob.matches.COPY_STATISTICS
 import app.template.patches.fotmob.matches.HIDE_FINISHED_MATCHES
 import app.template.patches.fotmob.matches.ROW_MENU_PARAMETERS
 import app.template.patches.fotmob.matches.STATUSES_WITHOUT_SCORE
+import app.template.patches.fotmob.matches.TV_INFO
+import app.template.patches.fotmob.matches.TV_SCHEDULES
+import app.template.patches.fotmob.matches.T_MATCH_FACT
+import app.template.patches.fotmob.matches.finishedRows
+import app.template.patches.fotmob.matches.isEnumOfPeriods
 import app.template.patches.fotmob.models.resolveCopyNames
 import app.template.patches.fotmob.notifications.ALERTS_MUTED
 import app.template.patches.fotmob.notifications.QUIET_ALERTS
@@ -102,6 +111,7 @@ import app.template.patches.fotmob.models.key
 import app.template.patches.fotmob.models.matchStatusConstants
 import app.template.patches.fotmob.models.resolveFilterFields
 import app.template.patches.fotmob.models.resolveSpoilerFields
+import app.template.patches.fotmob.models.resolveStatisticsNames
 import app.template.patches.fotmob.models.toStringField
 import app.template.patches.fotmob.spoiler.AGGREGATE_FORMAT
 import app.template.patches.fotmob.spoiler.FINISHED_STATUSES
@@ -248,7 +258,7 @@ class FotMobSmokeTest {
                 "Hide match tabs", "Keep screen on in matches", "Hide match facts cards", "Hide Predictor promos",
                 "Default match tab", "Hide league, team and player tabs", "Default league, team and player tabs",
                 "Hide competition types", "Hide competitions by name", "Hide finished matches", "Quiet hours",
-                "Copy match details", "Hide in line-ups",
+                "Copy match details", "Copy match statistics", "Hide in line-ups", "Add TV channels to calendar entries",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -362,6 +372,8 @@ class FotMobSmokeTest {
         assertCompetitionRules(classes)
         assertQuietHours(classes, stock)
         assertCopyMatchDetails(classes, stock)
+        assertCalendarTv(classes, stock)
+        assertCopyMatchStatistics(classes, stock)
         assertHideInLineUps(classes, stock)
         assertHevalControls(classes)
         assertSpoilerFree(classes, stock)
@@ -446,8 +458,6 @@ class FotMobSmokeTest {
         assertEquals(Opcode.NOP, hookInsns[plus - 1].opcode, "${hook.definingClass}->${hook.name}: normal-logo branch")
     }
 
-    private fun Instruction.stringOrNull(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-
     /** The instruction index the offset instruction at [index] jumps to. */
     private fun List<Instruction>.branchTarget(index: Int): Int {
         val offsets = runningFold(0) { address, insn -> address + insn.codeUnits }
@@ -461,7 +471,7 @@ class FotMobSmokeTest {
     private fun assertGate(method: Method, featureId: String, label: String, at: Int = 0): Int {
         val insns = method.instructions()
         val id = insns.getOrNull(at)
-        assertTrue(id?.opcode == Opcode.CONST_STRING && id.stringOrNull() == featureId, "$label: no \"$featureId\" gate at $at; got ${id?.opcode}")
+        assertTrue(id?.opcode == Opcode.CONST_STRING && id.stringRef() == featureId, "$label: no \"$featureId\" gate at $at; got ${id?.opcode}")
         val register = (id as OneRegisterInstruction).registerA
         val call = insns[at + 1]
         assertTrue(
@@ -584,7 +594,7 @@ class FotMobSmokeTest {
     /** The "key=name" pairs a patched FotMobModels stub returns (its first const-string), empty when it is not rewritten. */
     private fun modelNames(classes: List<ClassDef>, stub: String): Map<String, String> {
         val method = classes.single { it.type == "Lapp/template/extension/fotmob/FotMobModels;" }.methods.single { it.name == stub }
-        val text = method.instructions().firstNotNullOfOrNull { it.stringOrNull() }.orEmpty()
+        val text = method.instructions().firstNotNullOfOrNull { it.stringRef() }.orEmpty()
         return if (text.isEmpty()) emptyMap() else text.split(";").associate { it.substringBefore('=') to it.substringAfter('=') }
     }
 
@@ -749,9 +759,9 @@ class FotMobSmokeTest {
         assertCompetitionGroups(byType, COMPETITION_FILTER, "Lapp/template/extension/fotmob/FotMobKinds;")
         assertCountryLists(byType, COUNTRY_FILTER, listOf(HIDDEN_COUNTRIES.id), ONLY_SHOW_COUNTRIES.id)
         val competition = byType.getValue(COMPETITION_FILTER)
-        assertTrue(competition.methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        assertTrue(competition.methods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
             .contains("https://images.fotmob.com/image_resources/logo/leaguelogo/%s.png"), "CompetitionFilter lost its logo URL")
-        assertTrue(competition.methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        assertTrue(competition.methods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
             .contains("fotmob.hidden_competitions"), "CompetitionFilter does not use the fotmob.hidden_competitions list")
         assertTrue(init.instructions().any { it.methodRef()?.let { r -> r.definingClass == COMPETITION_FILTER && r.name == "init" } == true },
             "CountryFilter.init does not call CompetitionFilter.init")
@@ -780,19 +790,19 @@ class FotMobSmokeTest {
         assertEquals(setOf("filterLeagues", "filterLeagueSuggestions", "offerCompetitions"), reporters, "CompetitionFilter.reportSeen callers")
     }
 
-    /** The 2026-12-24 rows: opt-in, short, and one plain sentence (Quiet hours says in a second one what happens to the alerts). */
+    /** The 2026-12-24 rows: opt-in, short, and one plain sentence. */
     @Test
     fun `the new FotMob rows are opt-in and plain`() {
-        val rows = COMPETITION_TYPE_FEATURES + HIDDEN_COMPETITION_NAMES + HIDE_FINISHED_MATCHES + QUIET_HOURS + COPY_MATCH_DETAILS + LINE_UP_FEATURES
+        val rows = COMPETITION_TYPE_FEATURES + HIDDEN_COMPETITION_NAMES + HIDE_FINISHED_MATCHES + QUIET_HOURS + COPY_MATCH_DETAILS + COPY_MATCH_STATISTICS + LINE_UP_FEATURES
         assertEquals(
-            listOf("hide_women", "hide_youth", "hide_reserves", "hide_friendlies", "hide_lower", "hide_names", "hide_finished", "quiet_hours", "copy_match", "lineup_hide_ratings", "lineup_hide_events")
+            listOf("hide_women", "hide_youth", "hide_reserves", "hide_friendlies", "hide_lower", "hide_names", "hide_finished", "quiet_hours", "copy_match", "copy_statistics", "lineup_hide_ratings", "lineup_hide_events")
                 .map { "fotmob.$it" },
             rows.map { it.id },
         )
         rows.forEach { row ->
             assertTrue(!row.default && !row.calm, "${row.id} must be off by default")
             assertTrue(row.description.endsWith('.') && row.description.length <= 90 && row.name.length <= 40, "${row.id}: ${row.name} / ${row.description}")
-            assertTrue(row == QUIET_HOURS || ". " !in row.description, "${row.id}: not one sentence")
+            assertTrue(". " !in row.description, "${row.id}: not one sentence")
         }
         assertEquals(listOf("Hide competition types", "Hide in line-ups"), rows.map { it.checklist }.filter { it.isNotEmpty() }.distinct())
         encodeRegistry(rows)
@@ -808,7 +818,7 @@ class FotMobSmokeTest {
             assertEquals(1, calls.count { it.definingClass == COMPETITION_RULES && it.name == "current" }, "CountryFilter.$hook: rules asked")
             assertTrue(calls.any { it.definingClass == COMPETITION_RULES && it.name == "any" }, "CountryFilter.$hook leaves before the rules")
         }
-        val rules = byType.getValue(COMPETITION_RULES).methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        val rules = byType.getValue(COMPETITION_RULES).methods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
         val ids = (COMPETITION_TYPE_FEATURES + HIDDEN_COMPETITION_NAMES + HIDE_FINISHED_MATCHES).map { it.id }
         assertEquals(listOf("women", "youth", "reserves", "friendlies", "lower", "names", "finished").map { "fotmob.hide_$it" }, ids, "feature ids")
         assertTrue(rules.containsAll(ids), "CompetitionRules does not ask $ids")
@@ -853,7 +863,7 @@ class FotMobSmokeTest {
     // the live update worker (two) goes through QuietAlerts.muted in its own register. Nothing else asks it: the setting's
     // row and the quick tile keep the user's own choice.
     private fun assertQuietHours(classes: List<ClassDef>, stock: List<ClassDef>) {
-        fun Method.holds(vararg texts: String) = instructions().mapNotNull { it.stringOrNull() }.containsAll(texts.toList())
+        fun Method.holds(vararg texts: String) = instructions().mapNotNull { it.stringRef() }.containsAll(texts.toList())
         // Up to 245 both read the preference by name; 246 asks the settings class's getter for it.
         val getter = stock.flatMap { it.methods }.singleOrNull { it.name == "<init>" && it.holds(ALERTS_MUTED) }
             ?.let { table -> mutedKey(table).let { key -> mutedGetter(stock.single { it.type == key.definingClass }, key) } }
@@ -867,7 +877,7 @@ class FotMobSmokeTest {
             val insns = patched.instructions()
             val calls = insns.indices.filter { insns[it].methodRef()?.definingClass == QUIET_ALERTS }
             assertEquals(reads, calls.size, "$label: quiet hours calls")
-            val key = insns.singleOrNull { it.stringOrNull() == ALERTS_MUTED }?.let { (it as OneRegisterInstruction).registerA }
+            val key = insns.singleOrNull { it.stringRef() == ALERTS_MUTED }?.let { (it as OneRegisterInstruction).registerA }
             assertEquals(getter == null, key != null, "$label: reads $ALERTS_MUTED by name")
             for (at in calls) {
                 val read = insns[at - 2]
@@ -889,7 +899,7 @@ class FotMobSmokeTest {
         val quiet = classes.single { it.type == QUIET_ALERTS }
         for (name in listOf("muted", "mutedLive")) {
             val helper = quiet.methods.single { it.name == name }.instructions()
-            assertTrue(helper.any { it.stringOrNull() == QUIET_HOURS.id } && helper.any { it.methodRef()?.name == "active" }, "QuietAlerts.$name does not ask ${QUIET_HOURS.id}")
+            assertTrue(helper.any { it.stringRef() == QUIET_HOURS.id } && helper.any { it.methodRef()?.name == "active" }, "QuietAlerts.$name does not ask ${QUIET_HOURS.id}")
         }
         // The end of the quiet hours: FotMob's own scheduler, with the seconds passed on and no match to restore.
         val schedule = stock.flatMap { it.methods }.single { it.returnType == "V" && it.holds("live-update-wake-up", "Scheduling Live Update wake-up in %s seconds") }
@@ -898,6 +908,53 @@ class FotMobSmokeTest {
         val call = wakeUp.instructions().first()
         assertTrue(call.methodRef()!!.let { it.definingClass == schedule.definingClass && it.name == schedule.name }, "wakeUp calls ${call.methodRef()}")
         assertEquals(wakeUp.implementation!!.registerCount - 4 to 4, (call as RegisterRangeInstruction).let { it.startRegister to it.registerCount }, "wakeUp arguments")
+    }
+
+    // Add TV channels to calendar entries (2026-12-27): the listings' constructor hands itself over at its end, the one
+    // calendar entry builder passes its match and intent on after the end time, and four readers read the listings.
+    private fun assertCalendarTv(classes: List<ClassDef>, stock: List<ClassDef>) {
+        fun ClassDef.toStringMethod() = methods.single { it.name == "toString" && it.parameterTypes.isEmpty() }
+        val listings = stock.single { it.type == TV_SCHEDULES }
+        val constructor = listings.methods.single { it.name == "<init>" }
+        val patchedConstructor = classes.like(constructor)
+        val end = patchedConstructor.instructions().lastIndex - 1
+        val handed = patchedConstructor.instructions()[end]
+        assertTrue(handed.methodRef()?.let { it.definingClass == CALENDAR_TV && it.name == "remember" } == true && patchedConstructor.instructions()[end + 1].opcode == Opcode.RETURN_VOID, "the TV listings' constructor")
+        assertEquals(patchedConstructor.implementation!!.registerCount - 1 to 1, (handed as RegisterRangeInstruction).let { it.startRegister to it.registerCount }, "the constructor hands over itself")
+        assertOnlyInserted(patchedConstructor, constructor, setOf(end), "TvSchedules.<init>")
+
+        val builder = stock.flatMap { it.methods }.single { m -> m.instructions().any { it.stringRef() == "vnd.android.cursor.item/event" } && m.parameterTypes.any { it.toString() == T_MATCH } }
+        val patched = classes.like(builder)
+        val insns = patched.instructions()
+        val at = insns.indices.single { insns[it].methodRef()?.definingClass == CALENDAR_TV }
+        val call = insns[at] as FiveRegisterInstruction
+        val intent = (insns[at - 1] as OneRegisterInstruction).registerA
+        assertTrue(insns[at - 1].opcode == Opcode.MOVE_RESULT_OBJECT && insns[at - 2].methodRef()?.let { it.name == "putExtra" && it.parameterTypes.last().toString() == "J" } == true, "not after the end time")
+        assertEquals(Triple(2, patched.implementation!!.registerCount - 2, intent), Triple(call.registerCount, call.registerC, call.registerD), "the match and the intent")
+        // The next read of a team still takes the match from the same register, so it is the match there.
+        assertTrue(insns[at + 1].fieldRef()?.definingClass == T_MATCH && (insns[at + 1] as TwoRegisterInstruction).registerB == call.registerC, "the match's register after the hook")
+        assertTrue(insns.none { it.stringRef() == "description" }, "FotMob's entry has a description of its own now")
+        assertOnlyInserted(patched, builder, setOf(at), "calendar entry")
+        assertEquals(2, classes.callsTo(CALENDAR_TV), "CalendarTv callers")
+
+        val helper = classes.single { it.type == CALENDAR_TV }
+        fun reads(name: String) = helper.methods.single { it.name == name }.instructions()[1]
+        assertEquals(toStringField(stock.single { it.type == T_MATCH }, "Match(id:", modelSource(stock)).name, reads("matchId").fieldRef()?.name, "Match.id")
+        val byMatch = listings.toStringMethod().instructions().mapNotNull { it.fieldRef() }.single()
+        assertEquals(byMatch.name to "Ljava/util/LinkedHashMap;", reads("liveMatches").fieldRef()?.let { it.name to it.type }, "the listings by match id")
+        // FotMob's own "is this match on TV" question asks the same map with a String and reads a TvInfo from it.
+        assertTrue(stock.filter { it.type != TV_SCHEDULES }.flatMap { it.methods }.any { m ->
+            m.parameterTypes.firstOrNull()?.toString() == "Ljava/lang/String;" && m.instructions().let { code ->
+                val read = code.indexOfFirst { it.fieldRef()?.let { f -> f.definingClass == TV_SCHEDULES && f.name == byMatch.name } == true }
+                read >= 0 && code.drop(read).take(4).any { it.methodRef()?.name == "get" } &&
+                    code.drop(read).take(6).any { it.opcode == Opcode.CHECK_CAST && (it as ReferenceInstruction).reference.toString() == TV_INFO }
+            }
+        }, "no app code asks the listings by match id")
+        val station = stock.single { it.type == TV_INFO.replace("TvInfo", "TvScheduleChannel") }
+        assertEquals(toStringField(station, ", name=", modelSource(stock)).name, reads("stationName").fieldRef()?.name, "the station's name")
+        val stations = reads("stations").methodRef()!!
+        assertTrue(stations.definingClass == TV_INFO && stock.single { it.type == TV_INFO }.methods.single { it.name == stations.name && it.parameterTypes.isEmpty() }.returnType == "Ljava/util/List;", "the stations of a match")
+        assertTrue(helper.methods.any { m -> m.instructions().any { it.stringRef() == CALENDAR_TV_CHANNELS.id } }, "CalendarTv never asks for its switch")
     }
 
     // Copy match details (2026-12-24): the row menu builder and the match page's menu builder start with one call that
@@ -925,7 +982,8 @@ class FotMobSmokeTest {
                 assertOnlyInserted(patched, method, setOf(at), label)
             }
         }
-        assertEquals(2, classes.callsTo(COPY_MATCH), "CopyMatch callers")
+        // CopyStatistics uses a few of its helpers.
+        assertEquals(2, classes.filter { it.type != COPY_STATISTICS }.callsTo(COPY_MATCH), "CopyMatch callers")
         // The fields CopyMatch.only finds by type.
         assertEquals(1, stock.single { it.type == pageMenu.definingClass }.fields.count { it.type == MATCH_ACTIVITY_TYPE }, "the builder's page")
         assertEquals(1, stock.single { it.type == MATCH_ACTIVITY_TYPE }.fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == T_MATCH }, "the page's match")
@@ -946,11 +1004,102 @@ class FotMobSmokeTest {
             m.returnType == "Z" && m.parameterTypes.isEmpty() &&
                 m.instructions().filter { it.opcode == Opcode.SGET_OBJECT }.mapNotNull { it.fieldRef() }.map { it.name }.let { it.size == excluded.size && it.toSet() == excluded }
         }, "no Match getter excludes exactly $STATUSES_WITHOUT_SCORE")
-        fun strings(all: List<ClassDef>, type: String) = all.single { it.type == type }.methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        fun strings(all: List<ClassDef>, type: String) = all.single { it.type == type }.methods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
         val link = "https://www.fotmob.com/match/"
         assertTrue(stock.single { it.type == "Lcom/fotmob/network/FotMobDataLocation;" }.methods.single { it.name == "getUrlForMatchOnWeb" }
-            .instructions().any { it.stringOrNull() == link }, "FotMob's match link changed")
+            .instructions().any { it.stringRef() == link }, "FotMob's match link changed")
         assertTrue(strings(classes, COPY_MATCH).containsAll(listOf(link, COPY_MATCH_DETAILS.id) + STATUSES_WITHOUT_SCORE), "CopyMatch strings")
+    }
+
+    // Copy match statistics (2026-12-26): the method that builds the Stats tab's rows hands them over with its MatchFact and
+    // its period once they are finished, in the register it fills next; the match page's menu builder passes its own
+    // parameters on. CopyStatistics returns at once while the switch is off.
+    private fun assertCopyMatchStatistics(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val builder = stock.flatMap { it.methods }.single { m ->
+            m.name == "invokeSuspend" && m.instructions().any { it.stringRef() == "statsMode, %s, matchResource: %s" }
+        }
+        val label = "${builder.definingClass}->${builder.name}"
+        val at = builder.finishedRows { type -> stock.firstOrNull { it.type == type }?.isEnumOfPeriods() == true }
+        val patched = classes.like(builder)
+        val insns = patched.instructions()
+        val period = insns[at.index]
+        assertTrue(
+            period.opcode == Opcode.IGET_OBJECT && (period as TwoRegisterInstruction).let { it.registerA == at.scratch && it.registerB == at.self } &&
+                period.fieldRef()!!.let { it.definingClass == builder.definingClass && it.name == at.period.name },
+            "$label: does not read its period into v${at.scratch}",
+        )
+        val call = insns[at.index + 1]
+        assertTrue(call.opcode == Opcode.INVOKE_STATIC && call.methodRef()!!.let { it.definingClass == COPY_STATISTICS && it.name == "onRows" }, "$label: calls ${call.methodRef()}")
+        assertEquals(
+            listOf(3, at.rows, at.fact, at.scratch),
+            (call as FiveRegisterInstruction).let { listOf(it.registerCount, it.registerC, it.registerD, it.registerE) }, "$label: arguments",
+        )
+        // The register is filled again right after, and stock casts the MatchFact right before.
+        assertEquals(at.scratch, (insns[at.index + 2] as TwoRegisterInstruction).registerA, "$label: the borrowed register is not filled again")
+        assertEquals(Opcode.CHECK_CAST, insns[at.index - 1].opcode, "$label: the hook does not follow the cast")
+        assertOnlyInserted(patched, builder, setOf(at.index, at.index + 1), label)
+
+        val pageMenu = classes.flatMap { it.methods }.single { m ->
+            m.returnType == "V" && m.instructions().any { it.methodRef()?.let { c -> c.definingClass == COPY_STATISTICS && c.name == "addPageItem" } == true }
+        }
+        assertTrue(pageMenu.instructions().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == 0x7f0f0002 }, "the entry is not in the match page's menu")
+        val add = pageMenu.instructions().single { it.methodRef()?.definingClass == COPY_STATISTICS } as RegisterRangeInstruction
+        assertEquals(pageMenu.implementation!!.registerCount - 3 to 2, add.startRegister to add.registerCount, "addPageItem does not get p0 and p1")
+        assertEquals(2, classes.callsTo(COPY_STATISTICS), "CopyStatistics callers")
+        assertEquals(1, stock.single { it.type == T_MATCH_FACT }.fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == T_MATCH }, "the fact's match")
+
+        // Every name the extension reads exists in the class it reads it from.
+        val written = modelNames(classes, "statisticsNames")
+        assertEquals(resolveStatisticsNames(modelSource(stock)).toMap(), written, "FotMobModels.statisticsNames vs the resolvers on the stock dex")
+        val number = "Ljava/lang/Number;"
+        val list = "Ljava/util/List;"
+        val format = "Ljava/text/NumberFormat;"
+        val fields = mapOf(
+            "StatRow" to mapOf("title" to "I", "home" to number, "away" to number, "format" to format, "words" to "Lkotlin/jvm/functions/Function1;"),
+            "PairRow" to mapOf("title" to "I", "home" to list, "away" to list),
+            "PossessionRow" to mapOf("title" to "I", "home" to "F", "away" to "F", "format" to format),
+            "HeaderRow" to mapOf("id" to "Ljava/lang/Integer;", "text" to "Ljava/lang/String;"),
+        )
+        for ((row, types) in fields) {
+            val cls = stock.single { it.type == "L" + written.getValue("$row.class").replace('.', '/') + ";" }
+            for ((name, type) in types) assertEquals(type, cls.fields.single { it.name == written.getValue("$row.$name") }.type, "$row.$name")
+        }
+        assertEquals(fields.keys.size, fields.keys.map { written.getValue("$it.class") }.toSet().size, "row classes")
+
+        // The possession row's two shares have no names of their own: its view writes "home" into the left text and "away"
+        // into the right one (id/stat_value and id/stat_value_2).
+        val possession = stock.single { it.type == "L" + written.getValue("PossessionRow.class").replace('.', '/') + ";" }
+        val draw = possession.methods.single { it.isStatic() && it.params().size == 6 && it.params().subList(2, 5) == listOf("F", "F", "Lkotlin/Pair;") }
+        fun Instruction.draws() = methodRef()?.let { it.definingClass == draw.definingClass && it.name == draw.name && it.params() == draw.params() } == true
+        val binder = possession.methods.single { m -> m.params() == listOf(draw.params()[1]) && m.instructions().any { it.draws() } }.instructions()
+        val drawn = binder.indices.single { binder[it].draws() }
+        val shares = (binder[drawn] as RegisterRangeInstruction).startRegister + 2
+        assertEquals(
+            listOf("home", "away").map { written.getValue("PossessionRow.$it") },
+            listOf(shares, shares + 1).map { register ->
+                binder.take(drawn).last { it.opcode == Opcode.IGET && (it as TwoRegisterInstruction).registerA == register }.fieldRef()!!.name
+            },
+            "the shares the possession row's view gets",
+        )
+        val resources = resourceTable(File(repoRoot(), "apks/fotmob/base.apk"))
+        val holder = stock.single { it.type == draw.params()[1] }
+        val views = holder.methods.single { it.name == "<init>" }.instructions()
+        fun viewField(id: String): String {
+            val number = resources.getLocalResource("id", id)!!.resourceId
+            val from = views.indices.single { (views[it] as? NarrowLiteralInstruction)?.narrowLiteral == number }
+            return views.drop(from).first { it.opcode == Opcode.IPUT_OBJECT }.fieldRef()!!.name
+        }
+        // Without an animation each text is fetched right before its share: p2 left, p3 right.
+        val texts = draw.instructions()
+        val firstShare = draw.implementation!!.registerCount - draw.parameterTypes.size + 2
+        for ((offset, id) in listOf("stat_value", "stat_value_2").withIndex()) {
+            val value = texts.indices.single {
+                texts[it].methodRef()?.let { c -> c.definingClass == "Ljava/lang/Float;" && c.name == "valueOf" } == true &&
+                    (texts[it] as FiveRegisterInstruction).registerC == firstShare + offset
+            }
+            val getter = texts.take(value).last { it.methodRef()?.definingClass == holder.type }.methodRef()!!
+            assertEquals(viewField(id), holder.methods.single { it.name == getter.name && it.params().isEmpty() }.instructions().first().fieldRef()!!.name, "$id does not show share $offset")
+        }
     }
 
     // Hide in line-ups (2026-12-24): only what the drawing code reads changes. Every reader of a rating or best-player mark
@@ -962,7 +1111,6 @@ class FotMobSmokeTest {
             fieldRef()?.let { it.definingClass == field.definingClass && it.name == field.name && it.type == field.type } == true
         fun readers(vararg wanted: FieldReference) = stock.filter { !it.type.startsWith("Lcom/fotmob/models/") }.flatMap { it.methods }
             .filter { m -> m.instructions().any { insn -> wanted.any { insn.reads(it) } } }
-        fun Method.params() = parameterTypes.map(CharSequence::toString)
 
         val badges = readers(fields.rating, fields.best).filter { T_LINEUP_FILTER in it.params() }
         assertEquals(2, badges.size, "methods that draw a rating: ${badges.map { it.name }}")
@@ -1021,8 +1169,8 @@ class FotMobSmokeTest {
         assertEquals(badges.map { it.definingClass }.distinct(), callers.map { it.type }, "callers of the event getter")
         assertEquals(7, classes.callsTo(LINE_UPS), "LineUps callers")
         // The constant LineUps compares with is the enum's own name.
-        assertTrue(stock.single { it.type == T_LINEUP_FILTER }.methods.single { it.name == "<clinit>" }.instructions().any { it.stringOrNull() == "TOTW" }, "LineupFilter.TOTW")
-        val strings = classes.single { it.type == LINE_UPS }.methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        assertTrue(stock.single { it.type == T_LINEUP_FILTER }.methods.single { it.name == "<clinit>" }.instructions().any { it.stringRef() == "TOTW" }, "LineupFilter.TOTW")
+        val strings = classes.single { it.type == LINE_UPS }.methods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
         assertTrue(strings.containsAll(LINE_UP_FEATURES.map { it.id } + "TOTW"), "LineUps strings: $strings")
     }
 
@@ -1078,13 +1226,13 @@ class FotMobSmokeTest {
             COMPETITION_FILTER, "Lapp/template/extension/fotmob/CompetitionIcons;")) {
             assertTrue(type in byType, "$type is not in the patched dex")
         }
-        val entryStrings = byType.getValue(FOTMOB_CONTROLS_ENTRY).methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        val entryStrings = byType.getValue(FOTMOB_CONTROLS_ENTRY).methods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
         assertTrue("Patch settings" in entryStrings, "the Settings row does not say \"Patch settings\"")
 
         // The registry lists exactly the FotMob features (any record order: execution order).
         val registry = byType.getValue("${HEVAL_EXTENSION}Registry;").methods.single { it.name == "encoded" }.instructions()
         assertTrue(registry[0].opcode == Opcode.CONST_STRING_JUMBO && registry[1].opcode == Opcode.RETURN_OBJECT, "Registry.encoded() was not rewritten")
-        val encoded = registry[0].stringOrNull()!!.split('\n')
+        val encoded = registry[0].stringRef()!!.split('\n')
         val wanted = encodeRegistry(
             listOf(
                 HIDE_BETTING_CONTENT, DISABLE_RATING_PROMPTS, DISABLE_PLUS_PROMO_POPUP, USE_SYSTEM_FONT, AMOLED_BLACK,
@@ -1095,12 +1243,17 @@ class FotMobSmokeTest {
                 HIDE_SETTINGS_ROWS, DISABLE_LIVE_MATCH_NOTIFICATION, OPEN_ARTICLES_IN_BROWSER,
                 HIDE_NOTIFICATION_PERMISSION_PROMPT, HIDE_ONBOARDING_SHEETS, HIDE_PREDICTOR_PROMOS, TIME_24_HOUR,
             ) + START_TAB_FEATURES + MAIN_TAB_FEATURES + MATCH_TAB_FEATURES + DEFAULT_MATCH_TAB_FEATURES + HIDE_PAGE_TAB_FEATURES + DEFAULT_PAGE_TAB_FEATURES + KEEP_SCREEN_ON_FEATURE + FACTS_CARDS.map { it.feature } +
-                COMPETITION_TYPE_FEATURES + HIDDEN_COMPETITION_NAMES + HIDE_FINISHED_MATCHES + QUIET_HOURS + COPY_MATCH_DETAILS + LINE_UP_FEATURES,
+                COMPETITION_TYPE_FEATURES + HIDDEN_COMPETITION_NAMES + HIDE_FINISHED_MATCHES + QUIET_HOURS + COPY_MATCH_DETAILS + COPY_MATCH_STATISTICS + LINE_UP_FEATURES +
+                CALENDAR_TV_CHANNELS,
         ).split('\n')
         assertTrue(
             encoded.first() == wanted.first() && encoded.size == wanted.size && encoded.toSet() == wanted.toSet(),
             "Registry.encoded() is\n${encoded.joinToString("\n")}\nexpected (any order)\n${wanted.joinToString("\n")}"
         )
+
+        // The "Animation speed" row shows the first option that is on. Both start on, and off wins in AnimationSpeed.
+        fun row(id: String) = encoded.indexOfFirst { id in it }.also { assertTrue(it > 0, "$id is not registered") }
+        assertTrue(row(DISABLE_ANIMATIONS.id) < row(FASTER_ANIMATIONS.id), "the animation row would show Faster animations while animations are off")
 
         // Manifest: the non-exported init provider (initOrder 1000) and the non-exported screen.
         val manifestFile = workDir.walkTopDown()
@@ -1137,7 +1290,7 @@ class FotMobSmokeTest {
         val resumed = byType.getValue(ACTIVITY_HOOKS).method("onActivityResumed", listOf("Landroid/app/Activity;")).instructions()
         assertEquals(1, resumed.count { it.methodRef()?.let { r -> r.definingClass == shortcut && r.name == "onResumed" } == true },
             "ActivityHooks.onActivityResumed does not call PatchSettingsShortcut.onResumed once")
-        val shortcutStrings = byType[shortcut]?.methods?.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        val shortcutStrings = byType[shortcut]?.methods?.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
             ?: error("$shortcut is not in the patched dex")
         for (name in listOf("navigation_more", "bottomNavigationView", "navigationRailView")) {
             assertTrue(name in shortcutStrings, "PatchSettingsShortcut does not look up $name")
@@ -1173,8 +1326,8 @@ class FotMobSmokeTest {
         val matchFact = "Lcom/fotmob/android/feature/match/model/MatchFact;"
         fun builder(all: List<ClassDef>) = all.flatMap { cls -> cls.methods.filter { m ->
             m.name == "invokeSuspend" && m.instructions().let { insns ->
-                insns.any { it.stringOrNull() == "Should show odds tab, building url" } &&
-                    HIDEABLE_TABS.all { tab -> insns.any { it.stringOrNull() == tab.key } }
+                insns.any { it.stringRef() == "Should show odds tab, building url" } &&
+                    HIDEABLE_TABS.all { tab -> insns.any { it.stringRef() == tab.key } }
             }
         } }.single()
         val before = builder(stock).instructions()
@@ -1182,7 +1335,7 @@ class FotMobSmokeTest {
 
         // Stock facts: each hideable tab's add is ArrayList.add right after the descriptor constructor.
         val listRegister = (before.first { it.methodRef()?.name == "add" && it.methodRef()?.definingClass == "Ljava/util/ArrayList;" } as FiveRegisterInstruction).registerC
-        val factsAt = before.indexOfFirst { it.stringOrNull() == "Facts" }
+        val factsAt = before.indexOfFirst { it.stringRef() == "Facts" }
         val matchRead = (0 until factsAt).last { i ->
             before[i].opcode == Opcode.IGET_OBJECT && before[i].fieldRef()?.let { it.definingClass == matchFact && it.type == matchType } == true
         }
@@ -1191,7 +1344,7 @@ class FotMobSmokeTest {
 
         var replaced = 0
         for (tab in HIDEABLE_TABS) {
-            val const = before.indexOfFirst { it.stringOrNull() == tab.key }
+            val const = before.indexOfFirst { it.stringRef() == tab.key }
             assertTrue(const > matchRead, "${tab.key}: added before the Match is read")
             val ctor = (const + 1 until before.size).first { before[it].opcode == Opcode.INVOKE_DIRECT && before[it].methodRef()?.name == "<init>" }
             val keyRegister = (before[const] as OneRegisterInstruction).registerA
@@ -1221,7 +1374,7 @@ class FotMobSmokeTest {
                 "${tab.key}: MatchTabs.add registers (list, descriptor, match, key)",
             )
             // The patched key const-string and constructor are untouched.
-            assertEquals(tab.key, after[const].stringOrNull(), "${tab.key}: key const-string")
+            assertEquals(tab.key, after[const].stringRef(), "${tab.key}: key const-string")
             assertEquals(keyRegister, (after[const] as OneRegisterInstruction).registerA, "${tab.key}: key register")
             assertEquals(before[ctor].methodRef()?.name, after[ctor].methodRef()?.name, "${tab.key}: descriptor constructor")
             assertEquals(before[ctor].methodRef()?.definingClass, after[ctor].methodRef()?.definingClass, "${tab.key}: descriptor class")
@@ -1239,7 +1392,7 @@ class FotMobSmokeTest {
         // League table overlay: the stock row reads its Match field and checks it for null; the patched
         // row passes that same register through SpoilerFree.tableOverlayMatch before the check.
         fun tableRow(all: List<ClassDef>) = all.flatMap { cls -> cls.methods.filter { m ->
-            m.returnType == "V" && m.instructions().any { it.stringOrNull() == "\nposition difference " }
+            m.returnType == "V" && m.instructions().any { it.stringRef() == "\nposition difference " }
         } }.single()
         fun Instruction.isRowMatchRead(owner: String) = opcode == Opcode.IGET_OBJECT && fieldRef()?.let { it.definingClass == owner && it.type == matchType } == true
         val stockRow = tableRow(stock)
@@ -1279,12 +1432,12 @@ class FotMobSmokeTest {
         // The extension's class-name string is the activity the patch asserts exists.
         val keepOn = classes.single { it.type == KEEP_SCREEN_ON }
         assertTrue(
-            keepOn.methods.any { m -> m.instructions().any { it.stringOrNull() == MATCH_ACTIVITY.removeSurrounding("L", ";").replace('/', '.') } },
+            keepOn.methods.any { m -> m.instructions().any { it.stringRef() == MATCH_ACTIVITY.removeSurrounding("L", ";").replace('/', '.') } },
             "KeepScreenOn's activity name is not the patch's MATCH_ACTIVITY ($MATCH_ACTIVITY)",
         )
         // The switch id the extension reads is the registered feature's id.
         assertTrue(
-            keepOn.methods.any { m -> m.instructions().any { it.stringOrNull() == KEEP_SCREEN_ON_FEATURE.id } },
+            keepOn.methods.any { m -> m.instructions().any { it.stringRef() == KEEP_SCREEN_ON_FEATURE.id } },
             "KeepScreenOn does not read the switch ${KEEP_SCREEN_ON_FEATURE.id}",
         )
     }
@@ -1332,7 +1485,7 @@ class FotMobSmokeTest {
             assertTrue(body.any { it.definingClass == COOKIE_BANNER_HIDER && it.name == "inject" }, "Client.$callback does not run the page script")
         }
         val scriptStrings = byType.getValue("Lapp/template/extension/fotmob/CookieBanners;").methods
-            .flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+            .flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
         assertTrue("#onetrust-consent-sdk" in scriptStrings && "didomi-popup-open" in scriptStrings, "CookieBanners lost its selector lists")
 
         val params = listOf("Landroid/os/Bundle;")
@@ -1465,8 +1618,9 @@ class FotMobSmokeTest {
             val method = builder(classes, menuId)
             val stockMethod = builder(stock, menuId)
             val where = "${method.definingClass}->${method.name} ($helper)"
-            // Copy match details adds its one call to the match menu, before or after this gate.
-            val start = if (method.instructions().first().methodRef()?.definingClass == COPY_MATCH) 1 else 0
+            // Copy match details and Copy match statistics each add one call to the match menu, before or after this gate.
+            val copies = setOf(COPY_MATCH, COPY_STATISTICS)
+            val start = method.instructions().takeWhile { it.methodRef()?.definingClass in copies }.size
             val menuTarget = assertGate(method, featureId, where, start)
             val body = method.instructions()
             // Compact form (p1 at most v15): iget-object v0, p0 + invoke-static {p1, v0}; else the
@@ -1484,7 +1638,7 @@ class FotMobSmokeTest {
             assertTrue(call?.definingClass == SPOILER_FREE && call.name == helper, "$where: calls $call")
             // Alignment nops before switch payloads move with the inserted code, so they are ignored.
             fun List<Instruction>.withoutNops() = map { it.opcode }.filter { it != Opcode.NOP }
-            assertEquals(stockMethod.instructions().withoutNops(), body.drop(menuTarget).filter { it.methodRef()?.definingClass != COPY_MATCH }.withoutNops(), "$where: stock builder changed")
+            assertEquals(stockMethod.instructions().withoutNops(), body.drop(menuTarget).filter { it.methodRef()?.definingClass !in copies }.withoutNops(), "$where: stock builder changed")
         }
 
         // 4. Live score widget (242): the state builder that LiveScoreAppWidget's row builder calls (static
@@ -1880,7 +2034,7 @@ class FotMobSmokeTest {
         // LeagueTable.id is the int its toString prints after "', id=".
         val tableToString = leagueTable.methods.single { it.name == "toString" }.instructions()
         assertTrue(tableToString.any { it.opcode == Opcode.IGET && it.fieldRef()?.name == written.getValue("LeagueTable.id") } &&
-            tableToString.any { it.stringOrNull() == "', id=" }, "LeagueTable.id is not the field its toString prints")
+            tableToString.any { it.stringRef() == "', id=" }, "LeagueTable.id is not the field its toString prints")
         val match = stock.single { it.type == T_MATCH }
         val league = stock.single { it.type == T_LEAGUE }
         fun ClassDef.type(name: String) = fields.singleOrNull { it.name == name }?.type
@@ -1935,7 +2089,7 @@ class FotMobSmokeTest {
     private fun assertBatchC2(classes: List<ClassDef>, stock: List<ClassDef>) {
         val matchT = "Lcom/fotmob/models/Match;"
         fun methods(all: List<ClassDef>, wanted: (Method) -> Boolean) = all.flatMap { c -> c.methods.filter(wanted) }
-        fun Instruction.isFactsLog() = stringOrNull()?.startsWith("Should show new insight card") == true
+        fun Instruction.isFactsLog() = stringRef()?.startsWith("Should show new insight card") == true
 
         // ---- Facts tab builder
         val factsStock = methods(stock) { m -> m.returnType == "Ljava/lang/Object;" && m.instructions().any { it.isFactsLog() } }.single().instructions()
@@ -1955,7 +2109,7 @@ class FotMobSmokeTest {
         var betting = 0
         // Pin WHICH fields are hooked: the six the toString labels name, resolved as the patch does.
         val labelSource = modelSource(stock)
-        fun dataClass(start: String) = stock.single { c -> c.methods.any { m -> m.name == "toString" && m.instructions().any { it.stringOrNull()?.startsWith(start) == true } } }
+        fun dataClass(start: String) = stock.single { c -> c.methods.any { m -> m.name == "toString" && m.instructions().any { it.stringRef()?.startsWith(start) == true } } }
         val expectedFields = listOf(
             toStringField(dataClass("MatchCards(match="), ", officialHighlightsCard=", labelSource),
             toStringField(dataClass("MatchCards(match="), ", storiesCard=", labelSource),
@@ -2027,7 +2181,7 @@ class FotMobSmokeTest {
         assertEquals(listOf(8, 8), listOf(check.branchTarget(2), check.branchTarget(5)), "facts: started and Cancelled answer false")
 
         // ---- Team widget: the score strings of the OngoingMatchUiModel constructor call.
-        val modelType = stock.single { c -> c.methods.any { m -> m.name == "toString" && m.instructions().any { it.stringOrNull()?.startsWith("OngoingMatchUiModel(matchId=") == true } } }.type
+        val modelType = stock.single { c -> c.methods.any { m -> m.name == "toString" && m.instructions().any { it.stringRef()?.startsWith("OngoingMatchUiModel(matchId=") == true } } }.type
         fun widgetBuilder(all: List<ClassDef>) = methods(all) { m ->
             m.instructions().any { it.opcode == Opcode.INVOKE_DIRECT_RANGE && it.methodRef()?.let { r -> r.definingClass == modelType && r.name == "<init>" && r.parameterTypes.size == 11 } == true }
         }.single().instructions()
@@ -2096,7 +2250,6 @@ class FotMobSmokeTest {
     private fun assertSpoilerFreeChunkA(classes: List<ClassDef>, stock: List<ClassDef>) {
         val match = "Lcom/fotmob/models/Match;"
         fun List<ClassDef>.methodWhere(test: (Method) -> Boolean) = flatMap { it.methods }.single(test)
-        fun Method.params() = parameterTypes.map(CharSequence::toString)
         // The first instruction of a stock method that names [register] writes it: the register is dead at entry.
         fun assertDeadAtEntry(insns: List<Instruction>, register: Int, label: String) {
             val first = insns.indexOfFirst { register in it.registers() || it.writesRegisterOrPair(register) }
@@ -2107,7 +2260,7 @@ class FotMobSmokeTest {
         // ---- Event share text (Resources, Match, MatchFactEvent): hidesScoreOnMatchPage(p1) -> "" before the stock body.
         fun isEventShare(m: Method) = AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "Ljava/lang/String;" &&
             m.params() == listOf("Landroid/content/res/Resources;", match, "Lcom/fotmob/models/MatchFactEvent;") &&
-            m.instructions().any { it.stringOrNull() == " #FotMob" }
+            m.instructions().any { it.stringRef() == " #FotMob" }
         val shareStock = stock.methodWhere(::isEventShare)
         val shareNow = classes.methodWhere(::isEventShare)
         val s = shareNow.instructions()
@@ -2121,7 +2274,7 @@ class FotMobSmokeTest {
         assertTrue(flag < shareNow.implementation!!.registerCount - 3, "$sLabel: v$flag is a parameter, not a local")
         assertTrue((s[2] as OneRegisterInstruction).registerA == flag && (s[3] as OneRegisterInstruction).registerA == flag &&
             (s[4] as OneRegisterInstruction).registerA == flag, "$sLabel: the gate does not test and return v$flag")
-        assertEquals("", s[3].stringOrNull(), "$sLabel: the hidden result is the method's own empty text")
+        assertEquals("", s[3].stringRef(), "$sLabel: the hidden result is the method's own empty text")
         assertEquals(5, s.branchTarget(2), "$sLabel: a shown match goes to the stock body")
         // The gate is nine code units, so the writer pads the method's switch payload (246) with a nop to keep it
         // 4-byte aligned: compare the stock body itself, without such padding.
@@ -2132,7 +2285,7 @@ class FotMobSmokeTest {
 
         // ---- Team-vs-team row ("won"/"lost"): the winner inputs answer null while hidden.
         fun isWinnerRow(m: Method) = m.returnType == "V" && m.params() == listOf(match) &&
-            m.instructions().let { i -> i.any { it.stringOrNull() == "won" } && i.any { it.stringOrNull() == "lost" } }
+            m.instructions().let { i -> i.any { it.stringRef() == "won" } && i.any { it.stringRef() == "lost" } }
         val rowStock = stock.methodWhere(::isWinnerRow)
         val rowNow = classes.methodWhere(::isWinnerRow)
         val r = rowNow.instructions()
@@ -2169,7 +2322,7 @@ class FotMobSmokeTest {
         assertEquals(rowStock.instructions().size + 6, r.size, "$rLabel: instruction count")
 
         // ---- Compose bracket score: hidesBracketScore(tie) -> ScoreDisplayData(null, null, false).
-        val data = classes.single { c -> c.methods.any { m -> m.name == "toString" && m.instructions().any { it.stringOrNull()?.startsWith("ScoreDisplayData(mainScore=") == true } } }.type
+        val data = classes.single { c -> c.methods.any { m -> m.name == "toString" && m.instructions().any { it.stringRef()?.startsWith("ScoreDisplayData(mainScore=") == true } } }.type
         fun isBracketScore(m: Method) = AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == data &&
             m.params() == listOf("Lcom/fotmob/models/playoff/PlayOffMatchups;", match, match, "Z")
         val bStock = stock.methodWhere(::isBracketScore)
@@ -2263,7 +2416,7 @@ class FotMobSmokeTest {
         covered("LeagueTable team lookup") { type, m -> type == leagueTable && m.returnType == "Lcom/fotmob/models/Table;" &&
             m.parameterTypes.map(CharSequence::toString) == listOf("I") }
         covered("team season stats table") { _, m -> m.instructions().any { it.opcode == Opcode.NEW_INSTANCE && it.typeRef() == "Lcom/fotmob/models/TeamSeasonStats\$Table;" } }
-        covered("team rank") { _, m -> m.instructions().any { it.stringOrNull()?.startsWith("Rank for team (") == true } }
+        covered("team rank") { _, m -> m.instructions().any { it.stringRef()?.startsWith("Rank for team (") == true } }
         assertTrue(replaced >= 10, "only $replaced table reads replaced")
         // The code that builds a LeagueTable from another (a copy) keeps its stock reads.
         assertTrue(classes.any { c -> c.methods.any { m -> m.instructions().let { i ->
@@ -2336,27 +2489,27 @@ class FotMobSmokeTest {
             ?: error("SpoilerRules is not in the patched dex")
         // The extension's finished set (the names its static initialiser builds the set from) and the
         // patch's FINISHED_STATUSES (checked against the MatchStatus constants) must not drift apart.
-        val ruleNames = rules.methods.single { it.name == "<clinit>" }.instructions().mapNotNull { it.stringOrNull() }
+        val ruleNames = rules.methods.single { it.name == "<clinit>" }.instructions().mapNotNull { it.stringRef() }
             .filter { s -> s.isNotEmpty() && s.all(Char::isLetter) }.toSet()
         // <clinit> also builds NOT_PLAYED (the match page tabs stay for those), whose names the patch checks exist.
         val notPlayed = setOf("NotStarted", "Postponed", "KickOffDelayed", "Cancelled")
         assertEquals(FINISHED_STATUSES.toSet() + notPlayed, ruleNames, "SpoilerRules.FINISHED + NOT_PLAYED vs the patch's statuses")
         assertTrue("After90Minutes" !in ruleNames, "After90Minutes is the break before extra time, not finished")
         val spoiler = classes.single { it.type == SPOILER_FREE }
-        val spoilerStrings = spoiler.methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        val spoilerStrings = spoiler.methods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
         assertTrue("Match.StatusOfMatch" in spoilerStrings, "SpoilerFree does not read the Match status field")
         assertTrue(SPOILER_FREE_KEEP_FINAL.id in spoilerStrings, "SpoilerFree does not ask the keep-final switch")
         assertEquals(false, SPOILER_FREE_KEEP_FINAL.default, "Keep final scores hidden must be off by default")
         val push = spoiler.methods.single { it.name == "blocksPush" }.instructions()
-        assertTrue(push.any { it.stringOrNull() == "status" }, "blocksPush does not read the push's match status")
+        assertTrue(push.any { it.stringRef() == "status" }, "blocksPush does not read the push's match status")
 
         // Live-update notification: the header after the thin-space dash and every "%d %s- %d" format.
         val worker = classes.single { it.type == LIVE_UPDATE_WORKER_TYPE }.methods.single { m ->
-            m.instructions().any { it.stringOrNull() == SCORE_FORMAT }
+            m.instructions().any { it.stringRef() == SCORE_FORMAT }
         }
         val w = worker.instructions()
         val wLabel = "LiveUpdateWorker->${worker.name}"
-        val dash = w.indexOfFirst { it.stringOrNull() == THIN_DASH }
+        val dash = w.indexOfFirst { it.stringRef() == THIN_DASH }
         assertTrue(dash >= 0, "$wLabel: no header text")
         val toString = (dash + 1 until w.size).first { w[it].methodRef()?.let { r -> r.definingClass == "Ljava/lang/StringBuilder;" && r.name == "toString" } == true }
         assertPassThrough(w, toString + 1, "maskLeadingScoreInNotifications", "$wLabel header")
@@ -2367,7 +2520,7 @@ class FotMobSmokeTest {
         assertEquals(2, w.count { it.methodRef()?.name == "maskScoreInNotifications" }, "$wLabel: score masks")
 
         // The main row: the aggregate text's hasAggregate check and the bold winner names.
-        val aggregate = classes.flatMap { it.methods }.filter { m -> m.instructions().any { it.stringOrNull() == AGGREGATE_FORMAT } }
+        val aggregate = classes.flatMap { it.methods }.filter { m -> m.instructions().any { it.stringRef() == AGGREGATE_FORMAT } }
         assertEquals(1, aggregate.size, "methods with the aggregate format")
         val a = aggregate.single().instructions()
         val aLabel = "${aggregate.single().definingClass}->${aggregate.single().name}"
@@ -2440,7 +2593,7 @@ class FotMobSmokeTest {
         val share = classes.flatMap { it.methods }.filter { m ->
             AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "Ljava/lang/String;" &&
                 m.parameterTypes.map(CharSequence::toString) == listOf("Landroid/app/Activity;", match) &&
-                m.instructions().any { it.stringOrNull() == " #FotMob" }
+                m.instructions().any { it.stringRef() == " #FotMob" }
         }
         assertEquals(1, share.size, "share text builders")
         val s = share.single().instructions()
@@ -2839,17 +2992,17 @@ class FotMobSmokeTest {
      * and the stock instruction of the meeting point follows it.
      */
     private fun assertFactsCards(classes: List<ClassDef>, stock: List<ClassDef>) {
-        fun Instruction.isFactsLog() = stringOrNull()?.startsWith("Should show new insight card") == true
+        fun Instruction.isFactsLog() = stringRef()?.startsWith("Should show new insight card") == true
         fun builder(all: List<ClassDef>) = all.flatMap { it.methods }.single { m -> m.returnType == "Ljava/lang/Object;" && m.instructions().any { it.isFactsLog() } }
         val factsStock = builder(stock).instructions()
         val facts = builder(classes).instructions()
         val source = modelSource(stock)
-        fun holder(start: String) = stock.single { c -> c.methods.any { m -> m.name == "toString" && m.instructions().any { it.stringOrNull()?.startsWith(start) == true } } }
+        fun holder(start: String) = stock.single { c -> c.methods.any { m -> m.name == "toString" && m.instructions().any { it.stringRef()?.startsWith(start) == true } } }
         fun field(start: String, label: String) = toStringField(holder(start), label, source)
         fun reads(code: List<Instruction>, f: FieldReference) =
             code.indices.filter { code[it].opcode == Opcode.IGET_OBJECT && code[it].fieldRef()?.let { r -> r.definingClass == f.definingClass && r.name == f.name } == true }
         val extension = classes.single { it.type == MATCH_FACTS_CARDS }
-        val extensionStrings = extension.methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        val extensionStrings = extension.methods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
 
         val calls = facts.indices.filter { facts[it].methodRef()?.definingClass == MATCH_FACTS_CARDS }
         assertEquals(FACTS_CARDS.map { it.helper }.sorted(), calls.map { facts[it].methodRef()!!.name }.sorted(), "facts cards: one helper call per card")
@@ -2930,7 +3083,7 @@ class FotMobSmokeTest {
 
         // The resubscribe sheet rule.
         val key = "fotmobplus_show_expire_sheet"
-        val rules = classes.single { it.type == "Lapp/template/extension/fotmob/RemoteConfigRules;" }.methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        val rules = classes.single { it.type == "Lapp/template/extension/fotmob/RemoteConfigRules;" }.methods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
         assertTrue(key in rules && DISABLE_PLUS_PROMO_POPUP.id in rules, "RemoteConfigRules lost the resubscribe sheet rule")
         fun Method.isConfigGetter() = AccessFlags.STATIC.isSet(accessFlags) && returnType == "Z" &&
             parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Z") &&
@@ -3051,7 +3204,7 @@ class FotMobSmokeTest {
         val resumed = byType.getValue(ACTIVITY_HOOKS).method("onActivityResumed", listOf("Landroid/app/Activity;")).instructions()
         assertTrue(resumed.any { it.methodRef()?.let { r -> r.definingClass == MAIN_TABS && r.name == "onResumed" } == true },
             "ActivityHooks.onActivityResumed does not call MainTabs.onResumed")
-        val tabStrings = byType.getValue(MAIN_TABS).methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        val tabStrings = byType.getValue(MAIN_TABS).methods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
         val tabIds = MAIN_TAB_FEATURES.map { it.id } + START_TAB_FEATURES.map { it.id }
         assertEquals(
             listOf("fotmob.hide_main_tab_news", "fotmob.hide_main_tab_leagues", "fotmob.hide_main_tab_following",
@@ -3135,11 +3288,11 @@ class FotMobSmokeTest {
             "$oLabel: stock code changed"
         )
         // Every onboarding tag exists as a prompt tag in the stock dex, the excluded ones are still stock.
-        val stockStrings = stockMethods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }.toSet()
+        val stockStrings = stockMethods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }.toSet()
         for (name in listOf("WearOnboardingBottomSheet", "video-onboarding", "onboarding-dialog", "card-offer", "age-gate", "plus-promo-bottom-sheet")) {
             assertTrue(name in stockStrings, "stock FotMob has no prompt tag \"$name\"")
         }
-        val queueStrings = byType.getValue(PROMPT_QUEUE).methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        val queueStrings = byType.getValue(PROMPT_QUEUE).methods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
         val dropped = listOf("WearOnboardingBottomSheet", "video-onboarding", "onboarding-dialog", "card-offer", "pass-map-intro")
         for (name in dropped + HIDE_ONBOARDING_SHEETS.id) {
             assertTrue(name in queueStrings, "PromptQueue lost \"$name\"")
@@ -3150,7 +3303,7 @@ class FotMobSmokeTest {
         val prompts = stock.filter { (promptType in it.interfaces || it.superclass == promptType) && !AccessFlags.ABSTRACT.isSet(it.accessFlags) }
         val tagged = prompts.associateWith { prompt ->
             prompt.methods.singleOrNull { it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;" && it.name != "toString" && it.implementation != null }
-                ?.instructions()?.firstNotNullOfOrNull { it.stringOrNull() }
+                ?.instructions()?.firstNotNullOfOrNull { it.stringRef() }
         }
         // One prompt has no tag of its own, so nothing can drop it by tag: the notification permission question (246: d2a).
         assertEquals(1, tagged.values.count { it == null }, "prompts without a tag: ${tagged.filterValues { it == null }.keys.map { it.type }}")
@@ -3192,16 +3345,15 @@ class FotMobSmokeTest {
         }
         val methods = classes.filter { !it.type.startsWith("Lapp/template/extension/") }.flatMap { it.methods }.filter { it.implementation != null }
         val stockMethods = stock.flatMap { it.methods }.filter { it.implementation != null }
-        fun Method.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
         fun Method.holds(text: String) = instructions().any { it.referencesString(text) }
         fun Method.paramTypes() = parameterTypes.map(CharSequence::toString)
 
         // Every key a switch or patch forces exists in the stock dex (a misspelt key would silently do nothing).
-        val stockStrings = stockMethods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }.toSet()
+        val stockStrings = stockMethods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }.toSet()
         for (key in listOf("betting_insight_enabled", "android_enable_live_update_notifications", "show_house_ads", "app_update_android")) {
             assertTrue(key in stockStrings, "stock FotMob has no string \"$key\"")
         }
-        val ruleStrings = byType.getValue(rulesType).methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        val ruleStrings = byType.getValue(rulesType).methods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
         for (text in listOf("betting_insight_enabled", HIDE_BETTING_CONTENT.id, "android_enable_live_update_notifications", DISABLE_LIVE_MATCH_NOTIFICATION.id)) {
             assertTrue(text in ruleStrings, "RemoteConfigRules lost \"$text\"")
         }
@@ -3299,14 +3451,14 @@ class FotMobSmokeTest {
             l.map { it.opcode }, "$lLabel: other code changed"
         )
         assertTrue(l.any { it.opcode == Opcode.CONST_CLASS && it.typeRef() == HTML_WRAPPER_ACTIVITY }, "$lLabel: no HtmlWrapperActivity intent")
-        val articleStrings = byType.getValue(EXTERNAL_ARTICLES).methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        val articleStrings = byType.getValue(EXTERNAL_ARTICLES).methods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
         assertTrue(OPEN_ARTICLES_IN_BROWSER.id in articleStrings && "url" in articleStrings, "ExternalArticles lost its switch id or the url extra")
 
         // 5. Hide social and advertising rows: the activity hooks resume callback reaches SettingsRows.
         val resumed = byType.getValue(ACTIVITY_HOOKS).method("onActivityResumed", listOf("Landroid/app/Activity;")).instructions()
         assertTrue(resumed.any { it.methodRef()?.let { r -> r.definingClass == SETTINGS_ROWS && r.name == "onResumed" } == true },
             "ActivityHooks.onActivityResumed does not call SettingsRows.onResumed")
-        val rowStrings = byType.getValue(SETTINGS_ROWS).methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+        val rowStrings = byType.getValue(SETTINGS_ROWS).methods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
         for (text in listOf("layout_social", "layout_advertise_with_us", HIDE_SETTINGS_ROWS.id)) {
             assertTrue(text in rowStrings, "SettingsRows lost \"$text\"")
         }
@@ -3582,8 +3734,6 @@ class FotMobSmokeTest {
     private fun Instruction.stringStartsWith(prefix: String): Boolean =
         ((this as? ReferenceInstruction)?.reference as? StringReference)?.string?.startsWith(prefix) == true
 
-    private fun Instruction.typeRef(): String? = ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type
-
     /** The unpatched classes, read straight from the APK's dex files. */
     internal fun originalClasses(apk: File): List<ClassDef> = ZipFile(apk).use { zip ->
         zip.entries().toList()
@@ -3608,7 +3758,7 @@ class FotMobSmokeTest {
     private fun assertDefaultMatchTab(classes: List<ClassDef>, stock: List<ClassDef>) {
         fun listener(all: List<ClassDef>) = all.flatMap { cls -> cls.methods.filter { m ->
             m.returnType == "V" && m.parameterTypes.size == 2 && m.parameterTypes[1].toString() == "Landroidx/fragment/app/Fragment;" &&
-                m.instructions().let { insns -> insns.any { it.stringOrNull() == "Fragment attached: " } && insns.any { it.stringOrNull() == "show_lineup" } }
+                m.instructions().let { insns -> insns.any { it.stringRef() == "Fragment attached: " } && insns.any { it.stringRef() == "show_lineup" } }
         } }.single()
         val stockListener = listener(stock)
         val before = stockListener.instructions()
@@ -3620,7 +3770,7 @@ class FotMobSmokeTest {
         fun isSetCurrentItem(insn: Instruction) = insn.opcode == Opcode.INVOKE_VIRTUAL && insn.methodRef()?.let {
             it.definingClass == VIEW_PAGER2 && it.name == "setCurrentItem" && it.parameterTypes.map(CharSequence::toString) == listOf("I")
         } == true
-        val lineup = before.indexOfFirst { it.stringOrNull() == "show_lineup" }
+        val lineup = before.indexOfFirst { it.stringRef() == "show_lineup" }
         val call = (0 until lineup).single { isSetCurrentItem(before[it]) }
         val stockCall = before[call] as FiveRegisterInstruction
         val pagerRead = before[call - 2] as TwoRegisterInstruction
@@ -3631,9 +3781,9 @@ class FotMobSmokeTest {
         )
         val activity = pagerRead.registerB
         val builder = stock.flatMap { cls -> cls.methods.filter { m ->
-            m.name == "invokeSuspend" && m.instructions().any { it.stringOrNull() == "Should show odds tab, building url" }
+            m.name == "invokeSuspend" && m.instructions().any { it.stringRef() == "Should show odds tab, building url" }
         } }.single().instructions()
-        val factsKey = builder.indexOfFirst { it.stringOrNull() == "Facts" }
+        val factsKey = builder.indexOfFirst { it.stringRef() == "Facts" }
         val factsClass = ((builder[(factsKey - 1 downTo 0).first { builder[it].opcode == Opcode.CONST_CLASS }] as ReferenceInstruction).reference as TypeReference).type
         assertEquals(Opcode.INSTANCE_OF, before[call - 4].opcode, "stock: the Facts jump has no instance-of check")
         assertEquals(factsClass, ((before[call - 4] as ReferenceInstruction).reference as TypeReference).type, "stock: the jump is the Facts fragment's")
@@ -3684,7 +3834,7 @@ class FotMobSmokeTest {
         val keptCall = after[call + inserted] as FiveRegisterInstruction
         assertTrue(isSetCurrentItem(after[call + inserted]) && keptCall.registerC == stockCall.registerC && keptCall.registerD == stockCall.registerD,
             "the stock setCurrentItem(v${stockCall.registerC}, v${stockCall.registerD}) is not kept after the hook")
-        assertEquals("show_lineup", after[call + inserted + 1].stringOrNull(), "the handled-open target is the \"show_lineup\" code")
+        assertEquals("show_lineup", after[call + inserted + 1].stringRef(), "the handled-open target is the \"show_lineup\" code")
         // The scratch register is dead at the hook: after the stock call (no jump goes back before it), either
         // no stock instruction names it, or straight-line stock code writes it before anything reads it.
         fun names(insn: Instruction, register: Int) = when (insn) {
@@ -3753,7 +3903,7 @@ class FotMobSmokeTest {
             hook.before.opcodes(), hook.patched.filterIndexed { i, _ -> i !in inserted }.opcodes(), "$label: the stock code around the hooks changed",
         )
         fun List<Instruction>.listOfTab(key: String): Int {
-            val add = drop(indexOfFirst { it.stringOrNull() == key }).first { it.methodRef()?.let { r -> r.definingClass == "Ljava/util/ArrayList;" && r.name == "add" } == true }
+            val add = drop(indexOfFirst { it.stringRef() == key }).first { it.methodRef()?.let { r -> r.definingClass == "Ljava/util/ArrayList;" && r.name == "add" } == true }
             return args(add)[0]
         }
 
@@ -3765,7 +3915,7 @@ class FotMobSmokeTest {
         assertEquals(listOf(l.listOfTab("TOTW4")), args(l[hide]), "hideLeague argument")
         assertEquals(Opcode.IGET_BOOLEAN, l[hide + 1].opcode, "hideLeague is not right before the lookup")
         assertTrue(l.jumps().none { l.branchTarget(it) == hide + 1 } && l.jumps().any { l.branchTarget(it) == hide }, "a jump to the lookup skips hideLeague")
-        assertTrue(l.indices.filter { l[it].stringOrNull() in TABBED_PAGES[0].hideable.map { tab -> tab.first } }.all { it < hide }, "a league tab is built after the filter")
+        assertTrue(l.indices.filter { l[it].stringRef() in TABBED_PAGES[0].hideable.map { tab -> tab.first } }.all { it < hide }, "a league tab is built after the filter")
         val startCall = l.indices.single { l[it].methodRef()?.name == "leagueStart" }
         val asked = (l[startCall - 1] as TwoRegisterInstruction).registerA
         assertTrue(l[startCall - 1].opcode == Opcode.IGET_OBJECT && l[startCall - 1].fieldRef()!!.let { it.type == "Ljava/lang/String;" && it.definingClass == l[hide + 1].fieldRef()!!.definingClass }, "leagueStart does not follow the read of the asked-for tab")
@@ -3825,19 +3975,14 @@ class FotMobSmokeTest {
         val key = extension.methods.single { it.name == "keyOf" }
         val body = key.instructions().take(3)
         assertEquals(listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT), body.map { it.opcode }, "keyOf body")
-        val descriptor = l.drop(l.indexOfFirst { it.stringOrNull() == "TOTW4" }).first { it.opcode == Opcode.INVOKE_DIRECT }.methodRef()!!.definingClass
+        val descriptor = l.drop(l.indexOfFirst { it.stringRef() == "TOTW4" }).first { it.opcode == Opcode.INVOKE_DIRECT }.methodRef()!!.definingClass
         assertTrue(body[1].fieldRef()!!.let { it.definingClass == descriptor && it.type == "Ljava/lang/String;" }, "keyOf does not read the tab descriptor's key")
         assertTrue(body.all { (it as OneRegisterInstruction).registerA == key.implementation!!.registerCount - 1 }, "keyOf writes another register than p0")
         val show = extension.method("showPage", listOf("Ljava/lang/Object;", "I", "Z")).instructions()
         assertEquals(listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID), show.map { it.opcode }, "showPage body")
         assertEquals(listOf("I", "Z"), show[1].methodRef()!!.parameterTypes.map(CharSequence::toString), "showPage calls setCurrentItem(int, boolean)")
-        val known = extension.methods.flatMap { it.instructions() }.mapNotNull { it.stringOrNull() }.toSet()
+        val known = extension.methods.flatMap { it.instructions() }.mapNotNull { it.stringRef() }.toSet()
         for (page in TABBED_PAGES) assertTrue(known.containsAll((page.hideable + page.startOnly).map { it.first }), "PageTabs does not know every ${page.id} tab")
     }
 
-    private fun Instruction.methodRef(): MethodReference? =
-        (this as? ReferenceInstruction)?.reference as? MethodReference
-
-    private fun Instruction.fieldRef(): FieldReference? =
-        (this as? ReferenceInstruction)?.reference as? FieldReference
 }

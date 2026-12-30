@@ -60,7 +60,7 @@ internal val SPOILER_FREE_MODE = HevalFeature(
     id = "fotmob.spoiler_free",
     calm = true,
     name = "Spoiler-free mode",
-    description = "Hides live scores and goal alerts for matches and competitions you mark.",
+    description = "Hides live scores and alerts for matches and competitions you mark.",
     category = FotMobControlsCategory.SPOILER_FREE,
     icon = "eye_off",
 )
@@ -100,8 +100,8 @@ private fun spoilerSurface(id: String, name: String, description: String, defaul
 )
 
 internal val SPOILER_FREE_NOTIFICATIONS = spoilerSurface(
-    "fotmob.spoiler_notifications", "Hide goal alerts",
-    "Drops goal alerts and hides the live notification score while a marked match is on.",
+    "fotmob.spoiler_notifications", "Hide alerts for marked matches",
+    "Blocks alerts and hides the live notification score until a marked match is over.",
 )
 internal val SPOILER_FREE_LISTS = spoilerSurface(
     "fotmob.spoiler_lists", "Hide scores in match lists",

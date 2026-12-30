@@ -21,7 +21,7 @@ import android.view.accessibility.AccessibilityEvent;
  * to the app's own callback first and its answer is returned as it is; the bar only looks at the touch
  * afterwards. In place only while the bar is attached and the switch is on.
  */
-@TargetApi(31) // only the glass bar uses it, and FloatingNavigationBar.install returns below MIN_SDK
+@TargetApi(26) // the two newest callbacks: Android calls them only where they exist
 final class TouchWatch implements Window.Callback {
 
     private final Window.Callback app;

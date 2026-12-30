@@ -3,6 +3,8 @@ package app.template.extension.flashscore;
 import java.util.Calendar;
 import java.util.TimeZone;
 
+import app.template.extension.hevalcontrols.QuietHours;
+
 /**
  * What the list filters and the long-press entries read from a match (2026-12-24). The methods marked "patched" are
  * stubs: the patch rewrites their bodies with the app's R8 names. Each takes the app's event model, which
@@ -11,7 +13,7 @@ import java.util.TimeZone;
 @SuppressWarnings("unused")
 public final class MatchInfo {
     /** The app's stage types: Scheduled 1, Live 2, Finished 3. */
-    static final int FINISHED = 3;
+    static final int SCHEDULED = 1, FINISHED = 3;
     /** The stages of a match that was played to a result: Finished, Retired, Walkover, AfterET, AfterPen, Awarded. */
     private static final int[] PLAYED = {3, 8, 9, 10, 11, 54};
 
@@ -51,6 +53,18 @@ public final class MatchInfo {
         if (stageType != FINISHED) return false;
         for (int played : PLAYED) if (stage == played) return true;
         return false;
+    }
+
+    /**
+     * Whether a match that has not started or was played to a result starts outside {@code range} (minutes after midnight
+     * in {@code zone}, see {@link QuietHours#contains}). Every other match is inside: live, postponed, interrupted, of an
+     * unknown state or without a start.
+     */
+    static boolean startsOutside(int[] range, int stageType, int stage, int startSeconds, TimeZone zone) {
+        if (startSeconds <= 0 || stageType != SCHEDULED && !isPlayed(stageType, stage)) return false;
+        long millis = startSeconds * 1000L;
+        int minute = (int) ((millis + zone.getOffset(millis)) / 60_000 % (24 * 60));
+        return !QuietHours.contains(range, minute);
     }
 
     /** Whether {@code startSeconds} and {@code nowMillis} are on one calendar day in {@code zone}. */

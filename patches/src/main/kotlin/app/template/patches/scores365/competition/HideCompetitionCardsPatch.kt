@@ -21,6 +21,8 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 internal const val SCORES365_COMPETITION_CARDS = "Lapp/template/extension/scores365/CompetitionCards;"
 internal const val CARD_HELPER = "Lcom/scores365/entitys/competitionsDetailsCards/CompetitionDetailsData\$CardHelper;"
 
+private const val TEAMS_OF_THE_WEEK = "Lcom/scores365/entitys/competitionsDetailsCards/CompetitionDetailsTeamsOfTheWeekObj;"
+
 /** The switches: key, shown name and card type (CompetitionCards.CARDS lists the same ones). */
 internal val COMPETITION_CARDS: List<Triple<String, String, String>> = listOf(
     Triple("featured_match", "featured match", "FeaturedMatch"),
@@ -52,7 +54,7 @@ private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference
 
 /**
  * The competition page's row builder (15.0.4: cu3.r0()): puts every card the server sent into a HashMap by
- * its order, sorts it and adds each card's rows by card type.
+ * its order, sorts it and adds each card's rows by card type. The CardHelper getter it needs is known by its type.
  */
 internal object CompetitionRowsFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
@@ -60,7 +62,7 @@ internal object CompetitionRowsFingerprint : Fingerprint(
     strings = listOf("entityType", "entityId"),
     custom = { method, _ ->
         method.implementation?.instructions?.any { insn ->
-            insn.methodRef()?.let { it.definingClass == CARD_HELPER && it.name == "getTeamOfTheWeek" } == true
+            insn.methodRef()?.let { it.definingClass == CARD_HELPER && it.returnType == TEAMS_OF_THE_WEEK } == true
         } == true
     },
 )
@@ -70,7 +72,7 @@ internal object CompetitionRowsFingerprint : Fingerprint(
 val hideCompetitionCards365Patch = bytecodePatch(
     name = "Hide competition cards",
     description = "Adds switches to hide cards on competition pages.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_365SCORES)
 
@@ -90,19 +92,20 @@ val hideCompetitionCards365Patch = bytecodePatch(
             code[index].opcode == Opcode.INVOKE_STATIC && code[index].methodRef()?.parameterTypes?.map(CharSequence::toString) == listOf("Ljava/util/Map;") &&
                 (code[index] as FiveRegisterInstruction).registerC == cards
         } ?: throw PatchException("$where: the card map is not sorted right after its last card")
-        val type = code.mapNotNull { it.methodRef()?.takeIf { ref -> ref.name == "getCardType" && ref.parameterTypes.isEmpty() } }
-            .distinctBy { "${it.definingClass}${it.returnType}" }.singleOrNull() ?: throw PatchException("$where: no single card type read")
-        val names = classDefBy(type.returnType).methods.single { it.name == "<clinit>" }.implementation!!.instructions
-            .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }.toSet()
-        val missing = COMPETITION_CARDS.map { it.third }.filter { it !in names }
-        if (missing.isNotEmpty()) throw PatchException("the card type ${type.returnType} has no $missing")
+        // The card type is the enum with the names of the cards, which every card answers through one interface.
+        val type = code.filter { it.opcode == Opcode.INVOKE_INTERFACE }.mapNotNull { it.methodRef()?.takeIf { ref -> ref.parameterTypes.isEmpty() } }
+            .distinctBy { "${it.definingClass}->${it.name}${it.returnType}" }.singleOrNull { ref ->
+                val names = classDefByOrNull(ref.returnType)?.methods?.singleOrNull { it.name == "<clinit>" }?.implementation?.instructions
+                    ?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }.orEmpty().toSet()
+                names.containsAll(COMPETITION_CARDS.map { it.third })
+            } ?: throw PatchException("$where: no single read of a card type with ${COMPETITION_CARDS.map { it.third }}")
         if (cards > 15) throw PatchException("$where: the card map is in v$cards")
 
         fillStub(
             SCORES365_COMPETITION_CARDS, "typeOf",
             """
                 check-cast p0, ${type.definingClass}
-                invoke-interface { p0 }, ${type.definingClass}->getCardType()${type.returnType}
+                invoke-interface { p0 }, ${type.definingClass}->${type.name}()${type.returnType}
                 move-result-object p0
                 return-object p0
             """.trimIndent(),

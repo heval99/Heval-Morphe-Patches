@@ -8,14 +8,14 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The (R8-renamed) field names of FotMob's data models ({@code com.fotmob.models.*}) that the
- * Spoiler-free, list filter and Copy match details hooks read through reflection, and the names of the few
+ * Spoiler-free, list filter, Copy match details and Copy match statistics hooks read through reflection, and the names of the few
  * getters they call ({@code League.shownName}).
  *
  * <p>Keys are {@code Class.fieldName} with the field name FotMob used before R8 renamed them (242:
  * {@code Match.HomeTeam}, {@code League.rawCountryCode}). The patch resolves every field at patch
  * time from semantic anchors (toString labels, unique types, getter shapes), fails the patch when a
- * field has no or several candidates, and rewrites {@link #spoilerNames()}, {@link #filterNames()}
- * and {@link #copyNames()} to {@code key=name;key=name}. A patch that is not applied leaves its stub empty. While all
+ * field has no or several candidates, and rewrites {@link #spoilerNames()}, {@link #filterNames()},
+ * {@link #copyNames()} and {@link #statisticsNames()} to {@code key=name;key=name}. A patch that is not applied leaves its stub empty. While all
  * stubs are empty (an unpatched extension, unit tests) every key stands for the field of the same name.
  * Once one is filled, a key none of them knows throws, so a missing resolution shows as a failure
  * instead of reading the wrong field.
@@ -43,6 +43,14 @@ final class FotMobModels {
         return "";
     }
 
+    /**
+     * Patched by Copy match statistics: the fields of a match it names, and the classes ({@code StatRow.class}) and
+     * fields of the statistics rows. Empty when not patched.
+     */
+    static String statisticsNames() {
+        return "";
+    }
+
     static Map<String, String> parse(String... encoded) {
         Map<String, String> map = new HashMap<>();
         for (String part : encoded) {
@@ -58,7 +66,7 @@ final class FotMobModels {
 
     private static Map<String, String> names() {
         Map<String, String> current = names;
-        if (current == null) names = current = parse(spoilerNames(), filterNames(), copyNames());
+        if (current == null) names = current = parse(spoilerNames(), filterNames(), copyNames(), statisticsNames());
         return current;
     }
 

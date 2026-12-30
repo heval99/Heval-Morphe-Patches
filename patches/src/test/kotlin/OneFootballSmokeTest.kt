@@ -6,7 +6,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -20,8 +19,6 @@ private const val COMPONENT_MODEL = "Lcom/onefootball/experience/core/model/Comp
 private const val ADS_PROTO = "Lcom/onefootball/experience/component/ads/generated/Ads\$"
 
 class OneFootballSmokeTest {
-
-    private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 
     // Finds an ad component parser the way the patch's fingerprints do: parse shape
     // (String, I, ComponentModel, protobuf Any) -> ComponentModel plus the call to the generated
@@ -412,9 +409,9 @@ class OneFootballSmokeTest {
         val route = patched.getValue("Lcom/onefootball/core/navigation/MainContainerNavigation;").methods.single { it.name == "buildRoute" }
         val stock = stockOf(route).instructions()
         val puts = hidden.map { id ->
-            val at = stock.indexOfFirst { it.stringOf() == id }
-            val put = (at until stock.size).first { stock[it].calledMethod()?.let { m -> m.definingClass == "Lorg/json/JSONArray;" && m.name == "put" } == true }
-            assertEquals(1, (at until put).count { stock[it].calledMethod()?.let { m -> m.definingClass == route.definingClass && m.name == "buildRoute\$tab" } == true }, "$id: its tab")
+            val at = stock.indexOfFirst { it.stringRef() == id }
+            val put = (at until stock.size).first { stock[it].methodRef()?.let { m -> m.definingClass == "Lorg/json/JSONArray;" && m.name == "put" } == true }
+            assertEquals(1, (at until put).count { stock[it].methodRef()?.let { m -> m.definingClass == route.definingClass && m.name == "buildRoute\$tab" } == true }, "$id: its tab")
             put
         }
         assertEquals(hidden.size, puts.toSet().size, "one put per hidden tab")
@@ -451,7 +448,7 @@ class OneFootballSmokeTest {
         assertInserted("goHome", goHome, mapOf(flutter to open + "return-void", end to save + open), takesJumps = false)
         // What the new calls name exists, and the tab is one the bar knows.
         listOf(splash to "getNavigation", splash to "getPreferences", navigation to method, preferences to "setActiveTab").forEach { (type, name) ->
-            val called = goHome.instructions().mapNotNull { it.calledMethod() }.first { it.name == name }
+            val called = goHome.instructions().mapNotNull { it.methodRef() }.first { it.name == name }
             assertTrue(
                 generateSequence(patched[type]) { patched[it.superclass] }.flatMap { it.methods }
                     .any { it.name == name && it.parameterTypes == called.parameterTypes && it.returnType == called.returnType },
@@ -571,8 +568,6 @@ class OneFootballSmokeTest {
     private fun Instruction.refString(): String? = ref()?.toString()
 
     private fun Method.referencesString(value: String) = instructions().any { it.refString() == value }
-
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
 
     /** True when the instruction is `sget-object <reg>, Ljava/lang/Boolean;-><field>`. */
     private fun Instruction.isBooleanField(field: String) =
@@ -764,8 +759,8 @@ class OneFootballSmokeTest {
         var page = ""
         return method.instructions().mapIndexedNotNull { index, insn ->
             insn.enumConstantOf(type)?.let { page = it }
-            if (insn.calledMethod()?.name == "createOfficialTab") page = "OFFICIAL"
-            if (insn.calledMethod()?.name == "addPage") index to page else null
+            if (insn.methodRef()?.name == "createOfficialTab") page = "OFFICIAL"
+            if (insn.methodRef()?.name == "addPage") index to page else null
         }
     }
 

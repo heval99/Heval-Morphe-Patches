@@ -29,7 +29,7 @@ class NiagaraInterfaceSmokeTest {
             onPatchedApk = { patched = it },
         )
 
-        val init = classes.theMethod("font sizes") { it.name == "<clinit>" && it.stringsOf().containsAll(listOf("scale_80", "SCALE_140")) }
+        val init = classes.theMethod("font sizes") { it.name == "<clinit>" && it.strings().containsAll(listOf("scale_80", "SCALE_140")) }
         val type = init.definingClass
         val stock = stockOf(init)
         val code = stock.instructions()
@@ -71,7 +71,7 @@ class NiagaraInterfaceSmokeTest {
 
         // Nothing in the app looks at a size's place in the list, so two more at the end are safe.
         val ordinals = classes.flatMap { it.methods }.filter { method ->
-            method.instructions().any { it.calledMethod()?.let { call -> call.definingClass == type && call.name == "ordinal" } == true }
+            method.instructions().any { it.methodRef()?.let { call -> call.definingClass == type && call.name == "ordinal" } == true }
         }
         assertEquals(emptyList<String>(), ordinals.map { "${it.definingClass}->${it.name}" }, "readers of the ordinal")
 

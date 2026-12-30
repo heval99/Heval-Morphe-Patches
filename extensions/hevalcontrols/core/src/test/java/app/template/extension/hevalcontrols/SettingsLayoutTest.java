@@ -298,6 +298,7 @@ public class SettingsLayoutTest {
         String file = SettingsTransfer.exportFile(Registry.get(), "com.example", "1.2\t3", "v9", 0L);
         assertTrue(file.startsWith(SettingsTransfer.HEADER + SettingsTransfer.VERSION + "\n#\tapp\tcom.example\n"));
         assertTrue(file.contains("#\tapp_version\t1.2 3\n"));
+        assertTrue(file.contains("#\tbundle\tv9\n"));
         assertTrue(file.contains("#\texported\t1970-01-01T00:00:00Z\n"));
         SettingsTransfer.Parsed parsed = SettingsTransfer.parse(file, Registry.get());
         assertTrue(parsed.valid);

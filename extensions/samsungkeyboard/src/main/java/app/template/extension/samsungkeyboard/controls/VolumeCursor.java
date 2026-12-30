@@ -8,7 +8,8 @@ import app.template.extension.hevalcontrols.HevalSettings;
 
 /**
  * "Volume keys move the cursor": hooked at the start of HoneyBoardService.onKeyDown and onKeyUp. While the keyboard is
- * on screen, volume up moves the cursor left and volume down moves it right; holding the key keeps moving. While sound
+ * on screen, volume up moves the cursor left and volume down moves it right; holding the key keeps moving. With the Select button of
+ * {@link TextEditing} on, they select text like its arrows. While sound
  * is playing or a call is active the keys change the volume as always. Every other key, and any error, stays stock.
  */
 @SuppressWarnings("unused")
@@ -36,7 +37,7 @@ public final class VolumeCursor {
                 AudioManager audio = service.getSystemService(AudioManager.class);
                 if (audio == null || !takes(service.isInputViewShown(), audio.isMusicActive(), audio.getMode())) return false;
             }
-            if (!CursorKeys.send(service, arrow, false)) {
+            if (!CursorKeys.send(service, arrow, TextEditing.isSelecting())) {
                 // The field went away while the key was held: its release still belongs to us.
                 return held == keyCode;
             }

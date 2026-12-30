@@ -199,7 +199,7 @@ private fun BytecodePatchContext.methodsHolding(value: String): List<MutableMeth
 val hideSportsPatch = bytecodePatch(
     name = "Hide sports",
     description = "Adds switches to hide sports you don't follow.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 
