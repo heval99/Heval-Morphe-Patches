@@ -41,7 +41,7 @@ class ExpertPlayerSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "12.0.2",
+            version = "12.1.0",
             patchNames = setOf(
                 "Disable ads",
                 "Enable Premium",

@@ -60,3 +60,8 @@ license step is still skipped. Smoke test, CLI without -f and both comparisons (
   Stock requests ads (HTTP 403 on the emulator, "Ad failed to load"); patched requests none, only the ad SDK's own start line is left in the log.
 - One of the two test streams says "Content not available" in stock as well. The offer page at the start is the app's own and stays.
 - Enable Premium on 12.0.2: runtime NOT_RUN.
+
+**2026-12-30.** Updated to version 12.1.0 (versionCode 333; same O=IPTV signer, 220,670,018
+bytes, sha256 09ea3a50...2d97). No PairIP classes; Disable ads skips the license step.
+ExpertPlayerSmokeTest passes with Disable ads and Enable Premium applied. Runtime NOT_RUN on a
+device; Enable Premium not run.
