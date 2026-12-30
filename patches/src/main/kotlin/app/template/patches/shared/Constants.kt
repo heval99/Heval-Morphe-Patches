@@ -278,7 +278,7 @@ object Constants {
             "78601372350f222eed7007cd300a115fd215dacd7b2352c5077d6db026b4168a", // Google Play app signing key (11.6.3)
             "d27f7ca42f2fa8952c535d92368d6a60c2b62e8f0af206de5768d10d488041b0", // O=IPTV, official direct build (owner-trusted 2026-12-09)
         ),
-        targets = listOf(AppTarget(version = "12.0.2", versionCode = 331))
+        targets = listOf(AppTarget(version = "12.1.0", versionCode = 333))
     )
 
     val COMPATIBILITY_SIMPLERADIO = Compatibility(
