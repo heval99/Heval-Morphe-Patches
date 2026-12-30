@@ -84,6 +84,9 @@ public final class GlassConfig {
     /** The search button is off until it is switched on. */
     public static final boolean SEARCH_BUTTON = false;
 
+    /** No dial pad button in FotMob; the round button beside the bar is the search button. */
+    public static final boolean DIALER_BUTTON = false;
+
     /** Gap between the bar and the search button, in dp. */
     public static final int SEARCH_GAP_DP = 8;
 

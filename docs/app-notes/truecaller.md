@@ -930,3 +930,12 @@ certification path not found", so no token or sign-in problem that time. The soc
 check is Android's own; Truecaller's network_security_config has no pins or own roots, and our patches change neither that
 config nor the trust check. The reporter uses AdGuard and will try without its HTTPS filtering. Runtime of the new log line NOT_RUN. Open: a filter on the
 phone that inspects HTTPS, or a wrong certificate on the MicroG path. DriveBackupLog now writes subject and issuer of the refused certificates.
+
+2026-12-30 (26.49.9): glass dial pad, glass search bar, Glass panels page, Theme colour page, "Solid filter chips", "Call log
+cards" and "Hide profile badges". The switches start off; Theme colour is stock until a colour is picked. With the floating bar on,
+the dial pad button moves beside the bar and the stock Recents / Contacts / Favorites pill is hidden.
+- Run on a Motorola Edge 50 (Android 17) on 2026-12-25, light and dark, before the merge with 4.1.0-dev.1. After the merge only the
+  unit tests and the Truecaller smoke tests ran; runtime of the merged build NOT_RUN.
+- Very light theme colours are darkened to keep text readable. Theme colour replaces resource colours from Android 11 on.
+- Dragging the dial pad down does not close it, with the glass on or off.
+- Android 16 and older NOT_RUN, including the solid bar before Android 12 together with the glass dial pad and search bar.

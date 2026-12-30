@@ -2,6 +2,12 @@ package app.template.extension.truecaller.glass;
 
 import android.content.Context;
 import android.content.res.Resources;
+import android.view.ViewTreeObserver;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.PixelFormat;
+import android.graphics.ColorFilter;
+import android.graphics.Canvas;
 import android.content.res.XmlResourceParser;
 import android.graphics.Insets;
 import android.os.Build;
@@ -17,6 +23,8 @@ import android.widget.FrameLayout;
 import org.xmlpull.v1.XmlPullParser;
 
 import app.template.extension.hevalcontrols.HevalSettings;
+import app.template.extension.truecaller.DialerInsetFill;
+import app.template.extension.truecaller.GlassPanelSetting;
 
 /**
  * "Floating navigation bar": Truecaller's bottom tabs in a floating glass bar over the page (the
@@ -66,16 +74,23 @@ public final class FloatingNavigationBar {
      * Views that sat above the stock bar and are lifted above the floating one by their bottom
      * margin. "container" (GONE in stock) was constrained to the top of the bar through
      * bottom_bar_barrier; that barrier now resolves to the screen bottom, so it is lifted too.
+     * The dial pad button is no longer lifted: it is kept offscreen as the click target of the
+     * glass dial pad button beside the bar.
      */
-    static final String[] LIFTED_IDS = {
-            "floating_action_button", "toastTextView", "floatingToolbarGroup", "container" };
+    static final String[] LIFTED_IDS = { "toastTextView", "container" };
 
     /**
-     * The stock bar's top divider line, which has no place on a floating bar, and the dark shade
-     * (#262) at the bottom of floatingToolbarGroup (a FrameLayout lifted above the bar; the shade is a
-     * plain View with background_floating_toolbar_gradient that sat over the stock bar's top edge).
+     * The stock bar's top divider line, which has no place on a floating bar, and the floating
+     * toolbar group above the bar. The group holds the Recents / Contacts / Favorites quick bar
+     * (compose_floating_toolbar) and the dark shade (#262) at its bottom (floatingToolbarGradient).
+     * The quick bar is removed: the glass dial pad button beside the bar replaces the group's dial
+     * pad button, and the dark shade has nothing left to sit over.
      */
-    static final String[] HIDDEN_IDS = { "bottom_bar_revamp_divider", "floatingToolbarGradient" };
+    static final String[] HIDDEN_IDS = {
+            "bottom_bar_revamp_divider", "floatingToolbarGradient", "floatingToolbarGroup" };
+
+    /** The stock dial pad button: kept in the tree, hidden and offscreen, as the glass button's click target. */
+    static final String DIALER_ID = "floating_action_button";
 
     private FloatingNavigationBar() {
     }
@@ -95,6 +110,97 @@ public final class FloatingNavigationBar {
         @Override
         protected void onRestoreInstanceState(Parcelable state) {
             super.onRestoreInstanceState(AbsSavedState.EMPTY_STATE);
+        }
+    }
+
+    /**
+     * Gives {@code panel} a glass background with the look set on the Navigation bar page, blurring
+     * {@code source} (a view behind it, never one of its ancestors, or null when nothing is) over the
+     * page colour {@code page}. A second call for the same panel changes nothing.
+     */
+    public static void glassPanel(View panel, View source, int fill, int page) {
+        if (panel.getBackground() instanceof GlassPanel) {
+            return;
+        }
+        final GlassPanel glass = new GlassPanel(panel, source, fill, page);
+        panel.setBackground(glass);
+        panel.setElevation(0f); // the glass draws its own shadow and edge
+        panel.addOnAttachStateChangeListener(glass);
+        if (panel.isAttachedToWindow()) {
+            glass.onViewAttachedToWindow(panel);
+        }
+    }
+
+    /** A GlassSurface as a view background, redrawn when the page behind it changes. */
+    private static final class GlassPanel extends Drawable
+            implements ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
+
+        private final View panel;
+
+        private final View source;
+
+        private final GlassSurface surface;
+
+        private ViewTreeObserver observer;
+
+        GlassPanel(View panel, View source, int fill, int page) {
+            this.panel = panel;
+            this.source = source;
+            final Context context = panel.getContext();
+            this.surface = new GlassSurface(context, GlassPanelSetting.BLUR.read(context));
+            this.surface.setEdgeStrength(GlassConfig.fraction(FloatingBarSetting.EDGE.value(context)));
+            this.surface.setTint(new ColorDrawable(fill));
+            this.surface.setBackdropColor(page);
+            // The text on a panel keeps the app's colours, so the tint follows the app's theme (never the
+            // bar's Light or Dark choice). Panels hold text over a list, so they have their own opacity.
+            this.surface.setTintAlpha(GlassSetting.tintAlpha(GlassPanelSetting.OPACITY.read(context)));
+            this.surface.setRoundEnds(GlassChoice.hasRoundEnds(context));
+            this.surface.setRefraction(GlassSetting.refraction(context));
+            // No shine: made for a small bar, it turns into a grey gradient on a large panel.
+            this.surface.setSheen(0, GlassSetting.GRAIN.read(context));
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            this.surface.setSize(this.panel.getWidth(), this.panel.getHeight());
+            this.surface.drawBehind(canvas, this.source, this.panel);
+            this.surface.drawEdge(canvas);
+        }
+
+        @Override
+        public boolean onPreDraw() {
+            if (this.surface.backdropNeedsRedraw(this.source, this.panel)) {
+                this.panel.invalidate();
+            }
+            return true;
+        }
+
+        @Override
+        public void onViewAttachedToWindow(View view) {
+            onViewDetachedFromWindow(view);
+            this.observer = view.getViewTreeObserver();
+            this.observer.addOnPreDrawListener(this);
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(View view) {
+            if (this.observer != null && this.observer.isAlive()) {
+                this.observer.removeOnPreDrawListener(this);
+            }
+            this.observer = null;
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
         }
     }
 
@@ -134,6 +240,7 @@ public final class FloatingNavigationBar {
                 GlassConfig.firstFound(id(resources, ICON_ID, pkg)),
                 GlassConfig.firstFound(id(resources, LABEL_ID, pkg)),
                 GlassConfig.firstFound(id(resources, SOURCE_ID, pkg), id(resources, SOURCE_FALLBACK_ID, pkg)));
+        final View dialer = parent.findViewById(id(resources, DIALER_ID, pkg));
         glass.setId(View.generateViewId());
         final View placeholder = new PlaceholderView(context);
         placeholder.setId(barId);
@@ -152,6 +259,8 @@ public final class FloatingNavigationBar {
             throw failure;
         }
 
+        glass.useDialerSource(dialer);
+        DialerInsetFill.install(context);
         final BottomSpace space = new BottomSpace(glass, parent, placeholder, ids(resources, LIFTED_IDS, pkg),
                 ids(resources, HIDDEN_IDS, pkg));
         final int gap = GlassUnits.dp(context, GlassConfig.SYSTEM_BAR_GAP_DP);

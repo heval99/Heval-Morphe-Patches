@@ -3,6 +3,7 @@ package app.template.patches.truecaller.layout.navigation
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.template.patches.shared.addInstructionChecked
+import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.HevalPageFeature
 import app.template.patches.shared.hevalcontrols.featurePatch
@@ -13,6 +14,7 @@ import app.template.patches.truecaller.layout.BOTTOM_BAR_VIEW
 import app.template.patches.truecaller.layout.BottomBarTabsFingerprint
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -47,6 +49,44 @@ internal val FLOATING_NAVIGATION_BAR_PAGE = HevalPageFeature(
     description = "Glass, labels and size of the floating navigation bar.",
     category = TruecallerControlsCategory.TABS,
     page = NAVIGATION_BAR_PAGE_CLASS,
+    dependencies = listOf(FLOATING_NAVIGATION_BAR.id),
+    icon = "sliders",
+)
+
+// The dial pad sheet as a floating glass panel. It has no hook of its own: the floating bar's install
+// registers the activity callback that styles DialerActivity. GlassDialPad.FEATURE must match the id.
+internal val GLASS_DIAL_PAD = HevalFeature(
+    id = "truecaller.glass_dial_pad",
+    name = "Glass dial pad",
+    description = "Turns the dial pad into a floating glass panel with the navigation bar's look.",
+    category = TruecallerControlsCategory.TABS,
+    restartRequired = true,
+    default = false,
+    dependencies = listOf(FLOATING_NAVIGATION_BAR.id),
+)
+
+// The search card above the main tabs; GlassSearchBar.FEATURE must match the id.
+internal val GLASS_SEARCH_BAR = HevalFeature(
+    id = "truecaller.glass_search_bar",
+    name = "Glass search bar",
+    description = "Turns the search bar into a glass capsule.",
+    category = TruecallerControlsCategory.TABS,
+    restartRequired = true,
+    default = false,
+    dependencies = listOf(FLOATING_NAVIGATION_BAR.id),
+)
+
+private const val SEARCH_BAR_VIEW = "Lcom/truecaller/ui/view/SearchBarView;"
+private const val GLASS_SEARCH_BAR_CLASS = "Lapp/template/extension/truecaller/GlassSearchBar;"
+
+internal const val GLASS_PANELS_PAGE_CLASS = "app.template.extension.truecaller.GlassPanelsPage"
+
+internal val GLASS_PANELS_PAGE = HevalPageFeature(
+    id = "truecaller.glass_panels_page",
+    name = "Glass panels",
+    description = "Opacity and blur of the glass dial pad and search bar.",
+    category = TruecallerControlsCategory.TABS,
+    page = GLASS_PANELS_PAGE_CLASS,
     dependencies = listOf(FLOATING_NAVIGATION_BAR.id),
     icon = "sliders",
 )
@@ -99,4 +139,22 @@ val floatingNavigationBarPatch = truecallerControls.featurePatch(
     // The settings page is read by the extension; it has no hook of its own.
     classDefBy("L${NAVIGATION_BAR_PAGE_CLASS.replace('.', '/')};")
     truecallerControls.register(FLOATING_NAVIGATION_BAR_PAGE)
+    truecallerControls.register(GLASS_DIAL_PAD)
+    // SearchBarView keeps its name; the main screen creates one for Calls and one for the other tabs.
+    mutableClassDefBy(SEARCH_BAR_VIEW).methods.single { it.name == "onAttachedToWindow" && it.parameterTypes.isEmpty() }
+        .addInstructionChecked(0, "invoke-static/range { p0 .. p0 }, $GLASS_SEARCH_BAR_CLASS->install(Landroid/view/View;)V")
+    // Modifier.shadow(elevation, shape, ambient, spot, defaults): no elevation, no shadow under the glass.
+    val header = CallLogHeaderFingerprint.method
+    val shadow = header.instructions.toList().withIndex().single { it.value.isShadowModifier() }
+    val elevation = (shadow.value as RegisterRangeInstruction).startRegister + 1
+    header.addInstructionsChecked(
+        shadow.index,
+        """
+            invoke-static/range { v$elevation .. v$elevation }, $GLASS_SEARCH_BAR_CLASS->elevation(F)F
+            move-result v$elevation
+        """,
+    )
+    truecallerControls.register(GLASS_SEARCH_BAR)
+    classDefBy("L${GLASS_PANELS_PAGE_CLASS.replace('.', '/')};")
+    truecallerControls.register(GLASS_PANELS_PAGE)
 }

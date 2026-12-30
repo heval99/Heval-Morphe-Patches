@@ -164,6 +164,9 @@ final class BottomSpace implements ViewTreeObserver.OnGlobalLayoutListener {
                 reserve(child);
             }
         }
+        if (this.glass instanceof FloatingNavigationView bar) {
+            bar.syncDialerSource();
+        }
     }
 
     private void reserve(View view) {

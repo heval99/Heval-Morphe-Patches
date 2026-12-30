@@ -45,6 +45,9 @@
  * finger holds the lens; while the pill only slides to a picked tab they keep their own colours (#260).
  * 2026-12-24: Hide on scroll also follows the finger on Compose pages, which move no views and send no
  * scroll events (#260): the window's touches are watched while the switch is on (TouchWatch).
+ * 2026-12-25: On Truecaller the round button beside the bar is the dial pad button (GlassConfig.DIALER_BUTTON):
+ * it shows while the stock dial pad button (floating_action_button) is visible and clicks it; the stock
+ * floating toolbar group above the bar is hidden (FloatingNavigationBar.HIDDEN_IDS).
  * 2026-12-25: the tabs on a chosen tint are also clipped before Android 8 (#278).
  */
 package app.template.extension.fotmob.glass;
@@ -117,6 +120,9 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     private static final float LENS_MAGNIFICATION = 1.2f;
 
     private static final long SELECTION_WAIT_MS = 300;
+
+    /** How far the stock dial pad button is moved sideways while it serves only as the glass button's click target. */
+    private static final float HIDDEN_DIALER_OFFSET = -10000f;
 
     private static final Object ACTION_ITEM = new Object();
 
@@ -257,10 +263,16 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
 
     private final Rect selectedBounds = new Rect();
 
-    /** The search button beside the bar and its glass; null where the app has no search screen. */
+    /** The round button beside the bar (search, or the dial pad button on Truecaller) and its glass. */
     private final GlassSearchButton searchButton;
 
     private final GlassSurface searchSurface;
+
+    /** True when the round button is the dial pad button (GlassConfig.DIALER_BUTTON, no search screen). */
+    private final boolean dialerMode;
+
+    /** The stock dial pad button used as the click target; null in the preview. */
+    private View dialerSource;
 
     private final int searchGap;
 
@@ -319,11 +331,12 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         this.hideOnScroll = new HideOnScroll(this);
         this.searchGap = dp(context, GlassConfig.SEARCH_GAP_DP);
         this.compactTabWidth = dpExact(context, GlassConfig.COMPACT_TAB_DP);
-        if (GlassConfig.SEARCH_ACTIVITY != null) {
+        this.dialerMode = GlassConfig.SEARCH_ACTIVITY == null && GlassConfig.DIALER_BUTTON;
+        if (GlassConfig.SEARCH_ACTIVITY != null || this.dialerMode) {
             this.searchSurface = new GlassSurface(context, GlassSetting.blurStrengthDp(context));
-            this.searchButton = new GlassSearchButton(context);
-            this.searchButton.setOnClickListener((view) -> openSearch());
-            addView(this.searchButton); // GONE until loadSettings; navigation() skips it
+            this.searchButton = new GlassSearchButton(context, this.dialerMode);
+            this.searchButton.setOnClickListener((view) -> clickSideButton());
+            addView(this.searchButton); // GONE until measured; navigation() skips it
         } else {
             this.searchSurface = null;
             this.searchButton = null;
@@ -342,9 +355,37 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         return null;
     }
 
-    /** The page's preview: the search button is shown but opens nothing. */
+    /** The page's preview: the round button is shown but opens nothing. */
     void previewOnly() {
         this.opensSearch = false;
+    }
+
+    /**
+     * Hands the stock dial pad button to the glass bar. The stock button stays in the tree (the app
+     * still shows and hides it per tab) but is made invisible and moved offscreen; the glass button
+     * beside the bar asks this view's visibility and clicks it.
+     */
+    void useDialerSource(View source) {
+        this.dialerSource = source;
+        syncDialerSource();
+    }
+
+    /** Re-hides the stock dial pad button after the app laid it out or reset its translation again. */
+    void syncDialerSource() {
+        if (!this.dialerMode || this.dialerSource == null) {
+            return;
+        }
+        try {
+            final View source = this.dialerSource;
+            if (source.getAlpha() != 0f) {
+                source.setAlpha(0f);
+            }
+            if (source.getTranslationX() != HIDDEN_DIALER_OFFSET) {
+                source.setTranslationX(HIDDEN_DIALER_OFFSET);
+            }
+        } catch (Throwable failure) {
+            fail(failure);
+        }
     }
 
     /** The app's label colours of the selected and the other tabs, 0 until read (for the preview). */
@@ -372,8 +413,42 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         return liveSearchHasNoRoom;
     }
 
+    /**
+     * Whether the round button beside the bar belongs in this layout. Search mode follows the page's
+     * switch; dialer mode follows the stock dial pad button: visible on Calls and Messages, hidden on
+     * You, and always shown in the preview (no source) where clicks do nothing.
+     */
+    private boolean sideButtonWanted() {
+        if (this.searchButton == null || !this.searchWanted || !this.enabled) {
+            return false;
+        }
+        if (!this.dialerMode) {
+            return true;
+        }
+        if (!this.opensSearch) {
+            return true; // the page's preview
+        }
+        final View source = this.dialerSource;
+        return source != null && source.getVisibility() == View.VISIBLE;
+    }
+
     private boolean showsSearchButton() {
-        return this.searchWanted && this.searchButton != null && this.searchButton.getVisibility() == View.VISIBLE;
+        return sideButtonWanted() && this.searchButton.getVisibility() == View.VISIBLE;
+    }
+
+    /** The round button beside the bar: opens the search screen, or clicks the stock dial pad button. */
+    private void clickSideButton() {
+        if (!this.opensSearch) {
+            return;
+        }
+        if (this.dialerMode) {
+            final View source = this.dialerSource;
+            if (source != null) {
+                source.performClick();
+            }
+            return;
+        }
+        openSearch();
     }
 
     /** Opens the app's search screen; a failure is reported and leaves the bar as it is. */
@@ -453,12 +528,15 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         }
     }
 
-    /** The search button's switch and side, and the bar's look on its glass. */
+    /** The round button's switch and side (dialer mode is always on), and the bar's look on its glass. */
     private void loadSearchButton(Context context, boolean roundEnds) {
-        final boolean shown = !this.failure.isFailed() && GlassConfig.showsSearchButton(GlassConfig.SEARCH_ACTIVITY,
-                BehaviourSetting.SEARCH_BUTTON.isEnabled(context));
+        final boolean shown = !this.failure.isFailed() && (this.dialerMode
+                || GlassConfig.showsSearchButton(GlassConfig.SEARCH_ACTIVITY,
+                        BehaviourSetting.SEARCH_BUTTON.isEnabled(context)));
         this.searchWanted = shown;
-        this.searchButton.setVisibility(shown ? View.VISIBLE : View.GONE);
+        if (!shown) {
+            this.searchButton.setVisibility(View.GONE);
+        }
         this.searchAtStart = GlassChoice.searchAtStart(context);
         final GlassSurface glass = this.searchSurface;
         glass.setBlurStrengthDp(GlassSetting.blurStrengthDp(context));
@@ -637,6 +715,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         if (this.searchSurface != null) {
             this.searchSurface.resolveBackdropColor(this);
         }
+        syncDialerSource();
         this.inksRead = false; // the window colour behind the glass is known now
         getViewTreeObserver().addOnScrollChangedListener(this.scrollListener);
         getViewTreeObserver().addOnPreDrawListener(this);
@@ -719,10 +798,18 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         try {
             if (this.searchButton != null) {
                 this.searchWanted = false;
-                this.searchButton.setVisibility(View.GONE); // the stock fallback has no search button
+                this.searchButton.setVisibility(View.GONE); // the stock fallback has no glass button
             }
         } catch (Throwable ignored) {
             // Best effort: the button is only hidden.
+        }
+        try {
+            if (this.dialerSource != null) {
+                this.dialerSource.setAlpha(1f);
+                this.dialerSource.setTranslationX(0f);
+            }
+        } catch (Throwable ignored) {
+            // Best effort: the stock dial pad button is only put back.
         }
         try {
             final View navigation = navigation();
@@ -776,6 +863,8 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     }
 
     private boolean preDrawGlass() {
+        // Keep the stock dial pad button hidden even after the app resets its translation (b1()).
+        syncDialerSource();
         final View navigation = navigation();
         if (navigation == null) {
             return true;
@@ -906,7 +995,12 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
                 Math.round(this.indicatorInset + this.indicatorPadding), Math.round(this.minimumTouch));
         final int barHeight = Math.max(Math.round(baseHeight * this.heightFraction), contentHeight);
         centerRow(navigation, Math.max(0, barHeight - Math.max(rowHeight, Math.round(this.minimumTouch))));
-        if (this.searchWanted && this.searchButton != null && count > 0) {
+        final boolean buttonWanted = sideButtonWanted();
+        if (!buttonWanted && this.searchButton != null) {
+            if (this.searchButton.getVisibility() != View.GONE) {
+                this.searchButton.setVisibility(View.GONE);
+            }
+        } else if (buttonWanted && count > 0) {
             // Beside the button the tabs may be narrower than their natural fit, down to a compact
             // width (labels then ellipsize), so the button fits next to five labelled tabs on a phone.
             barWidth = fitSearchButton(barWidth, compact, width, barHeight);
@@ -937,7 +1031,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
                 liveSearchHasNoRoom = true;
                 if (!this.loggedNoRoom) {
                     this.loggedNoRoom = true;
-                    android.util.Log.i("Morphe-Glass", "Search button hidden: no room beside the bar");
+                    android.util.Log.i("Morphe-Glass", "Side button hidden: no room beside the bar");
                 }
             }
             return barWidth;
@@ -1212,7 +1306,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         canvas.restoreToCount(save);
     }
 
-    /** The search button: its glass (with a glow while pressed), its icon, then its edge. */
+    /** The round button beside the bar: its glass (with a glow while pressed), its icon, then its edge. */
     private void drawSearchButton(Canvas canvas) {
         final GlassSearchButton button = this.searchButton;
         if (button == null || button.getVisibility() != View.VISIBLE || button.getWidth() <= 0) {

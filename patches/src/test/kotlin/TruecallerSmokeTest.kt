@@ -147,6 +147,9 @@ private val TELEMETRY_TOGGLE_KEYS = listOf(
 
 /** Patch name, feature id, category and restartRequired of every Truecaller Heval Controls feature. */
 private val HEVAL_FEATURES = listOf(
+    Triple("Call log cards", "truecaller.call_log_cards", "Call log & search" to true),
+    Triple("Solid filter chips", "truecaller.solid_filter_chips", "Tabs & buttons" to true),
+    Triple("Hide profile badges", "truecaller.hide_profile_badges", "Tabs & buttons" to true),
     Triple("Hide promotions", HIDE_PROMOTIONS, "Promotions & nags" to true),
     Triple("Disable nags", DISABLE_NAGS, "Promotions & nags" to false),
     Triple("Disable auto-launch", DISABLE_AUTO_LAUNCH, "Promotions & nags" to false),
@@ -362,6 +365,23 @@ class TruecallerSmokeTest {
             FLOATING_BAR_PAGE, "Navigation bar", "Glass, labels and size of the floating navigation bar.",
             "Tabs & buttons", page = "app.template.extension.truecaller.glass.NavigationBarPage",
             dependencies = listOf("truecaller.floating_navigation_bar"), icon = "sliders",
+        ) + HevalPageFeature(
+            "truecaller.theme_colour_page", "Theme colour", "Changes Truecaller's blue to a colour you pick.",
+            "Tabs & buttons", page = "app.template.extension.truecaller.theme.ThemeColourPage", icon = "sliders",
+            keywords = "accent color palette blue",
+        ) + HevalFeature(
+            "truecaller.glass_dial_pad", "Glass dial pad",
+            "Turns the dial pad into a floating glass panel with the navigation bar's look.",
+            "Tabs & buttons", default = false, restartRequired = true,
+            dependencies = listOf("truecaller.floating_navigation_bar"),
+        ) + HevalFeature(
+            "truecaller.glass_search_bar", "Glass search bar", "Turns the search bar into a glass capsule.",
+            "Tabs & buttons", default = false, restartRequired = true,
+            dependencies = listOf("truecaller.floating_navigation_bar"),
+        ) + HevalPageFeature(
+            "truecaller.glass_panels_page", "Glass panels", "Opacity and blur of the glass dial pad and search bar.",
+            "Tabs & buttons", page = "app.template.extension.truecaller.GlassPanelsPage",
+            dependencies = listOf("truecaller.floating_navigation_bar"), icon = "sliders",
         ) + HevalFeature(
             "truecaller.hide_after_call_missed_contacts", "Also hide after-call for missed calls from contacts",
             "Also hides the after-call screen for missed calls from saved contacts.",
@@ -483,6 +503,10 @@ class TruecallerSmokeTest {
                 "Private read receipts",
                 "Show the time on older calls",
                 "Block number patterns",
+                "Theme colour",
+                "Hide profile badges",
+                "Solid filter chips",
+                "Call log cards",
                 PROFILE_MENU_PATCH,
                 "GmsCore support",
                 "Spoof signature",
@@ -1118,7 +1142,10 @@ class TruecallerSmokeTest {
             (install as FiveRegisterInstruction).registerCount == 1 && install.registerC == bar
         ) { "TruecallerInit.onCreate does not pass the bar (v$bar) to FloatingNavigationBar.install after the store; got ${install.opcode} ${install.methodRef()}" }
         val barStrings = (byType[FLOATING_BAR] ?: error("$FLOATING_BAR not merged")).methods.flatMap { it.strings() }
-        check("floatingToolbarGradient" in barStrings && "bottom_bar_revamp_divider" in barStrings) { "the floating toolbar shade is not hidden (#262)" }
+        check("floatingToolbarGradient" in barStrings && "bottom_bar_revamp_divider" in barStrings &&
+            "floatingToolbarGroup" in barStrings && "floating_action_button" in barStrings) {
+            "the floating toolbar group and shade are not hidden / the dial pad button is not taken over (#262)"
+        }
         check("truecaller.floating_navigation_bar_hide_labels" !in barStrings) { "the replaced Hide labels switch is still read" }
         val installChecked = byType.getValue(FLOATING_BAR).methods.single { it.name == "installChecked" }
         check(installChecked.instructions().any { it.methodRef()?.definingClass == "${GLASS_PACKAGE}GlassPreview;" && it.methodRef()?.name == "remember" }) {

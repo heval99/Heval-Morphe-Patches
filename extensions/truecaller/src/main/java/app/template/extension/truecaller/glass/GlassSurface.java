@@ -282,6 +282,11 @@ public final class GlassSurface extends ViewOutlineProvider {
         this.backdropColor = windowColor(view) | OPAQUE_ALPHA;
     }
 
+    /** The page colour drawn where the blurred view paints nothing, when the window has none of its own. */
+    void setBackdropColor(int color) {
+        this.backdropColor = color | OPAQUE_ALPHA;
+    }
+
     /** How far below its view the bar is drawn (it slides away on its own beside the search button). */
     void setDrop(float pixels) {
         this.drop = pixels;

@@ -82,11 +82,13 @@ public class GlassConfigTest {
         assertEquals("main_coordinator_layout", FloatingNavigationBar.SOURCE_ID);
         assertEquals("fragment_container", FloatingNavigationBar.SOURCE_FALLBACK_ID);
         assertArrayEquals(
-                new String[] { "floating_action_button", "toastTextView", "floatingToolbarGroup", "container" },
+                new String[] { "toastTextView", "container" },
                 FloatingNavigationBar.LIFTED_IDS);
         assertArrayEquals(
-                new String[] { "bottom_bar_revamp_divider", "floatingToolbarGradient" },
+                new String[] { "bottom_bar_revamp_divider", "floatingToolbarGradient", "floatingToolbarGroup" },
                 FloatingNavigationBar.HIDDEN_IDS);
+        assertEquals("floating_action_button", FloatingNavigationBar.DIALER_ID);
+        assertTrue(GlassConfig.DIALER_BUTTON);
     }
 
     @Test

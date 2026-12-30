@@ -348,6 +348,13 @@ with no saved choice for that switch; "Reset all to defaults" applies it, and a 
 | `truecaller.hide_call_log_filters` | Hide call log filters | yes | filter row composable and filter setter (index 0) |
 | `truecaller.hide_frequent_contacts` | Hide frequently called contacts | no | LazyColumn item skip |
 | `truecaller.floating_navigation_bar` | Floating navigation bar | yes | one `install` call right after the bottom bar is created; off by default; drawn solid, without blur, before Android 12 |
+| `truecaller.glass_dial_pad` | Glass dial pad | yes | no hook of its own: the floating bar's activity callback styles DialerActivity's sheet; needs the floating bar |
+| `truecaller.glass_search_bar` | Glass search bar | yes | `SearchBarView.onAttachedToWindow` index 0 and the shadow of the Calls header; needs the floating bar |
+| `truecaller.glass_panels_page` | Glass panels | page | opacity and blur of the two glass panels above (`heval_glass_panels` preferences) |
+| `truecaller.theme_colour_page` | Theme colour | page | `TruecallerApp.onCreate` index 0 (ResourcesLoader with recoloured blues, Android 11+) and Compose's two `Color` factories at index 0; stock until a colour is picked |
+| `truecaller.solid_filter_chips` | Solid filter chips | yes | filter chip composable, before it creates its colours |
+| `truecaller.hide_profile_badges` | Hide profile badges | yes | photo badge, list name badge and call log name badge composables at index 0; Verified business stays |
+| `truecaller.call_log_cards` | Call log cards | yes | call log row lambda, before its background modifier |
 | `truecaller.hide_inbox_categories` | Hide inbox categories | no | the Messages tab list builder skips the Categories tiles while Recents is not empty; off by default |
 | `truecaller.hide_important_senders` | Hide important senders | no | LazyColumn item skip |
 | `truecaller.hide_surveys` | Hide surveys | no | survey eligibility check at index 0 (answers false; covers details view, block and after-call surveys, 2026-11-18) |

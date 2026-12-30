@@ -86,7 +86,16 @@ public final class GlassConfig {
     /** The search button is off until it is switched on. */
     public static final boolean SEARCH_BUTTON = false;
 
-    /** Gap between the bar and the search button, in dp. */
+    /**
+     * Truecaller has a dial pad button of its own in the floating toolbar above the stock bar. The
+     * floating bar hides that toolbar and shows the same dial pad as a round glass button beside
+     * the bar (where the search button sits in apps with a search screen). Truecaller has no search
+     * screen, so the round button is always the dial pad button, shown while the stock dial pad
+     * button is visible (Calls and Messages).
+     */
+    public static final boolean DIALER_BUTTON = true;
+
+    /** Gap between the bar and the round button beside it, in dp. */
     public static final int SEARCH_GAP_DP = 8;
 
     /**
