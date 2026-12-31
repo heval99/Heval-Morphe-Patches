@@ -1202,8 +1202,7 @@ wholesale-return edits; see [What cannot be toggled at runtime](#what-cannot-be-
 Smart Launcher 6.6 build 034 (updated 2026-12-31; the features were seen on the emulator on build 031, see the app note). The entry point is a "Patch settings" row after "Version
 info", the last row of the main settings list (`smartlauncher/controls/SmartLauncherControls.kt`). The list builder is the
 only void method that loads `string/version_info`; the new row uses the same row constructor, position field and list, with
-the id 0x5EE7. The constructor takes `(String, int, int, boolean)` in build 031 and `(int, int, String, boolean)` in build
-034; both are handled, and 031 is kept deliberately for forced patching although compatibility declares only 034.
+the id 0x5EE7. The constructor takes `(int, int, String, boolean)`.
 `PrefMenuActivity`'s click handler asks `SettingsEntry.handles(activity, id)` first. The mount host is `TeamInfoActivity`.
 
 | Feature id | Patch | Default | Restart | Gated sites |

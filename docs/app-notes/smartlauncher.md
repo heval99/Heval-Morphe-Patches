@@ -130,8 +130,7 @@ the unlocked and drawer menus are as before. Cosmetic: Get details shows twice, 
 2026-12-31: updated to version 6.6 build 034 (versionCode 660340, same signer CN=vincenzo colucci,
 SHA-256 dbc3effb...22de60). The settings row constructor changed argument order from
 `(String, int, int, boolean)` to `(int id, int icon, String title, boolean)`; `smartLauncherControlsEntryPatch`
-now recognizes either order (031 is kept deliberately for forced patching) and builds the Patch settings row with the
-found constructor's arguments.
+now uses the new order to build the Patch settings row.
 Resource ids moved (the smoke test reads the new `version_info`, `ic_lab`, calendar look-ahead title and
 allowed menu-row string ids). All 11 patches apply; SmartLauncherSmokeTest passes. The home handler's second
 lock read and drag listener are much farther apart in 034, so the smoke test finds the guard by the lock read

@@ -504,12 +504,8 @@ class SmartLauncherSmokeTest {
                 m.instructions().any { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == versionInfo }
         }
         val code = builder.instructions()
-        val rowParameterOrders = listOf(
-            listOf("Ljava/lang/String;", "I", "I", "Z"),
-            listOf("I", "I", "Ljava/lang/String;", "Z"),
-        )
         fun constructorAfter(index: Int) = (index until code.size).first { i ->
-            code[i].opcode == Opcode.INVOKE_DIRECT && code[i].methodRef()?.params() in rowParameterOrders
+            code[i].opcode == Opcode.INVOKE_DIRECT && code[i].methodRef()?.params() == listOf("I", "I", "Ljava/lang/String;", "Z")
         }
         val stockRow = constructorAfter(code.indexOfFirst { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == versionInfo })
         val visibleAt = code.indexOfFirst { it.methodRef()?.definingClass == entry }
