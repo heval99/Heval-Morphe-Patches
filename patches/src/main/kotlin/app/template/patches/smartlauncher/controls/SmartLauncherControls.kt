@@ -54,12 +54,22 @@ internal fun Instruction.loads(resource: Int) = opcode == Opcode.CONST && (this 
 internal val MethodReference.smali get() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 internal val FieldReference.smali get() = "$definingClass->$name:$type"
 
+/** Parameter-list indices of a settings row constructor; the two ints have the same type, so id and icon are named. */
+private data class RowParameterIndices(val title: Int, val id: Int, val icon: Int, val boolean: Int)
+
+/** The settings row constructors: 031 takes (String title, int id, int icon, boolean), 034 (int id, int icon, String title, boolean). */
+private val rowParameterOrders = mapOf(
+    listOf("Ljava/lang/String;", "I", "I", "Z") to RowParameterIndices(title = 0, id = 1, icon = 2, boolean = 3),
+    listOf("I", "I", "Ljava/lang/String;", "Z") to RowParameterIndices(title = 2, id = 0, icon = 1, boolean = 3),
+)
+
 /**
  * The in-app entry point: a "Patch settings" row after "Version info", the last row of the main settings list. The list
  * builder (a void method without parameters, the only code that loads string/version_info) makes every row with
- * `new Row(title, id, icon, true)`, a position and LinkedList.add, and sorts by position at the end. The added row is built
- * the same way, with an id no stock row has; the click handler asks the extension about the id first. Every site is found
- * before the first edit.
+ * `new Row(title, id, icon, true)` in 6.6 build 031 and `new Row(id, icon, title, true)` in build 034, a position and
+ * LinkedList.add, and sorts by position at the end. The added row is built the same way, with an id no stock row has;
+ * the click handler asks the extension about the id first. Every site is found before the first edit. Both constructor
+ * orders are accepted; only build 034 is tested and declared compatible.
  */
 private val smartLauncherControlsEntryPatch = bytecodePatch(
     description = "Adds a \"Patch settings\" row to Smart Launcher's settings.",
@@ -99,9 +109,14 @@ private val smartLauncherControlsEntryPatch = bytecodePatch(
             ?.let { code[it].typeRef() } ?: throw PatchException("Settings list: no new row before string/version_info")
         val constructorAt = (titleAt + 1..minOf(code.lastIndex, titleAt + 10)).firstOrNull { index ->
             code[index].opcode == Opcode.INVOKE_DIRECT && code[index].methodRef()?.let { ref ->
-                ref.name == "<init>" && ref.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "I", "I", "Z")
+                ref.name == "<init>" && ref.parameterTypes.map(CharSequence::toString) in rowParameterOrders
             } == true
-        } ?: throw PatchException("Settings list: no (String, int, int, boolean) row constructor after string/version_info")
+        } ?: throw PatchException(
+            "Settings list: no (String, int, int, boolean) or (int, int, String, boolean) row constructor after string/version_info"
+        )
+        val rowConstructor = code[constructorAt].methodRef()!!
+        val rowParameters = rowConstructor.parameterTypes.map(CharSequence::toString)
+        val rowIndices = rowParameterOrders.getValue(rowParameters)
         val row = code[constructorAt].argumentRegisters()
         val positionAt = constructorAt + 2
         val position = code[positionAt]
@@ -118,7 +133,8 @@ private val smartLauncherControlsEntryPatch = bytecodePatch(
         builder.requireNoBranchTargetAt(at, "Patch settings row")
         val positionRegister = (position as OneRegisterInstruction).registerA
         // The list and the last constructor argument are read again after the insertion.
-        val keep = listOf(list[0], row[4], positionRegister)
+        val booleanRegister = row[rowIndices.boolean + 1]
+        val keep = listOf(list[0], booleanRegister, positionRegister)
         val free = try {
             builder.getFreeRegisterProvider(at, 4, keep).let { provider -> List(4) { provider.getFreeRegister4Bit() } }
         } catch (e: Exception) {
@@ -128,6 +144,13 @@ private val smartLauncherControlsEntryPatch = bytecodePatch(
             throw PatchException("Settings list: $free cannot build a row next to $keep")
         }
         val (newRow, title, id, iconRegister) = free
+        val newRowRegisters = mapOf(
+            rowIndices.title to title,
+            rowIndices.id to id,
+            rowIndices.icon to iconRegister,
+            rowIndices.boolean to booleanRegister,
+        )
+        val newRowInvoke = rowParameters.indices.joinToString(", ") { "v${newRowRegisters.getValue(it)}" }
 
         // --- The click handler. ---------------------------------------------------------------------------------------
         val click = SettingsRowClickFingerprint.method
@@ -145,7 +168,7 @@ private val smartLauncherControlsEntryPatch = bytecodePatch(
                 const-string v$title, "Patch settings"
                 const/16 v$id, 0x5EE7
                 const v$iconRegister, $icon
-                invoke-direct {v$newRow, v$title, v$id, v$iconRegister, v${row[4]}}, ${code[constructorAt].methodRef()!!.smali}
+                invoke-direct {v$newRow, $newRowInvoke}, ${rowConstructor.smali}
                 add-int/lit8 v$positionRegister, v$positionRegister, 0x1
                 iput v$positionRegister, v$newRow, ${positionField.smali}
                 invoke-virtual {v${list[0]}, v$newRow}, ${add.smali}
