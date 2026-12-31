@@ -126,3 +126,12 @@ menu that has no rows, shortcuts or notifications; a home icon keeps no row whil
 icon now becomes the row, for the same menu only.
 The fix on the emulator (same day): both kinds of apps now open a menu with Get details while locked, nothing can be dragged, and
 the unlocked and drawer menus are as before. Cosmetic: Get details shows twice, as the icon beside the title and as the row.
+
+2026-12-31: updated to version 6.6 build 034 (versionCode 660340, same signer CN=vincenzo colucci,
+SHA-256 dbc3effb...22de60). The settings row constructor changed argument order from
+`(String, int, int, boolean)` to `(int id, int icon, String title, boolean)`; `smartLauncherControlsEntryPatch`
+now uses the new order to build the Patch settings row.
+Resource ids moved (the smoke test reads the new `version_info`, `ic_lab`, calendar look-ahead title and
+allowed menu-row string ids). All 11 patches apply; SmartLauncherSmokeTest passes. The home handler's second
+lock read and drag listener are much farther apart in 034, so the smoke test finds the guard by the lock read
+instead of a fixed 40-instruction window; the guard itself is unchanged. Runtime NOT_RUN on 034.

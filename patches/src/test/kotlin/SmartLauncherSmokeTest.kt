@@ -47,7 +47,7 @@ class SmartLauncherSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "6.6 build 031",
+            version = "6.6 build 034",
             patchNames = setOf(
                 "Disable telemetry",
                 "Hide promotions",
@@ -62,7 +62,7 @@ class SmartLauncherSmokeTest {
                 "Lock home screen editing again",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
-            versionCode = 660310,
+            versionCode = 660340,
         )
         // 0. Spoof signature: the extension carries the Play certificate (SHA-1 is the second constant
         //    the app compares against) and no direct getPackageInfo(String, ..) call is left.
@@ -437,7 +437,7 @@ class SmartLauncherSmokeTest {
 
         // 10. Longer calendar look-ahead: the calendar widget's look-ahead slider (string/prefCalendarLookaheadDaysTitle,
         //     7..21 days in steps of 7) now ends at 91; its minimum, step and the widget's default stay stock.
-        val lookAheadTitle = 0x7f13061d
+        val lookAheadTitle = 0x7f1205de
         val sliders = methods.filter { (_, m) ->
             m.implementation != null && m.instructions().any { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == lookAheadTitle }
         }.map { it.second }
@@ -487,45 +487,64 @@ class SmartLauncherSmokeTest {
             "the wallpaper settings changed beyond the minimum",
         )
 
-        assertPatchSettings(classes)
+        assertPatchSettings(classes, apk)
         assertAppMenuWhileLocked(classes)
         assertLockAgain(classes)
     }
 
     /** 11. Patch settings: the row after "Version info", its click, the registry and the manifest components. */
-    private fun assertPatchSettings(classes: List<ClassDef>) {
+    private fun assertPatchSettings(classes: List<ClassDef>, apk: File) {
         val entry = "$EXTENSION/SettingsEntry;"
         val methods = classes.flatMap { it.methods }.filter { it.implementation != null }
         assertMountHost(classes, "ginlemon.flower.about.info.TeamInfoActivity")
 
-        val versionInfo = 0x7f13089e
+        val versionInfo = 0x7f12082d
         val builder = methods.single { m ->
             m.returnType == "V" && m.params().isEmpty() &&
                 m.instructions().any { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == versionInfo }
         }
         val code = builder.instructions()
         fun constructorAfter(index: Int) = (index until code.size).first { i ->
-            code[i].opcode == Opcode.INVOKE_DIRECT && code[i].methodRef()?.params() == listOf("Ljava/lang/String;", "I", "I", "Z")
+            code[i].opcode == Opcode.INVOKE_DIRECT && code[i].methodRef()?.params() == listOf("I", "I", "Ljava/lang/String;", "Z")
         }
         val stockRow = constructorAfter(code.indexOfFirst { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == versionInfo })
-        val visible = code.indexOfFirst { it.methodRef()?.definingClass == entry }
-        assertEquals("visible", code[visible].methodRef()?.name)
+        val visibleAt = code.indexOfFirst { it.methodRef()?.definingClass == entry }
+        assertEquals("visible", code[visibleAt].methodRef()?.name)
         // Stock row: constructor, position + 1, iput position, add; the new block follows it.
-        assertEquals(stockRow + 4, visible, "the row is not added right after the version row")
-        assertEquals(Opcode.IF_EQZ, code[visible + 2].opcode)
-        assertEquals(visible + 11, branchTargetOf(code, visible + 2), "a hidden row does not go on with the stock code")
-        val ours = constructorAfter(visible)
-        assertEquals(visible + 7, ours)
+        assertEquals(stockRow + 4, visibleAt, "the row is not added right after the version row")
+        assertEquals(Opcode.IF_EQZ, code[visibleAt + 2].opcode)
+        assertEquals(visibleAt + 11, branchTargetOf(code, visibleAt + 2), "a hidden row does not go on with the stock code")
+        val ours = constructorAfter(visibleAt)
+        assertEquals(visibleAt + 7, ours)
         assertEquals(code[stockRow].methodRef().toString(), code[ours].methodRef().toString(), "another row constructor")
+        val stockParameters = code[stockRow].methodRef()!!.params()
         val stockArguments = (code[stockRow] as FiveRegisterInstruction).run { listOf(registerC, registerD, registerE, registerF, registerG) }
-        val (row, title, id, icon, last) = (code[ours] as FiveRegisterInstruction).run { listOf(registerC, registerD, registerE, registerF, registerG) }
-        assertEquals(stockArguments[4], last, "the row's last argument is not the stock one")
-        fun writer(register: Int) = code.subList(visible + 3, ours).single { (it as? OneRegisterInstruction)?.registerA == register }
+        val oursArguments = (code[ours] as FiveRegisterInstruction).run { listOf(registerC, registerD, registerE, registerF, registerG) }
+        val row = oursArguments[0]
+        val title = oursArguments[stockParameters.indexOf("Ljava/lang/String;") + 1]
+        val ints = stockParameters.indices.filter { stockParameters[it] == "I" }.map { it + 1 }
+        val id = oursArguments[ints[0]]
+        val icon = oursArguments[ints[1]]
+        val last = oursArguments[stockParameters.indexOf("Z") + 1]
+        assertEquals(stockArguments[stockParameters.indexOf("Z") + 1], last, "the row's boolean is not the stock one")
+        // The constructor's two ints have the same type. The second int is a drawable in the stock version row,
+        // so it is the icon and the other is the id.
+        val table = resourceTable(apk)
+        fun literal(register: Int, before: Int): Int {
+            val lastWrite = code.subList(0, before).last {
+                it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == register
+            }
+            assertTrue(lastWrite is NarrowLiteralInstruction, "v$register's last write before the stock row is not a literal")
+            return (lastWrite as NarrowLiteralInstruction).narrowLiteral
+        }
+        val stockInts = ints.map { stockArguments[it] }.map { literal(it, stockRow) }
+        assertEquals("drawable", table.getLocalResource(stockInts[1])?.type, "the stock version row's second int is not a drawable resource id")
+        fun writer(register: Int) = code.subList(visibleAt + 3, ours).single { (it as? OneRegisterInstruction)?.registerA == register }
         val stockType = code.subList(0, stockRow).last { it.opcode == Opcode.NEW_INSTANCE && (it as OneRegisterInstruction).registerA == stockArguments[0] }
         assertEquals((stockType as ReferenceInstruction).reference.toString(), (writer(row) as ReferenceInstruction).reference.toString(), "another row class")
         assertEquals("Patch settings", writer(title).stringRef())
         assertEquals(0x5EE7, (writer(id) as NarrowLiteralInstruction).narrowLiteral, "row id")
-        assertEquals(0x7f08024a, (writer(icon) as NarrowLiteralInstruction).narrowLiteral, "row icon")
+        assertEquals(0x7f080210, (writer(icon) as NarrowLiteralInstruction).narrowLiteral, "row icon")
         // Its position is the version row's plus one, in the same field, and it goes into the same list.
         val stockPosition = code[stockRow + 2] as TwoRegisterInstruction
         val step = code[ours + 1] as TwoRegisterInstruction
@@ -540,7 +559,7 @@ class SmartLauncherSmokeTest {
         )
         val stockBuilder = (StockMethods.find(builder) ?: error("stock settings list not found")).code()
         assertEquals(stockBuilder.size + 11, code.size, "the settings list changed beyond the new row")
-        assertEquals(stockBuilder.take(visible), builder.code().take(visible), "the settings list changed before the new row")
+        assertEquals(stockBuilder.take(visibleAt), builder.code().take(visibleAt), "the settings list changed before the new row")
 
         val click = methods.single { m ->
             m.definingClass == "Lginlemon/flower/preferences/prefMenu/PrefMenuActivity;" && m.returnType == "V" && m.params() == listOf("I") &&
@@ -634,11 +653,15 @@ class SmartLauncherSmokeTest {
         assertEquals((homeCode[homeTest - 3] as FiveRegisterInstruction).registerC, (homeCode[homeCall] as FiveRegisterInstruction).registerD, "home item")
 
         // Still blocked: after the menu is open the home handler reads the lock again and returns before it starts the drag.
-        val unboxed = (homeCall + 3 until homeCode.size).first { i ->
-            homeCode[i].methodRef()?.name == "booleanValue" && homeCode[i + 2].opcode == Opcode.IF_NEZ &&
-                homeCode.subList(i, minOf(i + 40, homeCode.size)).any { it.methodRef()?.name == "setOnTouchListener" }
-        }
-        val lockRegister = (homeCode[homeCall - 7] as OneRegisterInstruction).registerA
+        // 6.6 build 034 moved a lot of drag setup between that read and setOnTouchListener, so the read is found first.
+        val (dragLockRead, unboxed) = (homeCall + 3 until homeCode.size).firstNotNullOfOrNull { read ->
+            if (read !in homeCode.lockReads()) return@firstNotNullOfOrNull null
+            (read + 1..minOf(read + 10, homeCode.size - 3)).firstOrNull { i ->
+                homeCode[i].methodRef()?.name == "booleanValue" && homeCode[i + 2].opcode == Opcode.IF_NEZ &&
+                    homeCode.subList(i, homeCode.size).any { it.methodRef()?.name == "setOnTouchListener" }
+            }?.let { read to it }
+        } ?: error("drag lock guard not found")
+        val lockRegister = (homeCode[dragLockRead] as OneRegisterInstruction).registerA
         assertEquals(lockRegister, (homeCode[unboxed - 3] as FiveRegisterInstruction).registerC, "the drag guard reads another setting")
         val drag = (unboxed until homeCode.size).first { homeCode[it].methodRef()?.name == "setOnTouchListener" }
         assertTrue(branchTargetOf(homeCode, unboxed + 2) > drag, "a locked icon can still be dragged")
@@ -697,7 +720,7 @@ class SmartLauncherSmokeTest {
         // string/appdetails, share, rate_on_play_store, uninstall
         val allowed = placeholder("isAllowed")
         assertEquals(
-            listOf(0x7f1300b4, 0x7f1307a4, 0x7f13068a, 0x7f13087d),
+            listOf(0x7f1200a6, 0x7f12074d, 0x7f120646, 0x7f120810),
             allowed.take(8).filter { it.opcode == Opcode.CONST }.map { (it as NarrowLiteralInstruction).narrowLiteral },
         )
         assertEquals(List(4) { 10 }, listOf(1, 3, 5, 7).map { branchTargetOf(allowed, it) })

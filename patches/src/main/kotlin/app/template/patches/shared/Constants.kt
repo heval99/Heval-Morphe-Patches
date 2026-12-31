@@ -508,7 +508,7 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x2196F3, // Smart Launcher's blue
         signatures = setOf("dbc3effb13da2f7447a07f29b9e9c605e301d001196301897a1656c75b22de60"), // CN=vincenzo colucci
-        targets = listOf(AppTarget(version = "6.6 build 031", versionCode = 660310))
+        targets = listOf(AppTarget(version = "6.6 build 034", versionCode = 660340))
     )
 
     val COMPATIBILITY_GUARDIAN = Compatibility(
